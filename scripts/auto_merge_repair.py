@@ -100,15 +100,17 @@ def decide(pr, files, comments):
 
 
 def unmerged():
-    return [l for l in sh("git", "diff", "--name-only", "--diff-filter=U").splitlines() if l]
+    # -z: git otherwise quotes non-ASCII or special paths ("docs/caf\\303\\251.md"), which no file open matches.
+    return [f for f in sh("git", "diff", "--name-only", "-z", "--diff-filter=U").split("\0") if f]
 
 
 def verify(allowed):
     """The agent may only edit the conflicted files, and must leave no conflict markers."""
     allowed = set(allowed)
     problems = []
-    changed = set(sh("git", "diff", "--name-only").splitlines())  # worktree vs index
-    changed |= set(sh("git", "ls-files", "--others", "--exclude-standard").splitlines())
+    changed = set(sh("git", "diff", "--name-only", "-z").split("\0"))  # worktree vs index
+    changed |= set(sh("git", "ls-files", "-z", "--others", "--exclude-standard").split("\0"))
+    changed.discard("")
     for f in sorted(changed - allowed):
         problems.append(f"edited a file outside the conflict set: {f}")
     for f in sorted(allowed):
