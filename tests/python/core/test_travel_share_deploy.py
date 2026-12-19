@@ -70,6 +70,18 @@ class DeployTravelShareTest(unittest.TestCase):
         self.assertNotIn("private_template_name", output.getvalue())
         self.assertIn("TRAVEL_SHARE_TEMPLATE", output.getvalue())
 
+    def test_rerun_does_not_re_enable_ttl_that_is_already_on(self):
+        ddb = mock.MagicMock()
+        ddb.describe_time_to_live.return_value = {"TimeToLiveDescription": {
+            "TimeToLiveStatus": "ENABLED", "AttributeName": "expiresAt"}}
+        with redirect_stdout(io.StringIO()):
+            d.ensure_table(ddb)
+        ddb.update_time_to_live.assert_not_called()
+        ddb.describe_time_to_live.return_value = {"TimeToLiveDescription": {"TimeToLiveStatus": "DISABLED"}}
+        with redirect_stdout(io.StringIO()):
+            d.ensure_table(ddb)
+        ddb.update_time_to_live.assert_called_once()
+
     def test_rollback_is_documented_in_the_script(self):
         text = (ROOT / "scripts/deploy_travel_share.py").read_text()
         for needle in ("--disable", "update-alias", "--dry-run", "rollback"):

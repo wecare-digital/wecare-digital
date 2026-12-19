@@ -127,8 +127,12 @@ def ensure_table(ddb) -> None:
         ddb.create_table(**table_spec())
         ddb.get_waiter("table_exists").wait(TableName=RECORD_TABLE)
         print(f"[dynamodb] created {RECORD_TABLE}")
-    ddb.update_time_to_live(TableName=RECORD_TABLE,
-                            TimeToLiveSpecification={"Enabled": True, "AttributeName": "expiresAt"})
+    # UpdateTimeToLive raises ValidationException when TTL is already on, so a re-run
+    # (--enable, --disable, a code redeploy) must read it first.
+    ttl = ddb.describe_time_to_live(TableName=RECORD_TABLE).get("TimeToLiveDescription", {})
+    if ttl.get("TimeToLiveStatus") not in ("ENABLED", "ENABLING") or ttl.get("AttributeName") != "expiresAt":
+        ddb.update_time_to_live(TableName=RECORD_TABLE,
+                                TimeToLiveSpecification={"Enabled": True, "AttributeName": "expiresAt"})
     print("[dynamodb] rollback: leave the table (it holds consent records); to remove, disable deletion protection first")
 
 
