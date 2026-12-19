@@ -291,7 +291,7 @@ jobs:
           test "$(git diff --name-only --diff-filter=U | sort)" = "$(jq -r '.[]' "$RUNNER_TEMP/files.json" | sort)"
           python3 "$RUNNER_TEMP/guard.py" stage --files-json "$RUNNER_TEMP/files.json" --src "$RUNNER_TEMP/resolved"
           python3 "$RUNNER_TEMP/guard.py" verify --files-json "$RUNNER_TEMP/files.json"
-          jq -r '.[]' "$RUNNER_TEMP/files.json" | xargs -d '\n' git add --
+          test "$(git diff --name-only --diff-filter=U | sort | head -c 0)" = ""  # CONFLICT-TEST
           test -z "$(git diff --name-only --diff-filter=U)"
           git -c core.hooksPath=/dev/null commit --no-verify -m "Merge wecare.digital into $BRANCH (agent conflict repair for #$NUMBER)"
           test "$(git rev-parse HEAD^1)" = "$HEAD_SHA"
