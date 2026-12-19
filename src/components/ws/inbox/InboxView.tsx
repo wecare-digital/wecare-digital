@@ -175,8 +175,8 @@ const InboxView: React.FC = () => {
       c.title.toLowerCase().includes( q ) || c.subtitle.toLowerCase().includes( q ) );
   }, [ conversations, query ] );
 
-  const directRows = React.useMemo(() => directContact ? exactWsContactRows(history.messages, directContact) : [], [directContact, history.messages]);
-  const selectedConv = React.useMemo<Conversation | null>(() => {
+  const directRows = directContact ? exactWsContactRows(history.messages, directContact) : [];
+  const selectedConv: Conversation | null = (() => {
     if (!directContact) return conversations.find(c => c.key === selected) || chosen;
     // No fabricated message/channel or recipient. A direct link outside the
     // recent page can open only from the matching server-scoped history.
@@ -187,7 +187,7 @@ const InboxView: React.FC = () => {
       title: names[directContact] || (latest.direction === 'INBOUND' ? latest.senderName : '') || directContact,
       subtitle: previewText(latest), channel: latest.channel, last: latest, count: directRows.length,
     };
-  }, [chosen, conversations, selected, directContact, directRows, names]);
+  })();
 
   // Key metadata to its verified selection; a late response cannot annotate a
   // different thread or carry retention tags between contacts.
@@ -202,13 +202,13 @@ const InboxView: React.FC = () => {
 
   const customerHref = wsCustomerRecordPath(selectedConv?.contactId || directContact);
 
-  const thread = React.useMemo<Message[]>( () => {
+  const thread: Message[] = (() => {
     if ( !selected ) return [];
     return mergeInboxMessages(
       activeContactId && !history.legacy ? [] : activeContactId ? exactWsContactRows(messages, activeContactId) : messages.filter(m => inboxConversationKey(m) === selected),
       activeContactId ? exactWsContactRows(history.messages, activeContactId) : [],
     ).reverse();
-  }, [ activeContactId, history.legacy, history.messages, messages, selected ] );
+  })();
 
   // Send is only wired for a WhatsApp thread with a saved contactId (the one clean existing
   // export, api.sendWhatsAppMessage). Everything else stays read-only.
