@@ -6,7 +6,7 @@
  *   node scripts/verify_payment_status_behaviour.mjs [only-scenario-substring]
  *
  * Every network call is mocked (route-level). No AWS, no real payment, no real Razorpay.
- * Env: BASE (default http://localhost:3113), SHOTS (screenshots), QA_TOOLS (dir with playwright).
+ * Env: WIDTH (viewport width, default 390), BASE (default http://localhost:3113), SHOTS (screenshots), QA_TOOLS (dir with playwright).
  */
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
@@ -35,7 +35,7 @@ const results = [];
 const only = process.argv[2] || '';
 const browser = await chromium.launch();
 
-async function context (width = 390) {
+async function context (width = Number(process.env.WIDTH) || 390) {
   const ctx = await browser.newContext({ viewport: { width, height: 800 }, reducedMotion: 'reduce' });
   await ctx.addInitScript(() => {
     if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); }
@@ -96,6 +96,10 @@ await scenario('2a dismissal -> server-confirmed retry shows Cancel + Pay row', 
   const body = await text(page); noBanned(body);
   assert.match(body, /Payment not completed\. You can safely try again\./);
   assert.deepEqual(await page.locator('.pay-actions button').allInnerTexts(), [ 'Cancel', 'Pay ₹1.00' ]);
+  const rows = await page.locator('.pay-actions button').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), left: r.left, right: r.right }; }));
+  assert.equal(rows[0].top, rows[1].top, `Cancel and Pay never stack: ${ JSON.stringify(rows) }`);
+  assert.ok(rows[0].right <= rows[1].left + 0.5, 'Cancel left of Pay');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0, 'no horizontal overflow');
   await shot(page, '02a-retry-cancel-pay');
 });
 

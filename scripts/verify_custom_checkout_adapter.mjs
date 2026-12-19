@@ -9,7 +9,7 @@
  * Exit 0 only if every scenario passes. Prints one JSON line per scenario.
  */
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { build } from 'esbuild';
@@ -32,6 +32,7 @@ const bundled = await build( {
   jsx: 'automatic', alias: { '@capacitor/core': stub }, loader: { '.css': 'empty', '.svg': 'empty', '.png': 'empty' },
   define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent', nodePaths: [ join( root, 'node_modules' ) ],
 } );
+const styles = ( await Promise.all( [ 'tokens.css', 'public-commerce-foundation.css' ].map( f => readFile( join( root, 'src/styles', f ), 'utf8' ) ) ) ).join( '\n' );
 const app = bundled.outputFiles[ 0 ].text;
 
 // checkout.js stub: records constructions and opens; never opens anything real.
@@ -214,6 +215,22 @@ for ( const width of [ 320, 360, 390, 768, 1024, 1440 ] ) {
   } );
 }
 
+for ( const width of [ 200, 239, 320, 375, 768, 1024, 1440 ] ) {
+  await scenario( `styled: Cancel/Pay stay one side-by-side row at ${ width }px`, { viewport: { width, height: 800 } }, async page => {
+    await page.addStyleTag( { content: styles } );
+    const d = dialog( page );
+    await d.getByRole( 'radio', { name: 'UPI QR code' } ).waitFor( { timeout: 4000 } );
+    const geo = await page.evaluate( () => {
+      const [ cancel, pay ] = [ ...document.querySelectorAll( '.wc-custom-checkout__actions > *' ) ].map( e => e.getBoundingClientRect() );
+      return { cancelTop: Math.round( cancel.top ), payTop: Math.round( pay.top ), cancelRight: cancel.right, payLeft: pay.left, doc: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    } );
+    assert.equal( geo.cancelTop, geo.payTop, `Cancel and Pay share one row ${ JSON.stringify( geo ) }` );
+    assert.ok( geo.cancelRight <= geo.payLeft + 0.5, 'Cancel is left of Pay' );
+    assert.equal( geo.doc, 0, 'no horizontal page overflow' );
+    assert.equal( await d.getByRole( 'radio' ).count() > 0, true );
+    assert.equal( await d.locator( 'input[type=radio]:checked' ).count(), 0, 'nothing preselected' );
+  } );
+}
 await scenario( 'missing email: Standard directly, razorpay.js never requested', { prefill: { contact: '+919999999999' } }, async ( page, requests ) => {
   await page.waitForFunction( () => window.__stdOpen === 1, null, { timeout: 3000 } );
   assert.equal( requests.includes( 'https://checkout.razorpay.com/v1/razorpay.js' ), false );
