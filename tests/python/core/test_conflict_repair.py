@@ -87,3 +87,50 @@ def test_conflict_repair_refuses_blanket_strategies():
 
 def test_conflict_repair_ignores_garbage_markers():
     assert cr.parse_state(["<!-- conflict-repair: {bad} -->", "hello"]) == []
+
+
+def test_conflict_repair_more_sensitive_paths_escalate():
+    for path in ("package.json", "customHttp.yml", "_routes.json",
+                 "amplify/functions/edge/handler.ts", "amplify/functions/shared/util.ts"):
+        assert run(files=[path])["action"] == "escalate", path
+
+
+def _git_repo(tmp_path, conflict):
+    import subprocess
+
+    def g(*a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                       cwd=tmp_path, check=True, capture_output=True)
+    g("init", "-q", "-b", "main")
+    (tmp_path / "a.txt").write_text("base\n")
+    g("add", "."); g("commit", "-qm", "base")
+    g("checkout", "-qb", "feature")
+    (tmp_path / "a.txt").write_text("feature\n")
+    g("commit", "-qam", "feature")
+    g("checkout", "-q", "main")
+    if conflict:
+        (tmp_path / "a.txt").write_text("main\n")
+        g("commit", "-qam", "main")
+    else:
+        (tmp_path / "b.txt").write_text("b\n")
+        g("add", "."); g("commit", "-qm", "main")
+
+
+def test_conflicted_files_and_merge_base_in_real_repo(tmp_path, monkeypatch):
+    _git_repo(tmp_path, conflict=True)
+    monkeypatch.chdir(tmp_path)
+    assert cr.conflicted_files("main", "feature") == ["a.txt"]
+    assert len(cr.merge_base("main", "feature")) == 40
+
+
+def test_conflicted_files_clean_merge(tmp_path, monkeypatch):
+    _git_repo(tmp_path, conflict=False)
+    monkeypatch.chdir(tmp_path)
+    assert cr.conflicted_files("main", "feature") == []
+
+
+def test_conflict_repair_forbidden_strategy_rejected_by_main():
+    argv = ["--pr-json", "{}", "--comments-json", "[]", "--base-ref", "m", "--head-ref", "h",
+            "--live-head-sha", "h", "--strategy", "theirs"]
+    assert cr.main(argv) == 2
+

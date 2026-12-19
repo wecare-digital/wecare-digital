@@ -7,7 +7,8 @@ checks the lock, the owner hold and the head SHA, and classifies conflicted
 paths. Resolution happens in an isolated worktree owned by the configured agent
 hook (repository_dispatch event "conflict-repair").
 
-State is durable in PR comments carrying a marker line:
+State is durable in PR comments carrying a marker line. The workflow passes only
+comments written by the automation account, so other users cannot forge state:
     <!-- conflict-repair: {"fp": "...", "attempt": 1, "lock_until": 1700000000} -->
 """
 from __future__ import annotations
@@ -40,6 +41,8 @@ SENSITIVE_PATTERNS = (
     r"^\.kiro/steering/",
     r"^infra/",
     r"^amplify\.yml$",
+    r"^amplify/functions/(edge|shared)/",
+    r"^(package\.json|customHttp\.yml|_routes\.json)$",
     r"^SECURITY\.md$",
     r"(^|/)(payment|payments|razorpay|refund|invoice|billing|checkout)[^/]*$",
     r"(^|/)(legal|privacy|terms|policy|policies|dpdp)(/|[-_.])",

@@ -129,51 +129,77 @@ jobs:
         with:
           ref: wecare.digital
           fetch-depth: 0
-          persist-credentials: false
+          # The token is persisted so fetching PR refs works on private repositories.
+          # Only trusted base-branch code runs in this job; PR heads are data.
+          token: ${{ secrets.AUTOMERGE_TOKEN }}
       - name: Repair conflicting PRs
         env:
           GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
           REPAIR_ENABLED: ${{ vars.CONFLICT_REPAIR_ENABLED }}
+          # Owner confirms an external agent listens for "conflict-repair" (runbook section 7).
+          RECEIVER_CONFIRMED: ${{ vars.CONFLICT_REPAIR_RECEIVER_CONFIRMED }}
         run: |
           set -euo pipefail
           if [ "$REPAIR_ENABLED" != true ]; then
             echo "Conflict repair is disabled (set vars.CONFLICT_REPAIR_ENABLED=true to enable)."
             exit 0
           fi
+          if [ "$RECEIVER_CONFIRMED" != true ]; then
+            echo "Conflict repair is off: set vars.CONFLICT_REPAIR_RECEIVER_CONFIRMED=true only after the external agent receiver exists."
+            exit 0
+          fi
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::AUTOMERGE_TOKEN is unavailable."
             exit 1
           fi
-          repo="$GITHUB_REPOSITORY"
+          export repo="$GITHUB_REPOSITORY"
+          export strategy=manual-semantic-merge
+          # Only comments by the token owner count as repair state.
+          export me="$(gh api user --jq .login)"
           git fetch --no-tags origin wecare.digital
+          cat > /tmp/repair_one.sh <<'PRSH'
+          set -euo pipefail
+          number="$1"
+          pr="$(gh pr view "$number" --repo "$repo" --json headRefOid,headRefName,labels,isCrossRepository)"
+          comments="$(gh api --paginate "repos/$repo/issues/$number/comments?per_page=100" \
+            | jq -s --arg me "$me" '[.[][] | select(.user.login == $me) | .body]')"
+          git fetch --no-tags origin "refs/pull/$number/head:refs/remotes/pr/$number"
+          fetched="$(git rev-parse "refs/remotes/pr/$number")"
+          live="$(gh pr view "$number" --repo "$repo" --json headRefOid --jq .headRefOid)"
+          if [ "$fetched" != "$live" ]; then echo "#$number: head moved; skipped"; exit 0; fi
+          result="$(python3 scripts/pr_conflict_repair.py --pr-json "$pr" --comments-json "$comments" \
+            --base-ref origin/wecare.digital --head-ref "$fetched" --live-head-sha "$live" --strategy "$strategy")"
+          action="$(jq -r .action <<<"$result")"
+          fp="$(jq -r '.fingerprint // ""' <<<"$result")"
+          echo "#$number: $action ($(jq -r .reason <<<"$result"))"
+          case "$action" in
+            escalate)
+              # File names come from the PR; strip characters that could form a marker.
+              files="$(jq -r '.files | map(gsub("[<>`]"; "")) | join(", ")' <<<"$result")"
+              gh label create conflict-needs-owner --repo "$repo" --color B60205 \
+                --description "Merge conflict needs the owner" 2>/dev/null || true
+              gh pr edit "$number" --repo "$repo" --add-label conflict-needs-owner
+              gh pr comment "$number" --repo "$repo" --body "Auto-merge: merge conflict needs the owner ($(jq -r .reason <<<"$result")). Files: $files. Automatic repair is stopped for this defect."
+              ;;
+            repair)
+              # Dispatch first so a failed dispatch does not consume an attempt.
+              # If the comment then fails, the job reports it and the next sweep may re-request.
+              gh api "repos/$repo/dispatches" -f event_type=conflict-repair \
+                -f "client_payload[pr]=$number" -f "client_payload[head_sha]=$live" \
+                -f "client_payload[merge_base]=$(jq -r .merge_base <<<"$result")" \
+                -f "client_payload[fingerprint]=$fp" -f "client_payload[strategy]=$strategy"
+              gh pr comment "$number" --repo "$repo" --body "Auto-merge: conflict repair attempt $(jq -r .attempt <<<"$result") of 3 requested for defect $fp. $(jq -r .marker <<<"$result")"
+              ;;
+          esac
+          PRSH
           gh pr list --repo "$repo" --base wecare.digital --state open --limit 100 \
-            --json number,mergeStateStatus,isCrossRepository --jq '.[] | select((.isCrossRepository|not) and .mergeStateStatus == "DIRTY") | .number' |
+            --json number,mergeStateStatus,isCrossRepository --jq '.[] | select((.isCrossRepository|not) and .mergeStateStatus == "DIRTY") | .number' > /tmp/dirty.txt
+          failed=0
           while read -r number; do
-            pr="$(gh pr view "$number" --repo "$repo" --json headRefOid,headRefName,labels,isCrossRepository)"
-            comments="$(gh api --paginate "repos/$repo/issues/$number/comments?per_page=100" --jq '.[].body' | jq -Rs '[.]')"
-            git fetch --no-tags origin "refs/pull/$number/head:refs/remotes/pr/$number"
-            fetched="$(git rev-parse "refs/remotes/pr/$number")"
-            live="$(gh pr view "$number" --repo "$repo" --json headRefOid --jq .headRefOid)"
-            if [ "$fetched" != "$live" ]; then echo "#$number: head moved; skipped"; continue; fi
-            result="$(python3 scripts/pr_conflict_repair.py --pr-json "$pr" --comments-json "$comments" \
-              --base-ref origin/wecare.digital --head-ref "$fetched" --live-head-sha "$live")"
-            action="$(jq -r .action <<<"$result")"
-            fp="$(jq -r '.fingerprint // ""' <<<"$result")"
-            echo "#$number: $action ($(jq -r .reason <<<"$result"))"
-            case "$action" in
-              escalate)
-                gh label create conflict-needs-owner --repo "$repo" --color B60205 \
-                  --description "Merge conflict needs the owner" 2>/dev/null || true
-                gh pr edit "$number" --repo "$repo" --add-label conflict-needs-owner
-                gh pr comment "$number" --repo "$repo" --body "Auto-merge: merge conflict needs the owner ($(jq -r .reason <<<"$result")). Files: $(jq -r '.files | join(", ")' <<<"$result"). Automatic repair is stopped for this defect."
-                ;;
-              repair)
-                # Marker comment is the durable attempt count and the lock.
-                gh pr comment "$number" --repo "$repo" --body "Auto-merge: conflict repair attempt $(jq -r .attempt <<<"$result") of 3 requested for defect $fp. $(jq -r .marker <<<"$result")"
-                gh api "repos/$repo/dispatches" -f event_type=conflict-repair \
-                  -f "client_payload[pr]=$number" -f "client_payload[head_sha]=$live" \
-                  -f "client_payload[merge_base]=$(jq -r .merge_base <<<"$result")" \
-                  -f "client_payload[fingerprint]=$fp" -f "client_payload[strategy]=manual-semantic-merge"
-                ;;
-            esac
-          done
+            # Each PR runs in its own shell so one failure is logged and the loop continues.
+            if ! bash /tmp/repair_one.sh "$number"; then
+              echo "::warning::#$number: conflict repair step failed; continuing"
+              failed=$((failed + 1))
+            fi
+          done < /tmp/dirty.txt
+          echo "Failed PRs: $failed"
