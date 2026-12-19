@@ -70,6 +70,12 @@ Fresh baseline: `dab7540bce024c4c5989ea78fc93c3ab8cf97829` (PR #3731, current de
 
 No loop has full production certification. The register distinguishes source/CI evidence from live acceptance. Do not reclassify a blocked loop based on a merge alone.
 
+### Loop 07 and 08 independent source candidates (19 December 2026)
+
+- PR #3744: Admin-gated WS Request views reuse customer flow document review, shipment tracking and WhatsApp service logs. Existing exact order query behavior and legacy routes retained; request composer links to native WS Vault. Focused contract: 26 assertions; scoped lint zero errors (one existing advisory warning). Full CI, deployment, role and service fixture acceptance pending.
+- Loop 08 candidate: Admin-only platform diagnostics in `/ws/settings?view=architecture|lambda-inventory|code-repo`. Existing component behavior and verification preserved; Lambda inventory category filters now tonal lime with forest text. Focused contract: 26 assertions; scoped lint zero errors. CORS, WA Graph, automation, publishing, access and task migration remain pending, as do authenticated parity and deployment. No infrastructure changes.
+- Keep legacy routes and release gates intact. None of these source candidates certifies a complete loop.
+
 ## Acceptance status
 
 - Source inventory: complete for committed legacy page files at baseline, not an exhaustive runtime caller or backend authorization audit.
