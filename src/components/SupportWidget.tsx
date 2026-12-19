@@ -1072,16 +1072,16 @@ const SupportWidget: React.FC = () => {
           .wc-langbar.is-appshell{bottom:calc(72px + env(safe-area-inset-bottom))}
           .wc-pill{padding:3px;gap:0}
           /* Keep the compact code and the 44px touch target. */
-          .wc-chip{min-width:44px;padding:5px 8px;font-size:16px} :global([data-wcs="components-supportwidget"].wc-chip){min-width:44px;padding:5px 8px;font-size:16px}
+          .wc-chip{min-width:44px;padding:5px 8px;font-size:16px} /* Keep the compact code and the 44px touch target. */ :global([data-wcs="components-supportwidget"].wc-chip){min-width:44px;padding:5px 8px;font-size:16px} :global([data-wcs="components-supportwidget"].wc-chip){min-width:44px;padding:5px 8px;font-size:16px}
           .wc-arw{display:none}
           .wc-sep{height:22px}
         }
         @media print{.wc-langbar{display:none}}
         @media(prefers-reduced-motion:reduce){
-          .wc-chip,.wc-wa,.wc-arw,.wc-row{transition:none}
+          .wc-chip,.wc-wa,.wc-arw,.wc-row{transition:none} :global([data-wcs="components-supportwidget"].wc-chip), :global([data-wcs="components-supportwidget"].wc-row){transition:none}
           .wc-panel,.wc-sweep{animation:none;transform:none}
         }
-        @media(forced-colors:active){.wc-chip.is-busy{outline:2px solid Highlight;outline-offset:-2px}.wc-sweep{background:ButtonText}}
+        @media(forced-colors:active){.wc-chip.is-busy{outline:2px solid Highlight;outline-offset:-2px} :global([data-wcs="components-supportwidget"].wc-chip.is-busy){outline:2px solid Highlight;outline-offset:-2px}.wc-sweep{background:ButtonText}}
       `}</style>
 
       <div className="wc-pill">

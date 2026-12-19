@@ -123,7 +123,7 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
         .rp-mark.is-interactive{min-height:44px;min-width:min(44px,100%)}
         .rp-toggle{position:absolute;inset:0;z-index:2;box-sizing:border-box;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;cursor:pointer;touch-action:manipulation} :global([data-wcs="components-rotatingpill"].rp-toggle){position:absolute;inset:0;z-index:2;box-sizing:border-box;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;cursor:pointer;touch-action:manipulation}
         .rp-toggle:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px} :global([data-wcs="components-rotatingpill"].rp-toggle:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px}
-        @media(forced-colors:active){.rp-toggle:focus-visible{outline-color:Highlight}}
+        @media(forced-colors:active){.rp-toggle:focus-visible{outline-color:Highlight} :global([data-wcs="components-rotatingpill"].rp-toggle:focus-visible){outline-color:Highlight}}
         .rp-mark::before{
           content:'';position:absolute;inset:0;background:#fff;border-radius:inherit;
           transform:scaleX(0);transform-origin:right center;z-index:0;pointer-events:none;
@@ -163,7 +163,7 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
         @media(prefers-reduced-motion:reduce){
           /* The toggle is a shared <Button>, which does not receive the scoped
              jsx class, so hide it through its data-wcs hook as well. */
-          .rp-toggle{display:none} :global([data-wcs="components-rotatingpill"].rp-toggle){display:none}
+          .rp-toggle{display:none} so hide it through its data-wcs hook as well. */ :global([data-wcs="components-rotatingpill"].rp-toggle){display:none} :global([data-wcs="components-rotatingpill"].rp-toggle){display:none}
           .rp-mark,.rp-mark::before,.rp-mark-dot{transition:none;animation:none}
           .rp-cycle,.rp-cyc-word{transition:none}
         }

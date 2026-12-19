@@ -345,7 +345,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           @keyframes ps-eyebrow-enter{from{opacity:.75;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
           @keyframes ps-icon-enter{from{opacity:.75;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
         }
-        @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.ps-action:hover{translate:0 -2px}}
+        @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.ps-action:hover{translate:0 -2px}} @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){:global([data-wcs="components-publicshare"].ps-action:hover){translate:0 -2px}}
         .ps-action:active{transform:translateY(0);translate:none} :global([data-wcs="components-publicshare"].ps-action:active){transform:translateY(0);translate:none}
         .ps-menu-item:focus-visible{
           outline:3px solid var(--public-control-focus);outline-offset:3px;
@@ -440,7 +440,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           .ps-menu{width:100%}
         }
         @media(max-width:279px){
-          .ps-menu-item{grid-template-columns:28px minmax(0,1fr);gap:6px;padding:7px 4px}
+          .ps-menu-item{grid-template-columns:28px minmax(0,1fr);gap:6px;padding:7px 4px} :global([data-wcs="components-publicshare"].ps-menu-item){grid-template-columns:28px minmax(0,1fr);gap:6px;padding:7px 4px}
           .ps-menu-icon{width:28px;height:28px}
           .ps-chevron{display:none}
           .ps-menu-head{padding-inline:4px}
@@ -452,9 +452,9 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         @media(max-width:191.98px){
           .ps-menu::before{display:none}
         }
-        @media(forced-colors:active){.ps-menu-item:focus-visible{outline-color:Highlight}.ps-tip{background:Canvas;color:CanvasText;border:1px solid CanvasText}}
+        @media(forced-colors:active){.ps-menu-item:focus-visible{outline-color:Highlight} :global([data-wcs="components-publicshare"].ps-menu-item:focus-visible){outline-color:Highlight}.ps-tip{background:Canvas;color:CanvasText;border:1px solid CanvasText}}
         @media(prefers-reduced-motion:reduce){
-          .ps-action,.ps-tip{transition:none}
+          .ps-action,.ps-tip{transition:none} :global([data-wcs="components-publicshare"].ps-action){transition:none}
           .ps-action:hover{transform:none;box-shadow:none} :global([data-wcs="components-publicshare"].ps-action:hover){transform:none;box-shadow:none}
         }
       `}</style>

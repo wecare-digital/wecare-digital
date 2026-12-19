@@ -608,7 +608,7 @@ const InboxView: React.FC = () => {
         }
 
         @media (prefers-reduced-motion:reduce){
-          .ib-row,.ib-back,.ib-composer-send{ transition:none; }
+          .ib-row,.ib-back,.ib-composer-send{ transition:none; } :global([data-wcs="components-ws-inbox-inboxview"].ib-row), :global([data-wcs="components-ws-inbox-inboxview"].ib-back), :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send){ transition:none; }
         }
       `}</style>
     </section>

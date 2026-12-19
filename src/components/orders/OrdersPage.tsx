@@ -918,6 +918,9 @@ export default function OrdersPage (): React.ReactElement {
             .ord-copy:hover:not(:disabled),.ord-inv:hover:not(:disabled){
               background:var(--public-brand-lime);color:var(--public-brand-green);
               border:0;box-shadow:none;transform:none;opacity:1;
+            } :global([data-wcs="components-orders-orderspage"].ord-copy:hover:not(:disabled)){
+              background:var(--public-brand-lime);color:var(--public-brand-green);
+              border:0;box-shadow:none;transform:none;opacity:1;
             }
           }
           .ord-account-action:focus-visible,

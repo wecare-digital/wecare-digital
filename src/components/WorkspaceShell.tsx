@@ -427,11 +427,11 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             }
           }
           @media(prefers-reduced-motion:reduce){
-            .workspace-action,.profile-signout{transition:none}
+            .workspace-action,.profile-signout{transition:none} :global([data-wcs="components-workspaceshell"].workspace-action), :global([data-wcs="components-workspaceshell"].profile-signout){transition:none}
             .workspace-action-inner{scroll-behavior:auto}
           }
           @media(forced-colors:active){
-            .workspace-action,.profile-menu,.profile-signout{border-color:CanvasText}
+            .workspace-action,.profile-menu,.profile-signout{border-color:CanvasText} :global([data-wcs="components-workspaceshell"].workspace-action), :global([data-wcs="components-workspaceshell"].profile-signout){border-color:CanvasText}
           }
         `}</style>
       </div>

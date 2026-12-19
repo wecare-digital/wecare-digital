@@ -436,7 +436,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
           transition:background-color .18s ease;
         }
         .orm-more svg{width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);fill:currentColor} :global([data-wcs="components-orders-orderactionsmenu"].orm-more) svg{width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);fill:currentColor}
-        @media (hover:hover) and (pointer:fine){.orm-more:hover:not(:disabled){background:var(--public-brand-lime)}}
+        @media (hover:hover) and (pointer:fine){.orm-more:hover:not(:disabled){background:var(--public-brand-lime)} :global([data-wcs="components-orders-orderactionsmenu"].orm-more:hover:not(:disabled)){background:var(--public-brand-lime)}}
         .orm-more[aria-expanded='true']{background:var(--public-lime-tint);box-shadow:inset 0 -2px 0 var(--public-brand-green)} :global([data-wcs="components-orders-orderactionsmenu"].orm-more[aria-expanded='true']){background:var(--public-lime-tint);box-shadow:inset 0 -2px 0 var(--public-brand-green)}
         .orm-more:disabled{opacity:.6;cursor:not-allowed} :global([data-wcs="components-orders-orderactionsmenu"].orm-more:disabled){opacity:.6;cursor:not-allowed}
         .orm-more:focus-visible{
@@ -498,7 +498,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
           min-block-size:var(--public-menu-row-height);box-sizing:border-box;padding:7px 10px;border-radius:var(--public-picker-option-radius);
           color:var(--public-brand-green);text-decoration:none;
         }
-        @media (hover:hover) and (pointer:fine){.orm-item:hover{background:var(--public-nav-hover)}}
+        @media (hover:hover) and (pointer:fine){.orm-item:hover{background:var(--public-nav-hover)} :global([data-wcs="components-orders-orderactionsmenu"].orm-item:hover){background:var(--public-nav-hover)}}
         .orm-item:focus-visible{
           background:var(--public-nav-hover);outline:var(--public-focus-ring) solid var(--public-brand-green);
           outline-offset:0;
@@ -543,6 +543,11 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
             --order-menu-pane-width-0:env(viewport-segment-width 0 0);
             --order-menu-pane-left-1:env(viewport-segment-left 1 0);
             --order-menu-pane-width-1:env(viewport-segment-width 1 0);
+          } :global([data-wcs="components-orders-orderactionsmenu"].orm-more){
+            --order-menu-pane-left-0:env(viewport-segment-left 0 0);
+            --order-menu-pane-width-0:env(viewport-segment-width 0 0);
+            --order-menu-pane-left-1:env(viewport-segment-left 1 0);
+            --order-menu-pane-width-1:env(viewport-segment-width 1 0);
           }
         }
         /* The 280px acceptance fixture caught a clipped voice-search target.
@@ -555,7 +560,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
           .orm-search-field > :global(button.voice-search-mic){position:static;inset:auto;transform:none;flex:0 0 46px;inline-size:46px;min-inline-size:46px;block-size:46px;min-block-size:46px}
         }
         @media(max-width:279px){
-          .orm-item,.orm-family-title{gap:6px;padding-inline:6px}
+          .orm-item,.orm-family-title{gap:6px;padding-inline:6px} :global([data-wcs="components-orders-orderactionsmenu"].orm-item){gap:6px;padding-inline:6px}
           .orm-child{padding-inline-start:14px} :global([data-wcs="components-orders-orderactionsmenu"].orm-child){padding-inline-start:14px}
           .orm-section{padding-inline:10px}
           .orm-footer{flex-wrap:wrap;padding-inline:10px}

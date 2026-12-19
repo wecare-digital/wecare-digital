@@ -423,7 +423,7 @@ const CommunicationsPage: React.FC<PageProps> = ( { signOut, user } ) => {
           .manage-row{padding:12px} :global([data-wcs="pages-workspace-communications-index"].manage-row){padding:12px}
         }
         @media(prefers-reduced-motion:reduce){
-          .manage-row,.comms-tabs button{scroll-behavior:auto}
+          .manage-row,.comms-tabs button{scroll-behavior:auto} :global([data-wcs="pages-workspace-communications-index"].manage-row){scroll-behavior:auto}
         }
       `}</style>
     </>
