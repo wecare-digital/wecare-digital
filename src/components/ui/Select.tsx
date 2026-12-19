@@ -256,6 +256,15 @@ const Select: React.FC<SelectProps> = ( {
 
     const onSearchKey = ( event: React.KeyboardEvent<HTMLInputElement> ) => {
         if ( event.nativeEvent.isComposing ) return;
+        if ( event.key === 'Escape' ) {
+            // Same contract as the trigger: the picker owns this press, so a host document or
+            // window shortcut (or a parent dialog) never sees it. Focus returns to the trigger.
+            event.preventDefault();
+            event.stopPropagation();
+            setOpen( false );
+            triggerRef.current?.focus();
+            return;
+        }
         const enabled = visibleIndices.filter( index => !flat[ index ].disabled );
         if ( event.key === 'ArrowDown' || event.key === 'ArrowUp' ) {
             event.preventDefault();
