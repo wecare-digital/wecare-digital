@@ -359,7 +359,7 @@ async function application (ctx, { recorded, payReplies }) {
   });
   return log;
 }
-async function applicationToPay (ctx) {
+async function applicationToPay (ctx, log) {
   const page = await open(ctx, `/orders/request/#action=submit-application&order=${ ORDER }&ref=${ encodeURIComponent(`${ APP_REQ }~${ APP_RESP }~${ APP_VER }`) }`);
   await page.getByRole('button', { name: /^Submit Application/ }).click({ timeout: 20000 });
   await page.getByRole('button', { name: 'Review charges' }).click({ timeout: 10000 });
@@ -367,23 +367,27 @@ async function applicationToPay (ctx) {
   await pay.waitFor({ timeout: 10000 });
   assert.ok(await page.locator('[data-checkout-legal-line]').count() >= 1, 'legal line beside the pay action');
   assert.equal(await page.locator('input[type=checkbox]:checked').count(), 0, 'nothing preselected');
+  // Page load, form load and the charges review are not acceptance: nothing is recorded yet.
+  assert.equal(log.records, 0, 'no acceptance recorded before the pay click: ' + log.records);
   return { page, pay };
 }
 await scenario('13 RequestApplication: 409 LEGAL_ACCEPTANCE_REQUIRED -> record once -> re-post once', async ctx => {
   const log = await application(ctx, { recorded: { json: { legalAccepted: true } },
     payReplies: [ { status: 409, json: { status: 'LEGAL_ACCEPTANCE_REQUIRED' } }, { json: { state: 'received', amountPaise: 19900 } } ] });
-  const { page, pay } = await applicationToPay(ctx);
+  const { page, pay } = await applicationToPay(ctx, log);
   await pay.click();
   await page.waitForFunction(() => /Payment verified/.test(document.body.innerText), null, { timeout: 10000 });
   assert.equal(log.records, 1, 'recorded once: ' + log.records);
   assert.equal(log.pays, 2, 'pay posted twice (original + one re-post): ' + log.pays);
   assert.equal(log.recordBodies[0].confirmations.termsAgreed, true);
+  assert.equal(log.recordBodies[0].confirmations.privacyAcknowledged, true);
+  assert.equal(log.recordBodies[0].acceptanceMethod, 'pay-click', 'the pay click is the recorded method');
   await shot(page, '13-request-application-legal-repost');
 });
 await scenario('13b RequestApplication: record fails -> nothing charged, no re-post, payable form kept', async ctx => {
   const log = await application(ctx, { recorded: { status: 500, json: {} },
     payReplies: [ { status: 409, json: { status: 'LEGAL_ACCEPTANCE_REQUIRED' } }, { json: { state: 'received' } } ] });
-  const { page, pay } = await applicationToPay(ctx);
+  const { page, pay } = await applicationToPay(ctx, log);
   await pay.click();
   await page.waitForFunction(() => /Nothing was charged/.test(document.body.innerText), null, { timeout: 10000 });
   assert.equal(log.records, 1);
@@ -394,7 +398,7 @@ await scenario('13b RequestApplication: record fails -> nothing charged, no re-p
 });
 await scenario('13c RequestApplication: a second legal 409 does not loop', async ctx => {
   const log = await application(ctx, { recorded: { json: { legalAccepted: true } }, payReplies: [ { status: 409, json: { status: 'LEGAL_ACCEPTANCE_REQUIRED' } } ] });
-  const { page, pay } = await applicationToPay(ctx);
+  const { page, pay } = await applicationToPay(ctx, log);
   await pay.click();
   await page.waitForTimeout(2000);
   assert.equal(log.records, 1); assert.equal(log.pays, 2);

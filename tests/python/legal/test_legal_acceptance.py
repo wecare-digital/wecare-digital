@@ -198,6 +198,18 @@ def test_status_read_does_not_write(handler, monkeypatch):
     assert table.updates == [] and audits == []
 
 
+@pytest.mark.parametrize("extra", [{"acceptanceMethod": "pay-click"},
+                                   {"documents": dict(VERSIONS)},
+                                   {"confirmations": {"termsAgreed": True, "privacyAcknowledged": True}}])
+def test_status_read_cannot_carry_acceptance_fields(handler, monkeypatch, extra):
+    # The read is what a page may call on load. It must never become a record, even when a
+    # client attaches the fields a pay click sends.
+    table, audits = _setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER})
+    status, body = _call(handler, {"action": "legalAcceptanceStatus", **extra})
+    assert status == 400 and body["error"] == "UNEXPECTED_FIELD"
+    assert table.updates == [] and audits == []
+
+
 def test_audit_unavailable_keeps_acceptance_and_logs_marker(handler, monkeypatch):
     table, _ = _setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER})
     monkeypatch.setattr(handler, "record_audit", lambda **kw: None)

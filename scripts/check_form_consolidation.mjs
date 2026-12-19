@@ -43,4 +43,19 @@ const checkout = read( 'src/lib/razorpayCustomCheckout.tsx' );
 for ( const m of checkout.match( /<Select\b[^>]*>/g ) || [] ) assert.ok( /\blabel=/.test( m ), 'Checkout Select needs a visible label: ' + m.slice( 0, 60 ) );
 assert.ok( !/<textarea[^>]*\bstyle=/.test( read( 'src/contexts/ConfirmContext.tsx' ) ), 'ConfirmContext textarea must not carry inline style' );
 assert.ok( !/<button\b/.test( read( 'src/components/ErrorBoundary.tsx' ) ), 'ErrorBoundary actions must use ui/Button' );
+// Admin fields left after #3707: each keeps the integrated-field frame and data-public-ui.
+const links = read( 'src/components/workspace/messaging/Links.tsx' );
+assert.ok( /<label data-public-integrated-field="" style=\{ \{ flex: 1 \} \}><span>\{ editingCode \? 'Short Code' : 'Custom Code \(optional\)' \}<\/span><input className="link-input" data-public-ui=""/.test( links ), 'Links short code field uses the integrated-field frame' );
+assert.ok( !/<label className="link-label">\s*\{ editingCode/.test( links ), 'Links short code label must not wrap the Random button' );
+const payFlow = read( 'src/components/workspace/pay/PayFlow.tsx' );
+assert.ok( /<div className="form-group" key=\{ spec\.key \} data-public-integrated-field=\{ spec\.key === 'country' \? undefined : '' \}>/.test( payFlow ), 'PayFlow address fields use the integrated-field frame' );
+assert.ok( /onChange=\{ e => onChange\( \{ \.\.\.value, \[ spec\.key \]: e\.target\.value \} \) \}\s*data-public-ui=""/.test( payFlow ), 'PayFlow address inputs carry data-public-ui' );
+const timing = read( 'src/components/workspace/pay/VaultDeliveryTiming.tsx' );
+assert.ok( /<div className="vdt-field" data-public-integrated-field="">\s*<label htmlFor="vdt-access-seconds">/.test( timing ) && /onChange=\{ event => update\( event\.target\.value \) \}\s*data-public-ui="" \/>/.test( timing ), 'Vault delivery delay uses the integrated-field frame' );
+assert.ok( !/\.vdt-input-row input\b/.test( timing ), 'Vault delivery delay input has no bespoke field style' );
+assert.ok( /id="cors-origin"(?:(?!\/>)[\s\S])*?data-public-ui=""\s*\/>/.test( read( 'src/components/workspace/platform/CorsSettings.tsx' ) ), 'CORS origin input carries data-public-ui' );
+const design = read( 'src/components/workspace/platform/DesignReference.tsx' );
+for ( const id of [ 'staff-ref-phone', 'staff-ref-check', 'staff-ref-unavailable' ] )
+  assert.ok( new RegExp( `<input id="${ id }"[^>]*data-public-ui="" />` ).test( design ), `Design reference ${ id } carries data-public-ui` );
+assert.ok( /<label data-public-integrated-field="" style=\{ \{ marginBottom: 10 \} \}><span>Flow JSON<\/span>\s*<textarea data-public-ui=""/.test( read( 'src/components/workspace/whatsapp/send-test.tsx' ) ), 'Flow JSON textarea uses the integrated-field frame' );
 console.log( 'form consolidation ok' );

@@ -515,15 +515,16 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 </label>
               ) }
             </div>
-            <label className="link-label">
-              { editingCode ? 'Short Code' : 'Custom Code (optional)' }
+            { /* The integrated-field <label> wraps only the text box, so the Random button is
+                 outside it and no longer part of the field's accessible name. */ }
+            <div className="link-label">
               <div style={ { display: 'flex', gap: 8, alignItems: 'center' } }>
                 <span style={ { fontSize: 'var(--text-sm)', color: 'var(--text-muted)', whiteSpace: 'nowrap' } }>{ SHORT_LINK_BASE }/</span>
-                <span style={ { flex: 1 } }><input className="link-input" data-public-ui="" data-public-neutral-placeholder="" type="text" placeholder={ formCode } value={ formCode } onChange={ e => setFormCode( e.target.value ) } disabled={ !!editingCode } /></span>
+                <label data-public-integrated-field="" style={ { flex: 1 } }><span>{ editingCode ? 'Short Code' : 'Custom Code (optional)' }</span><input className="link-input" data-public-ui="" data-public-neutral-placeholder="" type="text" placeholder={ formCode } value={ formCode } onChange={ e => setFormCode( e.target.value ) } disabled={ !!editingCode } aria-describedby={ editingCode ? 'link-code-locked-hint' : undefined } /></label>
                 { !editingCode && <Button size="sm" variant="secondary" className="link-gen-btn" onClick={ generateCode }>Random</Button> }
               </div>
-              { editingCode && <span style={ { fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 4 } }>Short code can&apos;t be changed. Create a new link to use a different code.</span> }
-            </label>
+              { editingCode && <span id="link-code-locked-hint" style={ { fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 4 } }>Short code can&apos;t be changed. Create a new link to use a different code.</span> }
+            </div>
 
             <label className="link-label" style={ { flexDirection: 'row', alignItems: 'center', gap: 8 } }>
               <Checkbox checked={ formActive } onChange={ e => setFormActive( e.target.checked ) } />

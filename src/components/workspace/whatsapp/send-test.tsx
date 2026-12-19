@@ -374,8 +374,8 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                         <h3 style={ { marginTop: 0, fontSize: 'var(--text-md)' } }>Upload flow asset (FLOW_JSON)</h3>
                         <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span>Flow ID</span>
                         <input data-public-ui="" data-public-neutral-placeholder="" value={ faFlowId } onChange={ e => setFaFlowId( e.target.value ) } placeholder="Meta flow id" /></label>
-                        <div style={ label }>Flow JSON</div>
-                        <textarea data-public-ui="" data-public-neutral-placeholder="" aria-label="Flow JSON" value={ faFlowJson } onChange={ e => setFaFlowJson( e.target.value ) } placeholder='{"version":"7.0","screens":[...]}' />
+                        <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span>Flow JSON</span>
+                        <textarea data-public-ui="" data-public-neutral-placeholder="" value={ faFlowJson } onChange={ e => setFaFlowJson( e.target.value ) } placeholder='{"version":"7.0","screens":[...]}' /></label>
                         <Button variant="primary" disabled={ busy } onClick={ submitFlowAsset }>Upload asset</Button>
                         { faAssetResult && (
                             <div style={ { marginTop: 10, fontSize: 'var(--text-sm)' } }>

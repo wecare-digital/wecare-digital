@@ -56,6 +56,10 @@ for (const [name, source, call] of payJourneys) {
   assert.ok(has(source, 'LEGAL_ACCEPTANCE_REQUIRED'), name + ' handles the legal refusal');
   assert.equal((source.match(/recordLegalAcceptance\(/g) || []).length, 1, name + ' has exactly one record call site (no loop)');
   assert.match(source, call, name + ' records with acceptanceMethod pay-click');
+  // Page load is never acceptance: the only record call sits directly under the server's
+  // LEGAL_ACCEPTANCE_REQUIRED refusal of a pay action, and no journey reads status on load.
+  assert.match(source, /if \(.*LEGAL_ACCEPTANCE_REQUIRED.*\)\s*\{?\s*\n\s*\{?\s*\n?\s*const recorded = await recordLegalAcceptance\(/, name + ' records only inside the server refusal branch');
+  assert.doesNotMatch(source, /readLegalAcceptance/, name + ' never reads or records acceptance on load');
 }
 assert.match(application, /recordLegalAcceptance\(token, 'pay-click'\);[\s\S]*?recorded\.kind === 'ok' && recorded\.accepted\) result = await send\(\);[\s\S]*?Nothing was charged/, 'Request application re-posts once after a recorded acceptance and otherwise says nothing was charged');
 assert.doesNotMatch(application, /while \(|for \(.*recordLegalAcceptance/, 'Request application never loops the record call');

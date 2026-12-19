@@ -276,13 +276,13 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <TimeField label="Time" value={ sampleTime } onChange={ setSampleTime } />
                             <ColorField label="Colour" value={ sampleColor } onChange={ setSampleColor } />
                             <FieldFeedbackFrame state="invalid" message="Enter a complete phone number." id="staff-ref-phone-error">
-                                <div data-public-integrated-field=""><label htmlFor="staff-ref-phone">Mobile number</label><input id="staff-ref-phone" type="tel" defaultValue="+91 987" aria-invalid="true" aria-describedby="staff-ref-phone-error" /></div>
+                                <div data-public-integrated-field=""><label htmlFor="staff-ref-phone">Mobile number</label><input id="staff-ref-phone" type="tel" defaultValue="+91 987" aria-invalid="true" aria-describedby="staff-ref-phone-error" data-public-ui="" /></div>
                             </FieldFeedbackFrame>
                             <FieldFeedbackFrame state="checking">
-                                <div data-public-integrated-field=""><label htmlFor="staff-ref-check">Checking (sample)</label><input id="staff-ref-check" type="text" value="Sample reference" readOnly /></div>
+                                <div data-public-integrated-field=""><label htmlFor="staff-ref-check">Checking (sample)</label><input id="staff-ref-check" type="text" value="Sample reference" readOnly data-public-ui="" /></div>
                             </FieldFeedbackFrame>
                             <FieldFeedbackFrame state="unavailable" message="Try again when the service is available.">
-                                <div data-public-integrated-field=""><label htmlFor="staff-ref-unavailable">Unavailable (sample)</label><input id="staff-ref-unavailable" type="text" value="Sample reference" readOnly /></div>
+                                <div data-public-integrated-field=""><label htmlFor="staff-ref-unavailable">Unavailable (sample)</label><input id="staff-ref-unavailable" type="text" value="Sample reference" readOnly data-public-ui="" /></div>
                             </FieldFeedbackFrame>
                             <div className="form-group">
                                 <label style={ { display: 'block', fontSize: 14, fontWeight: 500, color: '#374151', marginBottom: 8 } }>Checkbox + Radio</label>

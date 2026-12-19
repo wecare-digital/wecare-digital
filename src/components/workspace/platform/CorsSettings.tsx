@@ -141,6 +141,7 @@ const CorsSettingsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) =>
                                         id="cors-origin" type="text" value={ customInput } aria-invalid={ !!originError || undefined } aria-describedby={ originError ? 'cors-origin-error' : undefined }
                                         onChange={ e => { setCustomInput( e.target.value ); setOriginError( '' ); } }
                                         onKeyDown={ e => { if ( e.key === 'Enter' ) addCustom(); } }
+                                        data-public-ui=""
                                     /></div>
                                 </FieldFeedbackFrame></div>
                                 <Button variant="secondary" size="sm" onClick={ addCustom }>Add</Button>
