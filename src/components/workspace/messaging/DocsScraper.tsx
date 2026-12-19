@@ -128,19 +128,19 @@ const DocsScraperPage: React.FC<PageProps> = ( { signOut, user, embedded = false
                     <h2 style={ h2 }>Add a documentation source</h2>
                     <div style={ { display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 10 } }>
                         <label data-public-integrated-field=""><span>Name</span>
-                            <input data-public-ui="" data-public-neutral-placeholder="" style={ input } placeholder="Name (e.g. meta-business-agent)"
+                            <input data-public-ui="" data-public-neutral-placeholder=""  placeholder="Name (e.g. meta-business-agent)"
                                 value={ form.name } onChange={ e => setForm( { ...form, name: e.target.value } ) } />
                         </label>
                         <label data-public-integrated-field=""><span>Root URL</span>
-                            <input data-public-ui="" data-public-neutral-placeholder="" style={ input } placeholder="Root URL (https://developers.facebook.com/documentation/…)"
+                            <input data-public-ui="" data-public-neutral-placeholder=""  placeholder="Root URL (https://developers.facebook.com/documentation/…)"
                                 value={ form.rootUrl } onChange={ e => setForm( { ...form, rootUrl: e.target.value } ) } />
                         </label>
                         <label data-public-integrated-field=""><span>Path prefix (optional)</span>
-                            <input data-public-ui="" data-public-neutral-placeholder="" style={ input } placeholder="Path prefix (optional — auto-derived from URL)"
+                            <input data-public-ui="" data-public-neutral-placeholder=""  placeholder="Path prefix (optional — auto-derived from URL)"
                                 value={ form.pathPrefix } onChange={ e => setForm( { ...form, pathPrefix: e.target.value } ) } />
                         </label>
                         <label data-public-integrated-field=""><span>Content selector</span>
-                            <input data-public-ui="" data-public-neutral-placeholder="" style={ input } placeholder="Content selector (default: main)"
+                            <input data-public-ui="" data-public-neutral-placeholder=""  placeholder="Content selector (default: main)"
                                 value={ form.contentSelector } onChange={ e => setForm( { ...form, contentSelector: e.target.value } ) } />
                         </label>
                     </div>
@@ -198,7 +198,6 @@ const DocsScraperPage: React.FC<PageProps> = ( { signOut, user, embedded = false
 // the site theme — no hard-coded colors. Inputs/buttons are globally themed.
 const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-4)', marginBottom: 'var(--space-4)', boxShadow: 'var(--shadow-sm)' };
 const h2: React.CSSProperties = { fontSize: 'var(--h4)', fontWeight: 600, margin: '0 0 var(--space-3)', color: 'var(--text)' };
-const input: React.CSSProperties = { width: '100%' };
 // changelog entry type -> shared .status-pill class (new=read/green, updated=sent/blue, error=failed/red)
 const badgeClass = ( type: string ): string =>
     `status-pill ${type === 'new' ? 'status-read' : type === 'updated' ? 'status-sent' : 'status-failed'}`;

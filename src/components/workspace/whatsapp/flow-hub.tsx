@@ -292,18 +292,17 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
               <div style={ { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem', fontSize: '0.8rem' } }>
                 <div data-public-integrated-field="">
                   <label style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Flow ID (Meta)</label>
-                  <input type="text" value={ regForm.flowId || '' } readOnly aria-label="Retained Meta Flow ID" 
-                    style={ { width: '100%', padding: '0.4rem', background: 'var(--bg-secondary)' } } data-public-ui="" />
+                  <input type="text" value={ regForm.flowId || '' } readOnly aria-label="Retained Meta Flow ID" data-public-ui="" />
                 </div>
                 <label data-public-integrated-field="">
                   <span style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Flow Code</span>
                   <input type="text" value={ regForm.flowCode || '' } onChange={ e => setRegForm( { ...regForm, flowCode: e.target.value } ) }
-                    placeholder="01.WD_SR" style={ { width: '100%', padding: '0.4rem' } } data-public-ui="" data-public-neutral-placeholder="" />
+                    placeholder="01.WD_SR" data-public-ui="" data-public-neutral-placeholder="" />
                 </label>
                 <label data-public-integrated-field="">
                   <span style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Flow Name</span>
                   <input type="text" value={ regForm.flowName || '' } onChange={ e => setRegForm( { ...regForm, flowName: e.target.value } ) }
-                    placeholder="Submit Request" style={ { width: '100%', padding: '0.4rem' } } data-public-ui="" data-public-neutral-placeholder="" />
+                    placeholder="Submit Request" data-public-ui="" data-public-neutral-placeholder="" />
                 </label>
                 <div>
                   <label style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Flow Type</label>
@@ -314,12 +313,12 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                 <label data-public-integrated-field="">
                   <span style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>WABA ID</span>
                   <input type="text" value={ regForm.wabaId || '' } onChange={ e => setRegForm( { ...regForm, wabaId: e.target.value } ) }
-                    placeholder="2094615664435155" style={ { width: '100%', padding: '0.4rem' } } data-public-ui="" data-public-neutral-placeholder="" />
+                    placeholder="2094615664435155" data-public-ui="" data-public-neutral-placeholder="" />
                 </label>
                 <label data-public-integrated-field="">
                   <span style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Submission Prefix</span>
                   <input type="text" value={ regForm.submissionPrefix || '' } onChange={ e => setRegForm( { ...regForm, submissionPrefix: e.target.value } ) }
-                    placeholder="WD-SR" style={ { width: '100%', padding: '0.4rem' } } data-public-ui="" data-public-neutral-placeholder="" />
+                    placeholder="WD-SR" data-public-ui="" data-public-neutral-placeholder="" />
                 </label>
                 <div>
                   <label style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Status</label>
@@ -338,8 +337,7 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                   <input type="text" value={ regForm.entryTemplateName || '' }
                     onChange={ e => setRegForm( { ...regForm, entryTemplateName: e.target.value } ) }
                     disabled={ regForm.entryMode !== 'payment_template' }
-                    placeholder={ regForm.entryMode === 'payment_template' ? 'Approved Meta template name' : 'Not used for this entry mode' }
-                    style={ { width: '100%', padding: '0.4rem' } } data-public-ui="" data-public-neutral-placeholder="" />
+                    placeholder={ regForm.entryMode === 'payment_template' ? 'Approved Meta template name' : 'Not used for this entry mode' } data-public-ui="" data-public-neutral-placeholder="" />
                 </label>
                 <div>
                   <label style={ { display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '1.2rem' } }>
@@ -352,8 +350,7 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                   <label data-public-integrated-field="">
                     <span style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Amount (paise)</span>
                     <input type="number" value={ regForm.paymentAmount || 0 }
-                      onChange={ e => setRegForm( { ...regForm, paymentAmount: parseInt( e.target.value ) || 0 } ) }
-                      style={ { width: '100%', padding: '0.4rem', border: '1px solid #d1d5db', borderRadius: '0.25rem' } } data-public-ui="" />
+                      onChange={ e => setRegForm( { ...regForm, paymentAmount: parseInt( e.target.value ) || 0 } ) } data-public-ui="" />
                   </label>
                 ) }
               </div>
@@ -602,9 +599,8 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
       { activeTab === 'journey' && (
         <div>
           <div style={ { display: 'flex', gap: '0.5rem', marginBottom: '1rem' } }>
-            <input type="text" value={ journeyPhone } onChange={ e => setJourneyPhone( e.target.value ) }
+            <input data-public-ui="" data-public-neutral-placeholder="" aria-label="Journey phone number" type="text" value={ journeyPhone } onChange={ e => setJourneyPhone( e.target.value ) }
               placeholder="Phone number (e.g. 919876543210)"
-              style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', width: '250px' } }
               onKeyDown={ e => e.key === 'Enter' && loadJourney() } />
             <Button variant="primary" size="sm" onClick={ loadJourney } disabled={ journeyLoading }>
               { journeyLoading ? 'Loading...' : 'View Journey' }

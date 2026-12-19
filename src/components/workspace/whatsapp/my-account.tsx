@@ -180,8 +180,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                             </div>
                         ) }
                     <div style={ { marginTop: 12, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } }>
-                        <input value={ addAmt } onChange={ e => setAddAmt( e.target.value ) } type="number" placeholder="amount (INR)"
-                            style={ { width: 140, padding: '7px 10px', border: '1px solid #d0d0d0', borderRadius: 6, fontSize: 'var(--text-md)' } } />
+                        <label data-public-integrated-field=""><span>Amount (INR)</span><input data-public-ui="" data-public-neutral-placeholder="" value={ addAmt } onChange={ e => setAddAmt( e.target.value ) } type="number" placeholder="amount (INR)" /></label>
                         <Button variant="primary" size="sm" onClick={ addFunds } disabled={ adding }>
                             { adding ? 'Creating link…' : 'Add funds' }
                         </Button>
@@ -207,10 +206,8 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                 <div style={ card }>
                     <h3 style={ { marginTop: 0, fontSize: 'var(--text-base)' } }>Send a message</h3>
                     <p style={ { fontSize: 'var(--text-xs)', color: '#777', marginTop: 0 } }>Sends from your WhatsApp number. Charged to your prepaid wallet.</p>
-                    <input type="text" value={ sendTo } onChange={ e => setSendTo( e.target.value ) } placeholder="Recipient (E.164, e.g. 919900000000)"
-                        style={ { width: '100%', padding: '8px 10px', fontSize: 'var(--text-md)', marginBottom: 8 } } />
-                    <textarea value={ sendText } onChange={ e => setSendText( e.target.value ) } placeholder="Message text"
-                        style={ { width: '100%', minHeight: 80, padding: '8px 10px', fontSize: 'var(--text-md)', marginBottom: 8 } } />
+                    <label data-public-integrated-field=""><span>Recipient (E.164)</span><input data-public-ui="" data-public-neutral-placeholder="" type="text" value={ sendTo } onChange={ e => setSendTo( e.target.value ) } placeholder="Recipient (E.164, e.g. 919900000000)" /></label>
+                    <label data-public-integrated-field=""><span>Message text</span><textarea data-public-ui="" data-public-neutral-placeholder="" value={ sendText } onChange={ e => setSendText( e.target.value ) } placeholder="Message text" /></label>
                     <Button variant="primary" size="md" onClick={ sendMessage } disabled={ sending }>
                         { sending ? 'Sending…' : 'Send message' }
                     </Button>

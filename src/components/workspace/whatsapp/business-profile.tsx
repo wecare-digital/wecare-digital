@@ -151,19 +151,16 @@ const BusinessProfilePage: React.FC<PageProps> = ( { signOut, user, embedded = f
             <div style={ { display: 'grid', gap: 16 } }>
               <label data-public-integrated-field="">
                 <span style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>About (max 139 chars)</span>
-                <input type="text" value={ form.about } onChange={ e => setForm( { ...form, about: e.target.value } ) } maxLength={ 139 }
-                  style={ { width: '100%', padding: '8px 12px', fontSize: 'var(--text-md)' } } data-public-ui="" />
+                <input type="text" value={ form.about } onChange={ e => setForm( { ...form, about: e.target.value } ) } maxLength={ 139 } data-public-ui="" />
               </label>
               <label data-public-integrated-field="">
                 <span style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>Description (max 512 chars)</span>
-                <textarea value={ form.description } onChange={ e => setForm( { ...form, description: e.target.value } ) } maxLength={ 512 } rows={ 3 }
-                  style={ { width: '100%', padding: '8px 12px', fontSize: 'var(--text-md)', resize: 'vertical' } } data-public-ui="" />
+                <textarea value={ form.description } onChange={ e => setForm( { ...form, description: e.target.value } ) } maxLength={ 512 } rows={ 3 } data-public-ui="" />
               </label>
               <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 16 } }>
                 <label data-public-integrated-field="">
                   <span style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>Email</span>
-                  <input type="text" value={ form.email } onChange={ e => setForm( { ...form, email: e.target.value } ) }
-                    style={ { width: '100%', padding: '8px 12px', fontSize: 'var(--text-md)' } } data-public-ui="" />
+                  <input type="text" value={ form.email } onChange={ e => setForm( { ...form, email: e.target.value } ) } data-public-ui="" />
                 </label>
                 <div>
                   <label style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>Vertical</label>
@@ -174,13 +171,11 @@ const BusinessProfilePage: React.FC<PageProps> = ( { signOut, user, embedded = f
               </div>
               <label data-public-integrated-field="">
                 <span style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>Address</span>
-                <input type="text" value={ form.address } onChange={ e => setForm( { ...form, address: e.target.value } ) }
-                  style={ { width: '100%', padding: '8px 12px', fontSize: 'var(--text-md)' } } data-public-ui="" />
+                <input type="text" value={ form.address } onChange={ e => setForm( { ...form, address: e.target.value } ) } data-public-ui="" />
               </label>
               <label data-public-integrated-field="">
                 <span style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>Websites (comma-separated)</span>
-                <input type="text" value={ form.websites } onChange={ e => setForm( { ...form, websites: e.target.value } ) } placeholder="https://wecare.digital"
-                  style={ { width: '100%', padding: '8px 12px', fontSize: 'var(--text-md)' } } data-public-ui="" data-public-neutral-placeholder="" />
+                <input type="text" value={ form.websites } onChange={ e => setForm( { ...form, websites: e.target.value } ) } placeholder="https://wecare.digital" data-public-ui="" data-public-neutral-placeholder="" />
               </label>
               <Button variant="primary" size="md" onClick={ handleSave } disabled={ saving }>
                 { saving ? 'Saving...' : 'Save Profile' }

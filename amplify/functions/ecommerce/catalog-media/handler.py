@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import os
 import re
+import time
 
 import boto3
 from botocore.exceptions import ClientError
@@ -19,6 +20,37 @@ PREFIX = "secure/d/public/catalog-deploy/catalog/products/"
 # Canonical catalog masters live under secure/d/public; do not fall back to retired paths.
 NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*-4096[.]png$")
 S3 = boto3.client("s3", region_name=REGION)
+
+def _cap_limit(name, default):
+    try:
+        value = int(str(os.environ.get(name, "")).strip())
+    except ValueError:
+        return default
+    return value if value > 0 else default
+
+# Per-client, per-container cap (fixed window, in process memory; fails open). Inline because
+# this function ships as a dedicated package without lambda_utils. Each hit returns up to a 4096px PNG through API Gateway, so this is the bandwidth-bearing public route.
+_CAP_PER_MINUTE = _cap_limit("CATALOG_MEDIA_IP_PER_MINUTE", 120)
+_CAP_WINDOW = 60
+_CAP_MAX_CLIENTS = 4096
+_cap_slots = {}
+def _over_cap(event):
+    """True when this client IP has used its per-minute allowance. Returns (over, retry_after)."""
+    try:
+        ip = str((((event.get("requestContext") or {}).get("http") or {}).get("sourceIp")) or "unknown")
+        now = time.monotonic()
+        start, count = _cap_slots.get(ip, (now, 0))
+        if now - start >= _CAP_WINDOW:
+            start, count = now, 0
+        if count >= _CAP_PER_MINUTE:
+            return True, max(1, int(_CAP_WINDOW - (now - start)) + 1)
+        if ip not in _cap_slots and len(_cap_slots) >= _CAP_MAX_CLIENTS:
+            for k in [k for k, (s, _) in _cap_slots.items() if now - s >= _CAP_WINDOW] or list(_cap_slots)[:_CAP_MAX_CLIENTS // 4]:
+                _cap_slots.pop(k, None)
+        _cap_slots[ip] = (start, count + 1)
+    except Exception:
+        pass
+    return False, 0
 
 
 def _response(status: int, body: str = "", *, content_type: str = "text/plain",
@@ -62,6 +94,9 @@ def handler(event, context):
     name = path[len(marker):].strip("/")
     if "/" in name or "\\" in name or not NAME.fullmatch(name):
         return _response(404, "NOT_FOUND")
+    over, retry = _over_cap(event)
+    if over:
+        return _response(429, "RATE_LIMITED", extra_headers={"Retry-After": str(retry), "Cache-Control": "no-store"})
 
     try:
         obj = S3.get_object(Bucket=BUCKET, Key=PREFIX + name)

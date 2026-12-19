@@ -352,8 +352,7 @@ export default function SubscribeSettings () {
               <label data-public-integrated-field=""><span>{ field === 'body' ? 'Opening message' : field === 'flowCta' ? 'Button text' : 'Confirmation inside Flow' }</span>
                 <textarea aria-label={ `${scenario} ${field}` } required maxLength={ field === 'flowCta' ? 20 : 1024 } aria-invalid={ !!correction || undefined } aria-describedby={ correction ? key + '-error' : undefined }
                   rows={ field === 'flowCta' ? 1 : 3 } value={ messages[ scenario ][ field ] }
-                  onChange={ event => { if ( correction ) setMessageFieldError( null ); setMessages( previous => ( { ...previous, [ scenario ]: { ...previous[ scenario ], [ field ]: event.target.value } } ) ); } }
-                  style={ input } />
+                  onChange={ event => { if ( correction ) setMessageFieldError( null ); setMessages( previous => ( { ...previous, [ scenario ]: { ...previous[ scenario ], [ field ]: event.target.value } } ) ); } } />
               </label>
             </FieldFeedbackFrame></div>;
           } ) }

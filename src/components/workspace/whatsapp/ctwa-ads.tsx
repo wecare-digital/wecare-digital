@@ -219,18 +219,18 @@ const CtwaAdsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } )
                             onChange={ v => setObjective( v as MarketingAdInput['objective'] ) }
                             options={ OBJECTIVE_OPTIONS } style={ SELECT_LAYOUT } />
                     </div>
-                    <label data-public-integrated-field=""><span style={ label }>Campaign name</span><input style={ input } value={ name } onChange={ e => setName( e.target.value ) } data-public-ui="" /></label>
-                    <label data-public-integrated-field=""><span style={ label }>Daily budget (₹)</span><input style={ input } type="number" value={ dailyBudgetRs } onChange={ e => setDailyBudgetRs( e.target.value ) } data-public-ui="" /></label>
-                    <label style={ { gridColumn: '1 / span 2' } } data-public-integrated-field=""><span style={ label }>Headline</span><input style={ input } value={ headline } onChange={ e => setHeadline( e.target.value ) } data-public-ui="" /></label>
-                    <label style={ { gridColumn: '1 / span 2' } } data-public-integrated-field=""><span style={ label }>Primary text</span><input style={ input } value={ primaryText } onChange={ e => setPrimaryText( e.target.value ) } data-public-ui="" /></label>
-                    <label data-public-integrated-field=""><span style={ label }>Description</span><input style={ input } value={ description } onChange={ e => setDescription( e.target.value ) } data-public-ui="" /></label>
+                    <label data-public-integrated-field=""><span style={ label }>Campaign name</span><input value={ name } onChange={ e => setName( e.target.value ) } data-public-ui="" /></label>
+                    <label data-public-integrated-field=""><span style={ label }>Daily budget (₹)</span><input type="number" value={ dailyBudgetRs } onChange={ e => setDailyBudgetRs( e.target.value ) } data-public-ui="" /></label>
+                    <label style={ { gridColumn: '1 / span 2' } } data-public-integrated-field=""><span style={ label }>Headline</span><input value={ headline } onChange={ e => setHeadline( e.target.value ) } data-public-ui="" /></label>
+                    <label style={ { gridColumn: '1 / span 2' } } data-public-integrated-field=""><span style={ label }>Primary text</span><input value={ primaryText } onChange={ e => setPrimaryText( e.target.value ) } data-public-ui="" /></label>
+                    <label data-public-integrated-field=""><span style={ label }>Description</span><input value={ description } onChange={ e => setDescription( e.target.value ) } data-public-ui="" /></label>
                     <div>
                         <label style={ label }>Ad image (optional)</label>
-                        <input style={ { ...input, padding: 6 } } type="file" accept="image/*" onChange={ onUpload } />
+                        <input aria-label="Ad image" type="file" accept="image/*" onChange={ onUpload } />
                         { imageHash && <span style={ { fontSize: 'var(--text-xs)', color: '#065f46' } }>image_hash set ✓</span> }
                     </div>
-                    <label style={ { gridColumn: '1 / span 2' } } data-public-integrated-field=""><span style={ label }>Greeting message (shown in chat)</span><input style={ input } value={ greeting } onChange={ e => setGreeting( e.target.value ) } data-public-ui="" /></label>
-                    <label style={ { gridColumn: '1 / span 2' } } data-public-integrated-field=""><span style={ label }>Autofill message (pre-typed for the customer)</span><input style={ input } value={ autofill } onChange={ e => setAutofill( e.target.value ) } data-public-ui="" /></label>
+                    <label style={ { gridColumn: '1 / span 2' } } data-public-integrated-field=""><span style={ label }>Greeting message (shown in chat)</span><input value={ greeting } onChange={ e => setGreeting( e.target.value ) } data-public-ui="" /></label>
+                    <label style={ { gridColumn: '1 / span 2' } } data-public-integrated-field=""><span style={ label }>Autofill message (pre-typed for the customer)</span><input value={ autofill } onChange={ e => setAutofill( e.target.value ) } data-public-ui="" /></label>
                 </div>
                 <Button onClick={ onCreate } disabled={ busy !== '' }>{ busy === 'create' ? 'Creating…' : 'Create ad (paused)' }</Button>
             </div>

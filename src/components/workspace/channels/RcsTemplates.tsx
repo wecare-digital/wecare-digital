@@ -138,7 +138,7 @@ const RcsTemplatesPageBody: React.FC<PageProps> = ( { embedded } ) => {
                         {/* Name */ }
                         <div style={ { marginBottom: 12 } }>
                             <label data-public-integrated-field=""><span style={ { display: 'block', fontWeight: 500, marginBottom: 4, fontSize: 'var(--text-sm)' } }>Template Name *</span>
-                            <input type="text" value={ newName } onChange={ e => setNewName( e.target.value ) } placeholder="wecare_order_confirm" style={ { width: '100%', padding: '8px 12px' } } data-public-ui="" data-public-neutral-placeholder="" /></label>
+                            <input type="text" value={ newName } onChange={ e => setNewName( e.target.value ) } placeholder="wecare_order_confirm"  data-public-ui="" data-public-neutral-placeholder="" /></label>
                             <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 } }>Lowercase, underscores only. e.g. wecare_order_confirm</div>
                         </div>
 
@@ -159,7 +159,7 @@ const RcsTemplatesPageBody: React.FC<PageProps> = ( { embedded } ) => {
                         { newType === 'text_message' && (
                             <div style={ { marginBottom: 12 } }>
                                 <label data-public-integrated-field=""><span style={ { display: 'block', fontWeight: 500, marginBottom: 4, fontSize: 'var(--text-sm)' } }>Message Text * <span style={ { fontWeight: 400, color: 'var(--text-muted)' } }>(max 2500 chars)</span></span>
-                                <textarea value={ newText } onChange={ e => setNewText( e.target.value ) } placeholder="Hi [custom_param1b], your order has been confirmed. Thank you!" rows={ 5 } style={ { width: '100%', padding: '8px 12px' } } data-public-ui="" data-public-neutral-placeholder="" /></label>
+                                <textarea value={ newText } onChange={ e => setNewText( e.target.value ) } placeholder="Hi [custom_param1b], your order has been confirmed. Thank you!" rows={ 5 }  data-public-ui="" data-public-neutral-placeholder="" /></label>
                                 <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 } }>{ newText.length }/2500 · Use [custom_param1b], [custom_param2b] for variables</div>
                             </div>
                         ) }
@@ -169,15 +169,15 @@ const RcsTemplatesPageBody: React.FC<PageProps> = ( { embedded } ) => {
                             <>
                                 <label style={ { marginBottom: 12 } } data-public-integrated-field="">
                                     <span style={ { display: 'block', fontWeight: 500, marginBottom: 4, fontSize: 'var(--text-sm)' } }>Title</span>
-                                    <input type="text" value={ newTitle } onChange={ e => setNewTitle( e.target.value ) } placeholder="Order Confirmed!" style={ { width: '100%', padding: '8px 12px' } } data-public-ui="" data-public-neutral-placeholder="" />
+                                    <input type="text" value={ newTitle } onChange={ e => setNewTitle( e.target.value ) } placeholder="Order Confirmed!"  data-public-ui="" data-public-neutral-placeholder="" />
                                 </label>
                                 <label style={ { marginBottom: 12 } } data-public-integrated-field="">
                                     <span style={ { display: 'block', fontWeight: 500, marginBottom: 4, fontSize: 'var(--text-sm)' } }>Description</span>
-                                    <textarea value={ newDescription } onChange={ e => setNewDescription( e.target.value ) } placeholder="Your order has been confirmed..." rows={ 3 } style={ { width: '100%', padding: '8px 12px' } } data-public-ui="" data-public-neutral-placeholder="" />
+                                    <textarea value={ newDescription } onChange={ e => setNewDescription( e.target.value ) } placeholder="Your order has been confirmed..." rows={ 3 }  data-public-ui="" data-public-neutral-placeholder="" />
                                 </label>
                                 <div style={ { marginBottom: 12 } }>
                                     <label data-public-integrated-field=""><span style={ { display: 'block', fontWeight: 500, marginBottom: 4, fontSize: 'var(--text-sm)' } }>Media URL</span>
-                                    <input type="url" value={ newMediaUrl } onChange={ e => setNewMediaUrl( e.target.value ) } placeholder="https://..." style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: 6 } } data-public-ui="" data-public-neutral-placeholder="" /></label>
+                                    <input type="url" value={ newMediaUrl } onChange={ e => setNewMediaUrl( e.target.value ) } placeholder="https://..."  data-public-ui="" data-public-neutral-placeholder="" /></label>
                                     <div style={ { display: 'flex', gap: 8, marginTop: 4 } }>
                                         <label style={ { fontSize: 'var(--text-xs)' } }><Radio name="mediaType" value="image" checked={ newMediaType === 'image' } onChange={ () => setNewMediaType( 'image' ) } /> Image</label>
                                         <label style={ { fontSize: 'var(--text-xs)' } }><Radio name="mediaType" value="video" checked={ newMediaType === 'video' } onChange={ () => setNewMediaType( 'video' ) } /> Video</label>
@@ -190,7 +190,7 @@ const RcsTemplatesPageBody: React.FC<PageProps> = ( { embedded } ) => {
                         { newType === 'rich_card_carousel' && (
                             <div style={ { marginBottom: 12 } }>
                                 <label data-public-integrated-field=""><span style={ { display: 'block', fontWeight: 500, marginBottom: 4, fontSize: 'var(--text-sm)' } }>Carousel JSON (array of cards)</span>
-                                <textarea data-public-code-field="" value={ newText } onChange={ e => setNewText( e.target.value ) } placeholder='[{"title":"Card 1","description":"...","media":{"url":"https://...","type":"image"}}]' rows={ 6 } style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: 6, fontFamily: 'monospace', fontSize: 'var(--text-xs)' } } data-public-ui="" data-public-neutral-placeholder="" /></label>
+                                <textarea data-public-code-field="" value={ newText } onChange={ e => setNewText( e.target.value ) } placeholder='[{"title":"Card 1","description":"...","media":{"url":"https://...","type":"image"}}]' rows={ 6 }  data-public-ui="" data-public-neutral-placeholder="" /></label>
                                 <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 } }>Max 10 cards. Each card: title, description, media (url + type), buttons</div>
                             </div>
                         ) }

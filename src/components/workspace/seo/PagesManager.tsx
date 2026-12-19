@@ -384,11 +384,11 @@ function NewPagesTab({ customPages, newPageUrl, newPageName, setNewPageUrl, setN
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 12, alignItems: 'end' }}>
         <label data-public-integrated-field="">
           <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Page URL Path</span>
-          <input type="text" value={newPageUrl} onChange={(e: any) => setNewPageUrl(e.target.value)} placeholder="/new-page-path" style={ { width: '100%', padding: '8px 12px', fontSize: 'var(--text-sm)', fontFamily: 'inherit' } } data-public-ui="" data-public-neutral-placeholder="" />
+          <input type="text" value={newPageUrl} onChange={(e: any) => setNewPageUrl(e.target.value)} placeholder="/new-page-path"  data-public-ui="" data-public-neutral-placeholder="" />
         </label>
         <label data-public-integrated-field="">
           <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Page Name (optional)</span>
-          <input type="text" value={newPageName} onChange={(e: any) => setNewPageName(e.target.value)} placeholder="My New Page" style={ { width: '100%', padding: '8px 12px', fontSize: 'var(--text-sm)', fontFamily: 'inherit' } } data-public-ui="" data-public-neutral-placeholder="" />
+          <input type="text" value={newPageName} onChange={(e: any) => setNewPageName(e.target.value)} placeholder="My New Page"  data-public-ui="" data-public-neutral-placeholder="" />
         </label>
         <Button variant="primary" size="sm" onClick={addCustomPage} disabled={!newPageUrl.trim()}>Add Page</Button>
       </div>
@@ -598,29 +598,29 @@ function BlogCreator({ addLog }: { addLog: (m: string) => void }) {
     <div className="card" style={{ padding: 20, marginBottom: 16 }}>
       <label style={{ marginBottom: 16 }} data-public-integrated-field="">
         <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Title</span>
-        <input type="text" value={title} onChange={e => setTitle(e.target.value)} placeholder="Blog post title..." style={ { width: '100%', padding: '10px 14px', fontSize: 'var(--text-md)', fontFamily: 'inherit' } } data-public-ui="" data-public-neutral-placeholder="" />
+        <input type="text" value={title} onChange={e => setTitle(e.target.value)} placeholder="Blog post title..."  data-public-ui="" data-public-neutral-placeholder="" />
       </label>
       <div style={{ marginBottom: 16 }}>
-        <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Content</label>
-        <div style={{ fontSize: 'var(--text-xs)', color: '#9ca3af', marginBottom: 4 }}>Use ## for H2, ### for H3. Each line = paragraph. Paste from PDF/Word.</div>
-        <textarea data-ui-raw="" value={content} onChange={e => setContent(e.target.value)} placeholder={'Paste blog content here...\n\n## Section Heading\n\nParagraph text goes here...'} rows={15} style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'Georgia, serif', lineHeight: 1.8, resize: 'vertical' }} />
+        <div id="page-content-hint" style={{ fontSize: 'var(--text-xs)', color: '#9ca3af', marginBottom: 4 }}>Use ## for H2, ### for H3. Each line = paragraph. Paste from PDF/Word.</div>
+        <label data-public-integrated-field=""><span>Content</span>
+        <textarea aria-describedby="page-content-hint" value={content} onChange={e => setContent(e.target.value)} placeholder={'Paste blog content here...\n\n## Section Heading\n\nParagraph text goes here...'} rows={15} data-public-ui="" data-public-neutral-placeholder="" /></label>
         <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 4 }}>{content.length} chars | {wordCount} words {wordCount < 300 && wordCount > 0 ? '(min 300 recommended)' : ''}</div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
         <div>
           <label data-public-integrated-field=""><span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Category</span>
-          <input type="text" value={category} onChange={e => setCategory(e.target.value)} list="pages-blog-category-options" placeholder="e.g. Insights" style={ { width: '100%', padding: '8px 12px', fontSize: 'var(--text-sm)', fontFamily: 'inherit' } } data-public-ui="" data-public-neutral-placeholder="" /></label>
+          <input type="text" value={category} onChange={e => setCategory(e.target.value)} list="pages-blog-category-options" placeholder="e.g. Insights"  data-public-ui="" data-public-neutral-placeholder="" /></label>
           <datalist id="pages-blog-category-options">{categories.map((c: any) => <option key={c.id} value={c.label} />)}</datalist>
         </div>
         <div>
           <label data-public-integrated-field=""><span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Tags (comma-separated)</span>
-          <input type="text" value={tags} onChange={e => setTags(e.target.value)} placeholder="philosophy, self-inquiry, relationships" style={ { width: '100%', padding: '8px 12px', fontSize: 'var(--text-sm)', fontFamily: 'inherit' } } data-public-ui="" data-public-neutral-placeholder="" /></label>
+          <input type="text" value={tags} onChange={e => setTags(e.target.value)} placeholder="philosophy, self-inquiry, relationships"  data-public-ui="" data-public-neutral-placeholder="" /></label>
           {availableTags.length > 0 && <div style={{ fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 4 }}>Existing: {availableTags.slice(0, 10).map((t: any) => t.label).join(', ')}{availableTags.length > 10 ? ` +${availableTags.length - 10} more` : ''}</div>}
         </div>
       </div>
       <label style={{ marginBottom: 16 }} data-public-integrated-field="">
         <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Hashtags (comma-separated)</span>
-        <input type="text" value={hashtags} onChange={e => setHashtags(e.target.value)} placeholder="Stand, ConsciousChoice, Integrity, Anew" style={ { width: '100%', padding: '8px 12px', fontSize: 'var(--text-sm)', fontFamily: 'inherit' } } data-public-ui="" data-public-neutral-placeholder="" />
+        <input type="text" value={hashtags} onChange={e => setHashtags(e.target.value)} placeholder="Stand, ConsciousChoice, Integrity, Anew"  data-public-ui="" data-public-neutral-placeholder="" />
       </label>
       <div style={{ display: 'flex', gap: 8 }}>
         <Button variant="primary" size="sm" onClick={publishPost} disabled={publishing || !title.trim() || !content.trim()}>{publishing ? 'Publishing...' : 'Publish'}</Button>
