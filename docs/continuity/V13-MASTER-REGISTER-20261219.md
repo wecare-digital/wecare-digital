@@ -1,5 +1,7 @@
 # V13 master register, 19 Dec 2026
 
+**Current status: see section 30 (final closure, head `129316332`). Rows elsewhere marked SUPERSEDED, and sections 14 to 29, are history.** Duplicate section numbers were fixed in place: the later copies of 13, 14, 15 and 25 are now 26, 27, 28 and 29.
+
 Status vocabulary (directive section 21): VERIFIED_PASS, VERIFIED_FAIL, UNVERIFIED, BLOCKED, SUPERSEDED, DEFERRED, NOT AVAILABLE. Baseline gate results are in [TEST-RESULTS.md](TEST-RESULTS.md) (FEAT-001, commit 1cb9f8c6c). This file extends the existing continuity records; it does not replace [BLOCKERS.md](BLOCKERS.md), [V10-STATUS-20261218.md](V10-STATUS-20261218.md) or [DECISION-LOG.md](DECISION-LOG.md). All AWS calls were read-only. No secret value, token or environment value other than `WEBSITE_CUSTOM_CHECKOUT_ENABLED` was read or recorded.
 
 ## 1. Session and path consolidation
@@ -122,7 +124,7 @@ wecare-user admin without MFA; no account password policy; Sinch RCS signing pos
 | A10 | V10 file (75 tables), V9 directive and 37-item matrix | Owner | Matrix, V9-32, V9-33 | BLOCKED |
 | A11 | Billing read access or retry after rate limit | Owner/operator | Cost verification | BLOCKED |
 | A12 | GitHub code-scanning and Dependabot read access | Owner | Alert counts | BLOCKED |
-| A13 | Lint warning baseline: 225 now vs seven recorded | Owner | Lint baseline claim | UNVERIFIED |
+| A13 | Lint warning baseline: 225 then, 220 on `129316332` (cap 224) | Owner | Lint baseline claim | VERIFIED_PASS for the cap (section 30); owner still to accept the baseline figure |
 
 ## 11. Branch reconciliation, 20 Dec 2026 (base origin/wecare.digital f0180b782)
 
@@ -159,7 +161,7 @@ Baseline on branch `autopilot/discovery` (Node v24, Python 3.11 locally; CI uses
 | --- | --- | --- |
 | `npm ci` | VERIFIED_PASS | |
 | `npm run typecheck` | VERIFIED_PASS | `tsc --noEmit`, no errors |
-| `npm run lint` | VERIFIED_FAIL against the cap | 0 errors, 225 warnings. `LINT_WARNING_CAP` in `scripts/check_pr_contracts.py` is 224, so the cap check would fail by one warning here. Not weakened. Cause of the one-warning gap vs the 224 recorded in #3591 is UNVERIFIED (local toolchain difference or drift). Supersedes the seven-warning baseline in A13 |
+| `npm run lint` | SUPERSEDED (0 errors, 220 warnings on `129316332`, under cap 224; section 30). Earlier result: VERIFIED_FAIL against the cap | 0 errors, 225 warnings. `LINT_WARNING_CAP` in `scripts/check_pr_contracts.py` is 224, so the cap check would fail by one warning here. Not weakened. Cause of the one-warning gap vs the 224 recorded in #3591 is UNVERIFIED (local toolchain difference or drift). Supersedes the seven-warning baseline in A13 |
 | `python3 scripts/check_pr_contracts.py --plan` | BLOCKED locally | Self-tests pass. The plan needs a synthetic PR merge commit whose first parent is the base SHA (`HEAD^1`), which a local branch does not have. Passing `origin/wecare.digital` is rejected as not an exact SHA |
 | `pytest` (hash-pinned `requirements-ci.txt` in a venv) | VERIFIED_PASS | 266 passed. Earlier V13 record was 241, so 25 tests were added since |
 
@@ -275,7 +277,7 @@ Read-only AWS (account 775261844268). Full detail: `docs/audit/2026-12-security-
 | P5 repair | VERIFIED; gap FIXED | PR #3615 comments show plan, marker, isolated agent, CI, closed unmerged. `ESCALATE` widened for supply-chain and infra files, tests added |
 | P5 hygiene | VERIFIED listing; NEEDS-OWNER-ACTION | Two merged autopilot branches deletable on approval; 102 zero-reference scripts listed, none deleted |
 
-## 13. Audit results, 19 Dec 2026 (HEAD `6e08b9233`, #3625)
+## 26. Audit results (was a second section 13), 19 Dec 2026 (HEAD `6e08b9233`, #3625)
 Measured by read-only probes and local runs. Fixes are in open PRs and are not VERIFIED_PASS until merged and deployed.
 | Area | Verdict | Evidence |
 | --- | --- | --- |
@@ -368,7 +370,7 @@ Recorded in the PR description and the hand-off message, because this file canno
 | Persisted legal acceptance | PARTIAL | Aggregate-only scan of `stack-wecare-digital-ContactsTable` (5 items): 1 row carries `legalAcceptance`, accepted 2026-12-18 13:37:41 UTC, before the `pay-click` frontend went live (Amplify #1666 ended 2026-12-19 05:03:57), so it has no `acceptanceMethod` (legacy shape by design). No record written after the deploy exists yet, so a persisted `pay-click` value is still UNVERIFIED. It needs a real customer click; none was fabricated. |
 | Live browser sweep | VERIFIED_PASS for load and overflow | Chromium against production: `/`, `/checkout/`, `/shop/`, `/contact/`, `/elsewhere/flight/`, `/checkout/status/` at 320, 360, 390, 768, 1024 and 1440 px: 36 page loads, HTTP 200, no horizontal overflow, no page errors. One `/contact/` load at 390 px timed out waiting for network idle and passed three retries. The side-by-side Cancel/Pay row on a live retry state was not exercised (needs a real failed payment). |
 
-## 14. Continuation, 19 Dec 2026 ~08:45 UTC
+## 27. Continuation, 19 Dec 2026 ~08:45 (was a second section 14) UTC
 | Item | Verdict | Evidence |
 | --- | --- | --- |
 | Kiro repair guard D1, D2 | VERIFIED_PASS (merged) | #3655 (`b30566be7`), 28 unit tests. |
@@ -381,7 +383,7 @@ Recorded in the PR description and the hand-off message, because this file canno
 | Backend live | VERIFIED_PASS | checkout v422 and commerce v305 share hash `rhHhvJrj...9Cc=`; customer-profile v127; flag unset on all three. 74 integrations target `:live`. |
 | Restore readiness | VERIFIED_PASS (read) | Payments, Order and PaymentAttempts tables: PITR from 2026-11-14 to now; AWS Backup points COMPLETED 2026-12-19 05:00Z. No restore run. |
 | CI on pushes | By design | "Public release regression checks" runs on PRs only (owner CI scope). |
-| Open | AWAITING AUTHORIZATION / UNVERIFIED | A15-A19 in section 13 (AWS changes under the deployment lock). Admin forms. Native device tests NOT AVAILABLE. Live Kiro run of the #3622 planner not yet observed. |
+| Open | AWAITING AUTHORIZATION / UNVERIFIED | A15-A19 in the first section 13 (AWS changes under the deployment lock). Admin forms. Native device tests NOT AVAILABLE. Live Kiro run of the #3622 planner not yet observed. |
 
 ## 19. Release chain, integrated tests and CI fixes, 19 Dec 2026 ~08:30-09:00 UTC
 Read-only run. No push, deploy or AWS write. Account 775261844268, us-east-1.
@@ -446,14 +448,14 @@ Read-only except this PR. Gates run on `22f2d561e` (macOS, Python venv from requ
 | `eslint .` | VERIFIED_PASS | 0 errors, 220 warnings, cap 224 unchanged |
 | `scripts/check_release_contracts.py` | VERIFIED_PASS | exit 0 |
 | `pytest tests/python` | VERIFIED_PASS | exit 0 |
-| `pytest scripts/test_*.py` | PARTIAL | 2 failures in `test_release_package_scope.py`, both local-only: `test_plain_string_secret` expects `child: 12` but BSD `wc` pads (`child:       12`); `test_round_loop_exit_code_in_bash` fails under macOS bash 3.2 (no newer bash installed, so unconfirmed on bash 5). These tests are not wired into CI. Not marked passed; no test changed. |
+| `pytest scripts/test_*.py` | SUPERSEDED (all pass in a Linux venv on `129316332`, section 30). Earlier result: PARTIAL | 2 failures in `test_release_package_scope.py`, both local-only: `test_plain_string_secret` expects `child: 12` but BSD `wc` pads (`child:       12`); `test_round_loop_exit_code_in_bash` fails under macOS bash 3.2 (no newer bash installed, so unconfirmed on bash 5). These tests are not wired into CI. Not marked passed; no test changed. |
 | Forms | VERIFIED_PASS (merged) | #3706 emptied the `check_form_consolidation.mjs` exemption list; any new raw select, date, time, radio or checkbox now fails the guard. |
 | Lambda live | VERIFIED_PASS | checkout v423 and commerce v306 share hash `1MCCQXhV...Kdo=`, equal to `$LATEST`; customer-profile v127 hash equals `$LATEST`; no alias routing config; `WEBSITE_CUSTOM_CHECKOUT_ENABLED` absent on all three. |
 | API Gateway `zllr9lrg7j` | FINDING | Of 78 integrations listed, 75 end in `:live`. `wecare-travel-alerts-confirm`, `-subscribe`, `-unsubscribe` are unqualified (travel programme, new). Unqualified is by design only for seo-tools, docs-scraper and mattercount, so this needs the travel owner to decide. |
 | Amplify | IN FLIGHT | 1697 SUCCEED (`4cb35387f`); 1698 (`22f2d561e`) RUNNING and 1699 (`03fa0ffa4`) PENDING at read. Live pages `/`, `/checkout/`, `/contact/`, `/auth/` 200, Last-Modified 09:21:13 GMT. |
 | Still open | AWAITING AUTHORIZATION / NOT RUN | Native device and WebView tests (no device). Persisted `pay-click` record (needs a paid journey or owner-approved table read). A15-A19 AWS changes under the deployment lock. Restore run, Cost Explorer re-comparison and the exact chain for the final head. |
 
-## 15. Audit fixes, 19 Dec 2026 ~09:30 UTC
+## 28. Audit fixes (was a second section 15), 19 Dec 2026 ~09:30 UTC
 | Item | Verdict | Evidence |
 | --- | --- | --- |
 | Admin forms | VERIFIED_PASS (merged) | #3705 WhatsApp admin (flagged fields 101 to 18), #3707 other admin (169 to 90). tsc clean, eslint 0 errors and 220 warnings. MatterCount scoped classes kept (census-approved). |
@@ -511,7 +513,7 @@ Stale values replaced: HEAD `8d5376b72`, Amplify job 1688/1689, "nothing deploye
 | `WEBSITE_CUSTOM_CHECKOUT_ENABLED` | Absent on `wecare-checkout` live and `$LATEST`. Feature OFF. |
 | API Gateway `zllr9lrg7j` (HTTP API) | 373 routes. Stage `prod` deployment `bk6luk`, AutoDeploy true, updated 08:58:57Z, DEPLOYED. 75 integrations end in `:live`. |
 | Public probes | `/`, `/checkout/`, `/contact/`, `/auth/` all 200, Last-Modified Sat, 19 Dec 2026 09:09:41 GMT, buildId `2iXdDN0kTSypnWNP6bQ1B`. |
-| Deployment lock and owner holds | Not changed. Lock text in sections 13 and 14, A15 to A19 still awaiting authorization. No AWS write made by this pass. |
+| Deployment lock and owner holds | Not changed. Lock text in the first sections 13 and 14, A15 to A19 still awaiting authorization. No AWS write made by this pass. |
 
 DISCREPANCY to confirm with the owner: section 19 and #3683 say travel alerts were "off by default, nothing deployed". At read time AWS has `wecare-travel-alerts-subscribe`, `-confirm`, `-unsubscribe` (LastModified 09:10:01Z to 09:10:19Z) and `-run` (09:10:27Z), `TRAVEL_ALERTS_ENABLED=true` on `-run`, EventBridge rule `wecare-travel-alerts-daily` ENABLED, and five `/travel/alerts*` API routes integrated to the unaliased functions (not `:live`). This is consistent with an owner-run `scripts/deploy_travel_alerts.py` just before this read. This pass did not make it and did not verify who did. The earlier "all integrations end in `:live`" row (19.1) no longer holds for these three. Also to review: the 09:10 deploy happened under the lock, and the privacy row for fare alerts landed in #3702 at 09:07Z.
 
@@ -590,14 +592,14 @@ Branch `final/engineering-continuation`, rebased on `origin/wecare.digital` `f8c
 ### 24.3 AWS read-only audit (account 775261844268, us-east-1)
 | Area | Verdict | Evidence |
 | --- | --- | --- |
-| Travel alerts discrepancy | DISCREPANCY, AWAITING OWNER CONFIRMATION | Re-verified at ~09:55 UTC. `wecare-travel-alerts-subscribe`, `-confirm`, `-unsubscribe` and `-run` have LastModified 09:10:01Z to 09:10:27Z and `TRAVEL_ALERTS_ENABLED=true`. EventBridge `wecare-travel-alerts-daily` is ENABLED, `cron(30 3 * * ? *)`. Six `/travel/alerts*` routes (`POST /travel/alerts`, `GET /travel/alerts/status`, `GET` and `POST /travel/alerts/confirm`, `GET` and `POST /travel/alerts/unsubscribe`) point at the unaliased functions. Lambda metrics for the week: subscribe 7, confirm 2, unsubscribe 1, run 1 invocations, 0 errors. This contradicts the earlier "nothing deployed" claim. Not changed, owner to confirm under the deployment lock. |
+| Travel alerts discrepancy | SUPERSEDED: owner kept the stack; functions aliased, integrations on `:live`, PITR enabled (section 29, re-verified in section 30). Earlier status: DISCREPANCY, AWAITING OWNER CONFIRMATION | Re-verified at ~09:55 UTC. `wecare-travel-alerts-subscribe`, `-confirm`, `-unsubscribe` and `-run` have LastModified 09:10:01Z to 09:10:27Z and `TRAVEL_ALERTS_ENABLED=true`. EventBridge `wecare-travel-alerts-daily` is ENABLED, `cron(30 3 * * ? *)`. Six `/travel/alerts*` routes (`POST /travel/alerts`, `GET /travel/alerts/status`, `GET` and `POST /travel/alerts/confirm`, `GET` and `POST /travel/alerts/unsubscribe`) point at the unaliased functions. Lambda metrics for the week: subscribe 7, confirm 2, unsubscribe 1, run 1 invocations, 0 errors. This contradicts the earlier "nothing deployed" claim. Not changed, owner to confirm under the deployment lock. |
 | New table PITR | FINDING | `stack-wecare-digital-TravelAlerts` has PITR DISABLED. The other 80 of 81 DynamoDB tables have PITR ENABLED. Enabling it is AWAITING AUTHORIZATION. |
 | Lambda, 12 to 19 Dec | VERIFIED | 80 functions. Errors 0 on every function that had invocations except `wecare-release-automation-trigger` (474 invocations, 28 errors, 2 throttles, memory 128 MB, timeout 60 s): FINDING, cause not investigated. `wecare-email-verification`, `wecare-checkout`, `wecare-customer-invoice`, `wecare-invoice-engine` and `wecare-service-requests` show no metric datapoints in the window. Large volumes: `wecare-blog-public` 551,516, `wecare-whatsapp-business-api` 7,367, `wecare-razorpay-webhook` 2,178, `wecare-scheduled-messages` 2,152, all 0 errors, 0 throttles. |
 | Webhook delivery | VERIFIED for Lambda side | Razorpay webhook Lambda 2,178 invocations, 0 errors. WhatsApp business API Lambda 7,367 invocations, 0 errors. Provider-side delivery dashboards were not read. |
 | API Gateway `zllr9lrg7j` | FINDING (known design) | Authorizers: `mattercount-customer-jwt`, `workspace-mcp-staff` (both JWT). Of 373 routes, 1 has JWT and 372 have NONE, so authentication is enforced inside the Lambdas. Stage `prod` default throttling 100 rps, burst 200, detailed metrics off. |
 | S3 | VERIFIED | Three buckets (`cdk-hnb659fds-assets-...`, `wecare-digital-get`, `wecare-digital-mta-sts`): encryption on (KMS, AES256, AES256), all four public-access-block settings true, lifecycle rules 2, 8 and 1. |
 | AWS Backup | PARTIAL | 1 backup plan exists. Coverage per table was not mapped in this pass. |
-| IAM Access Analyzer | PARTIAL | Analyzer `wecare.digital` ACTIVE. Findings were not listed in this pass. |
+| IAM Access Analyzer | SUPERSEDED (findings listed in section 30) | Analyzer `wecare.digital` ACTIVE. Findings were not listed in this pass. |
 | Security Hub | NOT ENABLED | Account is not subscribed to Security Hub CSPM. Enabling is AWAITING AUTHORIZATION and has a cost. |
 | Cost Explorer, 1 to 19 Dec vs 12 Nov to 30 Nov (same 19 days) | BLOCKED (retryable) | `GetCostAndUsage`, `GetCostForecast` and `ListExports` all returned rate-limit errors after repeated tries with back-off. No figure is invented. The requested method stays: gross `UnblendedCost` excluding record types Credit and Refund, credits and refunds queried separately, forecast separate. |
 | Budgets | VERIFIED (unchanged) | `wecare-all-services-before-credits` actual $243.07, forecast $310.70. `wecare-monthly-gross` actual $120.49, forecast $194.57. These are budget figures, not the Cost Explorer comparison. |
@@ -624,7 +626,7 @@ Account 775261844268, us-east-1. Cost and acceptance reads were read-only. The r
 | Restore test | VERIFIED_PASS | PITR restore of `stack-wecare-digital-ProductsTable` to temp table `wecare-restore-test-20261219`: ACTIVE in 227 s; 48 items; key SHA-256 `ebb2a11ab72eb6f1...4039de` equal to source. Temp table deleted (ResourceNotFound confirmed). No other table or backup touched. |
 | Persisted acceptance records | UNVERIFIED (no data yet) | `stack-wecare-digital-ContactsTable` (same name on customer-profile and checkout live): 7 rows, 6 without `legalAcceptance`, 1 legacy row with no method; 0 `pay-click`, 0 `checkbox`. The `pay-click` path is deployed on both sides, but no customer has completed it. Needs one real paid journey. `legalAcceptanceHistory` was not scanned. |
 | A15-A19, native devices | NOT ACTED ON | Deployment lock and owner holds respected; no device or simulator available. |
-## 25. Owner approvals applied, 19 Dec 2026 ~10:15-10:40 UTC
+## 29. Owner approvals applied (was a second section 25), 19 Dec 2026 ~10:15-10:40 UTC
 Owner approved the four open actions. Account 775261844268, us-east-1. #3713 merged as `8f4c9faa0` (required check passed on head `debdb095d`).
 | Item | Verdict | Evidence |
 | --- | --- | --- |
@@ -633,3 +635,65 @@ Owner approved the four open actions. Account 775261844268, us-east-1. #3713 mer
 | Cost Explorer, 1-19 Dec vs 12-30 Nov (19 days each, gross `UnblendedCost` excluding Credit and Refund) | VERIFIED (read) | USD 243.07 vs 164.88, an increase of 78.19. Largest movers: Amplify +25.53, Business Support+ +24.86, CodeBuild +21.10 (0.33 to 21.43, release automation builds), S3 +4.07, GuardDuty +3.03, Kiro -4.09. Credits, refunds and forecast not queried here. No realized savings; this is a cost increase driven by release volume and support plan. |
 | CodeBuild increase | EXPLAINED, NO CHANGE | Cost Explorer by usage type, 1-18 Dec: all `Build-Min:Linux` (g1.small plus a little g1.medium for the docs-scraper image). Peak days 6, 7 and 9 Dec (USD 3.52, 2.00, 2.30; 679, 387, 439 small minutes), from the 11 Dec MatterCount and cloud-qa work; since 12 Dec USD 0.5 to 1.8 a day. Release automation: 100 builds on 18-19 Dec, 3 to 6 minutes each on `BUILD_GENERAL1_SMALL`, success except 5. Nov base was near zero because the pipeline did not exist. Cutting it would trade release evidence for under USD 1 a day, so nothing changed. Projects: 5, all small except docs-scraper (medium), no cache. |
 | Still open | AWAITING OWNER | A15-A19 under the deployment lock; Security Hub; security-findings email confirmation; `travel/pr6-dates`; `KIRO_API_KEY` for a new live run; paid journey for a persisted `pay-click` row; native device tests. |
+
+## 30. Final closure pass, 19 Dec 2026 ~10:15-10:55 UTC (current status; supersedes earlier rows where they disagree)
+Account 775261844268, us-east-1. All AWS calls were read-only. No secret value, customer data or charge was touched. `WEBSITE_CUSTOM_CHECKOUT_ENABLED` was not changed. Status words: verified complete, awaiting authorization, blocked, not run. The programme is **not complete**: owner actions in 30.8 are open.
+
+Audited head: `129316332fdcd451137eb6bed4756e809b162b61` (#3717). Code gates ran on that head plus this branch's one-line fix. `origin/wecare.digital` moved during the pass (#3719 to #3721, then `ee2753d6c` #3718); the release chain for those later heads was in progress (Amplify job 1708 RUNNING) and is not claimed here.
+
+### 30.1 Items
+| Item | Status | Evidence |
+| --- | --- | --- |
+| #3713 merged | verified complete | Merged as `8f4c9faa0`. `travel/pr6-dates` untouched at `b1248d2e1`. Owner-approval register (#3716) and CodeBuild note (#3717) also merged. |
+| a. CTA assertion | verified complete | `scripts/audit_public_acceptance.mjs:921` now expects `t.cta===18`, matching `src/pages/index.tsx:751` (`font-size:18px`, #2497). Only that value changed. The live audit itself was not run (needs production access). |
+| b. Release-automation-trigger errors | verified complete (no repo defect; no change) | CloudWatch metrics 12-19 Dec: invocations 480, errors 28 (15 Dec 11, 16 Dec 3, 17 Dec 12, 18 Dec 2, 19 Dec 0), throttles 2 (18 Dec). Log group (created 1 Dec) holds events only from 16 Dec 03:30Z, so the 11 errors on 15 Dec have no readable log. All 17 logged `[ERROR]` events (16 Dec 05:04Z to 18 Dec 02:57Z) are `AccountLimitExceededException` from `StartBuild` (project limit of 1 concurrent build), raised from `start_release` at `index.py:52`. Repo source `amplify/infra/release-automation-trigger.py` absorbs that code since #3508 (`566a68302`, 18 Dec 03:42Z, after the last error), and the deployed `$LATEST` (LastModified 19 Dec 08:02Z) is byte-identical to the repo file (`diff` empty). 0 errors on 19 Dec. The "resolved" claim holds for 16-18 Dec; the 15 Dec errors are unexplained for lack of logs (cause not demonstrated, not claimed). The function has only `$LATEST` (no version or alias). |
+| c. Gates | verified complete | Node v24.24.0, Python venv from `requirements-ci.txt` plus none extra. `npm ci` ok. `npm run typecheck` exit 0. `npx eslint .` 0 errors, 220 warnings (cap 224). `npm run build` exit 0 (1470 sitemap URLs, 0 SEO failures). `python scripts/check_release_contracts.py` exit 0, `failures: []`. `pytest -q tests/python` and `pytest -q scripts/test_*.py` all passed (no failures). `npm run qa:public-design` exit 0 (needs a clean worktree). `verify_payment_status_behaviour.mjs` 34/34 scenarios. `verify_custom_checkout_adapter.mjs` 24/24. Playwright 1.x, Chromium headless shell 161 and axe from a separate QA folder, linked for the run and removed. |
+| d. Register reconciled | verified complete | Duplicate section numbers fixed (later 13, 14, 15, 25 became 26, 27, 28, 29). Stale rows marked SUPERSEDED: lint (225 to 220), A13, pytest scripts, travel alerts discrepancy, Access Analyzer. Header points here. |
+| d. Cost Explorer, same period | blocked | Retried with back-off (5 attempts, 5 to 80 s waits) for 1-19 Dec and 12-30 Nov gross `UnblendedCost` excluding Credit and Refund: `LimitExceeded` on every attempt. No new figure. The earlier read in section 29 (USD 243.07 vs 164.88, +78.19) is from a previous pass and is not re-verified here. |
+| d. Billing export status | blocked | `bcm-data-exports list-exports` returned `ThrottlingException` after retries; `cur describe-report-definitions` returned no report names. Export existence unverified. |
+| e. Zero-reference scripts (20) | verified complete (all keep, none deleted) | `node scripts/audit_script_references.cjs`: 487 scripts, 398 wired, 69 operational, 20 review. `git grep` of each basename finds no inbound reference, so deletion was judged on value. Keep (financial, security, deploy, rollback or live-ops value): `commerce_health.py`, `razorpay_add_webhook_events.py`, `webhook_inventory.py`, `rcs_webhook_control_plane.py`, `set_lambda_env_flag.py` (safe env update), `otel_lambda_canary.py` (canary, version publish), `home_fallback_dns.py` (restored stack DNS), `ops/enforce_log_retention.py`, `aws_multiregion_sweep.py`, `iam-paid-submit-request.json`, `iam-vault-file-selection.json`, `merchant_center_register.py`. Keep (feeds a committed file or content gate): `generate_integration_inventory.py` (writes `src/content/integration-registry.json`, has `--check`), `generate-business-profile.py` (writes the file `src/lib/schema.ts` reads), `conversations_batch.py` and `gastronomy_batch.py` (content batch gates; manifests in `content/conversations/batches/`; `blog_quality_v2.py` mirrors the latter), `measure_live_public_performance.mjs` (12/18 Dec release evidence). Keep (read-only inventory, low value but no basis to delete): `generate_runtime_inventory.py`, `ops/build_handler_inventory.py`, `setup_devtools.sh` (QA tooling setup). |
+
+### 30.2 Release chain, head `129316332`
+| Link | Value |
+| --- | --- |
+| GitHub HEAD | `129316332fdcd451137eb6bed4756e809b162b61` (#3717), at the start of the pass |
+| CI | Run 50475670613 (`Push on wecare.digital`, CodeQL jobs for javascript-typescript, python and actions: success). Auto-merge runs 50475670969 and 50476284712: success. |
+| Amplify | App d22dm4b0jn71jw, branch `wecare.digital`, job 1706 SUCCEED, `commitId` `129316332fdcd451137eb6bed4756e809b162b61`, ended 10:30:55Z |
+| CodeBuild | `wecare-release-automation:0b232e0b-3174-4dce-9de6-93fe469bf610` SUCCEEDED 10:30:57Z to 10:32:13Z, `RELEASE_SHA` `129316332fdcd451137eb6bed4756e809b162b61`, reason `amplify job 1706` |
+| Lambda | 80 functions; 75 have alias `live`. `wecare-checkout` live = v424, CodeSha256 `y8d4kLYVmrg6CLvd98q5YM92JSE9782OjYlp8mm90Zk=` (equal to `$LATEST`). `wecare-customer-web-auth` live = v1 `aQ0E6+cxSc2IWnZVVvojYPAUouDzG6Y1+e8haZnRZWQ=`. Travel alerts live = v1: subscribe `nsDdfxTk+u3L39bt/NovNUb4bk2c4QrdkBraT7e8ZCw=`, confirm `lGwvQNTF7DRzXeg455b4NTElNyv6U2HlkZqo5xG83Dw=`, unsubscribe `5QfOy/G/V8ws7qzIP8W4GBjTmNByE+lISgraTjWaapE=`, run `eCxUIwCRngM7K8YhpL1oNSNviGCvsZIe6BvpRE54Cx0=`. SHA-256 prefix of the sorted `name vN hash` table for all 75 live versions: `b4f7c2acedacc8de`. |
+| Without alias (5) | `wecare-arogya-booking` (function URL, auth NONE, one of the Access Analyzer findings), `wecare-get-miss-redirect`, `wecare-log-retention-enforcer`, `wecare-partner-token-refresh`, `wecare-release-automation-trigger`. None is an API Gateway integration target. |
+| API Gateway | 79 HTTP API Lambda integrations across all HTTP APIs; 0 lack `:live`. No REST APIs. |
+| Checkout flag | `WEBSITE_CUSTOM_CHECKOUT_ENABLED` is not set on `wecare-checkout` live v424 (no `CUSTOM_CHECKOUT` key at all). Unset means the Standard modal (`checkout_ui.py`). |
+| Live behaviour | `GET https://wecare.digital/` 200. `GET /api/travel/alerts/status` 200 `{"enabled": true}`. |
+
+### 30.3 IAM Access Analyzer (analyzer `wecare.digital`, ACTIVE)
+13 ACTIVE findings (all `ExternalAccess`), many more RESOLVED. Active: `wecare-digital-cognito-unauth-role`, `wecare-digital-cognito-auth-role`, SSO roles `AWSReservedSSO_AdministratorAccess_39eb59d8bf7f2071`, `AWSReservedSSO_SystemAdministrator_5993d0f8cdc999d9` and `AWSReservedSSO_ChatGPTAmplifyLogsReadOnly_1a27b5e738493611`, OIDC deploy roles `wecare-payment-deploy-oidc`, `wecare-inbound-whatsapp-deploy-oidc`, `wecare-waba-management-deploy-oidc`, `wecare-staff-api-deploy-oidc`, `wecare-whatsapp-smoke-oidc`, `wecare-whatsapp-analytics-deploy-oidc`, `wecare-amplify-frontend-release-oidc`, and Lambda `wecare-arogya-booking`. Status: verified complete (listed). Archiving or remediating any finding is a write and is awaiting authorization; the cognito and OIDC roles are expected trust, but that is an owner judgment and was not changed.
+
+### 30.4 AWS Backup and PITR coverage per table
+81 DynamoDB tables. PITR ENABLED on 81 of 81 (checked per table). Plan `wecare-backup-plan` (rules `daily-35d` 05:00 UTC, `monthly-365d` 05:00 UTC on the 1st, vault `wecare-backup-vault`, 2693 recovery points). Selections: tag `backup=daily`; ARN pattern `stack-wecare-digital-*`; `wecare-arogya-bookings`, `wecare-mattercount`, `wecare-release-automation-RetryLedger-19I50R3QS8D2N`; S3 `wecare-digital-get`. Three tables have no Backup protection yet: `stack-wecare-digital-TravelAlerts` (matches the selection pattern, created 19 Dec 08:57Z, no recovery point yet), `wecare-travel-share-records` (19 Dec 08:57Z, outside every selection) and `wecare-vayulok-rate-limit` (17 Dec, outside every selection). All three have 0 items and PITR on. Adding the last two to the backup selection is a write and is awaiting authorization.
+
+### 30.5 Owner decisions and writes
+| Item | Status |
+| --- | --- |
+| Travel alerts stack keep, PITR on TravelAlerts, aliasing travel functions, repointing integrations | verified complete: owner approved and the actions were applied (section 29). Re-checked read-only in this pass: PITR ENABLED, alias `live` v1 on the four functions, no API integration without `:live`. Nothing further to authorize. |
+| Add `wecare-travel-share-records` and `wecare-vayulok-rate-limit` to AWS Backup selection | awaiting authorization |
+| Archive or accept Access Analyzer findings | awaiting authorization |
+| Alias the five functions without `live` | awaiting authorization (none is an integration target; the owner may decide it is unnecessary) |
+| Security Hub enablement | awaiting authorization (cost) |
+| KMS key 95369e23 (A8) | `PendingDeletion`, deletion date 2026-12-25T13:37Z. Cancel before then if wrong. awaiting authorization |
+
+### 30.6 Kiro conflict tests (Step 4)
+blocked. `KIRO_API_KEY` is not set in this environment, so the controlled conflict, protected-path conflict and stale-head cases were not run. No test PR was opened. Earlier live evidence (PR #3698, #3696, #3646) stands.
+
+### 30.7 Other checks
+GitHub code-scanning and Dependabot alert APIs still return HTTP 403 (A12 stays blocked). Persisted `pay-click` acceptance rows: not run (needs one real paid journey). Native device and WebView tests: not run (no device).
+
+### 30.8 Owner actions still open (the programme is not complete while any is open)
+1. One paid pay-click journey (a persisted `pay-click` row and the A1 settlement).
+2. QA credentials and approved test recipients (A3).
+3. Apple Team ID and Android SHA-256 (A9).
+4. A physical device for native and WebView tests.
+5. `KIRO_API_KEY` so Step 4 can run.
+6. Billing read access or a quieter window for Cost Explorer and the export check (A11).
+7. A4, A6, A7, A8, A10, A12, A13 as listed in section 10 (A8 deletes KMS key 95369e23 on 25 Dec).
+8. Decisions in 30.5 (backup selection, Access Analyzer findings, Security Hub).
