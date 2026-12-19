@@ -59,3 +59,7 @@ Run full CI and static build; verify the generated token mirror, normal/hover/fo
 - `src/pages/hilos/index.tsx`
 
 See [design reference](/ws/design-reference), [migration acceptance register](../../continuity/WS-MIGRATION-ACCEPTANCE-20261219.md), and [tokens](tokens/README.md).
+
+## Production browser sample
+
+Amplify 1722 reported SUCCEED at revision ce69b66150a27512ea8dd909661c0a7c7c0b0d15. Thirteen sampled public routes (listed in the WS migration acceptance register) yielded 8251 visible-sized elements and zero flagged large dark computed backgrounds. Threshold: width ≥40px, height ≥20px, area >4800px², RGB luma <105 and nontransparent. This is a sampled computed-color check, not a WCAG contrast or screenshot regression result. Gradient/image content, transient states, authenticated states and other viewports remain unverified.

@@ -155,7 +155,7 @@ const LambdaFunctionsPage: React.FC<PageProps> = ( { signOut, user, embedded } )
           { CATEGORIES.filter( c => c !== 'All' ).map( cat => {
             const count = LAMBDA_FUNCTIONS.filter( f => f.category === cat ).length;
             return (
-              <Button variant="bare" key={ cat } onClick={ () => setCategory( category === cat ? 'All' : cat ) } style={ { padding: '12px 14px', background: category === cat ? 'var(--accent)' : 'var(--bg-secondary)', color: category === cat ? 'var(--lime)' : '#374151', border: '2px solid ' + ( category === cat ? 'var(--accent)' : '#f3f4f6' ), borderRadius: 13, cursor: 'pointer', textAlign: 'left', transition: 'all 0.15s' } }>
+              <Button variant="bare" key={ cat } onClick={ () => setCategory( category === cat ? 'All' : cat ) } style={ { padding: '12px 14px', background: category === cat ? 'var(--lime)' : 'var(--bg-secondary)', color: category === cat ? 'var(--accent)' : '#374151', border: '2px solid ' + ( category === cat ? 'var(--accent)' : '#f3f4f6' ), borderRadius: 13, cursor: 'pointer', textAlign: 'left', transition: 'all 0.15s' } }>
                 <div style={ { fontSize: 20, fontWeight: 700 } }>{ count }</div>
                 <div style={ { fontSize: 'var(--text-xs)', fontWeight: 500, opacity: 0.8 } }>{ cat }</div>
               </Button>
@@ -169,7 +169,7 @@ const LambdaFunctionsPage: React.FC<PageProps> = ( { signOut, user, embedded } )
         {/* Category pills */ }
         <div style={ { display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' } }>
           { CATEGORIES.map( cat => (
-            <Button variant="secondary" glyph={ false } key={ cat } onClick={ () => setCategory( cat ) } style={ { padding: '6px 14px', borderRadius: 13, border: '2px solid ' + ( category === cat ? 'var(--accent)' : '#f3f4f6' ), background: category === cat ? 'var(--accent)' : '#fff', color: category === cat ? 'var(--lime)' : 'var(--text-muted)', fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s' } }>
+            <Button variant="secondary" glyph={ false } key={ cat } onClick={ () => setCategory( cat ) } style={ { padding: '6px 14px', borderRadius: 13, border: '2px solid ' + ( category === cat ? 'var(--accent)' : '#f3f4f6' ), background: category === cat ? 'var(--lime)' : '#fff', color: category === cat ? 'var(--accent)' : 'var(--text-muted)', fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s' } }>
               { cat }
             </Button>
           ) ) }
