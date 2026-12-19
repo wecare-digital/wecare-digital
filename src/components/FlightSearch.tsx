@@ -9,6 +9,8 @@ import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchContro
 import FlightFilters from './flight/FlightFilters';
 import { EMPTY_FILTERS, applyFlightFilters, type FlightFilterState } from './flight/filters';
 import { parseFlightQuery } from './flight/parseQuery';
+import { distanceText, geoIssue, issueText, nearbyLabel, nearestQuery, parseNearest, statusIssue, type LocateIssue, type NearbyAirport } from './flight/nearest';
+import PlanTripCard from './flight/PlanTripCard';
 import { emptyMessage, summarizeMerchantErrors } from './flight/merchantErrors';
 import type { TripType, Place, Leg, Bound, Offer, SearchReply } from './flight/types';
 const MAX_LEGS = 6;
@@ -223,6 +225,11 @@ export default function FlightSearch() {
   const [ asking, setAsking ] = useState( false );
   const [ askNote, setAskNote ] = useState( '' );
   const abort = useRef<AbortController | null>( null );
+  // Location lives only in this closure and the one request; nothing is stored or logged.
+  const [ locating, setLocating ] = useState( false );
+  const [ nearby, setNearby ] = useState<NearbyAirport[]>( [] );
+  const [ locateIssue, setLocateIssue ] = useState<LocateIssue | null>( null );
+  const locateSeq = useRef( 0 );
   const min = today();
   const max = addDays( min, BOOKING_WINDOW_DAYS );
   /** A date change clears any later date that would now fall before it, so the dates never run backwards. */
@@ -232,6 +239,24 @@ export default function FlightSearch() {
     if ( moved && i === 0 && returnDate && returnDate < moved ) setReturnDate( '' );
   };
   const chooseTrip = ( next: TripType ) => { setTrip( next ); setLegs( list => next === 'multi' ? ( list.length > 1 ? list : [ list[ 0 ], { ...blankLeg(), from: list[ 0 ]?.to ?? null } ] ) : [ list[ 0 ] ] ); };
+  const useMyLocation = () => {
+    const mine = ++locateSeq.current;
+    const stop = ( issue: LocateIssue | null, list: NearbyAirport[] = [] ) => { if ( mine !== locateSeq.current ) return; setLocating( false ); setLocateIssue( issue ); setNearby( list ); };
+    setLocating( true ); setLocateIssue( null ); setNearby( [] );
+    if ( typeof navigator === 'undefined' || !navigator.geolocation ) return stop( 'unavailable' );
+    navigator.geolocation.getCurrentPosition( async position => {
+      const query = nearestQuery( position.coords.latitude, position.coords.longitude );
+      if ( !query ) return stop( 'unavailable' );
+      try {
+        const response = await fetch( `${ API_BASE }/travel/nearest-airports?${ query }`, { headers: { 'X-Wecare-Client': 'flight-search' } } );
+        if ( !response.ok ) return stop( statusIssue( response.status ) );
+        const airports = parseNearest( await response.json() );
+        if ( !airports.length ) return stop( 'none' );
+        if ( mine === locateSeq.current ) patchLeg( 0, { from: airports[ 0 ].place } );
+        stop( null, airports );
+      } catch { stop( 'error' ); }
+    }, error => stop( geoIssue( error?.code ) ), { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 } );
+  };
   const fail = ( text: string ) => { setState( 'error' ); setMessage( text ); };
 
   const runSearch = async ( snap: Snapshot ) => {
@@ -312,7 +337,7 @@ export default function FlightSearch() {
     setAskNote( '' );
     void runSearch( next );
   };
-  useEffect( () => () => abort.current?.abort(), [] );
+  useEffect( () => () => { abort.current?.abort(); locateSeq.current++; }, [] );
 
   const priced = useMemo( () => ( reply?.results || [] ).filter( o => o.bounds?.length && o.fare?.itinerary_price?.total_fare !== undefined ), [ reply ] );
   const merchants = useMemo( () => summarizeMerchantErrors( reply?.errors, reply?.airlines ), [ reply ] );
@@ -340,6 +365,18 @@ export default function FlightSearch() {
           <legend className="flight-sr">Trip type</legend>
           { TRIPS.map( t => <label key={ t.key } className="flight-trip"><Radio name="flight-trip" value={ t.key } checked={ trip === t.key } onChange={ () => chooseTrip( t.key ) } /> { t.label }</label> ) }
         </fieldset>
+        <div className="flight-locate">
+          <Button type="button" variant="secondary" size="sm" disabled={ locating } onClick={ useMyLocation }>{ locating ? 'Finding airports…' : 'Use my location' }</Button>
+          <span role="status" aria-live="polite" className="flight-locate-note">
+            { locateIssue && issueText( locateIssue ) }
+            { !locateIssue && nearby.length > 0 && <>From set to { nearbyLabel( nearby[ 0 ] ) }{ nearby[ 0 ].distanceKm !== null && <> · { distanceText( nearby[ 0 ].distanceKm ) }</> }.</> }
+          </span>
+          { nearby.length > 1 && <ul className="flight-picks" aria-label="Other airports near you">
+            { nearby.slice( 1 ).map( airport => <li key={ airport.place.iataCode }>
+              <Button type="button" variant="ghost" size="sm" onClick={ () => patchLeg( 0, { from: airport.place } ) }>{ nearbyLabel( airport ) }{ airport.distanceKm !== null && ` · ${ distanceText( airport.distanceKm ) }` }</Button>
+            </li> ) }
+          </ul> }
+        </div>
         { legs.map( ( leg, i ) => (
           <div className="flight-leg" key={ i }>
             <PlaceField label={ trip === 'multi' ? `From (flight ${ i + 1 })` : 'From' } value={ leg.from } onPick={ place => patchLeg( i, { from: place } ) } />
@@ -378,6 +415,7 @@ export default function FlightSearch() {
             : <p className="flight-empty">No flights match these filters.</p> }
           { offers.length > visible && <div className="flight-more"><Button type="button" variant="secondary" size="md" glyph={ false } onClick={ () => setVisible( v => v + PAGE_SIZE ) }>Show { Math.min( PAGE_SIZE, offers.length - visible ) } more</Button></div> }
           <p className="flight-fine">Fares can change; booking happens on the airline&apos;s site. Times are local to each airport.{ fetchedClock( reply?.fetchedAt ) && <> Prices fetched at { fetchedClock( reply?.fetchedAt ) }.</> }</p>
+          <PlanTripCard />
         </div>
       </div> }
       <style jsx>{`
@@ -392,6 +430,9 @@ export default function FlightSearch() {
         .flight-trip{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
         .flight-search :global(.flight-place input::-webkit-search-cancel-button),.flight-search :global(.flight-place input::-webkit-search-decoration){display:none;-webkit-appearance:none}
         .flight-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+        .flight-locate{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+        .flight-locate-note{font-size:var(--public-meta-size,14px)}
+        .flight-picks{display:flex;flex-wrap:wrap;gap:4px 8px;margin:0;padding:0;list-style:none;flex-basis:100%}
         .flight-leg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;align-items:start}
         .flight-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
         .flight-status p{margin:0}
