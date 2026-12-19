@@ -13,7 +13,15 @@ class ClientError(Exception):
         super().__init__(operation)
 p = Path(__file__).resolve().parents[1] / "amplify/functions/ecommerce/catalog-media/handler.py"
 tree = ast.parse(p.read_text())
-nodes = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in {"_response", "handler"}]
+import os, time  # noqa: E401  (used by the extracted per-client cap helpers)
+def _wanted(n):
+    if isinstance(n, ast.FunctionDef):
+        return n.name in {"_response", "handler", "_cap_limit", "_over_cap"}
+    if isinstance(n, ast.Assign):
+        return any(isinstance(t, ast.Name) and t.id.lower().startswith("_cap") for t in n.targets)
+    return False
+# Order is preserved so _cap_limit is defined before the _CAP_* constants that call it.
+nodes = [n for n in tree.body if _wanted(n)]
 PREFIX = "secure/d/public/catalog-deploy/catalog/products/"
 BUCKET = "wecare-digital-get"
 NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*-4096[.]png$")
