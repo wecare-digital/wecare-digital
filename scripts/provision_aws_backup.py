@@ -90,6 +90,9 @@ EXTRA_DDB: set[str] = {
     "wecare-arogya-bookings",
     "wecare-mattercount",
     "wecare-release-automation-RetryLedger-19I50R3QS8D2N",
+    # Created 2026-12-19 by scripts/deploy_travel_share.py; holds share records,
+    # outside the stack-wecare-digital-* prefix and untagged, so it needs an explicit entry.
+    "wecare-travel-share-records",
 }
 MEDIA_BUCKET = "wecare-digital-get"
 EXTRA_SELECTION = "wecare-backup-selection-ddb-extras"
