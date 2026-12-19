@@ -123,3 +123,28 @@ wecare-user admin without MFA; no account password policy; Sinch RCS signing pos
 | A11 | Billing read access or retry after rate limit | Owner/operator | Cost verification | BLOCKED |
 | A12 | GitHub code-scanning and Dependabot read access | Owner | Alert counts | BLOCKED |
 | A13 | Lint warning baseline: 225 now vs seven recorded | Owner | Lint baseline claim | UNVERIFIED |
+
+## 11. Branch reconciliation, 20 Dec 2026 (base origin/wecare.digital f0180b782)
+
+Method: per-file reverse-apply of each branch patch against origin, then manual review of diverged hunks. Squash merges make `git cherry` report false positives. Nothing was deleted. Deletion of the branches marked MERGED-EQUIVALENT or OBSOLETE is an owner action.
+
+| Branch | Verdict | Evidence |
+| --- | --- | --- |
+| chore/alarms-docs-20261219 | MERGED-EQUIVALENT | Content landed as #3573 and #3576, later reshaped by #3577 and #3585. Remaining diffs are origin moving on. |
+| chore/remove-deleted-alarm-definitions | MERGED-EQUIVALENT | #3577 and #3585. Deleted alarm scripts and the customer-profile change reverse-apply cleanly on origin. |
+| chore/v13-master-register-20261219 | MERGED-EQUIVALENT | #3580. BLOCKERS, SESSION-HANDOFF, TEST-RESULTS and V10 hunks present. |
+| feat/v13-1-checkout-ui | MERGED-EQUIVALENT | #3583 and #3586. Doc hunks present. The panel and script diverge only because origin continued from them. |
+| fix/magic-gaps-a | OBSOLETE | Magic code (`magic_checkout.py`, `test_magic_webhook_gaps.py`) was removed in #3564. The non-Magic parts are on origin already: `claim_event_lease(fail_closed=True)` with real-table tests, and permanent 4xx readback acknowledgement in `_confirmed_provider_payment` (status-based, from #3553). |
+| fix/magic-gaps-b | OBSOLETE | Magic checkout variant only; `magic_checkout.py` is absent on origin. |
+| fix/magic-gaps-c | OBSOLETE | The unpaid DownloadGrants fix (fe91a3400) was tried on current origin and its 3 plan tests fail: #3552 made `DownloadGrantsTable` a kept commerce table, so grants are never in the delete set. Porting would reverse that decision. `.kiro/specs/razorpay-magic-checkout` is retired. |
+| feat/v13-1-checkout-design-20261219 (local, 2cb5373e6) | PARTLY PORTED, branch kept | Same design as #3583. Ported to `scripts/verify_custom_checkout_adapter.mjs`: single Cancel/Pay row, amount once, no third-party promo text, duplicate Pay click makes one payment, dialog markup has no fixed-width overflow at 320, 360, 390, 768, 1024, 1440, unstyled (17/17 pass against origin source; origin's own script has 9 scenarios). UNIQUE and not ported: panel focus trap and focus restore, `payingRef` duplicate guard, a harness that loads the real shared stylesheets (the overflow check here runs unstyled, so it is a weak check), `--shots` capture, four 360/1440 before and after PNGs (104 KB). Port needs a panel change, so it is a separate decision. |
+
+Custom Checkout canary matrix (`checkout_ui.py`, read per request, no rebuild):
+
+| `WEBSITE_CUSTOM_CHECKOUT_ENABLED` | Result |
+| --- | --- |
+| unset, empty, `false`, `True`, ` true`, `1`, anything else | Standard |
+| `qa` | Custom only for the exact QA carts (`native:commerce-test-1` / `WCTEST1R26`, quantity 1, or `native:commerce-test-2` / `WCTEST2R26`, any quantity), decided from the server-side cart; other, mixed, malformed or empty carts get Standard |
+| `true` | Custom for every website cart (needs explicit owner approval) |
+
+Activation for `qa` (A2): set the variable on `wecare-checkout` through the approved deployment path, publish a version, move `live`. Verify the QA cart returns `checkoutUi: "custom"` and a normal cart returns Standard, then one owner-controlled payment must settle through verify and webhook. Rollback: unset the variable, republish, move `live` back. Order creation, amounts and settlement do not depend on the flag. Readback 19 Dec: `wecare-checkout` live v417 and `wecare-commerce` live v300, same code SHA256, flag unset. Physical iOS and Android devices remain UNVERIFIED.
