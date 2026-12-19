@@ -96,3 +96,11 @@ Consolidation: no unique fact needed moving, because every superseded-looking pr
 Branch report (read-only, no deletions): local branches `wecare.digital` plus the three `autopilot/*` branches created by this task; remote only `origin/wecare.digital`; no stashes. Nothing obsolete to delete. The `security/scoped-roles-final` branch listed above is no longer on the remote.
 
 `.gitignore`: reviewed, no change. It already covers `tsconfig.tsbuildinfo`, build output, env files (with the `.env*.example` negation) and CI-generated requirements files, and `check_gitignore_safety.cjs` protects `.github/` and `.kiro/steering/`. No tracked junk (`.DS_Store`, `.orig`, `.bak`, logs, `tsbuildinfo`) exists.
+## 2026-12-19 repository pass 5
+Audit of all 1,879 tracked files (120 Markdown, 468 scripts, 2 workflows, 16 dependencies + 9 devDependencies).
+- Removed `docs/nano-climate-ui-suggestions.md`: unreferenced in source, CI, workflows, package scripts, `amplify.yml`, CodeBuild templates, tests and docs; an unscheduled suggestion list that includes retired tools (World time, Currency). The implemented parts live in code; the live design rules are in `docs/nano-climate-atlas.md` and `docs/nano-climate-environment-data.md`.
+- Scripts: 468 total, 371 wired, 71 operational, 26 zero-reference. All 26 kept: each is a read-only audit, guarded operator tool, offline test or security sweep (`local_secret_sweep.py`, `clean_shell_history.py`, `preview_selective_erasure.py`, `secrets_access_matrix.py`, the `iam-*.json` live-policy snapshots). No duplicates by content hash.
+- Dependencies: every runtime and dev dependency has a source, config, Gradle or Swift Package reference. `@capacitor/haptics` and `@capacitor/ios` are native-linked; `@typescript/native` is the pinned TypeScript 7 alias documented in `packages/config/vendorVersions.ts`; `@types/react-dom` types `react-dom`. None removed, lockfile unchanged.
+- Workflows: only `ci.yml` and `auto-merge.yml`, both required by `check_ci_minimal.cjs`. Kept.
+- Content-hash duplicates are only Android/iOS platform asset slots required by the native projects. Kept. No tracked empty folders.
+- Zero-reference Markdown kept: continuity and rollback records, green-ledger stage-a/b evidence, `tools/cloud-qa/*` backup and recovery runbooks, architecture release notes, `docs/execution/*` registers.
