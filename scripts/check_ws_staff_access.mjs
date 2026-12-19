@@ -68,3 +68,5 @@ console.log('WS staff access policy: ' + (16 + routes.length * 10) + ' policy ca
 
 // Run the independent exact contact navigation regression through the existing release contract.
 await import('./check_ws_contact_links.mjs');
+
+await import('./check_ws_collect_views.mjs');
