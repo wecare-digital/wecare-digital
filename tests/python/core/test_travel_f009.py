@@ -17,14 +17,14 @@ BASE = dict(flow_key="wd_f009_flight", schema_version="1", trip="One-way",
             infants="0", infant_seats="0", cabin="Economy")
 
 
-def test_draft_contract():
+def test_published_contract():
     doc = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())
     assert doc["screens"][0]["id"] == "TRIP"
     action = doc["screens"][-1]["layout"]["children"][-1]["on-click-action"]
     assert action["name"] == "complete" and set(BASE) <= action["payload"].keys()
     assert action["payload"]["flow_key"] == BASE["flow_key"]
     assert flight.FLOW_ID == "2283776075514691"
-    assert flight.session_reply(None, "test") is None
+    assert flight.canonical_flows.canonical_flow_status(flight.CAPABILITY) == "PUBLISHED"
     assert flight.payload({"type": "interactive", "interactive": {
         "type": "nfm_reply", "nfm_reply": {"response_json": json.dumps(BASE)}}}) == BASE
     assert flight.payload({"type": "text"}) is None
@@ -72,15 +72,22 @@ def test_persistence(monkeypatch):
     assert flight.save(*args) == card
 
 
-def test_launch_controls(monkeypatch):
-    monkeypatch.setitem(flight.canonical_flows.CANONICAL_FLOWS, flight.CAPABILITY,
-                        (flight.FLOW_ID, "PUBLISHED", "WD-F009-Flight"))
+def test_launch_controls():
     db = Mock()
     row = dict(flight.CONTRACT, flowId=flight.FLOW_ID, status="PUBLISHED", metaStatus="PUBLISHED")
     config = {"enabled": True}
     def read(Key, **kwargs):
         return {"Item": row if "flowId" in Key else {"configValue": {"flight_search": config}}}
     db.Table.return_value.get_item.side_effect = read
+    assert flight.session_reply(db, "wamid.test") is None
+    config["audience"] = "test"
+    assert flight.session_reply(db, "test", sender="15550101234") is None
+    config["testSenderSha256"] = flight.hashlib.sha256(b"15550101234").hexdigest()
+    assert flight.session_reply(db, "test", sender="15550101234")["type"] == "interactive"
+    assert flight.session_reply(db, "test", sender="15550101235") is None
+    assert flight.session_reply(db, "test", flight.clean(BASE, TODAY), sender="15550101235") is None
+    assert flight.session_reply(db, "test", invalid=True, sender="15550101235") is None
+    config["audience"] = "all"
     reply = flight.session_reply(db, "wamid.test")
     assert reply["interactive"]["action"]["parameters"]["flow_id"] == flight.FLOW_ID
     form = flight.clean(BASE, TODAY)

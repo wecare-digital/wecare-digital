@@ -1,4 +1,5 @@
 """F009 endpointless search. Only the visitor's browser requests live offers."""
+import hashlib
 import json
 import re
 from datetime import date, datetime, timezone
@@ -96,7 +97,7 @@ def save(form, contact, phone, sender_name, message_id, request_id):
             "flowReference": result.reference, "flowAnswers": answers, "flowAttachments": []}
 
 
-def session_reply(db, message_id, form=None, invalid=False):
+def session_reply(db, message_id, form=None, invalid=False, *, sender=""):
     """Require explicit publication and operator opt-in even for same-chat results."""
     if canonical_flows.canonical_flow_status(CAPABILITY) != "PUBLISHED":
         return None
@@ -108,7 +109,18 @@ def session_reply(db, message_id, form=None, invalid=False):
     value = config.get("configValue") or {}
     if isinstance(value, str):
         value = json.loads(value)
-    trigger = flow_launch.runtime_trigger(CAPABILITY, value.get(CAPABILITY))
+    entry = value.get(CAPABILITY)
+    if not isinstance(entry, dict):
+        return None
+    # Only the verified webhook sender can qualify for a restricted rollout.
+    if entry.get("audience") == "test":
+        if not re.fullmatch(r"[1-9][0-9]{6,14}", sender):
+            return None
+        if hashlib.sha256(sender.encode("ascii")).hexdigest() != entry.get("testSenderSha256"):
+            return None
+    elif entry.get("audience") != "all":
+        return None
+    trigger = flow_launch.runtime_trigger(CAPABILITY, entry)
     if "flight" not in trigger["keywords"] or not flow_launch.keyword_launch_decision(
             capability=CAPABILITY, registry_row=row, trigger=trigger).allowed:
         return None
