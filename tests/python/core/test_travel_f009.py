@@ -379,3 +379,41 @@ def test_optional_flight_removal_preserves_only_completed_legs():
             assert action["payload"] == {"trip": "${data.trip}", "history": "${data.history}", "notice": ""}
         assert ("＋ Add another flight" in json.dumps(fields, ensure_ascii=False)) == (count < 5)
     assert flow["screens"][-1]["layout"]["children"][2]["text"] == "Ready to explore?"
+
+
+@pytest.mark.parametrize("query", [
+    "Delhi to Mumbai 28 Jan, back 4 Feb, 2 adults, economy",
+    "Delhi to Mumbai 28 Jan then Goa 2 Feb",
+    "CCU to DEL 28 Jan",
+])
+def test_description_matches_website(query):
+    import subprocess
+    import shutil
+    from lambda_utils.flight_description import parse
+    trip, legs, pax = parse(query, date(2026, 12, 19))
+    if not shutil.which("node") or int(subprocess.check_output(["node", "-p", "process.versions.node.split('.')[0]"])) < 23:
+        pytest.skip("Website parser needs Node with TypeScript support")
+    js = """import {parseFlightQuery} from './src/components/flight/parseQuery.ts';
+    console.log(JSON.stringify(parseFlightQuery(process.argv[1],new Date(2026,11,19))))"""
+    web = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", js, query], cwd=ROOT))
+    assert trip == {"oneway":"One-way","return":"Return","multi":"Multi-city"}[web["trip"]]
+    expected = [[l["from"].lower(), l["to"].lower(), l["date"]] for l in web["legs"]]
+    if web["returnDate"]:
+        expected.append([expected[0][1], expected[0][0], web["returnDate"]])
+    assert legs == expected
+    assert int(pax.get("adults", 1)) == web.get("adults", 1)
+
+
+def test_describe_review_and_ambiguity(monkeypatch):
+    from lambda_utils import flight_journey as j
+    monkeypatch.setattr(j.boto3, "client", Mock())
+    monkeypatch.setattr(j, "_places", lambda c, d, p: [{"id": p.upper()}])
+    day = flight.datetime.now(flight.timezone.utc).strftime("%d %b %Y")
+    query = f"CCU to DEL {day}, 2 adults, business"
+    result = j._describe(query, "digest")
+    assert result["screen"] == "REVIEW"
+    assert j.unpack(result["data"]["request"])["cabin"] == "Business"
+    monkeypatch.setattr(j, "_places", lambda *args: [{"id":"LHR"}, {"id":"LGW"}])
+    assert j._describe("London to Delhi 28 Jan", "digest")["screen"] == "DESCRIBE"
+    for bad in ["", "x"*201, "DEL to BOM 31 Feb", "DEL to BOM 10 Jan, 20 adults"]:
+        assert j._describe(bad, "digest")["screen"] == "DESCRIBE"

@@ -131,6 +131,8 @@ def route(action, screen, data, token):
         return start
     try:
         digest = verify_launch(token, boto3.resource("dynamodb"))
+        if screen == "DESCRIBE":
+            return _describe(data.get("query"), digest)
         if screen == "REVIEW":
             unpack(data["request"])
             return {"screen": "CONFIRMATION", "data": dict(request=data["request"])}
@@ -146,13 +148,45 @@ def route(action, screen, data, token):
             except ValueError:
                 return {"screen": screen, "data": dict(trip=trip, history=data["history"],
                         notice="Choose up to 9 seats and at most one infant per adult.")}
-            labels = (("adult", "adults"), ("child", "children"),
-                      ("infant on lap", "infants on lap"), ("infant with seat", "infants with seats"))
-            people = ", ".join(f"{form[k]} {pair[int(form[k]) != 1]}"
-                               for k, pair in zip(PAX, labels) if int(form[k]))
-            request = json.dumps(dict(trip=trip, legs=legs, **{k: form[k] for k in PAX}))
-            return {"screen": "REVIEW", "data": dict(request=request, cabin=form["cabin"],
-                    journey=flight.clean(form)["itinerary"], people=people)}
+            return _review(form, trip, legs)
     except (KeyError, ValueError, TypeError):
         return start
     return start
+
+
+def _review(form, trip, legs):
+    labels = (("adult", "adults"), ("child", "children"),
+              ("infant on lap", "infants on lap"), ("infant with seat", "infants with seats"))
+    people = ", ".join(f"{form[k]} {pair[int(form[k]) != 1]}"
+                       for k, pair in zip(PAX, labels) if int(form[k]))
+    request = json.dumps(dict(trip=trip, legs=legs, **{k: form[k] for k in PAX}))
+    return {"screen": "REVIEW", "data": dict(request=request, cabin=form["cabin"],
+            journey=flight.clean(form)["itinerary"], people=people)}
+
+
+def _describe(query, digest):
+    from lambda_utils.flight_description import parse
+
+    def retry(message):
+        return {"screen": "DESCRIBE", "data": {"notice": message}}
+
+    try:
+        trip, legs, pax = parse(query, flight.datetime.now(flight.timezone.utc).date())
+        places = list(dict.fromkeys(p for leg in legs for p in leg[:2]))
+        client = boto3.client("lambda", config=Config(connect_timeout=1, read_timeout=5,
+                                                       retries={"total_max_attempts": 1}))
+        codes = {}
+        with ThreadPoolExecutor(max_workers=7) as pool:
+            jobs = {p: pool.submit(_places, client, digest, p) for p in places}
+            for p, job in jobs.items():
+                found = job.result()
+                exact = [x for x in found if x["id"] == p.upper()]
+                if len(exact or found) != 1:
+                    return retry("Use a three-letter airport code for each city or go back to choose airports.")
+                codes[p] = (exact or found)[0]["id"]
+        legs = [[codes[a], codes[b], day] for a, b, day in legs]
+        return _review(_form(trip, legs, {**DEFAULTS, **pax}), trip, legs)
+    except (ValueError, KeyError, TypeError):
+        return retry("Check cities, dates and travellers. Follow the example or go back to choose details.")
+    except Exception:
+        return retry("Airport lookup is unavailable. Please try again shortly.")
