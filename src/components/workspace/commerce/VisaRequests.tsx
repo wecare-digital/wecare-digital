@@ -12,7 +12,7 @@ function guide(order:GuideOrder) {
   const item=items[0];
   const product=products.find(p=>p.sku===item.sku && p.productId===item.productId);
   const purpose=/ · (Work|Tourist)$/.exec(item.name||'')?.[1];
-  if(!product || !purpose || order.refundStatus || !order.customerPhone ||
+  if(order.finalizationStage!=='ORDER_FINALIZED' || !product || !purpose || order.refundStatus || !order.customerPhone ||
      !['paid','PAYMENT_PAID'].includes(order.paymentStatus) ||
      (order.orderStatus||order.status)!=='processing') return;
   return {product,purpose};
