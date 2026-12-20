@@ -1722,8 +1722,10 @@ def _native_quote(identity: customer_auth.CustomerIdentity, line_items: list, no
         raise ValueError('INVALID_SUBSCRIBE_CART')
     if not canonical or len(canonical) > 100:
         raise ValueError("cart must contain 1..100 distinct variants")
+    visa_purpose = _visa_cart_purpose(line_items)
     stable_input = json.dumps(
-        [identity.customer_id, canonical] + ([f004_scope] if f004_scope else []),
+        [identity.customer_id, canonical] + ([f004_scope] if f004_scope else [])
+        + ([["visa", visa_purpose]] if visa_purpose else []),
         separators=(",", ":"), ensure_ascii=True,
     ).encode("utf-8")
     cart_key = hashlib.sha256(stable_input).hexdigest()
@@ -2262,6 +2264,26 @@ WA_REQUEST_LIVE_SECONDS = 900
 PAYMENT_IN_PROGRESS_OTHER_RAIL = "PAYMENT_IN_PROGRESS_OTHER_RAIL"
 
 
+def _visa_cart_purpose(line_items):
+    """Return the selected guide, None for other products, or '' for an incomplete visa cart."""
+    for line in line_items:
+        if not isinstance(line, dict):
+            continue
+        ref = line.get("catalogReference")
+        ref = ref if isinstance(ref, dict) else {}
+        opts = ref.get("options")
+        opts = opts if isinstance(opts, dict) else {}
+        sku = str(opts.get("variantId") or line.get("variantId") or "").strip()
+        if not re.fullmatch(r"EV[0-9A-F]{6}", sku):
+            continue
+        purpose = opts.get("visaType")
+        if (len(line_items) != 1 or line.get("quantity") != 1 or not ref.get("catalogItemId")
+                or opts.get("variantId") != sku or purpose not in ("Tourist", "Work")):
+            return ""
+        return purpose
+    return None
+
+
 def _visa_guide_label(invoice, line_items):
     """Attach only a fixed purpose to the exact server-priced visa line, never to pricing."""
     if not invoice or not isinstance(line_items, list) or len(line_items) != 1:
@@ -2610,6 +2632,10 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
     request_key = str(body.get("requestKey") or "").strip()
     if not isinstance(line_items, list) or not line_items:
         return cors_response(400, {"error": "LINE_ITEMS_REQUIRED"}, origin)
+    visa_type = _visa_cart_purpose(line_items)
+    if visa_type == "":
+        return cors_response(409, {"error": "VISA_TYPE_REQUIRED",
+                                   "message": "Choose Tourist or Work on the destination page."}, origin)
     # New website purchases always require exactly one catalogue item/unit.
     # Refuse before profile lookup, pricing, cart writes or payment reservation.
     # Existing attempt status, resume, verification and settlement are untouched.
@@ -2801,6 +2827,10 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
         # records; both snapshots come from `_native_quote`, so the shape is identical). The
         # helper is guarded so this display data can never refuse a checkout.
         website_invoice_lines = _visa_guide_label(_website_invoice_lines(snapshot), line_items)
+        if visa_type and not (
+                website_invoice_lines and len(website_invoice_lines.get("lines") or []) == 1
+                and website_invoice_lines["lines"][0].get("name", "").endswith(" · " + visa_type)):
+            return cors_response(409, {"error": "VISA_GUIDE_UNAVAILABLE"}, origin)
         # An unpaid order created under the retired Magic Checkout is not resumed: its slot is
         # released after a provider readback and a fresh Standard order is created below. A
         # request key that already names that order is answered INTENT_CHANGED, which
@@ -4061,6 +4091,9 @@ def _create(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
         return cors_response(400, {"error": "LINE_ITEMS_REQUIRED",
                                    "message": "Your cart is empty."}, origin)
 
+    if _visa_cart_purpose(line_items) == "":
+        return cors_response(409, {"error": "VISA_TYPE_REQUIRED",
+                                   "message": "Choose Tourist or Work on the destination page."}, origin)
     # Website Pay on WhatsApp uses action=create, not action=prepare.
     # An altered HTTP cart must not bypass the opt-in one-item rule and mint a
     # multi-unit native payment. Refuse before service, quote or attempt writes.
