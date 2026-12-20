@@ -2,7 +2,7 @@ import React, { useId, useMemo, useState } from 'react';
 import Button from '../ui/Button';
 import Checkbox from '../ui/Checkbox';
 import Modal from '../ui/Modal';
-import { filterFacets, selectStops, type DepartureBucket, type FlightFilterState, type FlightStops } from './filters';
+import { filterFacets, priceSlider, selectStops, type DepartureBucket, type FlightFilterState, type FlightStops } from './filters';
 import type { Offer } from './types';
 
 interface Props {
@@ -31,11 +31,7 @@ export default function FlightFilters({ offers, airlines, value, onChange, resul
   const [open, setOpen] = useState(false);
   const facets = useMemo(() => filterFacets(offers, airlines), [offers, airlines]);
 
-  const range = facets.priceMax - facets.priceMin;
-  const step = range > 0 ? Math.max(1, 10 ** Math.floor(Math.log10(range / 50))) : 1;
-  const lo = Math.floor(facets.priceMin / step) * step;
-  const hi = Math.ceil(facets.priceMax / step) * step;
-  const [curLo, curHi] = value.price ? [Math.max(lo, value.price[0]), Math.min(hi, value.price[1])] : [lo, hi];
+  const {lo, hi, curLo, curHi, step} = priceSlider(facets.priceMin, facets.priceMax, value.price);
   const money = useMemo(() => new Intl.NumberFormat('en-IN', { style: 'currency', currency: facets.currency, maximumFractionDigits: 0 }), [facets.currency]);
   const setPrice = (a: number, b: number) => onChange({ ...value, price: a <= lo && b >= hi ? null : [a, b] });
 

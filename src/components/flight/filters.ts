@@ -122,3 +122,15 @@ export function selectStops(value: FlightFilterState, choice: FlightStops | 'upt
   const stops = value.stops.includes(choice) ? value.stops.filter(n => n !== choice) : [...value.stops, choice];
   return { ...value, upTo1: false, stops };
 }
+
+/** Keep a typed budget below all available fares editable, even for a single fare. */
+export function priceSlider(min: number, max: number, selected: FlightFilterState['price']) {
+  const floor = selected && selected[1] < min ? Math.min(min, selected[0]) : min;
+  const span = max - floor;
+  const step = span > 0 ? Math.max(1, 10 ** Math.floor(Math.log10(span / 50))) : 1;
+  const lo = Math.floor(floor / step) * step;
+  const hi = Math.ceil(max / step) * step;
+  const curHi = selected ? Math.max(lo, Math.min(hi, selected[1])) : hi;
+  const curLo = selected ? Math.min(curHi, Math.max(lo, selected[0])) : lo;
+  return { lo, hi, curLo, curHi, step: (curHi - lo) % step || (curLo - lo) % step ? 1 : step };
+}

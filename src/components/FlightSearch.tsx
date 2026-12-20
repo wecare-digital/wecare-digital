@@ -418,7 +418,9 @@ export default function FlightSearch() {
   const cheapest = lowest ? money( lowest.amount, lowest.currency ) : '';
   const sortLabel = sort === 'price' && !lowest ? 'Flight options' : SORTS.find( item => item.key === sort )?.label;
   const activeFilters = [
-    ...( filters.price ? [ 'Price range' ] : [] ),
+    ...( filters.price ? [ filters.price[ 0 ] === 0
+      ? `Up to ${ money( filters.price[ 1 ], priced[ 0 ]?.fare?.currency ) }`
+      : filters.price.map( n => money( n, priced[ 0 ]?.fare?.currency ) ).join( ' – ' ) ] : [] ),
     ...( filters.upTo1 ? [ 'Up to 1 stop' ] : [] ),
     ...filters.stops.map( n => [ 'Non-stop', '1 stop', '2+ stops' ][ n ] ),
     ...filters.airlines.map( code => reply?.airlines?.[ code ] || code ),
