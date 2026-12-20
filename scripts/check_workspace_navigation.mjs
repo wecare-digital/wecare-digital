@@ -88,3 +88,11 @@ assert.ok(renewal.includes('fetchAuthSession({forceRefresh:true})'));
 assert.ok(renewal.includes('window.clearInterval(timer)'));
 assert.ok(renewal.includes("document.visibilityState !== 'visible'"));
 assert.ok(!/localStorage\.(setItem|getItem)|\bsignOut\s*\(/.test(renewal));
+
+// Both F009 cards must preserve the exact response target across Workspace route moves.
+const communications = JSON.parse(readFileSync('config/retired-workspace.json', 'utf8'))['/workspace/communications'];
+for (const path of ['src/components/ws/inbox/InboxView.tsx', 'src/panels/workspace/engage/inbox/index.tsx']) {
+  const inbox = readFileSync(path, 'utf8');
+  assert.ok(inbox.includes(communications + '?view=manage&section=flow-responses&flow=F009&submission='), path);
+  assert.ok(inbox.includes('encodeURIComponent( m.flowSubmissionId )'), path);
+}
