@@ -26,3 +26,28 @@ test('failed Firefox launches clean up only the temporary macOS home', async () 
   if (home) assert.equal(existsSync(home), false);
   assert.equal(process.env.HOME, previous);
 });
+
+test('disconnect cleans up only its own Firefox home', {skip: process.platform !== 'darwin'}, async () => {
+  const homes = [];
+  const firefox = {
+    name: () => 'firefox',
+    launch: ({env}) => {
+      homes.push(env.HOME);
+      return {once(event, callback) {
+        assert.equal(event, 'disconnected');
+        this.disconnect = callback;
+      }};
+    },
+  };
+  const first = await launchQaBrowser(firefox);
+  const second = await launchQaBrowser(firefox);
+  try {
+    assert.notEqual(homes[0], homes[1]);
+    await first.disconnect();
+    assert.equal(existsSync(homes[0]), false);
+    assert.equal(existsSync(homes[1]), true);
+  } finally {
+    await second.disconnect();
+  }
+  assert.equal(existsSync(homes[1]), false);
+});

@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
 import { get as httpsGet } from 'node:https';
 import * as playwright from 'playwright';
+import { launchQaBrowser } from './launch_qa_browser.mjs';
 import { AxeBuilder } from '@axe-core/playwright';
 
 import { installHeroTrace, verifyHeroRotation, installHeroEntranceTrace, heroEntranceIssues } from './public_hero_audit.mjs';
@@ -145,7 +146,7 @@ else if (process.argv.length > 2) throw new Error('Historical URL probes require
    const bounded = [...missing,...routes.filter(r=>selected.has(r.path)),...samples];
    routes.splice(0,routes.length,...bounded);
  }
-let browser = await playwright[engine].launch({ headless: true });
+let browser = await launchQaBrowser(playwright[engine], { headless: true });
 const report = {
   origin: origin.origin, mode: snapshot ? 'immutable-export' : 'live-observation', engine, browser: browser.version(), profile: profileName, viewport: profile,
   revisionLabel: process.env.PUBLIC_QA_REVISION || null, startRevision, endRevision: null, startFingerprint, endFingerprint: null, inventoryIssues, results: [],
@@ -173,7 +174,7 @@ try {
     const isolatedBrowser = engine === 'firefox' && profileName === 'fold' && route.path === '/atmos/nano-climate/';
     if (isolatedBrowser) {
       await browser.close();
-      browser = await playwright[engine].launch({ headless: true });
+      browser = await launchQaBrowser(playwright[engine], { headless: true });
     }
     const context = await browser.newContext({
       viewport: { width: profile.width, height: profile.height },

@@ -52,6 +52,7 @@ CHECKS = (
     "check_ws_order_links.mjs",
     "test_ws_claims.cjs",
     "test_ws_mount.mjs",
+    "test_launch_qa_browser.mjs",
     "test_ws_migration.mjs",
     "check_public_experience_contract.cjs",
     "check_closing_band_motion.mjs",
