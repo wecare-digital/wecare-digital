@@ -76,7 +76,7 @@ const ALLOWED_NONINDEXABLE_PAGES = new Set([
   '/_app', '/_document', '/404', '/auth', '/vault',
   '/checkout', '/checkout/status', '/checkout/success', '/orders/request',
   '/blog/topic/[topic]',
-  '/post/[slug]', '/shop/[slug]',
+  '/elsewhere/visa/[country]', '/post/[slug]', '/shop/[slug]',
   // The /ws workspace is an authenticated, non-indexable staff surface (its own
   // login skin + scoped shell), not a public marketing page. Registered here so
   // the orphaned-page guard does not reject it; it is intentionally never in the

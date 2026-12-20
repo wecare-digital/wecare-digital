@@ -19,7 +19,7 @@ export function shopCardPrice(slug:string, registeredSku:string | undefined):str
   const row=shopCatalogueDisplay(slug);
   if (!row) return undefined;
   if (row.priceMinor===0) return 'Free';
-  const label=row.status==='draft'?'Draft price':slug==='atmos-nano-climate'?'Report price':slug==='contribute'?'Total':'Price';
+  const label=row.status==='draft'?'Draft price':slug==='atmos-nano-climate'?'Report price':'Base price';
   const price=label+': '+shopDisplayPrice(row);
   return row.status==='draft' ? price+' · Not for sale' : price;
 }

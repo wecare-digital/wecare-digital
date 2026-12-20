@@ -658,11 +658,22 @@
   },
   "/elsewhere/visa": {
     "commerce": true,
-    "delivery": "Assistance covers the agreed document preparation and application support.",
+    "delivery": "The personalised PDF and separate assisted filing quote are sent via WhatsApp.",
     "rows": [
       {
         "label": "Government charges",
-        "text": "Application and statutory charges are separate unless expressly included."
+        "text": "Government and application centre charges are separate. Assisted filing is optional and quoted separately."
+      }
+    ],
+    "footer": "Visa approval, rejection and processing times are determined by the relevant authority."
+  },
+  "/elsewhere/visa/[country]": {
+    "commerce": true,
+    "delivery": "The personalised PDF and separate assisted filing quote are sent via WhatsApp.",
+    "rows": [
+      {
+        "label": "Government charges",
+        "text": "Government and application centre charges are separate. Assisted filing is optional and quoted separately."
       }
     ],
     "footer": "Visa approval, rejection and processing times are determined by the relevant authority."

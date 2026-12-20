@@ -407,7 +407,7 @@ const PUBLIC_PAGE_META: Record<string, {
   // Elsewhere is a non-clickable family label; its three child pages are registered directly.
   // Descriptions are shorter than the pages' own meta descriptions on purpose: this feeds
   // WebPage.description in the schema graph, while ProductPage.tsx owns the search-result copy.
-  '/elsewhere/visa': { name: 'Visa', type: 'WebPage', description: 'Visa document preparation, application readiness and tracking.', serviceType: 'Visa application assistance' },
+  '/elsewhere/visa': { name: 'Visa', type: 'WebPage', description: 'Personalised DIY visa guides and optional filing quotes on WhatsApp.', serviceType: 'Visa application assistance' },
   '/elsewhere/trip': { name: 'Trip', type: 'WebPage', description: 'Travel planning and coordination around the people taking the trip.', serviceType: 'Travel planning and coordination' },
   '/elsewhere/flight': { name: 'Flight', type: 'WebPage', description: 'Search live airline fares and book on the airline\'s site. The paid planning service fee excludes fares and third-party bookings.', serviceType: 'Flight planning' },
   '/elsewhere/activities': { name: 'Activities', type: 'WebPage', description: 'Travel activities selected around place, timing and itinerary.', serviceType: 'Travel activity planning' },
@@ -579,6 +579,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
     // Head below and makes components/ShopProductHead.tsx responsible for the whole of it -
     // including the Organization and WebSite entities, which otherwise would not exist on the page
     // for its Product.brand and Offer.seller references to resolve against.
+    || router.pathname === '/elsewhere/visa/[country]'
     || router.pathname === '/shop/[slug]';
   // Only currently registered public pages receive public chrome and metadata.
   // PUBLIC_PAGE_META is the single list of public marketing routes now. The seven new product

@@ -16,7 +16,7 @@ export function parseLinkedReceipts(value:unknown, parent:string): LinkedReceipt
         || seen.has(row.referenceId) || typeof row.orderNumber!=='string' || !isOrderNumber(row.orderNumber)
         || row.orderNumber===parent || !time(row.createdAt) || !time(row.paidAt)
         || row.currency!=='INR' || (row.service!=='Subscribe' && row.service!=='Contribute')
-        || row.amountPaise!==(row.service==='Subscribe'?8067:30000)) return null;
+        || (row.service==='Subscribe'?row.amountPaise!==8067:row.amountPaise!==30000&&row.amountPaise!==41307)) return null;
     seen.add(row.referenceId);
     result.push({referenceId:row.referenceId,orderNumber:row.orderNumber,createdAt:row.createdAt,
       paidAt:row.paidAt,amountPaise:row.amountPaise,currency:'INR',service:row.service});

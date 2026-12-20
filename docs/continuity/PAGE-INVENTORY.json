@@ -362,6 +362,11 @@
       "scope": "public-or-customer-flow"
     },
     {
+      "source": "src/pages/elsewhere/visa/[country].tsx",
+      "route": "/elsewhere/visa/[country]",
+      "scope": "public-or-customer-flow"
+    },
+    {
       "source": "src/pages/expo-week.tsx",
       "route": "/expo-week",
       "scope": "public-or-customer-flow"

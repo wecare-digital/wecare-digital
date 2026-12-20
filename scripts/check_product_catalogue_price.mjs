@@ -7,9 +7,11 @@ test('product price follows backend changes and matches the canonical variant',(
   assert.equal(matchProductPrice({...live,paise:20000,breakdown:{...live.breakdown,itemSubtotalPaise:20000}},'ETR6M3K8').formattedPrice,'₹200.00');
   for(const row of [undefined,{available:false},{...live,sku:'Z17MZGIL'},{...live,paise:1},{...live,breakdown:undefined}]) assert.equal(matchProductPrice(row,'ETR6M3K8').state,'unavailable');
 });
-test('Contribute displays its saved gross amount rather than a taxable base',()=>{
-  const row={...live,sku:undefined,paise:30000,breakdown:{itemSubtotalPaise:20645,totalPayablePaise:30000}};
+test('Contribute separates the base and current total and rejects legacy gross quotes',()=>{
+  const row={...live,sku:undefined,paise:30000,breakdown:{itemSubtotalPaise:30000,totalPayablePaise:41307}};
   assert.equal(matchProductPrice(row,'CNT5Q2M8',true).formattedPrice,'₹300.00');
+  assert.equal(matchProductPrice(row,'CNT5Q2M8',true).singleTotalPaise,41307);
+  assert.equal(matchProductPrice({...row,breakdown:{itemSubtotalPaise:20645,totalPayablePaise:30000}},'CNT5Q2M8',true).state,'unavailable');
   assert.equal(matchProductPrice(row,'CNT5Q2M8').state,'unavailable');
 });
 

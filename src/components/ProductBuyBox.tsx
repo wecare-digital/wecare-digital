@@ -97,8 +97,10 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
 
       {/* Configured price and one supporting line are one canonical rail. */}
       <p className="pbb-buy" role="status">
-        <span className="pbb-price" data-wc-no-translate={ ready ? 'true' : undefined }>{ formattedPrice || ( livePrice.state === 'loading' ? 'Checking price…' : 'Price unavailable' ) }</span>
+        <span className="pbb-price" data-wc-no-translate={ ready ? 'true' : undefined }>{ ready ? 'Base price · ' : '' }{ formattedPrice || ( livePrice.state === 'loading' ? 'Checking price…' : 'Price unavailable' ) }</span>
       </p>
+      { livePrice.state === 'ready' && livePrice.singleTotalPaise !== undefined &&
+        <p className="pbb-offer-note">Total for one guide with tax and charges · ₹{(livePrice.singleTotalPaise / 100).toFixed(2)}</p> }
       { ready && <p className="pbb-offer-note">{ offerNote }</p> }
 
       { error && <PublicNotice mode="inline" tone="error" message={ error } /> }
