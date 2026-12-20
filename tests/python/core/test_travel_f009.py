@@ -276,7 +276,7 @@ def test_snapshot_failure_and_long_boundaries():
     db.Table.return_value.put_item.side_effect = RuntimeError()
     first = flight._paginate(db, "15550101234", "Long trip", ["X" * 600] * 3)
     assert set(_buttons(first)) == {"Search again"}
-    assert "More options unavailable" in first["interactive"]["body"]["text"]
+    assert "Search again for more flights." in first["interactive"]["body"]["text"]
     db.Table.return_value.put_item.side_effect = None
     flight._paginate(db, "15550101234", "Long trip", ["X" * 600] * 3)
     pages = db.Table.return_value.put_item.call_args.kwargs["Item"]["pages"]
@@ -533,7 +533,7 @@ def test_tags_across_pages_and_currency_safety():
     assert first.startswith("*Cheapest · One-way*")
     assert first.index("4,000") < first.index("4,500") < first.index("5,000")
     assert "_Cheapest · One-way · Economy_" in first and "_Cheapest" not in second
-    assert "Morning · No offers returned" in first
+    assert "No offers returned" not in first and "Lowest total" not in first
     assert "6,000" in second and "http" not in first + second
     usd = _offer(50)
     usd["fare"]["currency"] = "USD"
@@ -856,4 +856,8 @@ def test_family_prefill_validation_and_fares(monkeypatch, description, lap, seat
     assert (params["infants"], params["infants_with_seat"]) == (lap, seated)
     assert "Adult ₹18,208 · Child ₹18,208" in body and infant in body and len(body) <= 1024
     offer["fare"]["per_person"]["children"] = 1
-    assert "breakdown unavailable" in flight._results(form, "test", _client([offer]))["interactive"]["body"]["text"]
+    for prices in (offer["fare"]["per_person"], {}):
+        offer["fare"]["per_person"] = prices
+        fallback = flight._results(form, "test", _client([offer]))["interactive"]["body"]["text"]
+        assert f"INR {total:,}" in fallback and "Adult ₹" not in fallback
+        assert "unavailable" not in fallback and "breakdown" not in fallback

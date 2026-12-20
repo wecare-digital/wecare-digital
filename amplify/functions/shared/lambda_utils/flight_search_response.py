@@ -208,7 +208,7 @@ def _paginate(db, sender, heading, options, overview=""):
                             ConditionExpression="attribute_not_exists(id)")
     except Exception:
         logging.getLogger(__name__).warning('{"event":"f009_page_write_failed"}')
-        return _button(pages[0].replace(note, "More options unavailable. Fares can change."))
+        return _button(pages[0].replace(note, "Search again for more flights."))
     return _page(pages, token, 0)
 
 
@@ -289,7 +289,8 @@ def _option(offer, count, form):
         lines.append(f"*{label}* · {dep:%d %b} · {start} {dep:%H:%M} → {end} {arrival} · _{_period(dep.hour)}_ · _{via}_")
     if any(int(form[key]) for key, _ in PASSENGERS[1:]):
         split = _breakdown(fare, form, amount)
-        lines.insert(0, split or "Passenger breakdown unavailable")
+        if split:
+            lines.insert(0, split)
     return outbound, f"{fare['currency']} {_price(amount)}*\n" + "\n".join(lines)
 
 
@@ -353,10 +354,10 @@ def _results(form, sender, client, db=None):
                 tags.insert(0, "Cheapest")
             lines.append(option if family else option + "\n_" + " · ".join(tags) + "_")
         overview = ""
-        if minima:
+        if len(minima) > 1:
             periods = ("Morning", "Afternoon", "Evening", "Night")
             overview = "\n\n*Lowest total by departure*\n" + "\n".join(
-                minima.get(p, f"{p} · No offers returned") for p in periods)
+                minima[p] for p in periods if p in minima)
         return _paginate(db, sender, heading, lines, overview)
     except Exception:
         logging.getLogger(__name__).warning('{"event":"f009_search_unavailable"}')
