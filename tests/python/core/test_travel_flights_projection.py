@@ -136,3 +136,16 @@ def test_flights_route_returns_counts_and_trimmed_results(mod, monkeypatch):
     assert len(body["results"]) == 150
     assert body["errors"] == {"TU": "120 - none"}
     assert len(reply["body"].encode()) < 1024 * 1024
+
+
+def test_whatsapp_passenger_totals_only(mod):
+    raw = _offer(43073)
+    raw["fare"].update(price_per_adult={"total_fare": 18208, "tax": 4180},
+                       price_per_child={"total_fare": 18208},
+                       price_per_infant={"total_fare": 6657},
+                       price_per_ptc={"INS": {"total_fare": 18208}, "other": "ignored"})
+    assert "per_person" not in mod._project_offer(raw)["fare"]
+    item = mod._trim_results([raw], whatsapp=True)[0][0]
+    assert item["fare"]["per_person"] == {"adults": 18208, "children": 18208, "infants": 6657, "infant_seats": 18208}
+    raw["fare"].update(price_per_child={"total_fare": -1}, price_per_infant={"total_fare": 0}, price_per_ptc=None)
+    assert mod._project_offer(raw, whatsapp=True)["fare"]["per_person"] == {"adults": 18208, "infants": 0}

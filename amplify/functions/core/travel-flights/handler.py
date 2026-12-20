@@ -412,7 +412,7 @@ def _project_flight(flight: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
-def _project_offer(offer: Dict[str, Any]) -> Dict[str, Any]:
+def _project_offer(offer: Dict[str, Any], *, whatsapp=False) -> Dict[str, Any]:
     fare = offer.get("fare") or {}
     price = fare.get("itinerary_price") or {}
     out: Dict[str, Any] = {
@@ -426,6 +426,20 @@ def _project_offer(offer: Dict[str, Any]) -> Dict[str, Any]:
             "itinerary_price": {k: price[k] for k in ("total_fare", "tax") if price.get(k) is not None},
         },
     }
+    if whatsapp:
+        # Only pass numeric per-person totals, never raw provider fare objects.
+        ptc = fare.get("price_per_ptc")
+        seated = ptc.get("INS") if isinstance(ptc, dict) else None
+        prices = {}
+        for key, part in (("adults", fare.get("price_per_adult")),
+                          ("children", fare.get("price_per_child")),
+                          ("infants", fare.get("price_per_infant")),
+                          ("infant_seats", seated)):
+            amount = part.get("total_fare") if isinstance(part, dict) else None
+            if type(amount) in (int, float) and 0 <= amount <= 1e12:
+                prices[key] = amount
+        if prices:
+            out["fare"]["per_person"] = prices
     if offer.get("deep_link"):
         out["deep_link"] = offer["deep_link"]
     return out
@@ -436,9 +450,9 @@ def _price_of(offer: Dict[str, Any]) -> float:
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else float("inf")
 
 
-def _trim_results(results: List[Dict[str, Any]], limit: int = MAX_OFFERS) -> Tuple[List[Dict[str, Any]], int]:
+def _trim_results(results: List[Dict[str, Any]], limit: int = MAX_OFFERS, *, whatsapp=False) -> Tuple[List[Dict[str, Any]], int]:
     """Project every offer, keep the cheapest `limit`, return them with the total found."""
-    offers = [_project_offer(r) for r in results if isinstance(r, dict)]
+    offers = [_project_offer(r, whatsapp=whatsapp) for r in results if isinstance(r, dict)]
     offers.sort(key=_price_of)  # stable: offers without a price sort last
     return offers[:limit], len(offers)
 
@@ -727,7 +741,8 @@ def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
     _enforce_ip_rate_limit(event)  # before the daily caps: a throttled call must not spend daily budget
     # A hit still counted against the burst window above, so the cache cannot be used to
     # search without limit; it skips only the daily-cap bump and the billed upstream call.
-    key = _cache_key(query)
+    whatsapp = _whatsapp_search(event)
+    key = ("wa:" if whatsapp else "") + _cache_key(query)
     cached = FLIGHTS_CACHE.get(key)
     if cached is not None:
         _emf("CacheHits")
@@ -751,7 +766,7 @@ def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
         if status == 400 and detail:
             return _response(event, 400, {"error": detail})
         return _response(event, 502, {"error": "search_unavailable"})
-    results, found = _trim_results(body.get("results", []))
+    results, found = _trim_results(body.get("results", []), whatsapp=whatsapp)
     errors = body.get("errors", {})
     reply = {
         "results": results,

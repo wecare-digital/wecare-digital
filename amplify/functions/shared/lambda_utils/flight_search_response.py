@@ -236,7 +236,30 @@ def _price(amount):
     return f"{amount:,.2f}".removesuffix(".00")
 
 
-def _option(offer, count):
+PASSENGERS = (("adults", "Adult"), ("children", "Child"), ("infants", "Lap infant"),
+              ("infant_seats", "Seated infant"))
+
+
+def _breakdown(fare, form, total):
+    rates = fare.get("per_person") or {}
+    parts, subtotal = [], 0
+    unit = "₹" if fare["currency"] == "INR" else fare["currency"] + " "
+    for key, label in PASSENGERS:
+        count = int(form[key])
+        if not count:
+            continue
+        value = rates.get(key) if isinstance(rates, dict) else None
+        if type(value) not in (float, int) or not 0 <= value <= 1e12:
+            return ""
+        subtotal += count * value
+        quantity = f"{count} × " if count > 1 else ""
+        parts.append(f"{label} {quantity}{unit}{_price(value)}")
+    if round(subtotal, 2) != round(total, 2):
+        return ""
+    return " · ".join(parts)
+
+
+def _option(offer, count, form):
     fare = offer.get("fare") or {}
     amount = (fare.get("itinerary_price") or {}).get("total_fare")
     bounds = offer.get("bounds") or []
@@ -264,6 +287,9 @@ def _option(offer, count):
         number = str(first.get("flight_number") or "")
         label = code + (" " + number if re.fullmatch("[0-9]{1,5}[A-Z]?", number) else "")
         lines.append(f"*{label}* · {dep:%d %b} · {start} {dep:%H:%M} → {end} {arrival} · _{_period(dep.hour)}_ · _{via}_")
+    if any(int(form[key]) for key, _ in PASSENGERS[1:]):
+        split = _breakdown(fare, form, amount)
+        lines.insert(0, split or "Passenger breakdown unavailable")
     return outbound, f"{fare['currency']} {_price(amount)}*\n" + "\n".join(lines)
 
 
@@ -292,7 +318,7 @@ def _results(form, sender, client, db=None):
         options, seen = [], set()
         for offer in body["results"][:150]:
             try:
-                option = _option(offer, len(params["dates"].split(",")))
+                option = _option(offer, len(form["legs"]), form)
             except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
                 continue
             if not option or option in seen:
@@ -307,6 +333,15 @@ def _results(form, sender, client, db=None):
             options.sort(key=lambda item: item[1])
         title = "Cheapest" if comparable else "Flight options"
         heading = f"*{title} · {trip}*\n_{form['cabin']} · {people}_"
+        family = any(int(form[key]) for key, _ in PASSENGERS[1:])
+        if family:
+            groups = []
+            for key, label in PASSENGERS:
+                count = int(form[key])
+                if count:
+                    name = label.lower() if count == 1 else ("children" if key == "children" else label.lower() + "s")
+                    groups.append(f"{count} {name}")
+            heading = f"*{title} · {trip}*\n_{form['cabin']} · {' · '.join(groups)}_"
         lines = []
         minima = {}
         for index, (currency, price, (period, option)) in enumerate(options, 1):
@@ -316,7 +351,7 @@ def _results(form, sender, client, db=None):
             tags = [trip, form["cabin"]]
             if comparable and price == options[0][1]:
                 tags.insert(0, "Cheapest")
-            lines.append(option + "\n_" + " · ".join(tags) + "_")
+            lines.append(option if family else option + "\n_" + " · ".join(tags) + "_")
         overview = ""
         if minima:
             periods = ("Morning", "Afternoon", "Evening", "Night")
