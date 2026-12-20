@@ -36,36 +36,88 @@ concurrency:
   cancel-in-progress: false
 jobs:
   refresh-qa-check:
-    name: Refresh required CI after owner QA approval
+    name: Apply owner QA release command
     if: >-
       github.event_name == 'issue_comment' && github.event.issue.pull_request != null &&
       github.event.comment.author_association == 'OWNER' &&
-      startsWith(github.event.comment.body, '/qa-passed ')
+      github.actor == github.repository_owner &&
+      (startsWith(github.event.comment.body, '/qa-passed ') ||
+       (github.event.action == 'created' && startsWith(github.event.comment.body, '/qa-release ')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: wecare.digital
+          persist-credentials: false
+      - name: Apply approval and refresh CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+          COMMENT: ${{ github.event.comment.body }}
+          COMMENT_ID: ${{ github.event.comment.id }}
+          LABEL_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$COMMENT" =~ ^/qa-(passed|release)[[:space:]]([0-9a-f]{40})$ ]] || exit 0
+          command="${BASH_REMATCH[1]}"
+          approved="${BASH_REMATCH[2]}"
+          pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER")"
+          head="$(jq -r --arg repo "$GITHUB_REPOSITORY" '
+            select(.state == "open" and .base.ref == "wecare.digital" and .head.repo.full_name == $repo)
+            | .head.sha' <<<"$pr")"
+          [[ "$head" == "$approved" ]] || exit 0
+          if [[ "$command" == release ]] && jq -e '[.labels[].name | ascii_downcase] | index("do-not-merge")' <<<"$pr" >/dev/null; then
+            WECARE_GITHUB_ACTIONS_READ_TOKEN="$GH_TOKEN" python3 scripts/qa_release_gate.py --pr "$NUMBER" --head "$head" --release-comment "$COMMENT_ID"
+            # A repository credential emits the unlabeled event for a fresh CI run.
+            test -n "$LABEL_TOKEN"
+            GH_TOKEN="$LABEL_TOKEN" gh api --method DELETE "repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels/do-not-merge"
+            exit 0
+          fi
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&head_sha=$head&per_page=20" --jq '[.workflow_runs[] | select(any(.pull_requests[]?; .number == (env.NUMBER | tonumber)))] | first | select(.conclusion=="failure") | .id')"
+          [[ -z "$run" ]] || gh run rerun "$run" --repo "$GITHUB_REPOSITORY" --failed
+
+  retry-ci-startup:
+    name: Retry a GitHub runner startup failure once
+    if: >-
+      github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'startup_failure' &&
+      github.event.workflow_run.run_attempt == 1 &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: write
       pull-requests: read
     steps:
-      - name: Rerun the latest failed regression check for the approved head
+      - name: Retry the still-current PR run
         env:
           GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ github.event.issue.number }}
-          COMMENT: ${{ github.event.comment.body }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+          NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
         run: |
           set -euo pipefail
-          [[ "$COMMENT" =~ ^/qa-passed[[:space:]]([0-9a-f]{40})$ ]] || exit 0
-          approved="${BASH_REMATCH[1]}"
-          head="$(gh pr view "$NUMBER" --repo "$GITHUB_REPOSITORY" --json state,headRefOid,baseRefName             --jq 'select(.state=="OPEN" and .baseRefName=="wecare.digital") | .headRefOid')"
-          [[ "$head" == "$approved" ]] || exit 0
-          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&head_sha=$head&per_page=20"             --jq '[.workflow_runs[] | select(any(.pull_requests[]?; .number == (env.NUMBER | tonumber)))] | first | select(.conclusion=="failure") | .id')"
-          [[ -z "$run" ]] || gh run rerun "$run" --repo "$GITHUB_REPOSITORY" --failed
+          [[ "$NUMBER" =~ ^[0-9]+$ ]] || exit 0
+          pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER")"
+          jq -e --arg head "$HEAD" '
+            .state == "open" and .base.ref == "wecare.digital" and .head.sha == $head
+            and ([.labels[].name | ascii_downcase] | index("do-not-merge") | not)
+          ' <<<"$pr" >/dev/null || exit 0
+          attempt="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq .run_attempt)"
+          [[ "$attempt" != 1 ]] || gh run rerun "$RUN_ID" --repo "$GITHUB_REPOSITORY"
   merge:
     name: Merge verified PRs
     if: >-
       (github.event_name != 'issue_comment' ||
        (github.event.issue.pull_request != null && github.event.comment.author_association == 'OWNER' &&
         (startsWith(github.event.comment.body, '/qa-passed ') ||
+         startsWith(github.event.comment.body, '/qa-release ') ||
          startsWith(github.event.comment.body, '/qa-revoke ')))) &&
       (github.event_name != 'workflow_run' ||
       (github.event.workflow_run.event == 'pull_request' &&
