@@ -36,7 +36,7 @@ class FakeAWS:
     def list_jobs(self, **kw):
         if self.done is not None:
             return {"jobSummaries": [self.done]}
-        return {"jobSummaries": [{"jobId": self.latest}]}
+        return {"jobSummaries": [{"jobId": self.latest, "status": "SUCCEED", "commitId": COMMIT}]}
     def update_item(self, **kw):
         key = kw["Key"]["claim"]["S"]
         values = kw["ExpressionAttributeValues"]
@@ -301,7 +301,43 @@ class RetryTests(unittest.TestCase):
         self.assertIn('if [ "$release_slot_acquired" != 1 ]; then', spec)
         self.assertLess(spec.index("RELEASE_LOCK_TIMEOUT"), spec.index("scripts/auto_release.py"))
         self.assertIn("exit 75", spec)
+    def test_release_build_deploys_only_the_exact_release_sha(self):
+        template = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
+        spec = template["Resources"]["ReleaseProject"]["Properties"]["Source"]["BuildSpec"]
+        self.assertIn('commit="${RELEASE_SHA:-}"', spec)
+        self.assertIn("RELEASE_SHA_REQUIRED", spec)
+        self.assertIn('if [ "$live" != "$commit" ]; then', spec)
+        self.assertIn("RELEASE_SUPERSEDED", spec)
+        self.assertNotIn("commit=$(aws amplify", spec)  # the commit never comes from "the newest job"
+        self.assertNotIn("for round", spec)
+        for marker in ("RELEASE_SHA_REQUIRED", "RELEASE_SUPERSEDED", 'test "$(git -C "$dir" rev-parse HEAD)" = "$commit"'):
+            self.assertLess(spec.index(marker), spec.index("scripts/auto_release.py"))
 
+    def test_every_start_carries_exact_sha(self):
+        self.trigger.handler({"source": "schedule"}, None)
+        env = {e["name"]: e["value"] for e in self.aws.started[0]["environmentVariablesOverride"]}
+        self.assertEqual(env, {"RELEASE_REASON": "daily", "RELEASE_SHA": COMMIT})
+        self.aws.commit = "HEAD"  # unreadable/symbolic job commit falls back to the live commit
+        self.trigger.handler({"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
+                                                                  "jobStatus": "SUCCEED", "jobId": "5"}}, None)
+        env = {e["name"]: e["value"] for e in self.aws.started[1]["environmentVariablesOverride"]}
+        self.assertEqual(env["RELEASE_SHA"], COMMIT)
+    def test_no_exact_commit_never_starts_a_build(self):
+        self.aws.done = {"jobId": "3", "status": "SUCCEED", "commitId": "HEAD"}
+        self.trigger.handler({"source": "schedule"}, None)
+        self.assertEqual(self.aws.started, [])
+    def test_symbolic_head_failure_alerts_once_and_never_retries(self):
+        self.aws.commit = "HEAD"
+        for _ in range(2):
+            self.trigger.maybe_retry("1")
+        self.assertEqual(self.aws.retries, [])
+        self.assertEqual(len(self.aws.alerts), 1)
+        self.assertIn("release_exact_commit.py", self.aws.alerts[0]["Message"])
+    def test_old_build_for_same_sha_does_not_cover_a_later_redeploy(self):
+        env = {"environmentVariables": [{"name": "RELEASE_SHA", "value": COMMIT}]}
+        self._reconcile([{"id": "p:a", "buildStatus": "SUCCEEDED", "startTime": "2026-01-01T01:00:00",
+                          "endTime": "2026-01-01T01:10:00", "environment": env}])
+        self.assertEqual(len(self.aws.started), 1)
     def test_embedded_source_matches(self):
         template = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
         self.assertEqual(template["Resources"]["TriggerFunction"]["Properties"]["Code"]["ZipFile"], SOURCE.read_text())
