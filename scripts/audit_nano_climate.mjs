@@ -282,12 +282,16 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
     await layers.waitFor({state:'visible',timeout:10000});
     const toggle=layers.getByRole('switch',{name:'Heatmap',exact:true});
     check(await toggle.getAttribute('aria-checked')==='false','Heatmap activated without user action');
-    const picker=layers.getByRole('button',{name:/Heatmap layer.*PM2\.5/i});
+    const picker=layers.getByRole('combobox',{name:'Heatmap layer',exact:true});
+    check(/PM2\.5/i.test(await picker.innerText()),'Expected PM2.5 as the default heatmap layer');
     await picker.click();
-    const choices=layers.getByRole('listbox',{name:'Heatmap layer',exact:true});
+    // The shared Select renders its popup in a portal outside the map.
+    const choices=page.getByRole('listbox',{name:'Heatmap layer',exact:true});
     await choices.waitFor({state:'visible'});
     check(await choices.getByRole('option',{name:/^PM2\.5/}).count()===1,'PM2.5 selection missing');
-    await layers.getByRole('combobox').press('Escape');
+    await page.getByRole('combobox',{name:'Search heatmap layer',exact:true}).press('Escape');
+    await choices.waitFor({state:'hidden'});
+    check(await picker.getAttribute('aria-expanded')==='false','Heatmap layer picker remained open');
     evidence.map='ready-default-off-picker-verified';
     evidence.providerPresentation=await map.evaluate(inspectMapProviderPresentation);
     check(evidence.providerPresentation.exemption===exemption,'Map and reading presentation decisions differ');

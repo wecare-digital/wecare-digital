@@ -17,7 +17,7 @@ assert.match(directory,/data-public-search-field="standard"/);
 assert.ok(!directory.includes('All destinations A–Z'));
 assert.match(directory,/Filter by continent/);
 const index = directory.match(/<section[^>]*id="guide-directory"[^>]*>([\s\S]*?)<\/section>/)?.[1];
-assert.ok(index, 'Missing server-rendered continent directory');
+assert.ok(index, 'Missing server-rendered alphabetical directory');
 const targets = [...index.matchAll(/<a\b[^>]* href="([^"]+)"/g)].map(m=>m[1]);
 assert.deepEqual(targets.sort(),data.map(p=>p.path).sort(),'One direct link per destination, independent of the pager');
 assert.match(directory,/data-workspace-pagination/);
@@ -32,7 +32,7 @@ for(const p of data){
   const trails=graph.filter(node=>node['@type']==='BreadcrumbList');
   assert.equal(trails.length,1,p.path);
   assert.deepEqual(trails[0].itemListElement.map(item=>[item.position,item.name,item.item]),[
-    [1,'Home','https://wecare.digital/'],[2,'All destinations','https://wecare.digital/elsewhere/visa/'],[3,p.name,'https://wecare.digital'+p.path],
+    [1,'Home','https://wecare.digital/'],[2,'Visa','https://wecare.digital/elsewhere/visa/'],[3,p.name,'https://wecare.digital'+p.path],
   ],p.path);
   assert.ok(graph.some(node=>node['@type']==='Service' && node.identifier===p.sku && node.url==='https://wecare.digital'+p.path),p.path);
   assert.match(html,/aria-label="Breadcrumb"/);
@@ -40,8 +40,9 @@ for(const p of data){
   assert.ok(mappings.includes(`'${p.slug}': line( '${p.productId}', '${p.slug}', '${p.sku}'`),p.sku);
   assert.ok(html.includes('Choose visa type') && html.includes('Tourist') && html.includes('Work'),p.path);
   assert.ok(!html.includes('Review total') && !html.includes('Check availability'),p.path);
-  assert.ok(sitemap.includes('<loc>https://wecare.digital'+p.path+'</loc>'),p.path);
-  assert.ok(isIndexableHtml(html,p.path.slice(0,-1)),p.path);
+  assert.match(html, /<meta[^>]*name="robots"[^>]*content="noindex, follow"/);
+  assert.ok(!sitemap.includes('<loc>https://wecare.digital'+p.path+'</loc>'),p.path);
+  assert.ok(!isIndexableHtml(html,p.path.slice(0,-1)),p.path);
   assert.ok(html.includes(p.sku) && html.includes('Order your guide') && !html.includes('Online orders are closed.'),p.path);
   assert.ok(/class="(?:[^"]* )?pbb"/.test(html) && !html.includes('jetsave.in/'),p.path);
 }

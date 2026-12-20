@@ -7087,7 +7087,8 @@ def _claim_visa_guide(event):
     key = {'orderId': event['orderId']}
     order = table.get_item(Key=key, ConsistentRead=True).get('Item') or {}
     items = order.get('items') or []
-    if (len(items) != 1 or not isinstance(items[0], dict) or items[0].get('sku') != sku
+    if (order.get('finalizationStage') != 'ORDER_FINALIZED'
+            or len(items) != 1 or not isinstance(items[0], dict) or items[0].get('sku') != sku
             or items[0].get('quantity') != 1 or not items[0].get('productId')
             or 'visa' not in str(items[0].get('name')).lower()
             or not str(items[0].get('name')).endswith(' · ' + purpose)
@@ -7099,10 +7100,12 @@ def _claim_visa_guide(event):
             UpdateExpression='SET visaGuideFile=:file, visaGuideApprovedBy=:actor, visaGuideApprovedAt=:now',
             ConditionExpression=('paymentStatus=:paid AND orderStatus=:state AND #s=:state '
                 'AND attribute_not_exists(refundStatus) AND customerId=:owner AND #items=:items '
+                'AND finalizationStage=:final AND amountPaise=:amount AND currency=:currency '
                 'AND providerPaymentId=:payment AND attribute_not_exists(visaGuideFile)'),
             ExpressionAttributeNames={'#s':'status', '#items':'items'},
             ExpressionAttributeValues={':paid':'PAYMENT_PAID', ':state':'processing',
                 ':owner':event['owner'], ':items':items, ':payment':order['providerPaymentId'],
+                ':final':'ORDER_FINALIZED', ':amount':order['amountPaise'], ':currency':'INR',
                 ':file':event['fileId'], ':actor':event['actor'], ':now':int(time.time())})
     except Exception:
         return refused  # uncertain writes require reconciliation, never another file

@@ -20,7 +20,7 @@ def parse(text, today):
     if not isinstance(text, str) or len(text) > 200:
         raise ValueError
     text = " ".join(text.lower().split())
-    parts = re.split(r"\s*,\s*|\s+(?=(?:then|return|back) )", text)
+    parts = re.split(r"\s*,\s*|\s+(?=(?:then|returning|return|back) )", text)
     legs, pax, returning = [], {}, False
     for part in parts:
         person = re.fullmatch(r"([0-9]) (adults?|child(?:ren)?|infants?)", part)
@@ -33,7 +33,7 @@ def parse(text, today):
             if "cabin" in pax:
                 raise ValueError
             pax["cabin"] = part.removesuffix(" class").capitalize()
-        elif back := re.fullmatch(r"(?:return|back) " + DATE, part):
+        elif back := re.fullmatch(r"(?:returning|return|back) " + DATE, part):
             if len(legs) != 1:
                 raise ValueError
             returning = True

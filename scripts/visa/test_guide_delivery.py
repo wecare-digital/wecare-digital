@@ -37,6 +37,17 @@ class VisaDelivery(unittest.TestCase):
                 ref['catalogItemId']='other'
                 self.assertIs(label(spec,[{'catalogReference':ref}]),spec)
 
+    def test_cart_purpose(self):
+        purpose = load_function('ecommerce/checkout', '_visa_cart_purpose', {'re':re})
+        options = {'variantId':'EVD1F093'}
+        line = {'catalogReference':{'catalogItemId':'product','options':options}, 'quantity':1}
+        self.assertEqual(purpose([line]), '')
+        for value in ('Tourist','Work','other',None):
+            options['visaType'] = value
+            self.assertEqual(purpose([line]), value if value in ('Tourist','Work') else '')
+        self.assertEqual(purpose([{'variantId':'EVD1F093','quantity':1}]), '')
+        self.assertIsNone(purpose([{'variantId':'OTHER','quantity':1}]))
+
     def test_staff_claim(self):
         db = Mock()
         claim = load_function('messaging/whatsapp-business-api','_claim_visa_guide',
@@ -47,12 +58,17 @@ class VisaDelivery(unittest.TestCase):
         table.get_item.return_value={'Item':dict(orderId='order',customerId='buyer',amountPaise=113710,
             currency='INR',providerPaymentId='provider',items=[dict(productId='product',sku='EVD1F093',
             name='Singapore DIY Visa Guide · Work',quantity=1)])}
+        row = table.get_item.return_value['Item']
+        self.assertIn('error',claim(event))
+        row['finalizationStage']='INTERNAL_ORDER_CREATED'
+        self.assertIn('error',claim(event))
+        row['finalizationStage']='ORDER_FINALIZED'
         for change in (dict(owner='other'),dict(purpose='Tourist'),dict(sku='EV123456'),dict(requestContext='http')):
             self.assertIn('error',claim({**event,**change}))
         table.update_item.assert_not_called()
         self.assertTrue(claim(event)['approved'])
         condition = table.update_item.call_args.kwargs['ConditionExpression']
-        for token in ('paymentStatus=:paid','attribute_not_exists(refundStatus)','attribute_not_exists(visaGuideFile)','customerId=:owner'):
+        for token in ('finalizationStage=:final','amountPaise=:amount','currency=:currency','paymentStatus=:paid','attribute_not_exists(refundStatus)','attribute_not_exists(visaGuideFile)','customerId=:owner'):
             self.assertIn(token,condition)
         table.update_item.side_effect=RuntimeError('condition failed')
         self.assertIn('error',claim(event))

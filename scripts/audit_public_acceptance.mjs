@@ -574,12 +574,22 @@ try {
         result.hinge = await page.evaluate(() => ({segments:matchMedia('(horizontal-viewport-segments: 2)').matches, width:innerWidth}));
         if (!result.hinge.segments || result.hinge.width !== profile.width) throw new Error('Fold hinge emulation did not activate; no width-only substitute');
       }
-      const hero = page.locator('h1.home-head, h1.rh-head, .rh-head[data-public-hero-visual-heading="true"]');
+      // The live Visa directory uses a fixed destination question and shared search (#3784).
+      // Keep immutable candidate rotation gates unchanged.
+      const visaDirectory = !snapshot && route.path === '/elsewhere/visa/';
+      const headingSelector = visaDirectory ? 'main > h1' : 'h1.home-head, h1.rh-head, .rh-head[data-public-hero-visual-heading="true"]';
+      const hero = page.locator(headingSelector);
+      if (visaDirectory) {
+        if (await page.locator('h1').count() !== 1 || !(await hero.isVisible()) ||
+            (await hero.innerText()).trim() !== 'Where are you travelling?' ||
+            (await hero.locator('mark').innerText()).trim() !== 'travelling?' ||
+            !(await page.locator('#visa-search').isVisible())) throw new Error('Visa destination heading or search missing');
+      }
       if (await hero.count() !== 1) throw new Error('Missing or duplicated shared hero');
       const pill = page.locator('h1.home-head .rp-mark, h1.rh-head .rp-mark, .rh-head[data-public-hero-visual-heading="true"] .rp-mark, .rh-decoration .rp-mark');
       const simpleRoute = /^(?:\/auth|\/orders|\/checkout(?:\/(?:status|success))?|\/shop(?:\/page\/\d+)?)(?:\/)?$/.test(new URL(page.url()).pathname);
-      const staticHeading = (await hero.getAttribute('data-public-static-heading')) === 'true';
-      if (staticHeading && (snapshot || !simpleRoute)) throw new Error('Unexpected static public heading; all candidate customer-facing heroes must rotate');
+      const staticHeading = visaDirectory || (await hero.getAttribute('data-public-static-heading')) === 'true';
+      if (staticHeading && (snapshot || (!simpleRoute && !visaDirectory))) throw new Error('Unexpected static public heading; all candidate customer-facing heroes must rotate');
       if (await pill.count() !== (staticHeading ? 0 : 1)) throw new Error('Missing or duplicated shared hero pill');
       const words = pill.locator('.rp-cyc-word');
       result.words = staticHeading ? [] : (await words.allTextContents()).map(value => value.trim());
@@ -1076,7 +1086,7 @@ try {
         const original = page.viewportSize(), beforeUrl = page.url();
         try {
           await page.setViewportSize({width:3840,height:2160});
-          result.uhd = await page.evaluate(async () => {
+          result.uhd = await page.evaluate(async selector => {
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
             await Promise.race([document.fonts.ready,new Promise(resolve => setTimeout(resolve,2000))]);
             const width = document.documentElement.clientWidth;
@@ -1088,8 +1098,8 @@ try {
             return {viewport:[window.innerWidth,window.innerHeight],width,
               scrollWidth:document.documentElement.scrollWidth,
               mainFits:within(document.querySelector('main')),
-              heroFits:within(document.querySelector('h1.home-head, h1.rh-head, .rh-head[data-public-hero-visual-heading="true"]'))};
-          });
+              heroFits:within(document.querySelector(selector))};
+          }, headingSelector);
           if (result.uhd.viewport[0] !== 3840 || result.uhd.viewport[1] !== 2160 ||
               result.uhd.scrollWidth > result.uhd.width + 2 || !result.uhd.mainFits ||
               !result.uhd.heroFits || page.url() !== beforeUrl) result.failures.push('4K reflow failed: ' + JSON.stringify(result.uhd));

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Read-only targeted navigation style and scroll regression on exact export or approved preview.
+import {tokenFontSize} from './qa_font_size.mjs';
 import assert from 'node:assert/strict';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
@@ -188,10 +189,10 @@ try{
         assert.equal(await visaResult.locator('[data-public-search-result-detail]').count(),1,'One short context line');
         const resultPaint=await visaResult.evaluate(el=>{
           const s=getComputedStyle(el),title=getComputedStyle(el.querySelector('[data-public-search-result-title]')),detail=getComputedStyle(el.querySelector('[data-public-search-result-detail]')),root=getComputedStyle(document.documentElement);
-          return {row:s.backgroundColor,titleSize:title.fontSize,titleWeight:title.fontWeight,detailSize:detail.fontSize,font:title.fontFamily,body:root.getPropertyValue('--public-body-size').trim(),weight:root.getPropertyValue('--public-card-weight').trim(),support:root.getPropertyValue('--public-supporting-size').trim()};
+          return {row:s.backgroundColor,titleSize:title.fontSize,titleWeight:title.fontWeight,detailSize:detail.fontSize,font:title.fontFamily,weight:root.getPropertyValue('--public-card-weight').trim()};
         });
         assert.equal(resultPaint.row,'rgb(255, 255, 255)','Best match is an ordinary white discovery row until interaction');
-        assert.equal(resultPaint.titleSize,resultPaint.body);assert.equal(resultPaint.titleWeight,resultPaint.weight);assert.equal(resultPaint.detailSize,resultPaint.support);assert.match(resultPaint.font,/Inter/);
+        assert.equal(resultPaint.titleSize,await tokenFontSize(page,'--public-body-size'));assert.equal(resultPaint.titleWeight,resultPaint.weight);assert.equal(resultPaint.detailSize,await tokenFontSize(page,'--public-supporting-size'));assert.match(resultPaint.font,/Inter/);
         assert.notEqual(resultPaint.row,await field.evaluate(el=>getComputedStyle(el).backgroundColor),'Result and field must remain visually distinct');
         const stacked=await visaResult.evaluate(el=>{const title=el.querySelector('[data-public-search-result-title]').getBoundingClientRect(),detail=el.querySelector('.nav-result-family').getBoundingClientRect();return detail.top>=title.bottom-1;});
         assert.ok(stacked,'Result category follows the title vertically');
@@ -303,7 +304,7 @@ try{
         await search.fill('Privacy');
         const privacy=nav.locator('.nav-results .nav-item').filter({hasText:'Privacy'}).first();
         await privacy.waitFor({state:'visible'});
-        assert.equal(await privacy.locator('[data-public-search-result-title]').evaluate(el=>getComputedStyle(el).fontSize),await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--public-body-size').trim()),'Search result follows Home body scale');
+        assert.equal(await privacy.locator('[data-public-search-result-title]').evaluate(el=>getComputedStyle(el).fontSize),await tokenFontSize(page,'--public-body-size'),'Search result follows Home body scale');
         await search.fill('');
         if(output)await page.screenshot({path:join(output,'unified-menu-'+width+(route==='/'?'-home':route.replace(/\//g,'-'))+'.png')});
         await search.focus();

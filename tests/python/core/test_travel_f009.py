@@ -21,7 +21,7 @@ BASE = dict(flow_key="wd_f009_flight", schema_version="1", trip="One-way",
 def test_draft_contract():
     doc = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())
     assert doc["screens"][0]["id"] == "TRIP"
-    action = doc["screens"][-1]["layout"]["children"][-1]["children"][-1]["then"][0]["on-click-action"]
+    action = doc["screens"][-1]["layout"]["children"][-1]["on-click-action"]
     assert action["name"] == "complete" and "request" in action["payload"]
     assert doc["screens"][-1]["terminal"] and doc["screens"][-1]["success"]
     assert action["payload"]["flow_key"] == BASE["flow_key"]
@@ -196,7 +196,7 @@ def test_in_chat_only():
     assert "Flight 1" not in doc and "Open the link" not in doc and "here in WhatsApp" not in doc
     assert "Search airports" in doc and "＋ Add another flight" in doc and "Flight planning, excluding fares" not in doc
     assert json.loads(doc)["screens"][0]["title"] == "Trips"
-    assert all(s["title"] == "Itinerary" for s in json.loads(doc)["screens"][1:] if s["id"] not in ("REVIEW", "CHECK"))
+    assert all(s["title"] == "Itinerary" for s in json.loads(doc)["screens"][1:] if s["id"] not in ("REVIEW", "TRAVELLERS", "CONFIRMATION"))
     assert "Search reference" not in doc and "WD-FLT-" not in doc
 
 
@@ -492,7 +492,8 @@ def test_single_continue_for_description_and_manual_entry():
     assert [x.get("label") for x in items if "on-click-action" in x] == ["Continue"]
     assert not any(x.get("required") for x in items)
     assert items[-1]["on-click-action"]["payload"] == {
-        "entry": "unified", "trip": "${form.trip}", "query": "${form.query}"}
+        "entry": "itinerary", "query": "${form.query}"}
+    assert all(x.get("name") != "trip" for x in items)
     assert parse("DEL to BOM 28 Jan", TODAY)[0] == "One-way"
     trip, legs, _ = parse("DEL to BOM 28 Jan, back 4 Feb", TODAY)
     assert trip == "Return" and legs[1][:2] == ["bom", "del"]
@@ -500,7 +501,8 @@ def test_single_continue_for_description_and_manual_entry():
 
 def test_edit_links_and_footer_contract():
     doc = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())
-    assert not {"CHECK", "CONFIRMATION"} & {s["id"] for s in doc["screens"]}
+    assert "CHECK" not in {s["id"] for s in doc["screens"]}
+    assert doc["routing_model"]["REVIEW"] == ["CONFIRMATION"]
     screen, = [s for s in doc["screens"] if s["id"] == "REVIEW"]
     fields = screen["layout"]["children"][-1]["children"]
     conditional = [x for x in fields if "visible" in x and "name" in x]
@@ -512,7 +514,9 @@ def test_edit_links_and_footer_contract():
     footer = fields[-1]
     assert footer["condition"] == "${data.summary} && (${form.next_step} == 'search')"
     assert footer["else"][0]["on-click-action"]["name"] == "data_exchange"
-    assert footer["then"][0]["label"] == "Confirm & search"
+    assert footer["then"][0]["label"] == "Continue"
+    assert footer["then"][0]["on-click-action"]["next"]["name"] == "CONFIRMATION"
+    assert doc["screens"][-1]["layout"]["children"][-1]["label"] == "Search flights"
 
 
 def test_tags_across_pages_and_currency_safety():
@@ -639,7 +643,7 @@ def test_preview_uses_guided_itinerary(monkeypatch, suffix, trip):
     assert not {"PICK", "PREFILL"} & screens.keys()
     assert flow["routing_model"]["TRIP"] == ["ITINERARY"]
     query = f"DEL to Mumbai 28 Jan{suffix}, 2 adults, business"
-    step = j.route("data_exchange", "TRIP", dict(query=query, entry="unified"), "test")
+    step = j.route("data_exchange", "TRIP", dict(query=query, entry="itinerary"), "test")
     assert step["screen"] == "ITINERARY"
     state = step["data"]
     assert state["trip"] == trip and state["src"] == "DEL" and state["dst"] == ""
@@ -655,7 +659,10 @@ def test_preview_uses_guided_itinerary(monkeypatch, suffix, trip):
         values = {k: state[v[7:-1]] for k, v in form["init-values"].items()}
         if not i:
             values["dst"] = "NMI"
-        payload = form["children"][-1]["on-click-action"]["payload"]
+        footer = form["children"][-1]
+        if footer["type"] == "If":
+            footer = footer["then" if trip == "Multi-city" else "else"][0]
+        payload = footer["on-click-action"]["payload"]
         body = {k: state[v[7:-1]] if v.startswith("${data.") else
                 values[v[7:-1]] if v.startswith("${form.") else v for k,v in payload.items()}
         step = j.route("data_exchange", step["screen"], body, "test")
@@ -697,3 +704,37 @@ def test_continue_and_terminal_review_keep_edits(monkeypatch):
     request = json.loads(saved["data"]["request"])
     assert request["legs"] == [["DEL","CCU",day],["CCU","DEL",day]]
     assert request["adults"] == "2" and request["cabin"] == "Business"
+
+
+def test_five_step_manual_return_swap_and_confirmation(monkeypatch):
+    from lambda_utils import flight_journey as j
+    monkeypatch.setattr(j, "verify_launch", lambda *_: "owner")
+    monkeypatch.setattr(j.boto3, "resource", Mock())
+    monkeypatch.setattr(j, "_AIRPORT_NAMES", {"DEL": "Delhi", "BOM": "Mumbai"})
+    monkeypatch.setattr(j, "_SELECTIONS", {})
+    monkeypatch.setattr(j, "airports", lambda _, a, b: ([{"id": a}], [{"id": b}]))
+    day = flight.datetime.now(flight.timezone.utc).date()
+    def send(screen, **data):
+        return j.route("data_exchange", screen, data, "test")
+    manual = send("TRIP", entry="itinerary")
+    assert manual["screen"] == "ITINERARY" and manual["data"]["return_date"] == ""
+    pre = send("TRIP", entry="itinerary", query=f"DEL to BOM {day:%d %b %Y} returning {day:%d %b %Y}")
+    assert pre["data"]["trip"] == "Return" and pre["data"]["return_date"] == day.isoformat()
+    payload = dict(trip="Return", history="[]", q_from="DEL", q_to="BOM", src="DEL", dst="BOM",
+                   departure=day.isoformat(), return_date=day.isoformat())
+    swap = send("ITINERARY", op="swap", **payload)["data"]
+    assert (swap["src"],swap["dst"],swap["return_date"]) == ("BOM","DEL",day.isoformat())
+    for invalid in ("", (day-timedelta(days=1)).isoformat(), (day+timedelta(days=367)).isoformat()):
+        assert send("ITINERARY", **dict(payload, return_date=invalid))["data"]["notice"]
+    people = send("ITINERARY", **payload)
+    review = send("TRAVELLERS", single_review=True, **people["data"])
+    assert review["screen"] == "REVIEW"
+    flow = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())
+    action = flow["screens"][-2]["layout"]["children"][-1]["children"][-1]["then"][0]["on-click-action"]
+    confirmation = {k: review["data"][v[7:-1]] for k, v in action["payload"].items()}
+    assert "DEL → BOM" in confirmation["outward"] and "BOM → DEL" in confirmation["inward"]
+    assert set(confirmation) == set(flow["screens"][-1]["data"])
+    assert "memory" not in confirmation and "plan" not in confirmation
+    multi = send("ITINERARY", **dict(payload, trip="Multi-city", plan=f"DEL to BOM {day:%d %b %Y}, 2 adults"))
+    assert multi["screen"] == "SECOND" and multi["data"]["adults"] == "2"
+    assert multi["data"]["origin"] == "BOM" and multi["data"]["destination"] == ""

@@ -1,3 +1,4 @@
+import Head from 'next/head';
 import DateField from '../../../components/ui/DateField';
 import Select from '../../../components/ui/Select';
 import { whatsappKeywordLink } from '../../../config/whatsappServiceEntries';
@@ -44,6 +45,7 @@ function Guide({product:p}:Props) {
   const official=(officialSources as Record<string,{sources:{label:string;url:string}[];lastReviewed:string}>)[p.slug];
   return <main className={styles.page}>
     <div className={`${styles.flow} ${styles.country}`}>
+    <Head><meta name="robots" content="noindex, follow" /></Head>
     <PageMeta title={p.title} description={description} path={p.path} jsonLd={[{
       '@context':'https://schema.org','@type':'Service',name,description,
       url:'https://wecare.digital'+p.path,identifier:p.sku,provider:{'@type':'Organization',name:'WECARE.DIGITAL'},
@@ -51,7 +53,7 @@ function Guide({product:p}:Props) {
       '@context':'https://schema.org','@type':'BreadcrumbList',
       itemListElement:[
         {'@type':'ListItem',position:1,name:'Home',item:'https://wecare.digital/'},
-        {'@type':'ListItem',position:2,name:'All destinations',item:'https://wecare.digital/elsewhere/visa/'},
+        {'@type':'ListItem',position:2,name:'Visa',item:'https://wecare.digital/elsewhere/visa/'},
         {'@type':'ListItem',position:3,name:p.name,item:'https://wecare.digital'+p.path},
       ],
     }]} />
@@ -98,6 +100,13 @@ function Guide({product:p}:Props) {
       <ul>{official.sources.map(s=><li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<span className={styles.hidden}> (opens in a new tab)</span></a></li>)}</ul>
       <small>{`Last reviewed ${official.lastReviewed}. Check the official source for current rules.`}</small>
     </section>}
+    {!official&&<details className={styles.manual}>
+      <summary>Before travelling to {p.name}</summary>
+      <p>This paid guide is for travellers planning a tourist or work trip from India. It does not submit an application or guarantee approval.</p>
+      <p>Eligibility depends on your passport, residence, travel purpose, dates and transit stops. Keep passport details out of search fields.</p>
+      <p>Local filing channel, required documents, processing time, government fees and official authority link for {p.name} are unverified. Confirm these with the destination authority before paying or booking.</p>
+      <p>Reviewer and review date unavailable. <Link href="/elsewhere/visa/">Choose another destination</Link></p>
+    </details>}
     <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your reviewed guide is delivered digitally through Vault." />
     </div>
   </main>;

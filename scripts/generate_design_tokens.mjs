@@ -37,6 +37,12 @@ const raw = value => value;
 
 // TypeScript key -> [CSS custom property, converter]. Adding a token means adding one line here.
 export const GROUPS = {
+  publicType: {
+    hero: ['--public-hero-size', raw], body: ['--public-body-size', raw],
+    menu: ['--public-menu-row-size', raw], search: ['--public-menu-search-size', raw],
+    description: ['--public-menu-description-size', raw], action: ['--public-cta-font-size', raw],
+    supporting: ['--public-supporting-size', raw],
+  },
   // Keep rendered palette values available for static markup and editorial exports.
   palette: {
     amberFill: ['--public-accent-amber-tint', raw], amberDot: ['--public-accent-amber', raw], amberEdge: ['--public-amber-edge', raw],
