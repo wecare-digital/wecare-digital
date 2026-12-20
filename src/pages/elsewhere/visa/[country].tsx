@@ -1,3 +1,5 @@
+import PolicyDetails from '../../../components/public/PolicyDetails';
+import { productPolicyCopy } from '../../../content/productCommerce';
 import Link from 'next/link';
 import React from 'react';
 import type { GetStaticPaths, GetStaticProps } from 'next';
@@ -44,5 +46,6 @@ export default function VisaGuide({product:p}:Props) {
     <p>The guide price excludes GST, Express, Delight and payment convenience charges. Review the full total before paying. Government fees, application centre costs and assisted filing are separate. Only the issuing authority decides approval and timing.</p>
     <ProductBuyBox slug={p.slug} offerNote="One personalised guide and an optional filing quote" />
     {guideReleased(p.sku) && <p><a href={whatsappKeywordLink('I ordered '+name+' ('+p.sku+'). Please send my guide and assisted filing quote here on WhatsApp. My order number is ')}>Already paid? Share your order number on WhatsApp</a></p>}
+    <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your personalised guide and optional assisted filing quote are delivered digitally via WhatsApp." />
   </div>;
 }

@@ -1,3 +1,5 @@
+import PolicyDetails from '../../components/public/PolicyDetails';
+import { productPolicyCopy } from '../../content/productCommerce';
 import Link from 'next/link';
 import React, { useState } from 'react';
 import PageShell from '../../components/public/PageShell';
@@ -21,6 +23,7 @@ export default function VisaDirectory() {
       <div className={styles.grid}>{matches.map(p=><a key={p.sku} href={p.path}>
         <small>{p.sku}</small><strong>{p.name}</strong><span>View DIY guide →</span>
       </a>)}</div>
+    <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your personalised guide and optional assisted filing quote are delivered digitally via WhatsApp." />
     </div>
   </PageShell>;
 }

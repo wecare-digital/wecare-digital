@@ -13,6 +13,7 @@ export const EMBEDDED_POLICY_ROUTES = new Set<string>( [
   '/hilos',
   '/elsewhere/arogya-yatra',
   '/elsewhere/visa',
+  '/elsewhere/visa/[country]',
   '/elsewhere/trip',
   '/expo-week',
   '/dastavez/drafting',
