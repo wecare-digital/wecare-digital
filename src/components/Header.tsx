@@ -1074,6 +1074,8 @@ const Header: React.FC = () => {
         .nav-products-scroll :global(.nav-item){scroll-snap-align:end}
         .nav-products-scroll{
           scroll-snap-type:y mandatory;
+          /* Include the bottom inset so the last row snaps to the actual end. */
+          scroll-padding-block-end:4px;
           /* Seven desktop rows. Mobile overrides only the row-height-derived ceiling
              (7 x 52px = 364px); the same overflow rail and continuation cue stay active. */
           max-height:min(322px,var(--nav-products-fit-height,322px));
