@@ -396,7 +396,9 @@ const Header: React.FC = () => {
         }
       }
       const overflow = scroller.scrollHeight - scroller.clientHeight > 2;
-      const remaining = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+      // Mandatory end snapping stops at the final row, before the rail's padding.
+      const paddingEnd = Number.parseFloat( window.getComputedStyle( scroller ).paddingBlockEnd ) || 0;
+      const remaining = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight - paddingEnd;
       setProductsOverflowing( overflow );
       setShowProductsMore( overflow && remaining > 2 );
     };
