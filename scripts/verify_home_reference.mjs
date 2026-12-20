@@ -41,6 +41,14 @@ try {
       await page.waitForTimeout(180);
       if(process.env.PUBLIC_QA_OUTPUT && [160,320,390,768,1040,1280].includes(width))
         await page.screenshot({path:process.env.PUBLIC_QA_OUTPUT+'/home-'+width+'.png'});
+      if(width<260){
+        const pill=page.locator('.wc-langbar .wc-pill');
+        await pill.waitFor({state:'attached'});
+        assert.ok(await pill.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('footer.ft-footer').getBoundingClientRect().bottom-1),'Support must clear the entire Home reading area');
+        await pill.scrollIntoViewIfNeeded();
+        assert.ok(await pill.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('header.hdr').getBoundingClientRect().bottom-1),'Support must be reachable below the header');
+        await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+      }
       const bad=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('[data-home-reference] a,[data-home-reference] strong,[data-home-reference] input,[data-home-reference] button,[data-home-reference] h1')].filter(el=>{
         const box=el.getBoundingClientRect();
         return box.width && (box.right>innerWidth+1||box.left< -1||el.scrollWidth>el.clientWidth+2);

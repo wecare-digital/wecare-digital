@@ -7,6 +7,16 @@ export default function HomeMobilePilotStyles() {
 /* No transition: the global reduced-motion 0.01ms duration would otherwise animate the swap. */
 body:has(main.home-shell) .public-action-tail{padding-bottom:calc(var(--public-page-bottom) - 24px);transition:none}
 body:has(main.home-shell) .public-action-tail:has(> .public-share[data-dock-menu-open='true']){padding-bottom:var(--public-page-bottom)}
+/* On watch-width screens the fixed header and support pill can cover the
+   entire reading area. Keep support reachable in source order after the footer. */
+@media(max-width:259px) {
+  body:has(main.home-shell) .wc-langbar {
+    position:static;
+    align-items:center;
+    margin:12px auto;
+    padding-bottom:var(--safe-bottom,0px);
+  }
+}
 @media(max-width:767px){
   body:has(main.home-shell) .public-action-tail .public-share.has-contribute{margin-top:14px}
   body:has(main.home-shell) footer.ft-footer .brand-lockup.public-footer.compact img{height:52px}
