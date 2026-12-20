@@ -4,7 +4,7 @@ Owner decision, 14 December 2026.
 
 - Canonical website: https://wecare.digital/. Current public pages resolve normally.
 - WWW: HTTP 302 to the apex Home, dropping path and query. Old subdomains (stack., ritual., hr. and every other name formerly caught by the *.wecare.digital wildcard) are removed from DNS and do not resolve. Existing explicit service hosts (mta-sts, sip, mail/DKIM and verification records) remain untouched.
-- Missing apex public paths: shared HTTP 404 document, then Home in the browser, except the explicitly retired Elsewhere flight-planning predecessor and missing Shop detail URLs, which remain on the 404 document without automatic navigation (18 December owner requirement). No individual old-page redirect registry.
+- All missing paths, including retired products, Shop details and /workspace, return HTTP 404 and noindex. The browser immediately replaces the URL with / before hydration, dropping the query and fragment. No error screen or per-path exceptions. Without JavaScript a Home link remains available.
 - Product catalogue rows with dedicated canonical product pages never generate a second Shop detail page. Only explicit canonical Shop destinations are exported; payment identities and the canonical destinations are unchanged.
 - Keep the six existing Amplify rules and canonical /r/ short links. Active configured codes retain their destinations; unknown, inactive or expired codes go Home. No link records or customer/payment data are deleted.
 - Do not publish the Git source revision as a website asset. Verify deployment through the successful Amplify job and matching private build evidence.
