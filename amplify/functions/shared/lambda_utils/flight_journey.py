@@ -173,6 +173,8 @@ def _describe(query, digest):
     try:
         trip, legs, pax = parse(query, flight.datetime.now(flight.timezone.utc).date())
         places = list(dict.fromkeys(p for leg in legs for p in leg[:2]))
+        if len(places) > 7:
+            return retry("Go back and choose trip details for this route.")
         client = boto3.client("lambda", config=Config(connect_timeout=1, read_timeout=5,
                                                        retries={"total_max_attempts": 1}))
         codes = {}

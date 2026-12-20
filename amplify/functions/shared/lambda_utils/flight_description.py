@@ -12,10 +12,8 @@ PLACE = r"[a-z][a-z .'-]{1,29}"
 def _day(match, today):
     day, month, year = match.groups()[-3:]
     m = MONTHS[month]
-    d = date(int(year or today.year), m, int(day))
-    if not year and d < today:
-        d = d.replace(year=d.year + 1)
-    return d.isoformat()
+    implicit = today.year + int((m, int(day)) < (today.month, today.day))
+    return date(int(year or implicit), m, int(day)).isoformat()
 
 
 def parse(text, today):
@@ -27,7 +25,7 @@ def parse(text, today):
     for part in parts:
         person = re.fullmatch(r"([0-9]) (adults?|child(?:ren)?|infants?)", part)
         if person:
-            key = {"adult": "adults", "child": "children", "infan": "infants"}[person[2][:5]]
+            key = {"child": "children", "children": "children"}.get(person[2], person[2].rstrip("s") + "s")
             if key in pax:
                 raise ValueError
             pax[key] = person[1]
@@ -39,7 +37,7 @@ def parse(text, today):
             if len(legs) != 1:
                 raise ValueError
             returning = True
-            legs.append([legs[0][1], legs[0][0], _day(back, today)])
+            legs.append([legs[0][1], legs[0][0], _day(back, date.fromisoformat(legs[0][2]))])
         else:
             if returning or len(legs) >= 6:
                 raise ValueError
@@ -52,7 +50,7 @@ def parse(text, today):
                 pair.insert(0, legs[-1][1])
             if len(pair) != 2 or not all(re.fullmatch(PLACE, p) for p in pair):
                 raise ValueError
-            legs.append([*pair, _day(match, today)])
+            legs.append([*pair, _day(match, date.fromisoformat(legs[-1][2]) if legs else today)])
     if not legs:
         raise ValueError
     return ("Return" if returning else "Multi-city" if len(legs) > 1 else "One-way"), legs, pax

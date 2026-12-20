@@ -417,3 +417,10 @@ def test_describe_review_and_ambiguity(monkeypatch):
     assert j._describe("London to Delhi 28 Jan", "digest")["screen"] == "DESCRIBE"
     for bad in ["", "x"*201, "DEL to BOM 31 Feb", "DEL to BOM 10 Jan, 20 adults"]:
         assert j._describe(bad, "digest")["screen"] == "DESCRIBE"
+
+
+def test_description_year_boundary():
+    from lambda_utils.flight_description import parse
+    _, legs, people = parse("CCU to DEL 29 Dec, back 2 Jan, 2 children, 1 infant", date(2026, 1, 15))
+    assert legs[-1][-1] == "2027-01-02"
+    assert people == {"children": "2", "infants": "1"}
