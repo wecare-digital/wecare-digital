@@ -13,7 +13,7 @@ export default function VisaDirectory() {
   const [term,setTerm] = useState('');
   const matches = products.filter(p => normalize([p.name,p.sku,p.code,aliases[p.code]].join(' ')).includes(normalize(term)));
   return <PageShell title="DIY visa guides by destination" description="Choose a destination for a personalised visa checklist, fee review and assisted filing quote on WhatsApp." canonical="/elsewhere/visa/">
-    <div className={styles.page}>
+    <main className={styles.page}>
       <Link href="/shop/">Shop</Link> / Elsewhere
       <h1>Visa guides</h1>
       <p>Choose where you’re going. We’ll check your travel plans and send a personalised PDF and a separate filing quote on WhatsApp.</p>
@@ -24,6 +24,6 @@ export default function VisaDirectory() {
         <small>{p.sku}</small><strong>{p.name}</strong><span>View DIY guide →</span>
       </a>)}</div>
     <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your personalised guide and optional assisted filing quote are delivered digitally via WhatsApp." />
-    </div>
+    </main>
   </PageShell>;
 }

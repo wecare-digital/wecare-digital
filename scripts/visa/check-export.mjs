@@ -6,12 +6,18 @@ const data = JSON.parse(read('src/content/visaProducts.json'));
 const sitemap = read('out/sitemap.xml');
 const directory = read('out/elsewhere/visa/index.html');
 const mappings = read('src/config/productCheckout.ts');
+function checkLandmark(html,path) {
+  assert.equal((html.match(/<main(?:\s|>)/g)||[]).length,1,path);
+  assert.match(html,/<main[^>]*>[\s\S]*?<h1[ >][\s\S]*?<\/main>/,path);
+}
+checkLandmark(directory,'Visa directory');
 assert.equal(data.length,250);
 for (const key of ['path','sku','slug','productId','title','meta']) {
   assert.equal(new Set(data.map(row=>row[key])).size,250,key);
 }
 for(const p of data){
   const html=read('out'+p.path+'index.html');
+  checkLandmark(html,p.path);
   assert.match(p.sku,/^[A-Z0-9]{8}$/);
   assert.ok(mappings.includes(`'${p.slug}': line( '${p.productId}', '${p.slug}', '${p.sku}'`),p.sku);
   assert.ok(directory.includes('href="'+p.path+'"'),p.path);
