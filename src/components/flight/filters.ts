@@ -108,3 +108,17 @@ export function applyFlightFilters(offers: Offer[], f: FlightFilterState): Offer
     return true;
   });
 }
+
+/** Compare the visible fares only when they use the same currency. */
+export function lowestVisibleFare(offers: Offer[]) {
+  const currency = offers[0]?.fare?.currency;
+  if (!currency || !offers.every(o => o.fare?.currency === currency)) return null;
+  const amount = offers.reduce((min, o) => Math.min(min, priceOf(o) ?? Infinity), Infinity);
+  return Number.isFinite(amount) ? { amount, currency } : null;
+}
+
+export function selectStops(value: FlightFilterState, choice: FlightStops | 'upto1'): FlightFilterState {
+  if (choice === 'upto1') return { ...value, upTo1: !value.upTo1, stops: [] };
+  const stops = value.stops.includes(choice) ? value.stops.filter(n => n !== choice) : [...value.stops, choice];
+  return { ...value, upTo1: false, stops };
+}

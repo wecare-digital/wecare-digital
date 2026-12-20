@@ -22,3 +22,21 @@ test('result cards use the public share helper and assisted request', () => {
   assert.match(source, /Assisted booking · ₹899/);
   assert.match(source, /setSort\( 'price' \)/);
 });
+
+import { applyFlightFilters, EMPTY_FILTERS, lowestVisibleFare, selectStops } from '../src/components/flight/filters.ts';
+test('the price summary follows the filtered offers and never compares mixed currencies', () => {
+  const priced = (price, currency='INR') => ({fare:{currency,itinerary_price:{total_fare:price}}});
+  const offers = [priced(4500),priced(2900),priced(6000)];
+  const filtered = applyFlightFilters(offers,{...EMPTY_FILTERS,price:[4000,6500]});
+  assert.deepEqual(lowestVisibleFare(filtered),{amount:4500,currency:'INR'});
+  assert.equal(lowestVisibleFare([]),null);
+  assert.equal(lowestVisibleFare([...offers,priced(40,'USD')]),null);
+});
+test('selecting exact stops replaces the up-to-one-stop shortcut and vice versa', () => {
+  const shortcut = selectStops({...EMPTY_FILTERS, stops:[2]},'upto1');
+  assert.deepEqual(shortcut.stops,[]);
+  assert.equal(shortcut.upTo1,true);
+  const exact = selectStops(shortcut,2);
+  assert.equal(exact.upTo1,false);
+  assert.deepEqual(exact.stops,[2]);
+});
