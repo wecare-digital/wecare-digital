@@ -5,6 +5,7 @@ const read = path => fs.readFileSync(path,'utf8');
 const data = JSON.parse(read('src/content/visaProducts.json'));
 const sitemap = read('out/sitemap.xml');
 const directory = read('out/elsewhere/visa/index.html');
+const officialSources = JSON.parse(read('src/content/visaOfficialSources.json'));
 const mappings = read('src/config/productCheckout.ts');
 function checkLandmark(html,path) {
   assert.equal((html.match(/<main(?:\s|>)/g)||[]).length,1,path);
@@ -43,5 +44,25 @@ for(const p of data){
   assert.ok(isIndexableHtml(html,p.path.slice(0,-1)),p.path);
   assert.ok(html.includes(p.sku) && html.includes('Order your guide') && !html.includes('Online orders are closed.'),p.path);
   assert.ok(/class="(?:[^"]* )?pbb"/.test(html) && !html.includes('jetsave.in/'),p.path);
+}
+const slugs = new Set(data.map(p=>p.slug));
+for (const [slug,entry] of Object.entries(officialSources)) {
+  assert.ok(slugs.has(slug),'Official sources key is not a real slug: '+slug);
+  assert.ok(Array.isArray(entry.sources) && entry.sources.length>0,slug);
+  assert.match(entry.lastReviewed,/^\d{4}-\d{2}-\d{2}$/,slug);
+  const reviewed = new Date(entry.lastReviewed+'T00:00:00Z');
+  assert.ok(!Number.isNaN(reviewed.getTime()) && reviewed.toISOString().slice(0,10)===entry.lastReviewed,'Invalid lastReviewed for '+slug);
+  const product = data.find(p=>p.slug===slug);
+  const html = read('out'+product.path+'index.html');
+  assert.match(html,/<section[^>]*aria-label="Official sources"/,slug);
+  assert.ok(html.includes('Last reviewed '+entry.lastReviewed) && html.includes('Check the official source for current rules.'),slug);
+  for (const {label,url} of entry.sources) {
+    assert.ok(label,slug);
+    assert.ok(new URL(url).protocol==='https:' && url.startsWith('https://'),'Official source must be https: '+url);
+    assert.ok(html.includes('href="'+url+'"'),slug+' is missing '+url);
+  }
+}
+for (const p of data) {
+  if (!officialSources[p.slug]) assert.ok(!read('out'+p.path+'index.html').includes('aria-label="Official sources"'),p.path+' shows an empty Official sources section');
 }
 console.log('250 unique product, checkout and SEO mappings. All guide pages have an order panel.');

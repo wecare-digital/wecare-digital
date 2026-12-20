@@ -13,6 +13,7 @@ import PageMeta from '../../../components/PageMeta';
 import { guideReleased } from '../../../config/productCheckout';
 import ProductBuyBox from '../../../components/ProductBuyBox';
 import products from '../../../content/visaProducts.json';
+import officialSources from '../../../content/visaOfficialSources.json';
 import styles from '../visa.module.css';
 
 type Props = { product: typeof products[number] };
@@ -40,6 +41,7 @@ function Guide({product:p}:Props) {
     'Passport country: '+passport,'Residence: '+residence,'Purpose: '+tripPurpose,
     date?'Travel date: '+date:''].filter(Boolean).join('\n');
   const amber=PUBLIC_SHELF_CARD_PALETTE[0];
+  const official=(officialSources as Record<string,{sources:{label:string;url:string}[];lastReviewed:string}>)[p.slug];
   return <main className={styles.page}>
     <div className={`${styles.flow} ${styles.country}`}>
     <PageMeta title={p.title} description={description} path={p.path} jsonLd={[{
@@ -91,6 +93,11 @@ function Guide({product:p}:Props) {
         </div>
       </details>
     </section>
+    {official&&<section className={`${styles.group} ${styles.sources}`} aria-label="Official sources">
+      <h2>Official sources</h2>
+      <ul>{official.sources.map(s=><li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<span className={styles.hidden}> (opens in a new tab)</span></a></li>)}</ul>
+      <small>{`Last reviewed ${official.lastReviewed}. Check the official source for current rules.`}</small>
+    </section>}
     <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your reviewed guide is delivered digitally through Vault." />
     </div>
   </main>;
