@@ -116,9 +116,9 @@ export default function VisaDirectory() {
         )}</div>
         {matches.length>0 && <div className={styles.pagerWrap}>
           <nav className={styles.pager} aria-label="Destinations">
-            <button type="button" aria-label="Previous page" disabled={page<=0} onClick={()=>setPage(page-1)}>←</button>
+            <Button variant="bare" type="button" aria-label="Previous page" disabled={page<=0} onClick={()=>setPage(page-1)}>←</Button>
             <span role="status" aria-live="polite" aria-atomic="true">{start+1}–{Math.min(start+4,matches.length)} of {matches.length}</span>
-            <button type="button" aria-label="Next page" disabled={page>=last} onClick={()=>setPage(page+1)}>→</button>
+            <Button variant="bare" type="button" aria-label="Next page" disabled={page>=last} onClick={()=>setPage(page+1)}>→</Button>
           </nav>
           <small>Taxes, official fees and filing help are extra.</small>
         </div>}

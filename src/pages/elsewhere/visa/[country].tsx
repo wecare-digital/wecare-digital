@@ -1,5 +1,6 @@
 import Head from 'next/head';
 import DateField from '../../../components/ui/DateField';
+import Button from '../../../components/ui/Button';
 import Select from '../../../components/ui/Select';
 import { whatsappKeywordLink } from '../../../config/whatsappServiceEntries';
 import PolicyDetails from '../../../components/public/PolicyDetails';
@@ -96,7 +97,7 @@ function Guide({product:p}:Props) {
     <section className={styles.help} aria-labelledby="filing-help">
       <h2 id="filing-help">Need form filling help?</h2>
       <p>Quoted separately</p>
-      <button type="button" className={styles.linkAction} aria-expanded={quoteOpen} aria-controls="quote-fields" onClick={()=>setQuoteOpen(open=>!open)}>Request a quote →</button>
+      <Button variant="bare" type="button" className={styles.linkAction} aria-expanded={quoteOpen} aria-controls="quote-fields" onClick={()=>setQuoteOpen(open=>!open)}>Request a quote →</Button>
       {quoteOpen && <div className={styles.fields} id="quote-fields">
         <Select label="Passport country" options={countries} value={passport} onChange={setPassport}/>
         <Select label="Country of residence" options={countries} value={residence} onChange={setResidence}/>
