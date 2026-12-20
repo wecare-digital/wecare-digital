@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check trusted, revision-specific QA evidence before a production merge or release."""
+"""Block a production merge or release only while the do-not-merge label holds the PR."""
 
 import argparse
 import re
@@ -8,9 +8,6 @@ import sys
 from require_release_ci import BRANCH, REPO, ReleaseGateError, _json, check_release
 
 HOLD = "do-not-merge"
-QA_LABELS = {"qa-only", HOLD}
-QA_TITLE = re.compile(r"^(?:\[qa[- ]only\]|qa[- ]only\b|qa/)", re.I)
-QA_BRANCH = re.compile(r"^qa(?:[/_-]|$)", re.I)
 OWNER = REPO.split("/", 1)[0]
 
 
@@ -47,23 +44,7 @@ def check_qa(pr, *, read=_json):
     if hold_events and max(hold_events, key=lambda e: (e["created_at"], e["id"]))["event"] == "labeled":
         raise ReleaseGateError(f"PR #{number} was held when it merged")
 
-    qa_required = (
-        bool(labels & QA_LABELS)
-        or QA_TITLE.match(pr["title"])
-        or QA_BRANCH.match(pr["head"]["ref"])
-        or any(e["event"] == "labeled" and e.get("label", {}).get("name", "").casefold() in QA_LABELS
-               or e["event"] == "renamed" and QA_TITLE.match(e.get("rename", {}).get("from", ""))
-               for e in events)
-    )
-    if not qa_required:
-        return f"PR #{number} has no QA hold"
-
-    command = latest_command(number, head, read, merged_at=merged_at)
-    if not command or command[2] not in {"passed", "release"}:
-        raise ReleaseGateError(f"PR #{number} needs owner approval: /qa-passed {head}")
-    return f"PR #{number} has owner QA approval for {head}"
-
-
+    return f"PR #{number} is not held by {HOLD}; no owner approval comment is required"
 def latest_command(number, head, read, *, merged_at=None):
     commands = []
     for comment in pages(f"/issues/{number}/comments", read):

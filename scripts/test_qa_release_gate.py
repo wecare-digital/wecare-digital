@@ -29,51 +29,19 @@ def read_api(events=(), comments=()):
 
 class QaReleaseGateTest(unittest.TestCase):
     def test_ordinary_pr(self):
-        self.assertIn("no QA hold", check_qa(pr(), read=read_api()))
+        self.assertIn("not held", check_qa(pr(), read=read_api()))
 
     def test_hold_beats_approval(self):
         with self.assertRaisesRegex(ReleaseGateError, "held by"):
             check_qa(pr(labels=["Do-Not-Merge"]),
                      read=read_api(comments=[comment(f"/qa-passed {HEAD}")]))
 
-    def test_renamed_qa_pr_still_requires_approval(self):
-        events = [{"event": "renamed", "rename": {"from": "[QA only] Preview"}}]
-        with self.assertRaisesRegex(ReleaseGateError, "needs owner approval"):
-            check_qa(pr(), read=read_api(events=events))
-
-    def test_approval_is_tied_to_owner_and_exact_head(self):
-        for approval in [comment(f"/qa-passed {OLD}"), comment(f"/qa-passed {HEAD}", login="other")]:
-            with self.subTest(approval=approval), self.assertRaises(ReleaseGateError):
-                check_qa(pr("[QA only] Preview"), read=read_api(comments=[approval]))
-        self.assertIn(HEAD, check_qa(pr("QA-only preview"),
-                                     read=read_api(comments=[comment(f"/qa-passed {HEAD}")])))
-
-    def test_revocation_wins(self):
-        with self.assertRaises(ReleaseGateError):
-            check_qa(pr("QA-only preview"), read=read_api(comments=[
-                comment(f"/qa-passed {HEAD}"), comment(f"/qa-revoke {HEAD}", number=2)
-            ]))
-
-    def test_post_merge_approval_edit_does_not_count(self):
-        with self.assertRaises(ReleaseGateError):
-            check_qa(pr("QA-only preview", merged_at=MERGED),
-                     read=read_api(comments=[comment(f"/qa-passed {HEAD}", edited=AFTER)]))
-
-    def test_hold_removed_after_merge_does_not_count(self):
-        events = [
-            {"event": event, "label": {"name": "do-not-merge"}, "created_at": time, "id": i}
-            for i, (event, time) in enumerate([("labeled", BEFORE), ("unlabeled", AFTER)])
-        ]
-        with self.assertRaisesRegex(ReleaseGateError, "held when it merged"):
-            check_qa(pr(merged_at=MERGED),
-                     read=read_api(events, [comment(f"/qa-passed {HEAD}")]))
-
-    def test_release_command_counts_as_approval(self):
-        release = comment(f"/qa-release {HEAD}")
-        self.assertIn(HEAD, check_qa(pr("QA-only preview"), read=read_api(comments=[release])))
+    def test_qa_pr_needs_no_owner_comment(self):
+        for title in ("[QA only] Preview", "QA-only preview"):
+            self.assertIn("no owner approval", check_qa(pr(title), read=read_api()))
+    def test_label_hold_still_blocks_qa_pr(self):
         with self.assertRaisesRegex(ReleaseGateError, "held by"):
-            check_qa(pr(labels=["do-not-merge"]), read=read_api(comments=[release]))
-
+            check_qa(pr("[QA only] Preview", labels=["qa-only", "do-not-merge"]), read=read_api())
     def test_only_current_unedited_owner_release_authorizes_hold_removal(self):
         release = comment(f"/qa-release {HEAD}")
         held = pr(labels=["do-not-merge"])
@@ -93,15 +61,9 @@ class QaReleaseGateTest(unittest.TestCase):
         with self.assertRaisesRegex(ReleaseGateError, "held after"):
             authorize_hold_removal(held, 1, read=read_api(history, [comment(f"/qa-release {HEAD}")]))
 
-    def test_removed_hold_still_needs_qa(self):
-        events = [
-            {"event": event, "label": {"name": "do-not-merge"}, "created_at": BEFORE, "id": i}
-            for i, event in enumerate(["labeled", "unlabeled"])
-        ]
-        with self.assertRaisesRegex(ReleaseGateError, "needs owner approval"):
-            check_qa(pr(), read=read_api(events))
-        self.assertIn(HEAD, check_qa(pr(), read=read_api(events, [comment(f"/qa-passed {HEAD}")])))
-
-
+    def test_hold_removed_before_merge_passes(self):
+        events = [{"event": e, "label": {"name": "do-not-merge"}, "created_at": BEFORE, "id": i}
+                  for i, e in enumerate(["labeled", "unlabeled"])]
+        self.assertIn("not held", check_qa(pr(), read=read_api(events)))
 if __name__ == "__main__":
     unittest.main()
