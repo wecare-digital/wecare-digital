@@ -18,6 +18,7 @@ import time
 APP = "d22dm4b0jn71jw"
 BRANCH = "wecare.digital"
 PROJECT = "wecare-release-automation"
+RELEASE_CONTRACT = "exact-sha-v1"
 REPO_URL = "https://github.com/wecare-digital/wecare-digital.git"
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 AMPLIFY_DONE = {"SUCCEED", "FAILED", "CANCELLED"}
@@ -70,15 +71,21 @@ def wait_amplify(amplify, job_id: str, sha: str, timeout=3600, interval=30, cloc
         sleep(interval)
 
 
-def build_sha(build) -> str:
-    env = build.get("environment", {}).get("environmentVariables", [])
-    return next((v.get("value") for v in env if v.get("name") == "RELEASE_SHA"), "")
+def release_environment(record) -> dict:
+    return {variable["name"]: variable["value"]
+            for variable in record.get("environment", {}).get("environmentVariables", [])}
+
+
+def is_exact_build(build, sha: str) -> bool:
+    env = release_environment(build)
+    return (env.get("RELEASE_SHA") == sha and env.get("RELEASE_CONTRACT") == RELEASE_CONTRACT
+            and not env.get("DRY_RUN"))
 
 
 def ensure_build(codebuild, sha: str) -> str:
     ids = codebuild.list_builds_for_project(projectName=PROJECT, sortOrder="DESCENDING").get("ids", [])[:20]
     builds = codebuild.batch_get_builds(ids=ids).get("builds", []) if ids else []
-    match = next((b for b in builds if build_sha(b) == sha and b["buildStatus"] in ("SUCCEEDED", "IN_PROGRESS")), None)
+    match = next((b for b in builds if is_exact_build(b, sha) and b["buildStatus"] in ("SUCCEEDED", "IN_PROGRESS")), None)
     if match:
         return match["id"]
     return codebuild.start_build(
@@ -92,9 +99,10 @@ def ensure_build(codebuild, sha: str) -> str:
 def wait_build(codebuild, build_id: str, sha: str, timeout=5400, interval=30, clock=time.monotonic, sleep=time.sleep) -> None:
     deadline = clock() + timeout
     while True:
-        build = codebuild.batch_get_builds(ids=[build_id])["builds"][0]
-        if build_sha(build) != sha:
-            raise ReleaseError(f"build {build_id} was started for {build_sha(build) or 'no commit'}, not {sha}")
+        builds = codebuild.batch_get_builds(ids=[build_id]).get("builds", [])
+        if not builds or not is_exact_build(builds[0], sha):
+            raise ReleaseError(f"CodeBuild {build_id} does not prove an exact production release for {sha}")
+        build = builds[0]
         status = build["buildStatus"]
         if status == "SUCCEEDED":
             return
@@ -107,6 +115,9 @@ def wait_build(codebuild, build_id: str, sha: str, timeout=5400, interval=30, cl
 
 def release(amplify, codebuild, sha: str, **wait) -> dict:
     sha = require_sha(sha)
+    projects = codebuild.batch_get_projects(names=[PROJECT]).get("projects", [])
+    if not projects or release_environment(projects[0]).get("RELEASE_CONTRACT") != RELEASE_CONTRACT:
+        raise ReleaseError("The exact-SHA release stack must be applied before starting a production release")
     job_id = ensure_amplify_job(amplify, sha)
     wait_amplify(amplify, job_id, sha, **wait)
     build_id = ensure_build(codebuild, sha)
