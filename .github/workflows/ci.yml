@@ -8,11 +8,10 @@ name: CI
 on:
   pull_request:
     branches: [wecare.digital]
-    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled, edited]
+    # Labels and title edits do not change the code, so they do not restart CI.
+    types: [opened, reopened, synchronize, ready_for_review]
 permissions:
   contents: read
-  issues: read
-  pull-requests: read
 concurrency:
   group: ci-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -32,32 +31,16 @@ jobs:
           persist-credentials: false
       - name: Check tested revision
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
-          GH_TOKEN: ${{ github.token }}
         run: |
-          # The exact-merge guarantee is unchanged: HEAD must be the merge of
-          # exactly BASE_SHA and HEAD_SHA. When the base branch moved after this
-          # run was queued, fail with a stable "base moved" marker. auto-merge.yml
-          # looks for it and re-triggers CI on the current base (a failed run
-          # cannot be re-run in place: it would reuse the stale merge commit).
-          parent="$(git rev-parse HEAD^1)"
-          if [ "$parent" != "$BASE_SHA" ]; then
-            live="$(gh api "repos/$GITHUB_REPOSITORY/commits/$BASE_REF" --jq .sha)"
-            if [ "$live" != "$BASE_SHA" ]; then
-              echo "::error title=base moved::base moved: $BASE_REF is now ${live:0:12}, this run was queued for ${BASE_SHA:0:12} and tested a merge on ${parent:0:12}. CI is re-triggered automatically on the current base."
-            else
-              echo "::error::Tested merge parent ${parent:0:12} is not the PR base ${BASE_SHA:0:12}, and the base did not move. Not retriggering."
-            fi
-            exit 1
-          fi
+          # HEAD is GitHub's merge of the exact PR head into the current base. If the
+          # base advanced after the event, test against the newer base instead of failing
+          # and re-running: the checks diff against the merge commit's real first parent.
           test "$(git rev-parse HEAD^2)" = "$HEAD_SHA"
+          echo "TESTED_BASE=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"
       - name: Plan PR checks
         id: plan
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: python3 scripts/check_pr_contracts.py --base "$BASE_SHA" --plan
+        run: python3 scripts/check_pr_contracts.py --base "$TESTED_BASE" --plan
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
@@ -81,7 +64,4 @@ jobs:
         if: steps.plan.outputs.needs_deps == 'true'
         run: python3 -m pip install --require-hashes --no-deps -r requirements-ci.txt
       - name: Run PR checks
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: python3 scripts/check_pr_contracts.py --base "$BASE_SHA"
-
+        run: python3 scripts/check_pr_contracts.py --base "$TESTED_BASE"
