@@ -19,6 +19,7 @@ import {
  * class of accidental public URL that /workspace/seo/page/[id] turned out to be.
  */
 export interface BlogIndexPageProps {
+  archiveLinks: Pick<BlogCard, 'slug' | 'title'>[];
   posts: BlogCard[];
   page: number;
   totalPages: number;
@@ -104,6 +105,10 @@ export async function blogIndexProps (
   }
 
   return {
+    // Provide entry points into older runs of articles without duplicating the search index.
+    archiveLinks: cards.slice( start + perPage )
+      .filter( ( _, index ) => index % 12 === 0 )
+      .map( ( { slug, title } ) => ( { slug, title } ) ),
     posts: cards.slice( start, start + perPage ),
     page,
     totalPages,
