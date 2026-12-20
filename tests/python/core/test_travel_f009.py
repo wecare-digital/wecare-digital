@@ -31,17 +31,20 @@ def test_published_contract():
     assert flight.payload({"type": "text"}) is None
 
 
-def test_links():
-    assert flight.clean(dict(BASE, to_2="XYZ", phone="ignored"), TODAY)["searchUrl"].endswith(
-        "?s=o~DEL-BOM-20300102~1.0.0.0~E")
-    assert flight.clean(dict(BASE, trip="Return", return_date="2030-01-03", cabin="Premium economy"),
-                        TODAY)["searchUrl"].endswith("?s=r~DEL-BOM-20300102_BOM-DEL-20300103~1.0.0.0~P")
+def test_no_result_urls():
+    one = flight.clean(dict(BASE, to_2="XYZ", phone="ignored"), TODAY)
+    assert one["legs"] == [["DEL", "BOM", "2030-01-02"]]
+    assert "searchUrl" not in one and "http" not in json.dumps(one)
+    ret = flight.clean(dict(BASE, trip="Return", return_date="2030-01-03", cabin="Premium economy"), TODAY)
+    assert ret["legs"][1] == ["BOM", "DEL", "2030-01-03"]
+    assert flight._query(ret)["travel_class"] == "PREMIUM_ECONOMY"
     for n in range(2, 7):
         data = dict(BASE, trip="Multi-city", leg_count=n, cabin="Business", infant_seats="1")
         for i in range(2, n+1):
             data.update({f"from_{i}": "BOM", f"to_{i}": "CCU", f"date_{i}": f"2030-01-0{i+1}"})
-        url = flight.clean(data, TODAY)["searchUrl"]
-        assert url.count("_") == n-1 and url.endswith("~1.0.0.1~B")
+        params = flight._query(flight.clean(data, TODAY))
+        assert len(params["dates"].split(",")) == n
+        assert params["infants_with_seat"] == "1" and params["travel_class"] == "BUSINESS"
 
 
 @pytest.mark.parametrize("changes", [
@@ -171,7 +174,7 @@ def _client(results, status=200, errors=None):
 def test_in_chat_only():
     form = flight.clean(BASE, TODAY)
     client = _client([_offer(x) for x in (4580, 4580, 5000, 6000, 7000)])
-    text = flight._results(form, "15550101234", client)
+    text = flight._results(form, "15550101234", client, Mock())["interactive"]["body"]["text"]
     assert text.count("INR") == 3 and "03 Jan 01:05" in text and "nonstop" in text
     assert "http" not in text and len(text) <= 1024
     args = client.invoke.call_args.kwargs
@@ -193,7 +196,7 @@ def test_whole_itinerary(n):
         data.update({f"from_{i}": "DEL", f"to_{i}": "BOM", f"date_{i}": "2030-01-02"})
     offer = _offer()
     offer["bounds"] *= n
-    text = flight._results(flight.clean(data, TODAY), "15550101234", _client([offer]))
+    text = flight._results(flight.clean(data, TODAY), "15550101234", _client([offer]))["interactive"]["body"]["text"]
     assert text.count("DEL") == n and len(text) <= 1024
     assert flight._query(flight.clean(dict(BASE, trip="Return", return_date="2030-01-06"), TODAY))[
         "origins"] == "DEL,BOM"
@@ -204,4 +207,64 @@ def test_result_failures():
     for client, expected in [(_client([]), "No flights found"), (_client([], 429), "limit"),
                              (_client([], 503), "try again"), (_client([], errors={"AI": "bad"}), "try again"),
                              (_client([{"deep_link": "fake"}]), "try again")]:
-        assert expected in flight._results(form, "15550101234", client)
+        assert expected in flight._results(form, "15550101234", client)["interactive"]["body"]["text"]
+
+
+def _buttons(response):
+    return {b["reply"]["title"]: b["reply"]["id"] for b in response["interactive"]["action"]["buttons"]}
+
+
+def test_pagination_is_bound_to_sender_search_and_expiry(monkeypatch):
+    sender = "15550101234"
+    db = Mock()
+    store = {}
+    def put(Item, **_):
+        store[Item["id"]] = Item
+    def read(Key, **_):
+        if "flowId" in Key:
+            return {"Item": dict(flight.CONTRACT, flowId=flight.FLOW_ID, status="PUBLISHED", metaStatus="PUBLISHED")}
+        if Key["id"] == "flow_triggers_config":
+            return {"Item": {"configValue": {"flight_search": {
+                "enabled": True, "audience": "all", "delivery": "whatsapp_results"}}}}
+        return {"Item": store.get(Key["id"])}
+    db.Table.return_value.put_item.side_effect = put
+    db.Table.return_value.get_item.side_effect = read
+    monkeypatch.setattr(flight.time, "time", lambda: 10000)
+    client = _client([_offer(4500 + i) for i in range(150)])
+    def reply(action="", who=sender):
+        return flight.session_reply(db, "test", sender=who, client=client, action=action,
+                                    form=None if action else flight.clean(BASE, TODAY))
+    first = reply()
+    assert set(_buttons(first)) == {"More options", "Search again"}
+    key = _buttons(first)["More options"]
+    assert sender not in json.dumps(store) and sender not in key and "http" not in json.dumps(store)
+    assert next(iter(store.values()))["expiresAt"] == 10900
+    assert reply(key, "15550101235")["interactive"]["body"]["text"] == flight.EXPIRED
+    assert reply(key.rsplit(":", 1)[0] + ":999")["interactive"]["body"]["text"] == flight.EXPIRED
+    assert reply("f009_page:invalid:1") is None
+    second = reply(key)
+    assert reply(_buttons(second)["Previous options"]) == first
+    assert reply(key) == second
+    page = first
+    for i in range(50):
+        body = page["interactive"]["body"]["text"]
+        assert f"{3*i+1}–{3*i+3} of 150" in body
+        assert len(body) <= 1024 and len(_buttons(page)) <= 3
+        if i < 49:
+            page = reply(_buttons(page)["More options"])
+    assert set(_buttons(page)) == {"Previous options", "Search again"}
+    monkeypatch.setattr(flight.time, "time", lambda: 10900)
+    assert reply(key)["interactive"]["body"]["text"] == flight.EXPIRED
+    client.invoke.assert_called_once()
+
+
+def test_snapshot_failure_and_long_boundaries():
+    db = Mock()
+    db.Table.return_value.put_item.side_effect = RuntimeError()
+    first = flight._paginate(db, "15550101234", "Long trip", ["X" * 600] * 3)
+    assert set(_buttons(first)) == {"Search again"}
+    assert "More options unavailable" in first["interactive"]["body"]["text"]
+    db.Table.return_value.put_item.side_effect = None
+    flight._paginate(db, "15550101234", "Long trip", ["X" * 600] * 3)
+    pages = db.Table.return_value.put_item.call_args.kwargs["Item"]["pages"]
+    assert len(pages) == 3 and all(len(page) <= 1024 for page in pages)
