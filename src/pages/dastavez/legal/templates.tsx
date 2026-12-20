@@ -1,3 +1,5 @@
+import Router from 'next/router';
+import Link from 'next/link';
 import {ShopCard} from '../../../components/ShopListingView';
 import {PUBLIC_SHELF_CARD_PALETTE as palette} from '../../../lib/publicHeroRotation';
 import React, { useState,useEffect } from 'react';
@@ -15,7 +17,7 @@ type Template = {
 
 function Detail({x}:{x:Template}){
   return <section style={{maxWidth:650,paddingBlock:30,lineHeight:1.6}}>
-    <a href="#legal-drafts-bundle">← All templates</a>
+    <Link href="/dastavez/legal/templates/#legal-drafts-bundle">← All templates</Link>
     <h1 style={{marginBlock:20}}>{x.title}</h1>
     <p>{x.category} · {x.language} · {x.format} · {x.reviewed} · {x.revision.slice(0,8)}</p>
     <p>{x.scope}</p><h2>Preview</h2>
@@ -37,7 +39,14 @@ export function TemplateCatalogue({items, sample=false}: {items: Template[]; sam
       else if(window.location.hash==='#legal-drafts-bundle')requestAnimationFrame(()=>document.getElementById('legal-drafts-bundle')?.scrollIntoView());
     };
     route(); window.addEventListener('hashchange',route);
-    return ()=>window.removeEventListener('hashchange',route);
+    // Next Link uses history.pushState, which does not emit a native hashchange.
+    Router.events.on('hashChangeComplete',route);
+    Router.events.on('routeChangeComplete',route);
+    return ()=>{
+      Router.events.off('hashChangeComplete',route);
+      Router.events.off('routeChangeComplete',route);
+      window.removeEventListener('hashchange',route);
+    };
   },[]);
   const selected=items.find(x=>encodeURIComponent(x.id)===active);
   if(selected)return <Detail key={active} x={selected}/>;
