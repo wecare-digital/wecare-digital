@@ -58,6 +58,7 @@ export default function VisaRequests(){
     if(lock.current)return;
     lock.current=true;setBusy(true);
     let fileId='';
+    let approvalRequested=false;
     try{
       const row=guide(order);
       if(!row||file.type!=='application/pdf'||!file.size||!(await file.slice(0,5).text()).startsWith('%PDF-')){
@@ -80,14 +81,15 @@ export default function VisaRequests(){
       if(!await api.uploadVaultFileBytes(init.data.uploadUrl,file,init.data.contentType))throw new Error();
       const verified=await api.confirmVaultFileUpload(fileId);
       if(!verified.ok||verified.data.status!=='active')throw new Error();
+      approvalRequested=true;
       const response=await api.authFetch((process.env.NEXT_PUBLIC_API_BASE||'https://wecare.digital/api')+'/secure-files/'+encodeURIComponent(fileId)+'/send-access',{
         method:'POST',body:JSON.stringify({visaOrderId:order.orderId,sku:product.sku,purpose})});
       const receipt=await response.json();
       if(response.status!==200||receipt.outcome!=='VAULT_LINK_SENT')throw new Error();
       setStatus('Approved. WhatsApp accepted the Vault link. Check Vault logs for delivery. File '+fileId);
-    }catch{setStatus('Delivery not confirmed. Check order and Vault logs before any retry. Do not charge again. '+fileId);}
+    }catch{setStatus(!approvalRequested?'Upload failed before approval. Check the file and retry.':'Delivery not confirmed. Check order and Vault logs before any retry. Do not charge again. '+fileId);}
     finally{
-      if(fileId)setRows(old=>old.map(o=>o.orderId===order.orderId?{...o,visaGuideFile:fileId}:o));
+      if(approvalRequested && fileId)setRows(old=>old.map(o=>o.orderId===order.orderId?{...o,visaGuideFile:fileId}:o));
       lock.current=false;setBusy(false);
     }
   }
