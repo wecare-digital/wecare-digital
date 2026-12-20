@@ -853,6 +853,8 @@ const WorkflowTerminal: React.FC = () => {
           box-shadow:inset 0 -2px 0 transparent;
           transition:background .2s cubic-bezier(.33,0,.24,1),color .2s cubic-bezier(.33,0,.24,1),box-shadow .2s cubic-bezier(.33,0,.24,1);
         }
+        /* The 44px shared IconButton is centred inside the 47px title bar, including
+           the terminal's 1.5px border. Keep it outside the inert stream. */
         /* Dark terminal chrome: retain the shared IconButton semantics and hit target, but
            opt this control alone out of the V6 painted button and glyph disc. Keep its
            existing contrasting playback colours rather than the ordinary forest ink. */
@@ -862,6 +864,7 @@ const WorkflowTerminal: React.FC = () => {
           --wc-action-hover:transparent;
           background:transparent!important;
           color:#f0a818!important;
+          top:3px;right:12px;width:44px;height:44px;
         }
         :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"].is-paused){color:#3da35a!important}
         :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]:focus-visible){color:#d1f470!important}
@@ -1211,6 +1214,7 @@ const WorkflowTerminal: React.FC = () => {
             border-left:0;
             box-shadow:inset 0 -2px 0 transparent;
           }
+          :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]){right:8px}
           .wt-play:focus-visible{
             background:transparent;
             color:#d1f470;

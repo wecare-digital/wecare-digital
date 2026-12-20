@@ -49,7 +49,10 @@ export default function VisaDirectory() {
         <span aria-live="polite">{page+1}/{last+1}</span>
         <Button variant="bare" type="button" disabled={page===last} aria-label="Next destinations" onClick={()=>setPage(page+1)}>→</Button>
       </nav>}
-      <p>Kit price only. Taxes, official fees and filing help are separate.</p>
+      <p>Each kit starts at ₹899 before taxes and charges. Open a destination to see the total. Official fees and assisted filing are separate.</p>
+      <details><summary>All destinations</summary>
+        <ul>{ordered.map(p => <li key={p.sku}><Link prefetch={false} href={p.path}>{p.name}</Link></li>)}</ul>
+      </details>
     <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your personalised guide and optional assisted filing quote are delivered digitally via WhatsApp." />
     </main>
   </PageShell>;
