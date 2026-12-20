@@ -1,34 +1,2504 @@
 {
+  "visa-afghanistan": {
+    "sources": [
+      {
+        "label": "India MEA · Afghanistan diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/746"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-albania": {
+    "sources": [
+      {
+        "label": "Albania · electronic visa portal",
+        "url": "https://e-visa.al/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-algeria": {
+    "sources": [
+      {
+        "label": "India MEA · Algeria diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/2"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-american-samoa": {
+    "sources": [
+      {
+        "label": "India MEA · United States of America diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/100"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-andorra": {
+    "sources": [
+      {
+        "label": "Andorra · passports, visas and customs",
+        "url": "https://visitandorra.com/en/visitor-information/passports-visas-and-customs/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-angola": {
+    "sources": [
+      {
+        "label": "India MEA · Angola diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/3"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-anguilla": {
+    "sources": [
+      {
+        "label": "India MEA · United Kingdom diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/99"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-antarctica": {
+    "sources": [
+      {
+        "label": "Antarctic Treaty Secretariat · visitor information",
+        "url": "https://www.ats.aq/e/tourism.html"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-antigua-and-barbuda": {
+    "sources": [
+      {
+        "label": "Antigua and Barbuda · Immigration Department",
+        "url": "https://immigration.gov.ag/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-argentina": {
+    "sources": [
+      {
+        "label": "India MEA · Argentina diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/4"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-armenia": {
+    "sources": [
+      {
+        "label": "India MEA · Armenia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/5"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-aruba": {
+    "sources": [
+      {
+        "label": "India MEA · Netherlands diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/61"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
   "visa-australia": {
-    "sources": [{"label": "Department of Home Affairs: visa finder", "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-finder"}],
+    "sources": [
+      {
+        "label": "Department of Home Affairs: visa finder",
+        "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-finder"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-austria": {
+    "sources": [
+      {
+        "label": "India MEA · Austria diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/7"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-azerbaijan": {
+    "sources": [
+      {
+        "label": "India MEA · Azerbaijan diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/392"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-bahrain": {
+    "sources": [
+      {
+        "label": "India MEA · Bahrain diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/398"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-bangladesh": {
+    "sources": [
+      {
+        "label": "India MEA · Bangladesh diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/8"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-barbados": {
+    "sources": [
+      {
+        "label": "Barbados · Immigration Department",
+        "url": "https://immigration.gov.bb/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-belarus": {
+    "sources": [
+      {
+        "label": "India MEA · Belarus diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/9"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-belgium": {
+    "sources": [
+      {
+        "label": "India MEA · Belgium diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/10"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-belize": {
+    "sources": [
+      {
+        "label": "Belize · Immigration Department",
+        "url": "https://immigration.gov.bz/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-benin": {
+    "sources": [
+      {
+        "label": "India MEA · Benin diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/743"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-bermuda": {
+    "sources": [
+      {
+        "label": "India MEA · United Kingdom diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/99"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-bhutan": {
+    "sources": [
+      {
+        "label": "India MEA · Bhutan diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/11"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-bolivia": {
+    "sources": [
+      {
+        "label": "India MEA · Bolivia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/436"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-bonaire-sint-eustatius-and-saba": {
+    "sources": [
+      {
+        "label": "India MEA · Netherlands diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/61"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-bosnia-herzegovina": {
+    "sources": [
+      {
+        "label": "India MEA · Bosnia and Herzegovina diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/12"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-botswana": {
+    "sources": [
+      {
+        "label": "India MEA · Botswana diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/406"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-bouvet-island": {
+    "sources": [
+      {
+        "label": "India MEA · Norway diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/64"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-brazil": {
+    "sources": [
+      {
+        "label": "India MEA · Brazil diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/627"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-british-indian-ocean-territory": {
+    "sources": [
+      {
+        "label": "India MEA · United Kingdom diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/99"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-british-virgin-islands": {
+    "sources": [
+      {
+        "label": "India MEA · United Kingdom diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/99"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-brunei-darussalam": {
+    "sources": [
+      {
+        "label": "India MEA · Brunei Darussalam diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/626"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-bulgaria": {
+    "sources": [
+      {
+        "label": "India MEA · Bulgaria diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/15"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-burkina-faso": {
+    "sources": [
+      {
+        "label": "India MEA · Burkina Faso diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/16"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-burundi": {
+    "sources": [
+      {
+        "label": "India MEA · Burundi diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/426"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-cambodia": {
+    "sources": [
+      {
+        "label": "India MEA · Cambodia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/17"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-cameroon": {
+    "sources": [
+      {
+        "label": "India MEA · Cameroon diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/753"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-canada": {
+    "sources": [
+      {
+        "label": "India MEA · Canada diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/18"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-cabo-verde": {
+    "sources": [
+      {
+        "label": "India MEA · Indian mission in Cabo Verde",
+        "url": "https://www.mea.gov.in/indian-mission?52/Cabo_Verde"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-cayman-islands": {
+    "sources": [
+      {
+        "label": "India MEA · United Kingdom diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/99"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-central-african-republic": {
+    "sources": [
+      {
+        "label": "Central African Republic · embassy in Paris",
+        "url": "https://paris.diplomatie.gouv.cf/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-chad": {
+    "sources": [
+      {
+        "label": "India MEA · Chad diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/678"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-chile": {
+    "sources": [
+      {
+        "label": "India MEA · Chile diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/19"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-china": {
+    "sources": [
+      {
+        "label": "India MEA · China diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/20"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-christmas-island": {
+    "sources": [
+      {
+        "label": "India MEA · Australia diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/6"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-cocos-islands": {
+    "sources": [
+      {
+        "label": "India MEA · Australia diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/6"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-colombia": {
+    "sources": [
+      {
+        "label": "India MEA · Colombia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/367"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-comoros": {
+    "sources": [
+      {
+        "label": "India MEA · find a diplomatic mission by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      },
+      {
+        "label": "UK travel advice for Comoros · British passport holders only",
+        "url": "https://www.gov.uk/foreign-travel-advice/comoros/entry-requirements"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-cook-islands": {
+    "sources": [
+      {
+        "label": "India MEA · find a diplomatic mission by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      },
+      {
+        "label": "UK travel advice for Cook Islands · British passport holders only",
+        "url": "https://www.gov.uk/foreign-travel-advice/cook-islands-tokelau-and-niue/entry-requirements"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-costa-rica": {
+    "sources": [
+      {
+        "label": "India MEA · Costa Rica diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/141"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-croatia": {
+    "sources": [
+      {
+        "label": "India MEA · Croatia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/23"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-cuba": {
+    "sources": [
+      {
+        "label": "India MEA · Cuba diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/24"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-curacao": {
+    "sources": [
+      {
+        "label": "India MEA · Netherlands diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/61"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-cyprus": {
+    "sources": [
+      {
+        "label": "India MEA · Cyprus diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/25"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-czechia": {
+    "sources": [
+      {
+        "label": "India MEA · Czech Republic diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/26"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-ivory-coast": {
+    "sources": [
+      {
+        "label": "India MEA · Cote d Ivoire diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/150"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-democratic-republic-of-the-congo": {
+    "sources": [
+      {
+        "label": "India MEA · Democratic Republic of the Congo diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/22"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-denmark": {
+    "sources": [
+      {
+        "label": "India MEA · Denmark diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/27"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-djibouti": {
+    "sources": [
+      {
+        "label": "India MEA · Djibouti diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/379"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-dominica": {
+    "sources": [
+      {
+        "label": "Dominica · Immigration Division",
+        "url": "https://nationalsecurity.gov.dm/divisions/immigration-division"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-dominican-republic": {
+    "sources": [
+      {
+        "label": "India MEA · Dominican Republic diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/391"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-ecuador": {
+    "sources": [
+      {
+        "label": "India MEA · Ecuador diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/315"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-egypt": {
+    "sources": [
+      {
+        "label": "India MEA · Egypt diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/28"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-el-salvador": {
+    "sources": [
+      {
+        "label": "India MEA · El Salvador diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/409"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-equatorial-guinea": {
+    "sources": [
+      {
+        "label": "India MEA · Equatorial Guinea diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/464"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-eritrea": {
+    "sources": [
+      {
+        "label": "India MEA · Eritrea diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/359"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-estonia": {
+    "sources": [
+      {
+        "label": "India MEA · Estonia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/431"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-eswatini": {
+    "sources": [
+      {
+        "label": "India MEA · Eswatini diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/749"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-ethiopia": {
+    "sources": [
+      {
+        "label": "India MEA · Ethiopia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/29"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-falkland-islands": {
+    "sources": [
+      {
+        "label": "India MEA · United Kingdom diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/99"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-faroe-islands": {
+    "sources": [
+      {
+        "label": "India MEA · Denmark diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/27"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-fiji": {
+    "sources": [
+      {
+        "label": "India MEA · Fiji diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/357"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-finland": {
+    "sources": [
+      {
+        "label": "India MEA · Finland diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/30"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-france": {
+    "sources": [
+      {
+        "label": "India MEA · France diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/31"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-french-guiana": {
+    "sources": [
+      {
+        "label": "India MEA · France diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/31"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-french-polynesia": {
+    "sources": [
+      {
+        "label": "India MEA · France diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/31"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-french-southern-territories": {
+    "sources": [
+      {
+        "label": "India MEA · France diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/31"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-gabon": {
+    "sources": [
+      {
+        "label": "India MEA · Gabon diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/422"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-georgia": {
+    "sources": [
+      {
+        "label": "India MEA · Georgia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/253"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-germany": {
+    "sources": [
+      {
+        "label": "India MEA · Germany diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/32"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-ghana": {
+    "sources": [
+      {
+        "label": "India MEA · Ghana diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/33"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-gibraltar": {
+    "sources": [
+      {
+        "label": "India MEA · United Kingdom diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/99"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-greece": {
+    "sources": [
+      {
+        "label": "India MEA · Greece diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/34"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-greenland": {
+    "sources": [
+      {
+        "label": "India MEA · Denmark diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/27"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-grenada": {
+    "sources": [
+      {
+        "label": "India MEA · find a diplomatic mission by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      },
+      {
+        "label": "UK travel advice for Grenada · British passport holders only",
+        "url": "https://www.gov.uk/foreign-travel-advice/grenada/entry-requirements"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-guadeloupe": {
+    "sources": [
+      {
+        "label": "India MEA · France diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/31"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-guam": {
+    "sources": [
+      {
+        "label": "India MEA · United States of America diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/100"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-guatemala": {
+    "sources": [
+      {
+        "label": "India MEA · Guatemala diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/387"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-guernsey": {
+    "sources": [
+      {
+        "label": "India MEA · United Kingdom diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/99"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-guinea": {
+    "sources": [
+      {
+        "label": "India MEA · Guinea diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/432"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-guinea-bissau": {
+    "sources": [
+      {
+        "label": "India MEA · guinea Bissau diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/498"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-guyana": {
+    "sources": [
+      {
+        "label": "India MEA · Guyana diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/369"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-haiti": {
+    "sources": [
+      {
+        "label": "India MEA · find a diplomatic mission by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      },
+      {
+        "label": "UK travel advice for Haiti · British passport holders only",
+        "url": "https://www.gov.uk/foreign-travel-advice/haiti/entry-requirements"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-heard-island-and-mcdonald-islands": {
+    "sources": [
+      {
+        "label": "India MEA · Australia diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/6"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-honduras": {
+    "sources": [
+      {
+        "label": "India MEA · Honduras diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/742"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-hong-kong": {
+    "sources": [
+      {
+        "label": "Hong Kong · Immigration Department",
+        "url": "https://www.immd.gov.hk/eng/services/visas/visit-transit/visit-visa-entry-permit.html"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-hungary": {
+    "sources": [
+      {
+        "label": "India MEA · Hungary diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/36"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-iceland": {
+    "sources": [
+      {
+        "label": "India MEA · Iceland diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/389"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-india": {
+    "sources": [
+      {
+        "label": "Government of India · visa services",
+        "url": "https://indianvisaonline.gov.in/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-indonesia": {
+    "sources": [
+      {
+        "label": "India MEA · Indonesia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/37"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-iran": {
+    "sources": [
+      {
+        "label": "India MEA · Iran diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/38"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-iraq": {
+    "sources": [
+      {
+        "label": "India MEA · Iraq diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/39"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-ireland": {
+    "sources": [
+      {
+        "label": "India MEA · Ireland diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/40"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-isle-of-man": {
+    "sources": [
+      {
+        "label": "India MEA · United Kingdom diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/99"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-israel": {
+    "sources": [
+      {
+        "label": "India MEA · Israel diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/41"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-italy": {
+    "sources": [
+      {
+        "label": "India MEA · Italy diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/42"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-jamaica": {
+    "sources": [
+      {
+        "label": "India MEA · Jamaica diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/411"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-japan": {
+    "sources": [
+      {
+        "label": "India MEA · Japan diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/43"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-jersey": {
+    "sources": [
+      {
+        "label": "India MEA · United Kingdom diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/99"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-jordan": {
+    "sources": [
+      {
+        "label": "India MEA · Jordan diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/44"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-kazakhstan": {
+    "sources": [
+      {
+        "label": "India MEA · Kazakhstan diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/45"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-kenya": {
+    "sources": [
+      {
+        "label": "India MEA · Kenya diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/46"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-kiribati": {
+    "sources": [
+      {
+        "label": "Kiribati · Ministry of Foreign Affairs and Immigration",
+        "url": "https://www.mfa.gov.ki/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-kosovo": {
+    "sources": [
+      {
+        "label": "India MEA · find a diplomatic mission by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      },
+      {
+        "label": "UK travel advice for Kosovo · British passport holders only",
+        "url": "https://www.gov.uk/foreign-travel-advice/kosovo/entry-requirements"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-kuwait": {
+    "sources": [
+      {
+        "label": "India MEA · Kuwait diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/48"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-kyrgyzstan": {
+    "sources": [
+      {
+        "label": "India MEA · Kyrgyzstan diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/49"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-laos": {
+    "sources": [
+      {
+        "label": "India MEA · Laos diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/50"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-latvia": {
+    "sources": [
+      {
+        "label": "India MEA · Latvia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/457"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-lebanon": {
+    "sources": [
+      {
+        "label": "India MEA · Lebanon diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/51"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-lesotho": {
+    "sources": [
+      {
+        "label": "India MEA · Lesotho diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/360"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-liberia": {
+    "sources": [
+      {
+        "label": "India MEA · Liberia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/758"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-libya": {
+    "sources": [
+      {
+        "label": "India MEA · Libya diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/52"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-liechtenstein": {
+    "sources": [
+      {
+        "label": "Liechtenstein · visa information",
+        "url": "https://www.llv.li/de/privatpersonen/migration-und-integration/einwanderung/visum"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-lithuania": {
+    "sources": [
+      {
+        "label": "India MEA · Lithuania diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/419"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-luxembourg": {
+    "sources": [
+      {
+        "label": "India MEA · Luxembourg diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/166"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-macao": {
+    "sources": [
+      {
+        "label": "Macao · immigration services",
+        "url": "https://www.gov.mo/en/services/ps-1474/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-madagascar": {
+    "sources": [
+      {
+        "label": "India MEA · Madagascar diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/424"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-malawi": {
+    "sources": [
+      {
+        "label": "India MEA · Malawi diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/558"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-malaysia": {
+    "sources": [
+      {
+        "label": "India MEA · Malaysia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/193"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-maldives": {
+    "sources": [
+      {
+        "label": "India MEA · Maldives diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/370"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-mali": {
+    "sources": [
+      {
+        "label": "India MEA · Mali diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/404"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-malta": {
+    "sources": [
+      {
+        "label": "India MEA · Malta diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/396"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-marshall-islands": {
+    "sources": [
+      {
+        "label": "Marshall Islands · tourism office",
+        "url": "https://www.rmiocit.org/tourism"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-martinique": {
+    "sources": [
+      {
+        "label": "India MEA · France diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/31"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-mauritania": {
+    "sources": [
+      {
+        "label": "India MEA · Mauritania diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/747"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-mauritius": {
+    "sources": [
+      {
+        "label": "India MEA · Mauritius diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/54"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-mayotte": {
+    "sources": [
+      {
+        "label": "India MEA · France diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/31"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-mexico": {
+    "sources": [
+      {
+        "label": "India MEA · Mexico diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/55"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-micronesia": {
+    "sources": [
+      {
+        "label": "India MEA · find a diplomatic mission by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      },
+      {
+        "label": "UK travel advice for Micronesia · British passport holders only",
+        "url": "https://www.gov.uk/foreign-travel-advice/micronesia/entry-requirements"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-moldova": {
+    "sources": [
+      {
+        "label": "India MEA · Moldova diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/725"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-monaco": {
+    "sources": [
+      {
+        "label": "Monaco · public services",
+        "url": "https://monservicepublic.gouv.mc/en/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-mongolia": {
+    "sources": [
+      {
+        "label": "India MEA · Mongolia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/56"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-montenegro": {
+    "sources": [
+      {
+        "label": "Montenegro · visa information",
+        "url": "https://www.gov.me/en/article/visas"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-montserrat": {
+    "sources": [
+      {
+        "label": "India MEA · United Kingdom diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/99"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-morocco": {
+    "sources": [
+      {
+        "label": "India MEA · Morocco diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/57"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-mozambique": {
+    "sources": [
+      {
+        "label": "India MEA · Mozambique diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/165"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-myanmar": {
+    "sources": [
+      {
+        "label": "India MEA · Myanmar diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/58"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-namibia": {
+    "sources": [
+      {
+        "label": "India MEA · Namibia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/59"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-nauru": {
+    "sources": [
+      {
+        "label": "India MEA · Nauru diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/690"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-nepal": {
+    "sources": [
+      {
+        "label": "India MEA · Nepal diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/60"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-netherlands": {
+    "sources": [
+      {
+        "label": "India MEA · Netherlands diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/61"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-new-caledonia": {
+    "sources": [
+      {
+        "label": "India MEA · France diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/31"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-new-zealand": {
+    "sources": [
+      {
+        "label": "India MEA · New Zealand diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/62"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-nicaragua": {
+    "sources": [
+      {
+        "label": "India MEA · Nicaragua diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/751"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-niger": {
+    "sources": [
+      {
+        "label": "India MEA · Niger diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/433"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-nigeria": {
+    "sources": [
+      {
+        "label": "India MEA · Nigeria diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/63"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-niue": {
+    "sources": [
+      {
+        "label": "Niue · government portal",
+        "url": "https://www.gov.nu/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-norfolk-island": {
+    "sources": [
+      {
+        "label": "India MEA · Australia diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/6"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-north-korea": {
+    "sources": [
+      {
+        "label": "India MEA · DPR Korea diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/47"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-north-macedonia": {
+    "sources": [
+      {
+        "label": "India MEA · North Macedonia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/274"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-northern-mariana-islands": {
+    "sources": [
+      {
+        "label": "India MEA · United States of America diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/100"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-norway": {
+    "sources": [
+      {
+        "label": "India MEA · Norway diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/64"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-oman": {
+    "sources": [
+      {
+        "label": "India MEA · Oman diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/65"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-pakistan": {
+    "sources": [
+      {
+        "label": "India MEA · Pakistan diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/66"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-palau": {
+    "sources": [
+      {
+        "label": "Palau · government portal",
+        "url": "https://www.palaugov.pw/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-palestine": {
+    "sources": [
+      {
+        "label": "India MEA · Palestine diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/67"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-panama": {
+    "sources": [
+      {
+        "label": "India MEA · Panama diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/68"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-papua-new-guinea": {
+    "sources": [
+      {
+        "label": "India MEA · Papua New Guinea diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/297"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-paraguay": {
+    "sources": [
+      {
+        "label": "India MEA · Paraguay diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/383"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-peru": {
+    "sources": [
+      {
+        "label": "India MEA · Peru diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/69"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-philippines": {
+    "sources": [
+      {
+        "label": "India MEA · Philippines diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/70"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-pitcairn-island": {
+    "sources": [
+      {
+        "label": "India MEA · United Kingdom diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/99"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-poland": {
+    "sources": [
+      {
+        "label": "India MEA · Poland diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/71"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-portugal": {
+    "sources": [
+      {
+        "label": "India MEA · Portugal diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/72"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-puerto-rico": {
+    "sources": [
+      {
+        "label": "India MEA · United States of America diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/100"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-qatar": {
+    "sources": [
+      {
+        "label": "India MEA · Qatar diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/73"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-congo-republic": {
+    "sources": [
+      {
+        "label": "India MEA · Republic of Congo diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/435"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-romania": {
+    "sources": [
+      {
+        "label": "India MEA · Romania diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/74"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-russia": {
+    "sources": [
+      {
+        "label": "India MEA · Russia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/75"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-rwanda": {
+    "sources": [
+      {
+        "label": "India MEA · Rwanda diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/76"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-reunion": {
+    "sources": [
+      {
+        "label": "India MEA · France diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/31"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-saint-barthelemy": {
+    "sources": [
+      {
+        "label": "India MEA · France diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/31"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-saint-helena": {
+    "sources": [
+      {
+        "label": "India MEA · United Kingdom diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/99"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-saint-kitts-and-nevis": {
+    "sources": [
+      {
+        "label": "India MEA · Saint Kitts and Nevis diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/744"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-saint-lucia": {
+    "sources": [
+      {
+        "label": "Saint Lucia · travel registration",
+        "url": "https://www.stlucia.org/en_UK/entry/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-saint-martin": {
+    "sources": [
+      {
+        "label": "India MEA · France diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/31"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-saint-pierre-miquelon": {
+    "sources": [
+      {
+        "label": "India MEA · France diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/31"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-saint-vincent-and-the-grenadines": {
+    "sources": [
+      {
+        "label": "India MEA · find a diplomatic mission by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      },
+      {
+        "label": "UK travel advice for Saint Vincent and the Grenadines · British passport holders only",
+        "url": "https://www.gov.uk/foreign-travel-advice/st-vincent-and-the-grenadines/entry-requirements"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-samoa": {
+    "sources": [
+      {
+        "label": "Samoa · government services",
+        "url": "https://mpmc.gov.ws/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-san-marino": {
+    "sources": [
+      {
+        "label": "San Marino · foreign affairs",
+        "url": "https://www.esteri.sm/pub1/EsteriSM/en/Servizi-per-utenza/Informazioni-per-chi-visita-SMR.html"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-saudi-arabia": {
+    "sources": [
+      {
+        "label": "India MEA · Saudi Arabia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/77"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-senegal": {
+    "sources": [
+      {
+        "label": "India MEA · Senegal diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/78"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-serbia": {
+    "sources": [
+      {
+        "label": "India MEA · Serbia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/106"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-seychelles": {
+    "sources": [
+      {
+        "label": "India MEA · Seychelles diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/399"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-sierra-leone": {
+    "sources": [
+      {
+        "label": "India MEA · Sierra Leone diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/304"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
     "lastReviewed": "2026-12-20"
   },
   "visa-singapore": {
-    "sources": [{"label": "Immigration & Checkpoints Authority: entry requirements", "url": "https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/entry-requirements"}],
+    "sources": [
+      {
+        "label": "Immigration & Checkpoints Authority: entry requirements",
+        "url": "https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/entry-requirements"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-sint-maarten-dutch-part": {
+    "sources": [
+      {
+        "label": "India MEA · Netherlands diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/61"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-slovakia": {
+    "sources": [
+      {
+        "label": "India MEA · Slovak Republic diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/80"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-slovenia": {
+    "sources": [
+      {
+        "label": "India MEA · Slovenia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/169"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-solomon-islands": {
+    "sources": [
+      {
+        "label": "India MEA · Solomon Islands diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/728"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-somalia": {
+    "sources": [
+      {
+        "label": "India MEA · Somalia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/81"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-south-africa": {
+    "sources": [
+      {
+        "label": "India MEA · South Africa diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/82"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-south-georgia-and-the-south-sandwich-islands": {
+    "sources": [
+      {
+        "label": "India MEA · United Kingdom diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/99"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-south-korea": {
+    "sources": [
+      {
+        "label": "India MEA · Korea diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/167"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-south-sudan": {
+    "sources": [
+      {
+        "label": "India MEA · South Sudan diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/437"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-spain": {
+    "sources": [
+      {
+        "label": "India MEA · Spain diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/83"
+      }
+    ],
     "lastReviewed": "2026-12-20"
   },
   "visa-sri-lanka": {
-    "sources": [{"label": "Sri Lanka online visa application", "url": "https://eta.gov.lk/slvisa/"}],
+    "sources": [
+      {
+        "label": "Sri Lanka online visa application",
+        "url": "https://eta.gov.lk/slvisa/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-sudan": {
+    "sources": [
+      {
+        "label": "India MEA · Sudan diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/85"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-suriname": {
+    "sources": [
+      {
+        "label": "India MEA · Suriname diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/86"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-svalbard-and-jan-mayen": {
+    "sources": [
+      {
+        "label": "India MEA · Norway diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/64"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-sweden": {
+    "sources": [
+      {
+        "label": "India MEA · Sweden diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/87"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-switzerland": {
+    "sources": [
+      {
+        "label": "India MEA · Switzerland diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/88"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-syria": {
+    "sources": [
+      {
+        "label": "India MEA · Syria diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/89"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-sao-tome-and-principe": {
+    "sources": [
+      {
+        "label": "India MEA · Indian mission in Sao Tome and Principe",
+        "url": "https://www.mea.gov.in/indian-mission?201/Sao_Tome_and_Principe"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-taiwan": {
+    "sources": [
+      {
+        "label": "Taiwan · Bureau of Consular Affairs",
+        "url": "https://www.boca.gov.tw/mp-2.html"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-tajikistan": {
+    "sources": [
+      {
+        "label": "India MEA · Tajikistan diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/361"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-tanzania": {
+    "sources": [
+      {
+        "label": "India MEA · Tanzania diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/90"
+      }
+    ],
     "lastReviewed": "2026-12-20"
   },
   "visa-thailand": {
-    "sources": [{"label": "Thailand Electronic Visa (official website)", "url": "https://www.thaievisa.go.th/"}],
+    "sources": [
+      {
+        "label": "Thailand Electronic Visa (official website)",
+        "url": "https://www.thaievisa.go.th/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-bahamas": {
+    "sources": [
+      {
+        "label": "India MEA · Bahamas diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/755"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-gambia": {
+    "sources": [
+      {
+        "label": "India MEA · Gambia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/428"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-timor-leste": {
+    "sources": [
+      {
+        "label": "India MEA · Timor Leste diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/745"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-togo": {
+    "sources": [
+      {
+        "label": "India MEA · Togo diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/164"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-tokelau": {
+    "sources": [
+      {
+        "label": "India MEA · New Zealand diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/62"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-tonga": {
+    "sources": [
+      {
+        "label": "India MEA · find a diplomatic mission by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      },
+      {
+        "label": "UK travel advice for Tonga · British passport holders only",
+        "url": "https://www.gov.uk/foreign-travel-advice/tonga/entry-requirements"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-trinidad-and-tobago": {
+    "sources": [
+      {
+        "label": "India MEA · Trinidad and Tobago diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/556"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-tunisia": {
+    "sources": [
+      {
+        "label": "India MEA · Tunisia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/93"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-turkmenistan": {
+    "sources": [
+      {
+        "label": "India MEA · Turkmenistan diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/95"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-turks-and-caicos-islands": {
+    "sources": [
+      {
+        "label": "India MEA · United Kingdom diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/99"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-tuvalu": {
+    "sources": [
+      {
+        "label": "India MEA · find a diplomatic mission by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      },
+      {
+        "label": "UK travel advice for Tuvalu · British passport holders only",
+        "url": "https://www.gov.uk/foreign-travel-advice/tuvalu/entry-requirements"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-turkiye": {
+    "sources": [
+      {
+        "label": "India MEA · Turkey diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/94"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-us-virgin-islands": {
+    "sources": [
+      {
+        "label": "India MEA · United States of America diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/100"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-uganda": {
+    "sources": [
+      {
+        "label": "India MEA · Uganda diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/96"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-ukraine": {
+    "sources": [
+      {
+        "label": "India MEA · Ukraine diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/97"
+      }
+    ],
     "lastReviewed": "2026-12-20"
   },
   "visa-united-arab-emirates": {
-    "sources": [{"label": "UAE Government portal: visa and Emirates ID", "url": "https://u.ae/en/information-and-services/visa-and-emirates-id"}],
+    "sources": [
+      {
+        "label": "UAE Government portal: visa and Emirates ID",
+        "url": "https://u.ae/en/information-and-services/visa-and-emirates-id"
+      }
+    ],
     "lastReviewed": "2026-12-20"
   },
   "visa-united-kingdom": {
-    "sources": [{"label": "GOV.UK: check if you need a UK visa", "url": "https://www.gov.uk/check-uk-visa"}],
+    "sources": [
+      {
+        "label": "GOV.UK: check if you need a UK visa",
+        "url": "https://www.gov.uk/check-uk-visa"
+      }
+    ],
     "lastReviewed": "2026-12-20"
   },
   "visa-united-states": {
-    "sources": [{"label": "US Department of State: visas", "url": "https://travel.state.gov/content/travel/en/us-visas.html"}],
+    "sources": [
+      {
+        "label": "USAGov · tourist visas",
+        "url": "https://www.usa.gov/tourist-visa"
+      },
+      {
+        "label": "US Department of State: visas",
+        "url": "https://travel.state.gov/content/travel/en/us-visas.html"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-united-states-minor-outlying-islands": {
+    "sources": [
+      {
+        "label": "India MEA · United States of America diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/100"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-uruguay": {
+    "sources": [
+      {
+        "label": "India MEA · Uruguay diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/101"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-uzbekistan": {
+    "sources": [
+      {
+        "label": "India MEA · Uzbekistan diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/102"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-vanuatu": {
+    "sources": [
+      {
+        "label": "Vanuatu · Department of Immigration and Passport Services",
+        "url": "https://immigration.gov.vu/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-vatican": {
+    "sources": [
+      {
+        "label": "India MEA · Holy See diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/35"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-venezuela": {
+    "sources": [
+      {
+        "label": "India MEA · Venezuela diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/103"
+      }
+    ],
     "lastReviewed": "2026-12-20"
   },
   "visa-vietnam": {
-    "sources": [{"label": "Vietnam National Electronic Visa system", "url": "https://evisa.gov.vn/"}],
+    "sources": [
+      {
+        "label": "Vietnam National Electronic Visa system",
+        "url": "https://evisa.gov.vn/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-wallis-futuna-islands": {
+    "sources": [
+      {
+        "label": "India MEA · France diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/31"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-western-sahara": {
+    "sources": [
+      {
+        "label": "India MEA · find a diplomatic mission by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      },
+      {
+        "label": "UK travel advice for Western Sahara · British passport holders only",
+        "url": "https://www.gov.uk/foreign-travel-advice/western-sahara/entry-requirements"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-yemen": {
+    "sources": [
+      {
+        "label": "India MEA · Yemen diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/105"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-zambia": {
+    "sources": [
+      {
+        "label": "India MEA · Zambia diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/107"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-zimbabwe": {
+    "sources": [
+      {
+        "label": "India MEA · Zimbabwe diplomatic contact",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/108"
+      }
+    ],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-aland-islands": {
+    "sources": [
+      {
+        "label": "India MEA · Finland diplomatic contact for territorial enquiries",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/mission-details/1/30"
+      },
+      {
+        "label": "India MEA · search diplomatic missions by country",
+        "url": "https://idprotocolmea.gov.in/meaprotocol/"
+      }
+    ],
     "lastReviewed": "2026-12-20"
   }
 }

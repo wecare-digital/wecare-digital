@@ -31,6 +31,7 @@ export const getStaticProps:GetStaticProps<Props> = async ({params}) => {
   if (!product) return {notFound:true};
   const tone=palette.get(product.code) ?? PUBLIC_SHELF_CARD_PALETTE[0];
   const official=(officialSources as Record<string,SourceEntry>)[product.slug] ?? null;
+  if (!official?.sources.length) throw new Error('Missing source for '+product.slug);
   return {props:{product,tone,official}};
 };
 export default function VisaGuide(props:Props) {
@@ -101,6 +102,8 @@ function Guide({product:p,tone,official}:Props) {
         <p>Confirm where to apply with the authority for {p.name} before sending documents. The correct submission channel for your circumstances is unverified.</p>
         {official&&<section className={`${styles.group} ${styles.sources}`} aria-label="Official sources">
           <h2>Official sources</h2>
+          <p>Confirm entry and work conditions for your passport, travel dates and route. A diplomatic contact can help identify the issuing authority. Territories may have separate rules.</p>
+          {official.sources.some(s=>s.url.includes('/foreign-travel-advice/'))&&<p>UK travel advice is for British passport holders. It does not establish eligibility for Indian passport holders.</p>}
           <ul>{official.sources.map(s=><li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<span className={styles.hidden}> (opens in a new tab)</span></a></li>)}</ul>
           <small>{`Official link only. Last reviewed ${official.lastReviewed}. Check the official source for current rules.`}</small>
         </section>}
