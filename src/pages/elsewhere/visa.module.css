@@ -75,13 +75,8 @@
  .page{font-size:1rem;padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
 }
 
-
-
-
-.group :global(.checkout-action){width:100%!important;--wc-action-fill:var(--visa-accent);--wc-action-glyph-fill:var(--visa-fill)}
+.group :global(.checkout-action){width:100%!important;--wc-action-fill:var(--visa-accent);--wc-action-hover:var(--visa-accent);--wc-action-glyph-fill:var(--visa-fill)}
 .tools>:last-child{max-width:100%;min-width:0}
-
-
 
 .page .offer .row{justify-content:flex-start;align-items:flex-start;gap:16px}
 .page .offer{font-size:var(--public-body-size);gap:16px}
@@ -91,9 +86,6 @@
 .page .country,.country .group{gap:20px}
 .country .payment>small{border-top:1px solid var(--public-hairline);padding-top:20px;font-size:var(--public-supporting-size);line-height:1.45}
 
-
-
-.page .group :global(.pbb) button{min-height:60px!important;font-size:var(--public-body-size)!important}
 @media(max-width:799px){
  .page{padding-top:calc(var(--public-shell-header-height) + 4px)}
  .page .flow{gap:16px}
@@ -111,7 +103,6 @@
 
 .page .country{text-align:start;align-items:stretch}
 .payment{display:flex;flex-direction:column;gap:20px;min-width:0}
-
 
 .filters{display:flex;gap:8px;min-width:0}
 .filters>*{flex:1 1 0;min-width:0}
@@ -147,8 +138,8 @@
 .columns{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:24px}
 .guidance{align-content:start}
 
-.offer,.group,.guidance,.apply,.travelQuestion,.filters{min-width:0}
-.notice,.sources small{font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-muted)}
+.offer,.group,.guidance,.apply,.filters{min-width:0}
+.sources small{font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-muted)}
 
 @media(min-width:960px){
   .columns{gap:36px}
@@ -187,28 +178,30 @@
  content:"✓";margin-inline-start:auto;display:inline-grid;place-items:center;position:static;flex:none;width:1.75rem;height:1.75rem;
  border-radius:50%;background:var(--public-brand-green);color:white;font-size:1.15rem;line-height:1;
 }
-.page .country .visaTabs button:focus-visible,.page .travelQuestion summary:focus-visible{outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
+.page .country .visaTabs button:focus-visible{outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
 .page .country .offer{background:color-mix(in srgb,var(--visa-kit-fill) 72%,white)!important}
 .page .country .group{gap:18px}
 .page .country .payment{gap:20px;margin-top:4px}
 .page .country .payment>small{font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-muted)}
-.page .country .payment :global(.pbb) button{font-size:var(--public-card-size)!important;font-weight:var(--public-card-weight)!important;padding-inline:20px 12px!important}
-.page .payment :global(.checkout-action)>span:first-child{font:inherit!important}
-.page .payment :global(.checkout-action)>[data-wc-action-glyph]{width:40px!important;height:40px!important;flex:none}
-.page .payment :global(.checkout-action)>[data-wc-action-glyph] svg{width:24px;height:24px}
-.page .country .apply{margin-top:4px;gap:0}
+
+.page .country .apply{margin-top:4px;gap:10px;counter-reset:question}
+.page .country .apply h2:first-child{margin-bottom:4px}
+.apply .fold{background:var(--question-fill);border:1px solid var(--question-accent);border-radius:var(--public-card-radius);padding-inline:clamp(10px,3vw,18px);counter-increment:question}
+.apply .fold summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;line-height:1.35;padding-block:10px;color:var(--public-heading);font-weight:var(--public-card-weight)}
+.apply .fold summary::before{content:counter(question);display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--question-accent);font-variant-numeric:tabular-nums}
+.apply .fold summary::after{display:grid;place-items:center;width:1.6rem;line-height:1}
+.apply .fold[open]{padding-bottom:6px}
+@keyframes visaRise{from{opacity:.75;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ .page h1,.country .offer,.country .overview>.group,.catalogue .grid>article,.apply .fold[open]>:not(summary){animation:visaRise .48s cubic-bezier(.16,1,.3,1) backwards}
+ .country .offer,.catalogue .grid>article:nth-child(2){animation-delay:.12s}
+ .country .overview>.group,.catalogue .grid>article:nth-child(3){animation-delay:.24s}
+ .catalogue .grid>article:nth-child(4){animation-delay:.36s}
+}
 .page .country .apply h2{margin-bottom:var(--space-4)}
-.apply .fold{padding:0}
-.apply .fold:first-of-type{border-top:1px solid var(--public-hairline)}
+
 .apply .fold summary{font-size:var(--public-responsive-cta-size);min-height:52px;gap:12px}
-.travelQuestion{margin-top:var(--space-4);padding:0 16px;background:var(--public-search-field-surface);border-radius:var(--public-card-radius)}
-.travelQuestion summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding-block:10px;cursor:pointer;list-style:none;font-size:var(--public-responsive-cta-size);font-weight:600;line-height:1.35}
-.travelQuestion summary::-webkit-details-marker{display:none}
-.travelQuestion summary::after{content:'›';font-size:1.6rem;line-height:1}
-.travelQuestion[open] summary::after{transform:rotate(90deg)}
-.travelQuestion[open]{padding-bottom:16px}
-.travelQuestion p{margin:0;line-height:1.5}
-.travelQuestion a{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--public-brand-green);font-weight:600;text-underline-offset:4px}
+
 @media(max-width:359px){.page .country .visaTabs button[role=tab]{gap:6px;min-height:58px!important}}
 @media(max-width:319px){
  .page .country .visaTabs[role=tablist]{grid-template-columns:minmax(0,1fr)}
@@ -234,7 +227,7 @@
 .country .fold[open] ul{margin-block:4px 12px}
 .country .fold[open] li+li{margin-top:6px}
 .page .country .apply .fold summary{min-height:56px}
-.page .country .notice{font-size:var(--public-meta-size)}
+
 .catalogue .manual{margin-block:-8px}
 .catalogue .tools>.filters{width:min(100%,22rem)}
 .catalogue .tools>strong{font-weight:700}

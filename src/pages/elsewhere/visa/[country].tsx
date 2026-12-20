@@ -13,8 +13,10 @@ import products from '../../../content/visaProducts.json';
 import officialSources from '../../../content/visaOfficialSources.json';
 import styles from '../visa.module.css';
 
-// Destinations with transit-hub content. Only Singapore has it today: its catalogue question covers Changi transit.
-const TRANSIT_HUBS: Record<string,{hub:string}> = { SG:{hub:'Changi'} };
+function questionTone(index:number) {
+  const {fill,accent}=PUBLIC_SHELF_CARD_PALETTE[index % PUBLIC_SHELF_CARD_PALETTE.length];
+  return {'--question-fill':fill,'--question-accent':accent} as React.CSSProperties;
+}
 type Props = { product: typeof products[number] };
 export const getStaticPaths:GetStaticPaths = async () => ({
   paths: products.map(p=>({params:{country:p.slug.slice(5)}})), fallback:false,
@@ -28,10 +30,9 @@ export default function VisaGuide({product}:Props) {
 }
 function Guide({product:p}:Props) {
   const name=p.name+' DIY Visa Guide';
-  const [type,setType]=useState<'Tourist'|'Work'|''>('');
+  const [type,setType]=useState<'Tourist'|'Work'>('Tourist');
   const description='Choose a tourist or work guide for '+p.name+'. Get a WhatsApp link to your reviewed checklist and filing instructions in Vault.';
   const released=guideReleased(p.sku);
-  const transit=TRANSIT_HUBS[p.code];
   const tone=palette.get(p.code) ?? PUBLIC_SHELF_CARD_PALETTE[0];
   const official=(officialSources as Record<string,{sources:{label:string;url:string}[];lastReviewed:string}>)[p.slug];
   return <main className={styles.page}>
@@ -63,13 +64,13 @@ function Guide({product:p}:Props) {
         <p>Get your reviewed guide in Vault via a WhatsApp link.</p>
         <ul className={styles.benefits}><li>Document checklist</li><li>Filing instructions</li></ul>
       </section>
-      <section style={{'--visa-accent':tone.accent,'--visa-fill':tone.fill} as React.CSSProperties} key={p.sku} className={styles.group} aria-label="Order your guide">
+      <section style={{'--visa-accent':tone.accent,'--visa-fill':tone.accent==='var(--public-brand-lime)'?'var(--public-action-primary-glyph-fill)':tone.fill} as React.CSSProperties} key={p.sku} className={styles.group} aria-label="Order your guide">
         {released ? <>
         <h2>Choose visa type</h2>
         <Tabs ariaLabel="Visa type" className={styles.visaTabs} activeTab={type}
           items={['Tourist','Work'].map(id=>({id,label:id,tabId:'visa-'+id,panelId:'visa-order'}))}
           onChange={id=>{if(id==='Tourist'||id==='Work')setType(id)}} />
-        <div className={styles.payment} id="visa-order" role="tabpanel" aria-labelledby={type?'visa-'+type:undefined} aria-label={type?undefined:'Choose visa type'}>
+        <div className={styles.payment} id="visa-order" role="tabpanel" aria-labelledby={'visa-'+type}>
         <small>Taxes and charges appear at checkout. Official fees and filing help are separate.</small>
         <ProductBuyBox slug={p.slug} visaType={type} displayPrice="₹899" />
         </div></> : <p>Ordering is temporarily unavailable.</p>}
@@ -78,16 +79,17 @@ function Guide({product:p}:Props) {
     <div className={styles.guidance}>
     <section className={styles.apply} aria-labelledby="before-you-apply">
       <h2 id="before-you-apply">Before you apply</h2>
-      <details className={styles.fold}>
+      <details className={styles.fold} style={questionTone(0)}>
         <summary>Documents to prepare</summary>
         <ul><li>A passport valid for your whole stay. Check the validity rule for {p.name}.</li><li>Recent photographs and proof of your travel dates.</li><li>Proof of funds and accommodation or an invitation, where requested.</li></ul>
+        {p.code!=='SG' && p.question && <p>{p.question}</p>}
         <p>Your guide lists exactly what applies to your passport and travel plans.</p>
       </details>
-      <details className={styles.fold}>
+      <details className={styles.fold} style={questionTone(1)}>
         <summary>Fees and processing time</summary>
         <p>Official fees and processing times for {p.name} vary by visa type, nationality and season. They are set by the authority and are not included in the guide price. Your guide confirms the current fee and timing guidance.</p>
       </details>
-      <details className={styles.fold}>
+      <details className={styles.fold} style={questionTone(2)}>
         <summary>Where to submit</summary>
         <p>Your guide names the official channel to apply for {p.name}, such as an online portal, an embassy or consulate, or a visa centre, and walks you through the filing steps.</p>
         {official&&<section className={`${styles.group} ${styles.sources}`} aria-label="Official sources">
@@ -96,15 +98,15 @@ function Guide({product:p}:Props) {
           <small>{`Last reviewed ${official.lastReviewed}. Check the official source for current rules.`}</small>
         </section>}
       </details>
-      <details className={styles.travelQuestion}>
-        <summary>{transit ? `Transiting through ${transit.hub}?` : p.question}</summary>
-        {transit ? <>
-          <p>{p.question}</p>
-          <a href="https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/transit-through-singapore">Check official transit guidance <span aria-hidden="true">↗</span></a>
-        </> : <p>Include these details when you share your travel plans so your checklist reflects your trip.</p>}
+      <details className={styles.fold} style={questionTone(3)}>
+        <summary>Does the kit include filing?</summary>
+        <p>You file the application yourself. The kit includes a checklist and filing instructions. Assisted filing costs extra.</p>
+      </details>
+      <details className={styles.fold} style={questionTone(4)}>
+        <summary>How do I get my guide?</summary>
+        <p>After review, we’ll send you a WhatsApp link to open your {p.name} {type.toLowerCase()} guide in Vault.</p>
       </details>
     </section>
-    <p className={styles.notice}>Confirm current entry requirements with the official immigration authority for {p.name} before you pay.</p>
     </div>
     </div>
     </div>
