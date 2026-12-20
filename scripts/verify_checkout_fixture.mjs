@@ -14,7 +14,7 @@ import { get as httpsGet } from 'node:https';
 import * as playwright from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
-import { canonicalOrigin, qaOrigin, verifyQaRevision } from './public_qa_origin.mjs';
+import { canonicalOrigin, snapshotOrigin, qaOrigin, verifyQaRevision } from './public_qa_origin.mjs';
 import { allowedCheckoutStatic } from './checkout_fixture_static.mjs';
 import { sdk } from './checkout_fixture_payment_sdk.mjs';
 import { NAV_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox } from '../src/lib/publicNavigationIcons.ts';
@@ -60,7 +60,35 @@ const attempt='qa-attempt', order='WD-ORD-QA0001';
 const allowedStatic = url => allowedCheckoutStatic(url, origin);
 const cors = {'access-control-allow-origin':origin.origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'authorization, content-type, x-customer-csrf','cache-control':'no-store'};
 const json = (route,data,status=200) => route.fulfill({status,contentType:'application/json',headers:cors,body:JSON.stringify(data)});
-const invoiceUrl = new URL('/qa-fixture/invoice?X-Amz-Signature=synthetic-only',origin).href;
+// WebKit requires a network attachment, even when the live page itself
+// uses intercepted APIs. Run serve_public_qa.mjs on the fixed loopback port
+// for this mode. Only the synthetic marker is served from that origin.
+const localReceipt = !snapshot && engine==='webkit';
+const markerPath='/qa-fixture/invoice?X-Amz-Signature=synthetic-only';
+const invoiceUrl = new URL(markerPath,origin).href;
+const markerUrl = new URL(markerPath,snapshotOrigin).href;
+// The isolated WebKit context accepts the loopback certificate. Fetch every
+// allowed public asset independently with strict TLS and no browser cookies.
+const publicAssets = localReceipt ? await playwright.request.newContext({ignoreHTTPSErrors:false}) : null;
+async function loadStatic(route) {
+  if (!publicAssets) return route.continue();
+  const url=new URL(route.request().url());
+  assert.equal(route.request().method(),'GET');
+  assert.ok(allowedStatic(url));
+  let response=await publicAssets.get(url.href,{maxRedirects:0});
+  if (url.pathname==='/auth' && [301,302,307,308].includes(response.status())) {
+    const target=new URL(response.headers().location,url);
+    assert.equal(target.origin,origin.origin);
+    assert.equal(target.pathname,'/auth/');
+    assert.equal(target.searchParams.toString(),url.searchParams.toString());
+    await response.dispose();
+    response=await publicAssets.get(target.href,{maxRedirects:0});
+  }
+  try {
+    assert.ok(response.status()<300 || response.status()>=400,'Unexpected static redirect: '+url.pathname);
+    await route.fulfill({response});
+  } finally {await response.dispose();}
+}
 const bookingEndpoint = JSON.parse(await readFile(new URL('../src/content/arogyaBookingConfig.json',import.meta.url),'utf8')).endpoint;
 const apiPaths = new Set(['/api/ecommerce/customer-session','/api/ecommerce/prepare-checkout','/api/customer/profile','/api/ecommerce/verify-callback','/api/ecommerce/checkout/status','/api/ecommerce/my-orders','/api/ecommerce/my-invoice','/api/ecommerce/checkout']);
 const isFixtureApi = url => (url.origin===origin.origin||url.origin===canonicalOrigin.origin)&&apiPaths.has(url.pathname);
@@ -68,7 +96,7 @@ async function scenario(width,mode) {
   return withIsolatedBrowser(browser=>runScenario(browser,width,mode));
 }
 async function runScenario(browser,width,mode) {
-  const context=await browser.newContext({viewport:{width,height:width>=768?900:844},hasTouch:width<768,reducedMotion:'reduce',serviceWorkers:'block',acceptDownloads:true,ignoreHTTPSErrors:snapshot});
+  const context=await browser.newContext({viewport:{width,height:width>=768?900:844},hasTouch:width<768,reducedMotion:'reduce',serviceWorkers:'block',acceptDownloads:true,ignoreHTTPSErrors:snapshot||localReceipt});
   const events=[];let prepare=0,verify=0,native=0,profileSaved=mode!=='profile',paid=false;
   let statusRejected=false, statusRefreshed=false, resumed=0;
   try {
@@ -155,7 +183,7 @@ async function runScenario(browser,width,mode) {
       if(url.href===invoiceUrl&&method==='GET') {
         // Use real HTTPS response headers in the immutable snapshot. WebKit's
         // intercepted attachment behavior is not evidence of a real download.
-        if(snapshot) return route.continue();
+        if(snapshot||localReceipt)return route.continue({url:markerUrl});
         return route.fulfill({status:200,headers:{'content-type':'text/plain','content-disposition':'attachment; filename="synthetic-checkout-fixture.txt"'},body:'SYNTHETIC CHECKOUT QA ONLY - NOT AN INVOICE'});
       }
       if(url.pathname==='/api/ecommerce/checkout'&&method==='POST'){
@@ -167,9 +195,9 @@ async function runScenario(browser,width,mode) {
         if(req.postDataJSON()?.action==='request-service-web-summaries') return json(route,{requestsByOrder:{}});
         native++;return json(route,{error:'TEST_BLOCKED'},400);
       }
-      if(method==='GET'&&allowedStatic(url)&&req.resourceType()!=='fetch'&&req.resourceType()!=='xhr') return route.continue();
+      if(method==='GET'&&allowedStatic(url)&&req.resourceType()!=='fetch'&&req.resourceType()!=='xhr') return loadStatic(route);
       // Next client navigation may read only its own generated static JSON.
-      if(method==='GET'&&url.pathname.startsWith('/_next/data/')&&allowedStatic(url)) return route.continue();
+      if(method==='GET'&&url.pathname.startsWith('/_next/data/')&&allowedStatic(url)) return loadStatic(route);
       return route.abort();
     });
     let page=await context.newPage();page.setDefaultTimeout(20000);
@@ -246,6 +274,7 @@ async function runScenario(browser,width,mode) {
       assert.equal(url.searchParams.get('return'),'/checkout/');
     };
     phase='contribution selection recovery';
+    await page.waitForLoadState('load');
     await page.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'commit'});
     await waitForCheckoutSignIn();
     const selectedBasket=await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]'));
@@ -272,6 +301,7 @@ async function runScenario(browser,width,mode) {
       basket[0].name='Contribute \u20b91';
       localStorage.setItem(key,JSON.stringify(basket));
     });
+    await page.waitForLoadState('load');
     await page.goto(new URL('/checkout/',origin).href,{waitUntil:'commit'});
     await waitForCheckoutSignIn();
     await assertSignedOutReviewHidden();
@@ -279,9 +309,11 @@ async function runScenario(browser,width,mode) {
     assert.equal(prepare,0,'Repairing the name must never prepare payment');
     // Synthetic storage clearing models a removed selection without exposing a signed-out remove control.
     await page.evaluate(()=>localStorage.removeItem('wecare.cart.v1'));
+    await page.waitForLoadState('load');
     await page.goto(new URL('/checkout/',origin).href,{waitUntil:'commit'});
     await page.getByText('Your cart is empty.',{exact:true}).waitFor({state:'visible'});
     assert.equal(await page.locator('.cart-row').count(),0,'Consumed contribution must not reappear after removal');
+    await page.waitForLoadState('load');
     await page.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'commit'});
     await waitForCheckoutSignIn();
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]')),selectedBasket);
@@ -772,7 +804,7 @@ async function runAppointmentGate(browser){
 async function verifyPaidRequestJourney(amendment = false) {
   await withIsolatedBrowser(async browser => {
     const context = await browser.newContext({
-      viewport: { width: 390, height: 844 }, serviceWorkers: 'block', acceptDownloads: true, ignoreHTTPSErrors: snapshot,
+      viewport: { width: 390, height: 844 }, serviceWorkers: 'block', acceptDownloads: true, ignoreHTTPSErrors:snapshot||localReceipt,
     });
     const service = amendment ? 'f005' : 'f004';
     const serviceTitle = amendment ? 'Request Amendment' : 'Submit Request';
@@ -867,7 +899,7 @@ async function verifyPaidRequestJourney(amendment = false) {
           return route.fulfill({status:200,contentType:'image/png',headers:{'cache-control':'no-store'},body:archivePng});
         }
         if (url.href === invoiceUrl && method === 'GET') {
-          if (snapshot) return route.continue();
+          if(snapshot||localReceipt)return route.continue({url:markerUrl});
           return route.fulfill({status:200,headers:{'content-type':'text/plain','content-disposition':'attachment; filename="synthetic-checkout-fixture.txt"'},body:'SYNTHETIC CHECKOUT QA ONLY - NOT AN INVOICE'});
         }
         if (url.pathname === '/api/ecommerce/verify-callback' && method === 'POST') {
@@ -938,7 +970,7 @@ async function verifyPaidRequestJourney(amendment = false) {
           }
           return json(route, { error: 'UNEXPECTED_F004_ACTION' }, 400);
         }
-        if (method === 'GET' && allowedStatic(url)) return route.continue();
+        if (method === 'GET' && allowedStatic(url)) return loadStatic(route);
         return route.abort();
       });
       const page = await context.newPage();
@@ -1259,8 +1291,8 @@ async function verifyPaidRequestJourney(amendment = false) {
 }
 async function verifyAccountRecovery() {
   return withIsolatedBrowser(async browser => {
-    const first = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',ignoreHTTPSErrors:snapshot});
-    const second = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',ignoreHTTPSErrors:snapshot,acceptDownloads:true});
+    const first = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',ignoreHTTPSErrors:snapshot||localReceipt});
+    const second = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',ignoreHTTPSErrors:snapshot||localReceipt,acceptDownloads:true});
     const recoveryAttempt='qa-recovery-attempt', providerOrder='order_fixtureRecovery', recoveryNumber='WD-ORD-QA0002';
     const authToken='qa-recovery-only-token', invoiceReference='qa-recovery-reference';
     let active=false, paid=false, resumed=0, prepares=0, verifies=0, discoveries=0, invoiceReads=0;
@@ -1314,11 +1346,11 @@ async function verifyAccountRecovery() {
           return json(route,{error:'UNEXPECTED_FIXTURE_ACTION'},400);
         }
         if(url.href===invoiceUrl&&method==='GET') {
-          if(snapshot) return route.continue();
+          if(snapshot||localReceipt)return route.continue({url:markerUrl});
           return route.fulfill({status:200,headers:{'content-type':'text/plain','content-disposition':'attachment; filename="synthetic-checkout-fixture.txt"'},body:'SYNTHETIC CHECKOUT QA ONLY - NOT AN INVOICE'});
         }
-        if(method==='GET'&&allowedStatic(url)&&req.resourceType()!=='fetch'&&req.resourceType()!=='xhr') return route.continue();
-        if(method==='GET'&&url.pathname.startsWith('/_next/data/')&&allowedStatic(url)) return route.continue();
+        if(method==='GET'&&allowedStatic(url)&&req.resourceType()!=='fetch'&&req.resourceType()!=='xhr') return loadStatic(route);
+        if(method==='GET'&&url.pathname.startsWith('/_next/data/')&&allowedStatic(url)) return loadStatic(route);
         return route.abort();
       });
     }
@@ -1436,7 +1468,7 @@ async function verifyAccountRecovery() {
  * resume and a verified status/receipt read are required. */
 async function verifyDueJourney() {
   return withIsolatedBrowser(async browser => {
-    const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',ignoreHTTPSErrors:snapshot,acceptDownloads:true});
+    const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',ignoreHTTPSErrors:snapshot||localReceipt,acceptDownloads:true});
     const invoiceId='qa-invoice', invoiceNumber='INV-QA-001', gatewayId='order_fixtureDue', aid='qa-due-attempt';
     const token='qa-due-only-token', dueAmount=12345;
     let prepared=0,resumed=0,verified=0,reads=0,downloads=0,paid=false,receipt=false,dueRetry=false;
@@ -1475,11 +1507,11 @@ async function verifyDueJourney() {
           }
         }
         if(url.href===invoiceUrl&&method==='GET'){
-          if(snapshot)return route.continue();
+          if(snapshot||localReceipt)return route.continue({url:markerUrl});
           return route.fulfill({status:200,headers:{'content-type':'text/plain','content-disposition':'attachment; filename="synthetic-checkout-fixture.txt"'},body:'SYNTHETIC CHECKOUT QA ONLY - NOT AN INVOICE'});
         }
-        if(method==='GET'&&allowedStatic(url)&&req.resourceType()!=='fetch'&&req.resourceType()!=='xhr')return route.continue();
-        if(method==='GET'&&url.pathname.startsWith('/_next/data/')&&allowedStatic(url))return route.continue();
+        if(method==='GET'&&allowedStatic(url)&&req.resourceType()!=='fetch'&&req.resourceType()!=='xhr')return loadStatic(route);
+        if(method==='GET'&&url.pathname.startsWith('/_next/data/')&&allowedStatic(url))return loadStatic(route);
         return route.abort();
       });
       const page=await context.newPage();page.setDefaultTimeout(20000);
@@ -1815,6 +1847,7 @@ try {
     }
   }
 } finally {
+  await publicAssets?.dispose();
   try {
     assert.equal(await verifyQaRevision(origin), expectedRevision, 'Checkout export revision changed');
     endFingerprint = await deploymentFingerprint();

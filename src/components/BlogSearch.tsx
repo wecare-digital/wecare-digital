@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import Button from './ui/Button';
 import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 
 interface BlogSearchProps {
@@ -129,9 +130,9 @@ const BlogSearch: React.FC<BlogSearchProps> = ( {
           />
           <PublicSearchAccessories query={ query } onClear={ clearSearch } onTranscript={ searchButton ? undefined : onVoiceTranscript } />
           { searchButton && (
-            <button type="submit" className="bs-submit" aria-label="Search">
+            <Button variant="bare" type="submit" className="bs-submit" aria-label="Search">
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-            </button>
+            </Button>
           ) }
         </div>
       </form>
