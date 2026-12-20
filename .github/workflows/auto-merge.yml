@@ -2,7 +2,7 @@ name: Auto-merge
 # Squash-merge every same-repository PR into wecare.digital once its required
 # CI check ("Public release regression checks") has passed on the PR head.
 # - Draft PRs are marked ready and merged too (owner decision, 8 Dec 2026).
-# - PRs held by the do-not-merge label are not merged; no owner approval comment is required.
+# - The qa-only and do-not-merge labels block production merges.
 # - Hold: a PR labelled `do-not-merge` is never merged (owner decision,
 #   9 Dec 2026, reverting the same-day auto-removal). Remove the label to release.
 # - PRs that change CI/merge policy are merged manually (a PR must not
@@ -28,65 +28,15 @@ on:
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
-  issue_comment:
-    types: [created, edited, deleted]
 permissions: {}
 concurrency:
-  # Preserve one conflict-repair sweep at a time. Owner commands and CI completions
+  # Preserve one conflict-repair sweep at a time. CI completions
   # can make progress while a separate sweep is waiting for its repair agent.
   group: >-
-    ${{ github.event_name == 'issue_comment' && format('production-qa-pr-{0}', github.event.issue.number)
-        || github.event_name == 'workflow_run' && format('production-ci-run-{0}', github.event.workflow_run.id)
+    ${{ github.event_name == 'workflow_run' && format('production-ci-run-{0}', github.event.workflow_run.id)
         || 'verified-production-repair-sweep' }}
   cancel-in-progress: false
 jobs:
-  refresh-qa-check:
-    name: Apply owner QA release command
-    if: >-
-      github.event_name == 'issue_comment' && github.event.issue.pull_request != null &&
-      github.event.comment.author_association == 'OWNER' &&
-      github.actor == github.repository_owner &&
-      (startsWith(github.event.comment.body, '/qa-passed ') ||
-       (github.event.action == 'created' && startsWith(github.event.comment.body, '/qa-release ')))
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write
-      contents: read
-      issues: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: wecare.digital
-          persist-credentials: false
-      - name: Apply approval and refresh CI
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ github.event.issue.number }}
-          COMMENT: ${{ github.event.comment.body }}
-          COMMENT_ID: ${{ github.event.comment.id }}
-          LABEL_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
-        run: |
-          set -euo pipefail
-          [[ "$COMMENT" =~ ^/qa-(passed|release)[[:space:]]([0-9a-f]{40})$ ]] || exit 0
-          command="${BASH_REMATCH[1]}"
-          approved="${BASH_REMATCH[2]}"
-          pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER")"
-          head="$(jq -r --arg repo "$GITHUB_REPOSITORY" '
-            select(.state == "open" and .base.ref == "wecare.digital" and .head.repo.full_name == $repo)
-            | .head.sha' <<<"$pr")"
-          [[ "$head" == "$approved" ]] || exit 0
-          if [[ "$command" == release ]] && jq -e '[.labels[].name | ascii_downcase] | index("do-not-merge")' <<<"$pr" >/dev/null; then
-            WECARE_GITHUB_ACTIONS_READ_TOKEN="$GH_TOKEN" python3 scripts/qa_release_gate.py --pr "$NUMBER" --head "$head" --release-comment "$COMMENT_ID"
-            # A repository credential emits the unlabeled event for a fresh CI run.
-            test -n "$LABEL_TOKEN"
-            GH_TOKEN="$LABEL_TOKEN" gh api --method DELETE "repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels/do-not-merge"
-            exit 0
-          fi
-          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&head_sha=$head&per_page=20" --jq '[.workflow_runs[] | select(any(.pull_requests[]?; .number == (env.NUMBER | tonumber)))] | first | select(.conclusion=="failure") | .id')"
-          [[ -z "$run" ]] || gh run rerun "$run" --repo "$GITHUB_REPOSITORY" --failed
-
   retry-ci-startup:
     name: Retry a GitHub runner startup failure once
     if: >-
@@ -112,24 +62,16 @@ jobs:
           pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER")"
           jq -e --arg head "$HEAD" '
             .state == "open" and .base.ref == "wecare.digital" and .head.sha == $head
-            and ([.labels[].name | ascii_downcase] | index("do-not-merge") | not)
+            and ([.labels[].name | ascii_downcase] | any(. == "do-not-merge" or . == "qa-only") | not)
           ' <<<"$pr" >/dev/null || exit 0
           attempt="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq .run_attempt)"
           [[ "$attempt" != 1 ]] || gh run rerun "$RUN_ID" --repo "$GITHUB_REPOSITORY"
   merge:
     name: Merge verified PRs
-    needs: refresh-qa-check
     concurrency:
       group: verified-production-merge-writer
       cancel-in-progress: false
     if: >-
-      !cancelled() &&
-      (needs.refresh-qa-check.result == 'success' || needs.refresh-qa-check.result == 'skipped') &&
-      (github.event_name != 'issue_comment' ||
-       (github.event.issue.pull_request != null && github.event.comment.author_association == 'OWNER' &&
-        (startsWith(github.event.comment.body, '/qa-passed ') ||
-         startsWith(github.event.comment.body, '/qa-release ') ||
-         startsWith(github.event.comment.body, '/qa-revoke ')))) &&
       (github.event_name != 'workflow_run' ||
       (github.event.workflow_run.event == 'pull_request' &&
        github.event.workflow_run.conclusion == 'success' &&
@@ -160,7 +102,7 @@ jobs:
           jq -c '.[] | select((.isCrossRepository|not) and (.mergeStateStatus == "BEHIND"))' /tmp/prs.json |
           while read -r pr; do
             number="$(jq -r '.number' <<<"$pr")"
-            if jq -e '[.labels[].name | ascii_downcase] | index("do-not-merge")' <<<"$pr" >/dev/null; then continue; fi
+            if jq -e '[.labels[].name | ascii_downcase] | any(. == "do-not-merge" or . == "qa-only")' <<<"$pr" >/dev/null; then continue; fi
             gh pr update-branch "$number" --repo "$repo" && echo "#$number: branch updated to current base" \
               || echo "::warning::#$number could not be updated"
           done
@@ -175,7 +117,7 @@ jobs:
               --jq "[.check_runs[] | select(.name == env.REQUIRED_CHECK)] | sort_by(.id) | last // {}")"
             conclusion="$(jq -r '.conclusion // ""' <<<"$check")"
             if [ "$conclusion" = failure ] \
-              && ! jq -e '[.labels[].name | ascii_downcase] | index("do-not-merge")' <<<"$pr" >/dev/null; then
+              && ! jq -e '[.labels[].name | ascii_downcase] | any(. == "do-not-merge" or . == "qa-only")' <<<"$pr" >/dev/null; then
               # CI fails with "base moved" when the base advanced after the run was queued.
               # A failed run cannot be re-run in place (it reuses the stale merge commit), so
               # reopen the PR: CI runs on `reopened` against a fresh merge with the current base.
@@ -205,8 +147,8 @@ jobs:
             if grep -Eq '^(\.github/workflows/|amplify/infra/|amplify\.yml$|(.*/)?buildspec[^/]*\.ya?ml$|scripts/(check_pr_contracts\.py|check_release_contracts\.py|check_ci_minimal\.cjs|auto_merge_repair\.py|qa_release_gate\.py|test_qa_release_gate\.py|test_auto_merge_repair\.py|auto_release\.py|require_release_ci\.py|checkout_release_check\.py|post_deploy_health\.py|check_deployed_source\.py|verify_deployed_headers\.py|deploy_[^/]*\.py|[^/]*release[^/]*\.(py|cjs|sh))$|\.kiro/steering/ci-minimal\.md$)' /tmp/files.txt; then
               echo "::notice::#$number changes CI, release or infra policy; merge it manually."; continue
             fi
-            if jq -e '[.labels[].name | ascii_downcase] | index("do-not-merge")' <<<"$pr" >/dev/null; then
-              echo "#$number: do-not-merge label; held"; continue
+            if jq -e '[.labels[].name | ascii_downcase] | any(. == "do-not-merge" or . == "qa-only")' <<<"$pr" >/dev/null; then
+              echo "#$number: release label; held"; continue
             fi
             if ! WECARE_GITHUB_ACTIONS_READ_TOKEN="$GH_TOKEN" python3 scripts/qa_release_gate.py --pr "$number" --head "$head"; then
               continue
@@ -229,7 +171,7 @@ jobs:
 
   repair:
     name: Repair merge conflicts
-    if: github.event_name != 'workflow_run' && github.event_name != 'issue_comment'
+    if: github.event_name != 'workflow_run'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -267,7 +209,7 @@ jobs:
           # Oldest first, all open candidates (the list is capped at 100). Every candidate is planned, so an escalated or exhausted PR
           # never blocks the ones behind it.
           jq -c '[.[] | select((.isCrossRepository|not) and .mergeStateStatus == "DIRTY"
-                 and ([.labels[].name | ascii_downcase] | index("do-not-merge") | not)
+                 and ([.labels[].name | ascii_downcase] | any(. == "do-not-merge" or . == "qa-only") | not)
                  and (.headRefName | ascii_downcase | test("^qa([/_-]|$)") | not))] | sort_by(.number) | .[]' \
             "$RUNNER_TEMP/prs.json" > "$RUNNER_TEMP/candidates.jsonl"
           echo "number=" >> "$GITHUB_OUTPUT"
