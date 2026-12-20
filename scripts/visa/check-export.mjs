@@ -54,9 +54,9 @@ for(const p of data){
   assert.ok(mappings.includes(`'${p.slug}': line( '${p.productId}', '${p.slug}', '${p.sku}'`),p.sku);
   assert.ok(html.includes('Choose visa type') && html.includes('Tourist') && html.includes('Work'),p.path);
   assert.ok(!html.includes('Review total') && !html.includes('Check availability'),p.path);
-  assert.match(html, /<meta[^>]*name="robots"[^>]*content="noindex, follow"/);
-  assert.ok(!sitemap.includes('<loc>https://wecare.digital'+p.path+'</loc>'),p.path);
-  assert.ok(!isIndexableHtml(html,p.path.slice(0,-1)),p.path);
+  assert.match(html, /<meta[^>]*name="robots"[^>]*content="index, follow"/);
+  assert.ok(sitemap.includes('<loc>https://wecare.digital'+p.path+'</loc>'),p.path);
+  assert.ok(isIndexableHtml(html,p.path.slice(0,-1)),p.path);
   assert.ok(html.includes(p.sku) && html.includes('Order your guide') && !html.includes('Online orders are closed.'),p.path);
   assert.ok(/class="(?:[^"]* )?pbb"/.test(html) && !html.includes('jetsave.in/'),p.path);
 }
