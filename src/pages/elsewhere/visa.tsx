@@ -17,7 +17,7 @@ import { PUBLIC_SHELF_CARD_PALETTE } from '../../lib/publicHeroRotation';
 import { guideReleased } from '../../config/productCheckout';
 import styles from './visa.module.css';
 
-const aliases: Record<string,string> = { AE:'UAE Dubai Abu Dhabi', GB:'UK England Scotland', US:'USA America', TR:'Turkey', SZ:'Swaziland', CI:'Ivory Coast', CG:'Brazzaville', CD:'Kinshasa' };
+const aliases: Record<string,string> = { AE:'UAE Dubai Abu Dhabi', GB:'UK England Scotland', US:'USA America', SG:'Singapur Singapour', TH:'Tailand', MV:'Maldives Maldive', KR:'South Korea', VN:'Vietnam', TR:'Turkey', SZ:'Swaziland', CI:'Ivory Coast', CG:'Brazzaville', CD:'Kinshasa' };
 const normalize = (s:string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 
 const featured = ['SG','JP','FR','CA'];
@@ -37,9 +37,9 @@ const continents:Record<string,string> = {
 const byCode=new Map(Object.entries(continents).flatMap(([region,codes])=>codes.split(' ').map(code=>[code,region] as const)));
 
 // The compact result pager is interactive. The directory must also work without scripts.
-const directory = Object.keys(continents).map(continent => ({
-  continent,
-  guides: products.filter(product => byCode.get(product.code) === continent),
+const alphabet = [...products].sort((a,b)=>a.name.localeCompare(b.name,'en'));
+const directory = Array.from(new Set(alphabet.map(p=>normalize(p.name)[0])),letter=>({
+  letter, guides:alphabet.filter(p=>normalize(p.name)[0]===letter),
 }));
 
 // Restore only this history entry on client-side Back. Never persist search text to storage.
@@ -100,7 +100,8 @@ export default function VisaDirectory() {
             options={[{value:'',label:'All continents'},...Object.keys(continents).map(value=>({value,label:value}))]} />
         </div>
         {closed && <p>Enquiries only · Online orders are closed.</p>}
-        {last<0 && <Button type="button" variant="secondary" onClick={()=>{setTerm('');setRegion('');setPage(0);}}>Clear search</Button>}
+        {last<0 && <p role="status">Try a shorter name, remove the continent filter or browse A–Z below.</p>}
+        {(term || region) && <Button type="button" variant="secondary" onClick={()=>{setTerm('');setRegion('');setPage(0);}}>Reset filters</Button>}
         <div className={styles.grid}>{current.map(p=>
           <ShopCard key={p.sku} query={term} palette={palette.get(p.code)}
             listing={{name:p.name,slug:p.slug,sku:p.sku,href:p.path,source:'catalogue',blurb:'DIY Visa Kit'}}
@@ -108,17 +109,17 @@ export default function VisaDirectory() {
             price="" />
         )}</div>
         {last>0 && <Pagination currentPage={page+1} totalPages={last+1} onPageChange={n=>setPage(n-1)} ariaLabel="Destinations" />}
-        <noscript><section className={styles.index} id="guide-directory" aria-labelledby="destinations">
-          <h2 id="destinations">Browse by continent</h2>
-          {directory.map(({continent,guides})=>
-            <details className={styles.fold} key={continent}>
-              <summary>{continent} ({guides.length})</summary>
+        <section className={styles.index} id="guide-directory" aria-labelledby="destinations">
+          <h2 id="destinations">Browse destinations A–Z</h2>
+          {directory.map(({letter,guides})=>
+            <details className={styles.fold} key={letter}>
+              <summary>{letter.toUpperCase()} ({guides.length})</summary>
               <ul>{guides.map(guide=>
                 <li key={guide.sku}><Link prefetch={false} href={guide.path}>{guide.name}</Link></li>
               )}</ul>
             </details>
           )}
-        </section></noscript>
+        </section>
         <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your reviewed guide is delivered digitally through Vault." />
       </div>
     </main>

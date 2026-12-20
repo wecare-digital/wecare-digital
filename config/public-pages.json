@@ -104,7 +104,7 @@
       "path": "/elsewhere/flight",
       "group": "services",
       "name": "Flight",
-      "description": "Search live airline fares and book on the airline's site. The paid planning service fee excludes fares and third-party bookings."
+      "description": "Compare live airline fares and request booking assistance. The paid planning service fee excludes fares and third-party bookings."
     },
     {
       "path": "/elsewhere/activities",

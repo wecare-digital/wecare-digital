@@ -165,7 +165,7 @@
    * The explicit mobile deltas below are opt-in page-by-page; adding them must not silently
    * restyle routes that have not yet completed their mobile migration audit. Home is the
    * locked reference consumer; Grahak OS is the next planned adopter. */
-  --public-hero-size: clamp(36px, 4.3vw, 60px);
+  --public-hero-size: clamp(2.25rem, 4.3vw, 3.75rem);
   --public-hero-weight: 600;
   --public-hero-leading: 1.04;
   --public-hero-tracking: -0.04em;
@@ -175,7 +175,7 @@
   --public-section-leading: 1.08;
   --public-section-tracking: -1.2px;
 
-  --public-body-size: 20px;
+  --public-body-size: 1.25rem;
   --public-body-weight: 400;
   --public-body-leading: 1.4;
   --public-body-tracking: -0.125px;
@@ -189,7 +189,7 @@
 
   /* PUBLIC COMPACT UI TYPE — shared by live-data cards and dense controls.
    * These complement (not replace) the 20px narrative body and 22px card heading rungs. */
-  --public-supporting-size: 16px;
+  --public-supporting-size: 1rem;
   --public-data-size: 17px;
   --public-meta-size: 14px;
 
@@ -231,17 +231,18 @@
   --public-nav-row-desktop: 46px;
   --public-nav-row-mobile: 52px;
   /* Interactive menu roles shared by Header and portaled Order actions. */
+  --public-menu-focus-gap: 2px;
   --public-menu-trigger: #f4f7ee;
-  --public-menu-row-size: 19px;
+  --public-menu-row-size: 1.1875rem;
   --public-menu-row-height: var(--public-nav-row-desktop);
-  --public-menu-search-size: 16px;
-  --public-menu-description-size: 14px;
+  --public-menu-search-size: 1rem;
+  --public-menu-description-size: 0.875rem;
   --public-nav-hover: var(--public-hover-surface);
   --public-focus-ring: 3px;
   --public-cta-height: 54px;
   --public-cta-radius: 13px;
   --public-cta-border: 0px;
-  --public-cta-font-size: 17px;
+  --public-cta-font-size: 1.0625rem;
   --public-cta-font-weight: 600;
   /* Public interaction roles: shared by search, cards, pagination and actions. */
   --public-search-height: 52px;
@@ -1194,17 +1195,17 @@ body {
   :root { --public-menu-row-height: var(--public-nav-row-mobile); }
 }
 @media (max-width:279px) {
-  :root { --public-menu-row-size: 18px; }
+  :root { --public-menu-row-size: 1.125rem; }
 }
 @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
   :root {
-    --public-menu-row-size: 22px;
-    --public-menu-search-size: 18px;
-    --public-menu-description-size: 16px;
+    --public-menu-row-size: 1.375rem;
+    --public-menu-search-size: 1.125rem;
+    --public-menu-description-size: 1rem;
   }
 }
 @media (min-width:280px) and (max-width:340px) {
-  :root { --public-menu-row-size: 20px; }
+  :root { --public-menu-row-size: 1.25rem; }
 }
 
 @media (min-width:280px) and (horizontal-viewport-segments:2) {
