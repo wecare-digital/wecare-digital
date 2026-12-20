@@ -6,6 +6,8 @@ import Pagination from '../../components/ui/Pagination';
 import React, { useState } from 'react';
 import PageShell from '../../components/public/PageShell';
 import products from '../../content/visaProducts.json';
+import { PublicSearchLabel } from '../../components/PublicSearchControls';
+import SearchClearButton from '../../components/SearchClearButton';
 import BlogSearch from '../../components/BlogSearch';
 import BrandLockup from '../../components/BrandLockup';
 import Select from '../../components/ui/Select';
@@ -82,10 +84,14 @@ export default function VisaDirectory() {
           inputId="visa-search" label="Search destinations" placeholder="Search destination or SKU" noun="destinations" />
         <details className={styles.manual}>
           <summary>Enter manually</summary>
-          <label htmlFor="visa-manual">Destination or SKU</label>
-          <input id="visa-manual" type="search" autoComplete="off" maxLength={120}
-            placeholder="Singapore or EVD1F093" value={term}
-            onChange={event=>{setPage(0);setTerm(event.currentTarget.value.slice(0,120));}} />
+          <div data-public-search-field="standard">
+            <PublicSearchLabel>Destination or SKU</PublicSearchLabel>
+            <input id="visa-manual" aria-label="Destination or SKU" type="search" autoComplete="off" maxLength={120}
+              placeholder="Singapore or EVD1F093" value={term}
+              onKeyDown={event=>{if(event.key==='Escape' && term && !event.nativeEvent.isComposing){event.preventDefault();setPage(0);setTerm('');}}}
+              onChange={event=>{setPage(0);setTerm(event.currentTarget.value.slice(0,120));}} />
+            <SearchClearButton query={term} placement="inline" onClear={()=>{setPage(0);setTerm('');}} />
+          </div>
         </details>
         <div className={styles.tools}>
           <strong>{matches.length} {matches.length===1?'destination':'destinations'}</strong>
