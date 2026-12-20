@@ -77,7 +77,11 @@ try{
       const tab=p.getByRole('tab',{name:new RegExp('^'+name)});
       await tab.click();assert.equal(await tab.getAttribute('aria-selected'),'true');
     }
-    assert.match(await p.locator('a').filter({hasText:'Transiting through Changi'}).getAttribute('href'),/^https:\/\/www\.ica\.gov\.sg\//);
+    const transit=p.locator('details').filter({has:p.getByText('Transiting through Changi?',{exact:true})});
+    const guidance=transit.getByRole('link',{name:'Check official transit guidance',exact:true});
+    await transit.locator('summary').click();
+    assert.ok(await guidance.isVisible());
+    assert.equal(await guidance.getAttribute('href'),'https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/transit-through-singapore');
     for(const name of ['Documents to prepare','Fees and processing time','Where to submit']){
       const summary=p.locator('summary').filter({hasText:name});
       await summary.click();assert.ok(await summary.evaluate(el=>el.parentElement.open));

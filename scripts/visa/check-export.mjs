@@ -34,13 +34,17 @@ for(const p of data){
   checkLandmark(html,p.path);
   assert.equal((html.match(/<meta[^>]*name="robots"/g)||[]).length,1,p.path);
   assert.ok(html.includes('rel="canonical" href="https://wecare.digital'+p.path+'"'),p.path);
-  for(const copy of ['WhatsApp link to your reviewed PDF in Vault.','Documents to prepare','Fees and processing time','Where to submit','Confirm current entry requirements']) assert.ok(html.includes(copy),p.path+' '+copy);
+  for(const copy of ['Get your reviewed guide in Vault via a WhatsApp link.','Document checklist','Filing instructions','Taxes and charges appear at checkout.','Documents to prepare','Fees and processing time','Where to submit','Confirm current entry requirements']) assert.ok(html.includes(copy),p.path+' '+copy);
   // React separates adjacent text nodes with invisible comment markers.
   const content = html.replaceAll('<!-- -->','');
+  assert.ok(p.question?.trim(),p.path);
+  const question=p.question.replaceAll('&','&amp;').replaceAll("'",'&#x27;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   if (p.code==='SG') {
-    assert.match(content,/<a [^>]*href="https:\/\/www\.ica\.gov\.sg\/[^"]+transit-through-singapore"[^>]*>Transiting through Changi\?/,p.path);
+    const transit=content.split('<summary>Transiting through Changi?</summary>')[1]?.split('</details>')[0];
+    assert.ok(transit?.includes('<p>'+question+'</p>'),p.path);
+    assert.ok(transit.includes('href="https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/transit-through-singapore">Check official transit guidance'),p.path);
   } else {
-    assert.ok(content.includes('<summary>'+p.name.replaceAll('&','&amp;').replaceAll("'","&#x27;")+' travel question</summary>'),p.path);
+    assert.ok(content.includes('<summary>'+question+'</summary>'),p.path);
   }
   const graph=[...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)].map(m=>JSON.parse(m[1]));
   const trails=graph.filter(node=>node['@type']==='BreadcrumbList');
@@ -54,9 +58,9 @@ for(const p of data){
   assert.ok(mappings.includes(`'${p.slug}': line( '${p.productId}', '${p.slug}', '${p.sku}'`),p.sku);
   assert.ok(html.includes('Choose visa type') && html.includes('Tourist') && html.includes('Work'),p.path);
   assert.ok(!html.includes('Review total') && !html.includes('Check availability'),p.path);
-  assert.match(html, /<meta[^>]*name="robots"[^>]*content="index, follow"/);
-  assert.ok(sitemap.includes('<loc>https://wecare.digital'+p.path+'</loc>'),p.path);
-  assert.ok(isIndexableHtml(html,p.path.slice(0,-1)),p.path);
+  assert.match(html, /<meta[^>]*name="robots"[^>]*content="noindex, follow"/);
+  assert.ok(!sitemap.includes('<loc>https://wecare.digital'+p.path+'</loc>'),p.path);
+  assert.ok(!isIndexableHtml(html,p.path.slice(0,-1)),p.path);
   assert.ok(html.includes(p.sku) && html.includes('Order your guide') && !html.includes('Online orders are closed.'),p.path);
   assert.ok(/class="(?:[^"]* )?pbb"/.test(html) && !html.includes('jetsave.in/'),p.path);
 }
