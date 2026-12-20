@@ -18,7 +18,7 @@
 .page .flow> :global(.bs){margin:0}
 .overview{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:24px}
 @media(min-width:900px){
- .overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-8,32px)}
+ .country{max-width:40rem;margin-inline:auto}
  .page>h1{max-width:none}
  .group[id]{max-width:var(--public-compact-task-measure)}
 }
