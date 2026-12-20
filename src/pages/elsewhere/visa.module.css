@@ -18,7 +18,7 @@
 .page .flow> :global(.bs){margin:0;max-width:40rem}
 .overview{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:24px}
 @media(min-width:900px){
- .country{width:100%;max-width:var(--public-content-max)}
+ .country{width:100%;max-width:44rem}
  .page>h1{max-width:none}
  .group[id]{max-width:var(--public-compact-task-measure)}
 }
@@ -101,7 +101,7 @@
 @media(max-width:799px){
  .page{padding-top:calc(var(--public-shell-header-height) + 4px)}
  .page .flow{gap:16px}
- .page .country{gap:12px}
+ .page .country{gap:16px}
  .page .grid{gap:10px}
  .page .country h1,.page .flow h1{font-size:clamp(1.8rem,8.55vw,2.5rem)}
  .page .country .group h2{font-size:clamp(1.6rem,7.65vw,2.25rem)}
@@ -159,8 +159,8 @@
 .notice,.sources small{font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-muted)}
 
 @media(min-width:960px){
-  .columns{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(36px,5vw,72px)}
-  .guidance{gap:28px}
+  .columns{gap:36px}
+  .guidance{gap:18px}
   .page .offer{padding:24px}
 }
 @media(max-width:359px){
@@ -197,11 +197,11 @@
 }
 .page .country .visaTabs button:focus-visible,.page .transit:focus-visible{outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
 .page .country .offer{background:color-mix(in srgb,var(--visa-kit-fill) 72%,white)!important}
-.page .country .group{gap:24px}
-.page .country .payment{gap:24px;margin-top:6px}
-.page .country .payment>small{font-size:1.0625rem;line-height:1.45;color:var(--public-brand-green)}
+.page .country .group{gap:18px}
+.page .country .payment{gap:18px;margin-top:4px}
+.page .country .payment>small{font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-muted)}
 .page .country .payment :global(.pbb) button{font-size:clamp(1.25rem,6vw,1.625rem)!important;font-weight:700!important}
-.page .country .apply{margin-top:16px;gap:0}
+.page .country .apply{margin-top:4px;gap:0}
 .page .country .apply h2{margin-bottom:16px;font-size:clamp(1.6rem,7vw,2rem)}
 .apply .fold{padding:0}
 .apply .fold:first-of-type{border-top:1px solid var(--public-hairline)}
@@ -214,3 +214,35 @@
  .page .country .payment :global(.pbb) button{font-size:1rem!important;white-space:normal}
 }
 @media(min-width:960px){.page .country .apply{margin-top:0}}
+
+.page .route{color:var(--public-muted);font-weight:500}
+.country .offer .row{align-items:center}
+.country .offer .row small{color:var(--public-muted);letter-spacing:.025em}
+.country .offer .benefits{margin:0;gap:8px}
+.page .country .visaTabs button[role=tab]{transition:background-color .15s ease,border-color .15s ease}
+@media(hover:hover){
+ .page .country .visaTabs button[aria-selected=false]:hover{background:var(--public-search-field-surface)!important}
+ .country .fold summary:hover{color:var(--public-brand-green);text-decoration:underline;text-underline-offset:5px}
+}
+.country .fold[open] summary:after{color:var(--public-brand-green)}
+.country .fold[open] p,.country .fold[open] li{line-height:1.55}
+.country .fold[open] ul{margin-block:4px 12px}
+.country .fold[open] li+li{margin-top:6px}
+.page .country .apply .fold summary{min-height:56px}
+.page .country .notice{font-size:var(--public-meta-size)}
+.catalogue .manual{margin-block:-8px}
+.catalogue .tools>.filters{width:min(100%,22rem)}
+.catalogue .tools>strong{font-weight:700}
+@media(min-width:800px){
+ .page{padding-top:calc(var(--public-shell-header-height) + 28px)}
+ .country .overview{gap:28px}
+ .page .country .group>h2,.page .country .apply>h2{font-size:2rem}
+ .catalogue .flow> :global(.bs),.catalogue .manual{width:100%;max-width:36rem}
+}
+@media(max-width:599px){
+ .catalogue .tools{gap:10px}
+ .catalogue .tools>.filters{width:100%}
+ .page .country .offer{font-size:1.0625rem}
+ .page .country .group>h2{font-size:clamp(1.55rem,7vw,1.875rem)}
+}
+@media(prefers-reduced-motion:reduce){.page .country .visaTabs button[role=tab]{transition:none}}

@@ -1,3 +1,4 @@
+import { ordered, palette } from '../../lib/visaPresentation';
 import { scheduleRequest } from '../../lib/scheduleRequest';
 import Button from '../../components/ui/Button';
 import PolicyDetails from '../../components/public/PolicyDetails';
@@ -13,17 +14,13 @@ import BrandLockup from '../../components/BrandLockup';
 import Select from '../../components/ui/Select';
 import { ShopCard } from '../../components/ShopListingView';
 import { PUBLIC_SHELF_CARD_PALETTE } from '../../lib/publicHeroRotation';
-import { guideReleased, PRODUCT_CHECKOUT } from '../../config/productCheckout';
+import { guideReleased } from '../../config/productCheckout';
 import styles from './visa.module.css';
 
 const aliases: Record<string,string> = { AE:'UAE Dubai Abu Dhabi', GB:'UK England Scotland', US:'USA America', SG:'Singapur Singapour', TH:'Tailand', MV:'Maldives Maldive', KR:'South Korea', VN:'Vietnam', TR:'Turkey', SZ:'Swaziland', CI:'Ivory Coast', CG:'Brazzaville', CD:'Kinshasa' };
 const normalize = (s:string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 
-const featured = ['SG','JP','FR','CA'];
-const ordered = [...featured.flatMap(code => products.filter(p => p.code === code)),
-  ...products.filter(p => !featured.includes(p.code))];
 
-const palette = new Map(ordered.map((p,i)=>[p.code, PUBLIC_SHELF_CARD_PALETTE[i%4]]));
 const continents:Record<string,string> = {
   "Asia": "AF AM AZ BH BD BT BN KH CN CY GE HK IN ID IR IQ IL JP JO KZ KW KG LA LB MO MY MV MN MM NP KP OM PK PS PH QA SA SG KR LK SY TW TJ TH TL TR TM AE UZ VN YE",
   "Europe": "AX AL AD AT BY BE BA BG HR CZ DK EE FO FI FR DE GI GR GG VA HU IS IE IM IT JE LOCAL-KOSOVO LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SJ SE CH UA GB",
@@ -78,7 +75,7 @@ export default function VisaDirectory() {
   const current = matches.slice(start,start+4);
   const closed = products.every(p=>!guideReleased(p.sku));
   return <PageShell title="DIY visa guides by destination" description="Find a tourist or work visa guide by destination or continent." canonical="/elsewhere/visa/">
-    <main className={styles.page}>
+    <main className={`${styles.page} ${styles.catalogue}`}>
       <div className={styles.badge}><BrandLockup compact iconOnly /> Visa services</div>
       <h1>Where are you <mark style={{background:PUBLIC_SHELF_CARD_PALETTE[2].fill}}>travelling?</mark></h1>
       <div className={styles.flow} onClickCapture={event=>{
@@ -89,7 +86,7 @@ export default function VisaDirectory() {
       }}>
         <BlogSearch value={term} onChange={value=>{setPage(0);setTerm(value.slice(0,120));}}
           resultCount={matches.length} totalCount={products.length} action="/elsewhere/visa/"
-          inputId="visa-search" label="Search destinations" placeholder="Search destination or SKU" noun="destinations" searchButton
+          inputId="visa-search" label="Search destinations" placeholder="Search destination or SKU" noun="destinations"
           onSearch={()=>results.current?.focus()} />
         <details className={styles.manual}>
           <summary>Enter manually</summary>
@@ -120,7 +117,7 @@ export default function VisaDirectory() {
           <ShopCard key={p.sku} query={term} palette={palette.get(p.code)}
             listing={{name:p.name,slug:p.slug,sku:p.sku,href:p.path,source:'catalogue',blurb:'DIY Visa Kit'}}
             description={!closed&&!guideReleased(p.sku)?'DIY Visa Kit · Enquiry only':'DIY Visa Kit'}
-            price={PRODUCT_CHECKOUT[p.slug]?.formattedPrice ?? ''} />
+            price="" />
         )}</div>
         {matches.length>0 && <div className={styles.pagerWrap}>
           <nav className={styles.pager} data-workspace-pagination="" aria-label="Destinations">
@@ -128,11 +125,11 @@ export default function VisaDirectory() {
             <span role="status" aria-live="polite" aria-atomic="true">{start+1}–{Math.min(start+4,matches.length)} of {matches.length}</span>
             <Button variant="bare" type="button" aria-label="Next page" disabled={page>=last} onClick={()=>setPage(page+1)}>→</Button>
           </nav>
-          <small>Taxes, official fees and filing help are extra.</small>
+
         </div>}
         </div>
         <details className={styles.index} id="guide-directory">
-          <summary id="destinations">Browse destinations A–Z</summary>
+          <summary id="destinations">Find by first letter</summary>
           {directory.map(({letter,guides})=>
             <details className={styles.fold} key={letter}>
               <summary>{letter.toUpperCase()} ({guides.length})</summary>
