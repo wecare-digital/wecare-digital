@@ -29,7 +29,7 @@ function Guide({product:p}:Props) {
   const description='Choose a tourist or work guide for '+p.name+'. Receive your reviewed document checklist and filing instructions through Vault.';
   const amber=PUBLIC_SHELF_CARD_PALETTE[0];
   return <main className={styles.page}>
-    <div className={styles.flow}>
+    <div className={`${styles.flow} ${styles.country}`}>
     <PageMeta title={p.title} description={description} path={p.path} jsonLd={[{
       '@context':'https://schema.org','@type':'Service',name,description,
       url:'https://wecare.digital'+p.path,identifier:p.sku,provider:{'@type':'Organization',name:'WECARE.DIGITAL'},
