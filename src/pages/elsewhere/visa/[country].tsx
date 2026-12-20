@@ -80,6 +80,11 @@ function Guide({product:p,tone,official}:Props) {
           items={['Tourist','Work'].map(id=>({id,label:id,tabId:'visa-'+id,panelId:'visa-order'}))}
           onChange={id=>{if(id==='Tourist'||id==='Work')setType(id)}} />
         <div className={styles.payment} id="visa-order" role="tabpanel" aria-labelledby={'visa-'+type}>
+        <p data-purpose-check={type}>
+          {type==='Work'
+            ? 'Before working in '+p.name+', ask which permission covers your duties, employer and dates. Check who must apply and whether you need approval before travel.'
+            : 'For a visit to '+p.name+', check entry and transit rules for your passport, residence, route and length of stay.'}
+        </p>
         <small>Taxes and charges appear at checkout. Official fees and filing help are separate.</small>
         <ProductBuyBox slug={p.slug} visaType={type} displayPrice="₹899" />
         </div></> : <p>Ordering is temporarily unavailable.</p>}
@@ -104,6 +109,10 @@ function Guide({product:p,tone,official}:Props) {
         <p>Confirm where to apply with the authority for {p.name} before sending documents. The correct submission channel for your circumstances is unverified.</p>
         {official&&<section className={`${styles.group} ${styles.sources}`} aria-label="Official sources">
           <h2>Official sources</h2>
+          {official.sources.some(s=>s.url.startsWith('https://home-affairs.ec.europa.eu/'))&&
+            <p>For a short visit across several Schengen countries, compare the purpose and length of each stay. Check which consulate handles your itinerary. Confirm work permission separately.</p>}
+          {official.sources.some(s=>s.label.includes('territorial enquiries'))&&
+            <p>These contacts are for referrals. Ask about {p.name} by name, including any stop on the mainland.</p>}
           <p>Confirm entry and work conditions for your passport, travel dates and route. A diplomatic contact can help identify the issuing authority. Territories may have separate rules.</p>
           {official.sources.some(s=>s.url.includes('/foreign-travel-advice/'))&&<p>UK travel advice is for British passport holders. It does not establish eligibility for Indian passport holders.</p>}
           <ul>{official.sources.map(s=><li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<span className={styles.hidden}> (opens in a new tab)</span></a></li>)}</ul>

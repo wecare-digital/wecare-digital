@@ -79,6 +79,9 @@ try{
     for(const name of ['Work','Tourist','Work']){
       const tab=p.getByRole('tab',{name:new RegExp('^'+name)});
       await tab.click();assert.equal(await tab.getAttribute('aria-selected'),'true');
+      const guidance=p.locator('#visa-order [data-purpose-check]');
+      assert.equal(await guidance.getAttribute('data-purpose-check'),name);
+      assert.match(await guidance.innerText(),name==='Work'?/Before working in Singapore/:/For a visit to Singapore/);
     }
     for(const name of ['Documents to prepare','Fees and processing time','Where to submit','Does the kit include filing?','How do I get my guide?']){
       const summary=p.locator('summary').filter({hasText:name});
