@@ -1,12 +1,12 @@
 /** Offline static-host simulation. Requires the separate Playwright QA environment. */
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
 
 const root = resolve('out');
 const home = 'http://127.0.0.1:49175/';
-const map = JSON.parse(readFileSync('config/retired-workspace.json', 'utf8'));
+import {retiredDestinations} from './retired_destinations.mjs';
 const fallback = resolve(root, '404.html');
 assert.ok(existsSync(fallback) && !existsSync(resolve(root, 'workspace')));
 const browser = await chromium.launch({executablePath: process.env.PUBLIC_QA_CHROMIUM_EXECUTABLE || undefined});
@@ -25,8 +25,7 @@ try {
     return route.fulfill({status:404, path:fallback});
   });
   const page = await context.newPage();
-  for (const path of [...Object.keys(map), '/workspace/missing/nested',
-    '/elsewhere/air', '/relay-os', '/sutra', '/shop/missing-qa-detail', '/missing-qa-page', '/ws/missing-qa']) {
+  for (const path of [...retiredDestinations, '/shop/missing-qa-detail', '/missing-qa-page', '/ws/missing-qa']) {
     for (const suffix of ['', '/?search=INV%2B1&tag=a&tag=b#record']) {
       const url = new URL(path + suffix, home);
       const response = await page.goto(url.href, {waitUntil:'commit'});

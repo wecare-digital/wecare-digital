@@ -40,12 +40,6 @@ interface SearchModalProps {
 /**
  * Derived from navigation.ts, NOT a second hand-written list.
  *
- * This used to be 14 hardcoded entries and it had drifted badly: 8 of the 14 were
- * WhatsApp sub-pages, and Ctrl+K could not find /workspace/inbox, /workspace/sms, /workspace/rcs,
- * /workspace/ses, /workspace/settings, /workspace/security or any of the SEO pages - 88 real
- * destinations exist and it knew about 14. A palette that cannot find the unified
- * inbox is worse than no palette, because the user stops trying it.
- *
  * Deriving it means the palette cannot fall behind the sidebar again: adding a
  * route to navigation.ts adds it here. `parent` becomes the subtitle, which is
  * what disambiguates the several pages called "Inbox", "Logs" and "Campaign".
@@ -60,9 +54,6 @@ const NAVIGATION_ITEMS: SearchResult[] = getAllNavItems().map( ( item, index ) =
 } ) );
 
 /** The handful worth offering before anything is typed. */
-// FEAT-003: '/ws/settings' left this list — Sign-in & MFA relocated into the gear
-// panel and is no longer a URL, so it is reached through the gear rather than the palette. The
-// Channel Settings hub takes its slot as the sixth default.
 const DEFAULT_PATHS = [ '/ws', '/ws/operations/communications', '/ws/operations/customers', '/ws/operations/commerce',
   '/ws/operations/payments', '/ws/operations/service' ];
 const DEFAULT_RESULTS: SearchResult[] = DEFAULT_PATHS
@@ -127,7 +118,7 @@ const SEARCH_SOURCES: SearchSource<SearchResult, StaffContinuation>[] = [
 const resultKey = ( result: SearchResult ) => recordKey( result.type, result.id );
 const NO_CONTACTS: NonNullable<SearchModalProps[ 'contacts' ]> = [];
 const NO_MESSAGES: NonNullable<SearchModalProps[ 'messages' ]> = [];
-const SearchModal: React.FC<SearchModalProps> = ( {
+const SearchSession: React.FC<SearchModalProps> = ( {
   isOpen, onClose, contacts = NO_CONTACTS, messages = NO_MESSAGES,
 } ) => {
   const router = useRouter();
@@ -164,10 +155,6 @@ const SearchModal: React.FC<SearchModalProps> = ( {
   useEffect( () => {
     if ( !isOpen ) return undefined;
     closingRef.current = false;
-    setDebouncing( false );
-    setLocalLimit( 40 );
-    setQuery( '' );
-    setSelectedKey( null );
     return () => {
       closingRef.current = true;
       coordinator.cancel();
@@ -199,7 +186,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
   }, [ trimmed, contacts, messages ] );
   // Remote sources start after a short debounce so Ctrl+K does not fire five API calls per keystroke.
   useEffect( () => {
-    if ( !isOpen || closingRef.current || !active ) { setDebouncing( false ); return undefined; }
+    if ( !isOpen || closingRef.current || !active ) return undefined;
     const timer = window.setTimeout( () => { setDebouncing( false ); coordinator.start( trimmed ); }, 250 );
     return () => window.clearTimeout( timer );
   }, [ isOpen, active, trimmed, coordinator ] );
@@ -399,5 +386,8 @@ const SearchModal: React.FC<SearchModalProps> = ( {
     </Modal>
   );
 };
+
+// Unmount on close so each opening starts with fresh query, selection and results.
+const SearchModal: React.FC<SearchModalProps> = props => props.isOpen ? <SearchSession { ...props } /> : null;
 
 export default SearchModal;

@@ -460,7 +460,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
         }
         .ws-bottomnav{
           position:fixed;
-          z-index:1100;
+          z-index:var(--z-sticky,1100);
           inset-inline:0;
           bottom:0;
           display:flex;

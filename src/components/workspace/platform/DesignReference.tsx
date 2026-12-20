@@ -123,7 +123,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <p style={ { color: C.text2, marginBlock: space[3] } }>19 December 2026 · Source review. Recommendations are not approved rollout or deployed acceptance. Keep the existing Home forest/lime identity, dense Workspace roles and owner-approved exceptions.</p>
                         <h3 style={ { fontSize: fontSize.h3, marginBlock: space[3] } }>Priority improvements</h3>
                         <ol style={ { paddingInlineStart: space[5], display: 'grid', gap: space[3] } }>
-                            <li><strong>High — Tokens and reference accuracy.</strong> The legacy Workspace palette displayed black ink and old grey fills despite the canonical forest and lime tokens. The palette below now reads generated tokens. Migrate remaining hardcoded presentation role values incrementally; keep intentional data severity colors.</li>
+                            <li><strong>High — Tokens and reference accuracy.</strong> The palette below uses generated tokens. Use forest ink and lime for brand elements and reserve status colors for data severity.</li>
                             <li><strong>High — Shared actions and feedback.</strong> Reuse V6 Button, IconButton and ActionLink, V7 contextual result feedback and confirmed outcomes. Retain the documented 48px Stay connected dock exception and specialist native controls.</li>
                             <li><strong>High — Share design.</strong> Keep the global PublicShare dock and canonical public URLs with allowlisted public tab IDs. Offer a readable, selectable clean link when Clipboard is unavailable or denied; distinguish native-share cancellation from a genuine failure, and restore focus on dismissal. Review explicit URL overrides for the same public-only policy. Preserve the WhatsApp picker and square summary preview.</li>
                             <li><strong>High — Keyboard and responsive behavior.</strong> Check 280, 320, 390, 768 and 1280px, narrow embedded panes, 200% zoom, RTL, long translations, reduced motion and forced colors. Verify focus order, Escape, overlay clamping and touch targets rather than shrinking controls.</li>
@@ -132,7 +132,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         </ol>
                         <h3 style={ { fontSize: fontSize.h3, marginBlock: space[3] } }>WS migration acceptance</h3>
                         <ul style={ { paddingInlineStart: space[5], display: 'grid', gap: space[2] } }>
-                            <li>Canonical target: /ws/design-reference. Keep legacy workflows available until each replacement has verified functional, role and deep-link parity.</li>
+                            <li>Use /ws/design-reference for public and staff components. Staff links must start at /ws. Check role access and record links before release.</li>
                             <li>Resolve staff access before mounting WS content; Partner remains on the tenant-scoped account path. Server authorization remains mandatory.</li>
                             <li>Use the existing token source and actual production primitives. Compare layout, data states, focus and interaction behavior in both design scopes, including narrow and forced-color views.</li>
                             <li>Record exact-revision source, browser and authenticated acceptance separately. Do not treat static specimens as live provider or workflow verification.</li>
@@ -153,7 +153,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <div style={{ justifySelf: 'start', padding: 12, border: '1px solid var(--border)', borderRadius: 14, background: 'var(--surface)' }}>Can you share an update?<div style={{ color: 'var(--text-muted)', fontSize: 12 }}>Received · 10:00</div></div>
                             <div style={{ justifySelf: 'end', padding: 12, border: '1px solid var(--border)', borderRadius: 14, background: 'var(--public-action-secondary-fill)' }}>Your request is being reviewed.<div style={{ color: 'var(--text-muted)', fontSize: 12 }}>Sent · 10:01</div></div>
                         </div>
-                        <p>Provider-free example. Verify authenticated editor states and narrow-screen behavior before retiring the legacy route.</p>
+                        <p>This example runs without a provider. Verify signed-in editor states and narrow screens separately.</p>
                     </section>
                     <div id="master-reference-specimens" style={ { minWidth: 0, maxWidth: '100%', scrollMarginBlockStart: '112px' } }><ReferenceSpecimens /></div>
                     <div id="master-public-components" style={ { marginBottom: 56 } }><PublicDesignReference /></div>

@@ -53,13 +53,9 @@ for(const props of [{tabs:[]},{showChrome:false}]) {
 const two=renderToStaticMarkup(React.createElement(React.Fragment,null,make(),make()));
 const ids=[...two.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length,'Multiple shells cannot share IDs');
-const staff=readFileSync('src/components/WorkspaceShell.tsx','utf8');
-assert.ok(has(staff, "!isPartnerAllowed( router.pathname )"));
-assert.ok(has(staff, "router.replace( '/ws/account/' )"));
-assert.ok(has(staff, 'href="/ws" prefetch={ false }'));
-assert.ok(has(staff, 'href="/ws/operations/task" prefetch={ false }'));
-assert.ok(!staff.includes('href="#main-content"')&&has(staff, 'id="main-content" tabIndex={ -1 }')&&has(staff, 'useMainContentShortcut();'),'Staff uses the shared keyboard bypass without the old skip control');
-assert.ok(has(staff, 'profileTrigger.current?.focus()'));
+const gate=readFileSync('src/components/ws/WsAuthShell.tsx','utf8');
+assert.ok(has(gate, "access === 'partner-redirect'") && has(gate, 'router.replace(PARTNER_WS_HOME)'));
+assert.ok(has(readFileSync('src/lib/wsStaffAccess.ts','utf8'), "PARTNER_WS_HOME = '/ws/account/'"));
 const ws=readFileSync('src/components/ws/WsShell.tsx','utf8');
 assert.ok(!ws.includes('href="#ws-main"')&&has(ws, 'id="ws-main" tabIndex={ -1 }')&&has(ws, 'useMainContentShortcut();'),'Compact Workspace uses the same keyboard bypass');
 const bypass=readFileSync('src/hooks/useMainContentShortcut.ts','utf8');

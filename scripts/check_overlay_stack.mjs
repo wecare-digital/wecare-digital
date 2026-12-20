@@ -213,19 +213,19 @@ delete globalThis.document;
 const read = p => readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const modal = read('src/components/ui/Modal.tsx');
 const popover = read('src/components/ui/Popover.tsx');
-const shell = read('src/components/WorkspaceShell.tsx');
-for (const [name, source] of [['Modal', modal], ['Popover', popover], ['WorkspaceShell', shell]]) {
+const shell = read('src/components/ws/WsShell.tsx');
+for (const [name, source] of [['Modal', modal], ['Popover', popover]]) {
   assert.doesNotMatch(source, /addEventListener\(\s*['"]keydown['"]/, name + ' must not register its own keydown listener');
   assert.doesNotMatch(source, /Router\.events|useRouter\(\)\.events/, name + ' dismisses on route through the shared stack');
   assert.ok(has(source, 'useOverlay('), name + ' registers with the overlay stack');
 }
-assert.ok(has(shell, "kind: 'menu'") && has(shell, 'restoreFocusTo: () => profileTrigger.current'));
 assert.ok(has(popover, "kind: 'popover'") && has(popover, "routeScope: 'any'"));
-assert.doesNotMatch(shell, /z-index:\s*1[12]\d\d\s*[;}]/, 'Workspace Profile layers come from --z-menu / --z-menu-scrim');
-assert.doesNotMatch(modal + shell, /env\(safe-area-inset/, 'safe areas come from --safe-* tokens');
+assert.doesNotMatch(shell, /z-index:\s*1[12]\d\d\s*[;}]/, 'WS uses the shared sticky layer for mobile navigation');
+assert.doesNotMatch(modal, /env\(safe-area-inset/, 'safe areas come from --safe-* tokens');
 // semantics stay with the surface
 assert.ok(has(modal, 'role="dialog"') && has(modal, 'aria-modal="true"') && has(modal, 'aria-labelledby={titleId}'));
-assert.ok(has(shell, 'aria-expanded={ profileOpen }') && has(shell, 'aria-controls={ profileOpen'));
+assert.ok(has(shell, 'aria-expanded={ !collapsed }') && has(shell, 'aria-controls="ws-sidebar"'));
+assert.ok(has(shell, '<KeyboardShortcuts') && has(read('src/components/ui/KeyboardShortcuts.tsx'), '<Modal'));
 assert.doesNotMatch(popover, /role="dialog"|role="listbox"|role="menu"/, 'Popover declares no role; the consumer does');
 // Modal takes an optional initialFocus (ref or selector); SearchModal uses it instead of a 100ms timer.
 assert.ok(has(modal, 'initialFocus?: React.RefObject<HTMLElement | null> | string;') && has(modal, "typeof initialFocus === 'string' ? panel.querySelector<HTMLElement>(initialFocus) : initialFocus?.current"), 'Modal supports initialFocus');
@@ -241,7 +241,7 @@ const surface = path => read(path);
 for (const path of [
   'src/components/ws/customers/CustomerList.tsx', 'src/components/ws/customers/CustomerEditor.tsx',
   'src/components/workspace/pay/CollectLog.tsx', 'src/components/ui/KeyboardShortcuts.tsx',
-  'src/components/SettingsGear.tsx', 'src/components/orders/OrderActionsMenu.tsx',
+  'src/components/orders/OrderActionsMenu.tsx',
 ]) {
   const source = surface(path);
   const own = source.replace(/\buseKeyboardShortcutsModal[\s\S]*$/, '');
@@ -260,14 +260,12 @@ for (const path of [
   assert.doesNotMatch(source, /aria-modal="true"/, path + ' does not hand-roll a modal dialog');
   assert.doesNotMatch(source, /lockScroll\(|unlockScroll\(/, path + ' leaves the scroll lock to the stack');
 }
-for (const path of ['src/components/SettingsGear.tsx', 'src/components/orders/OrderActionsMenu.tsx']) {
+for (const path of ['src/components/orders/OrderActionsMenu.tsx']) {
   const source = surface(path);
   assert.ok(has(source, 'useOverlay( open, {') && has(source, "kind: 'popover'") && has(source, "routeScope: 'any'"), path + ' registers as a popover');
   assert.ok(has(source, 'restoreFocusTo: () =>'), path + ' returns focus to its trigger through the stack');
   assert.ok(has(source, "document.addEventListener( 'mousedown'") || has(source, "document.addEventListener( 'pointerdown'"), path + ' keeps its own outside-press handling');
 }
-// Escape from an in-panel view backs out first, then closes the panel.
-assert.ok(has(surface('src/components/SettingsGear.tsx'), 'if ( view ) setView( null ); else setOpen( false );'));
 // An editor save in flight and a resend in flight keep their dialogs open.
 assert.ok(has(surface('src/components/ws/customers/CustomerEditor.tsx'), 'closeOnEsc={!saving}'));
 assert.ok(has(surface('src/components/workspace/pay/CollectLog.tsx'), 'closeOnEsc={!busy}'));
