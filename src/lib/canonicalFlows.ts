@@ -72,7 +72,7 @@ export const CANONICAL_FLOWS: Record<string, CanonicalFlow> = {
   },
   flight_search: {
     capability: 'flight_search', label: 'Flight search',
-    flowId: '2684704509047883', status: 'DRAFT', metaName: 'WD-F009a-Flight',
+    flowId: '1701410018383986', status: 'PUBLISHED', metaName: 'WDF-1',
   },
   // F008 published in Meta on 2026-11-01. Authenticated customer-initiated send only;
   // no keyword, post-payment or automatic referred-person outreach.

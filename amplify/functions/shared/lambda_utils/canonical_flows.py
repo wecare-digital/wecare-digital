@@ -33,9 +33,9 @@ CANONICAL_FLOWS = {
     # F003 Drop Docs replacement, published on Meta 2026-10-28.
     'drop_docs':      ('39581903361452878', 'PUBLISHED', 'WD-F003-DROP-DOCS'),
     'shipments':      ('1804165164183485', 'PUBLISHED', 'WD-F006-Track-Shipping'),
+    'flight_search':  ('1701410018383986', 'PUBLISHED', 'WDF-1'),
     # F008 published in Meta on 2026-11-01; explicit authenticated website send only,
     # no keyword, post-payment or automatic referred-person outreach.
-    'flight_search':  ('2684704509047883', 'DRAFT', 'WD-F009a-Flight'),
     'referral':       ('1933489271340286', 'PUBLISHED', 'WD-F008- Referal'),
     'leave_review':   ('993862443003108',  'PUBLISHED', 'WD-F002-LEAVE-REVIEW'),
     # Vault: website CTA + ₹49 catalog delivery, no Flow.
