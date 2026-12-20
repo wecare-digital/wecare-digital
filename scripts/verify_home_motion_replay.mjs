@@ -170,11 +170,16 @@ try{
     const m=await page.evaluate(()=>{
       const q=s=>document.querySelector(s);
       const size=s=>parseFloat(getComputedStyle(q(s)).fontSize);
-      return {title:q('.wt-bar-title').textContent.trim(),body:size('.home-sub'),flow:size('.home-flow-lead'),closing:size('.home-close .cb-lead'),code:size('.wt-call-text'),time:size('.wt-time'),count:size('.wt-foot-right'),status:size('.wt-foot-left'),fit:document.documentElement.scrollWidth<=document.documentElement.clientWidth+2,heroControls:!!q('.rp-toggle'),terminalControls:!!q('.wt-play'),closingTitleAnimation:getComputedStyle(q('.home-close .cb-title')).animationName,closingLeadAnimation:getComputedStyle(q('.home-close .cb-lead')).animationName};
+      const bar=q('.wt-bar').getBoundingClientRect(),play=q('.wt-play').getBoundingClientRect();
+      const centered=Math.abs((play.top+play.bottom)-(bar.top+bar.bottom))<=2&&play.right<=bar.right-4&&play.width>=44&&play.height>=44;
+      const sameSectionType=size('.home-flow-title')===size('.home-close .cb-title')&&getComputedStyle(q('.home-flow-title')).textWrapStyle==='balance';
+      return {centered,sameSectionType,title:q('.wt-bar-title').textContent.trim(),body:size('.home-sub'),flow:size('.home-flow-lead'),closing:size('.home-close .cb-lead'),code:size('.wt-call-text'),time:size('.wt-time'),count:size('.wt-foot-right'),status:size('.wt-foot-left'),fit:document.documentElement.scrollWidth<=document.documentElement.clientWidth+2,heroControls:!!q('.rp-toggle'),terminalControls:!!q('.wt-play'),closingTitleAnimation:getComputedStyle(q('.home-close .cb-title')).animationName,closingLeadAnimation:getComputedStyle(q('.home-close .cb-lead')).animationName};
     });
     assert.equal(m.title,'platform');assert.equal(m.body,d.body);assert.equal(m.flow,d.body);assert.equal(m.closing,d.body);
     for(const k of ['code','time','count','status'])assert.equal(m[k],d.code);
     assert(m.fit&&m.heroControls&&m.terminalControls);
+    assert(m.centered,'Terminal playback target centred inside the title bar');
+    assert(m.sameSectionType,'Home section headings share type scale and balanced wrapping');
     assert.equal(m.closingTitleAnimation,'none');assert.equal(m.closingLeadAnimation,'none');
     return m;
   };

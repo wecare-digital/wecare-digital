@@ -482,6 +482,20 @@ def test_review_repeat_edits_preserve_other_section(monkeypatch, trip, count):
     assert request["legs"] == legs
 
 
+def test_trip_preview_is_separate_from_manual_continue():
+    from lambda_utils.flight_description import parse
+    screen = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())["screens"][0]
+    items = screen["layout"]["children"][-1]["children"]
+    preview = next(x for x in items if x.get("text") == "Preview my trip")
+    assert preview["on-click-action"] == {"name": "data_exchange", "payload": {"query": "${form.query}"}}
+    manual = items[-1]["on-click-action"]
+    assert manual["next"]["name"] == "ITINERARY"
+    assert manual["payload"]["trip"] == "${form.trip}" and "query" not in manual["payload"]
+    assert parse("DEL to BOM 28 Jan", TODAY)[0] == "One-way"
+    trip, legs, _ = parse("DEL to BOM 28 Jan, back 4 Feb", TODAY)
+    assert trip == "Return" and legs[1][:2] == ["bom", "del"]
+
+
 def test_edit_links_and_footer_contract():
     doc = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())
     screen = next(s for s in doc["screens"] if s["id"] == "CHECK")
