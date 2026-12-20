@@ -70,10 +70,44 @@ class OpsAlertsTest(unittest.TestCase):
         self.run_handler({"heartbeat": True}, fake)
         self.assertEqual(self.body(fake)["components"][0]["parameters"][0]["text"], "alerts heartbeat")
 
-    def test_failed_send_raises_so_sns_retries(self):
-        for fake in (FakeLambda(status=400), FakeLambda(error=True)):
+    def test_transient_failure_raises_so_sns_retries(self):
+        for fake in (FakeLambda(status=500), FakeLambda(status=429), FakeLambda(status=408), FakeLambda(error=True)):
             with self.assertRaises(ops.SendFailed):
                 self.run_handler(sns(ALARM), fake)
+    def test_permanent_refusal_on_sns_alert_does_not_raise_and_logs_structured_error(self):
+        fake = FakeLambda(status=400)
+        with self.assertLogs(ops.LOG, level="ERROR") as logs:
+            result = self.run_handler(sns(ALARM), fake)
+        self.assertEqual(result, {"sent": 0, "refused": 1})
+        line = json.loads(next(l.getMessage() for l in logs.records if "ops_alert_send_refused" in l.getMessage()))
+        self.assertEqual(line, {"event": "ops_alert_send_refused", "sender_status": 400, "function_error": False, "permanent": True})
+        self.assertNotIn("9330994400", "\n".join(r.getMessage() for r in logs.records))
+    def test_permanent_refusal_on_heartbeat_still_raises(self):
+        with self.assertRaises(ops.SendFailed):
+            self.run_handler({"heartbeat": True}, FakeLambda(status=400))
+    def test_mixed_batch_transient_still_raises(self):
+        event = {"Records": sns(ALARM)["Records"] * 2}
+        fakes = [FakeLambda(status=400), FakeLambda(status=503)]
+        class Seq:
+            calls = []
+            def invoke(self, **kw):
+                return fakes.pop(0).invoke(**kw)
+        with self.assertRaises(ops.SendFailed):
+            self.run_handler(event, Seq())
+    def test_sender_phone_defaults_to_waba1_and_is_selectable(self):
+        fake = FakeLambda()
+        self.run_handler(sns(ALARM), fake)
+        self.assertEqual(self.body(fake)["phoneId"], "1016149501586345")
+        fake = FakeLambda()
+        with mock.patch.dict("os.environ", {"OPS_ALERT_PHONE_ID": "1055232054343117"}):
+            self.run_handler(sns(ALARM), fake)
+        self.assertEqual(self.body(fake)["phoneId"], "1055232054343117")
+    def test_bad_phone_id_raises_and_sends_nothing(self):
+        fake = FakeLambda()
+        with mock.patch.dict("os.environ", {"OPS_ALERT_PHONE_ID": "abc; drop"}):
+            with self.assertRaises(ops.SendFailed):
+                self.run_handler(sns(ALARM), fake)
+        self.assertEqual(fake.calls, [])
 
     def test_unconfigured_recipient_raises_and_sends_nothing(self):
         fake = FakeLambda()
