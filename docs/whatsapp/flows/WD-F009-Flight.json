@@ -548,7 +548,8 @@
                 "required": true,
                 "input-type": "text",
                 "max-chars": 1,
-                "pattern": "^[0-9]$"
+                "pattern": "^[0-9]$",
+                "helper-text": "1–9 adults"
               },
               {
                 "type": "TextInput",
@@ -557,7 +558,8 @@
                 "required": true,
                 "input-type": "text",
                 "max-chars": 1,
-                "pattern": "^[0-9]$"
+                "pattern": "^[0-9]$",
+                "helper-text": "0–9 children"
               },
               {
                 "type": "TextInput",
@@ -566,7 +568,8 @@
                 "required": true,
                 "input-type": "text",
                 "max-chars": 1,
-                "pattern": "^[0-9]$"
+                "pattern": "^[0-9]$",
+                "helper-text": "0–9 infants on a lap"
               },
               {
                 "type": "TextInput",
@@ -575,7 +578,8 @@
                 "required": true,
                 "input-type": "text",
                 "max-chars": 1,
-                "pattern": "^[0-9]$"
+                "pattern": "^[0-9]$",
+                "helper-text": "0–9 infants with a seat"
               },
               {
                 "type": "RadioButtonsGroup",

@@ -268,3 +268,16 @@ def test_snapshot_failure_and_long_boundaries():
     flight._paginate(db, "15550101234", "Long trip", ["X" * 600] * 3)
     pages = db.Table.return_value.put_item.call_args.kwargs["Item"]["pages"]
     assert len(pages) == 3 and all(len(page) <= 1024 for page in pages)
+
+
+def test_f009_pattern_inputs_include_meta_required_helper_text():
+    flow = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())
+
+    def check(node):
+        if node.get("pattern"):
+            assert node.get("helper-text", "").strip(), node["name"]
+        for child in node.get("children", []):
+            check(child)
+
+    for screen in flow["screens"]:
+        check(screen["layout"])
