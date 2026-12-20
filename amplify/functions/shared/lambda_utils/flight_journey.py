@@ -252,7 +252,7 @@ def _single_review(result):
     outward, _, inward = fields["journey"].partition("\n\n")
     fields["outward"] = outward if fields["trip"] == "Return" else fields["journey"]
     fields["inward"] = inward if fields["trip"] == "Return" else ""
-    fields["actions"][0]["title"] = "View confirmation"
+    fields["actions"][0]["title"] = "Continue"
     return {"screen": "REVIEW", "data": fields}
 
 

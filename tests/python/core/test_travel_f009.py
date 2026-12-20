@@ -503,6 +503,7 @@ def test_edit_links_and_footer_contract():
     doc = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())
     assert "CHECK" not in {s["id"] for s in doc["screens"]}
     assert doc["routing_model"]["REVIEW"] == ["CONFIRMATION"]
+    assert doc["screens"][-2]["data"]["actions"]["__example__"][0]["title"] == "Continue"
     screen, = [s for s in doc["screens"] if s["id"] == "REVIEW"]
     fields = screen["layout"]["children"][-1]["children"]
     conditional = [x for x in fields if "visible" in x and "name" in x]
@@ -697,6 +698,7 @@ def test_continue_and_terminal_review_keep_edits(monkeypatch):
         assert edit["screen"] == "REVIEW" and not edit["data"]["summary"]
         review = send("REVIEW", **dict(edit["data"], **changes))
         assert review["screen"] == "REVIEW" and review["data"]["summary"]
+        assert review["data"]["actions"][0] == {"id": "search", "title": "Continue"}
     add = send("REVIEW", **dict(review["data"], next_step="Return"))
     assert add["screen"] == "REVIEW" and add["data"]["returning"]
     saved = send("REVIEW", **dict(add["data"], back=day))
