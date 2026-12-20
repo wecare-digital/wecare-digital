@@ -72,11 +72,7 @@ import WorkflowTerminal from '../components/WorkflowTerminal';
 import RotatingPill from '../components/RotatingPill';
 import { homeHeroWords } from '../lib/publicHeroRotation';
 
-/* The SUITE array that used to live here - the three original products plus the seven from
-   src/content/products.ts - went with the service-directory grid it fed. See the comment on
-   .home-close below for why the home page no longer enumerates services. The products are
-   still linked from the header mega-menu on every route and still in the sitemap, so
-   src/content/products.ts remains the single source for both. */
+import HomeFinder from '../components/public/HomeFinder';
 
 // Module scope, not inside the component: the rotation effect reads .length, and a
 // literal declared in the body would make that a changing dependency and force an
@@ -187,72 +183,18 @@ const HomePage: React.FC = () => {
           and an <h1> needs no accessible name; the h1 already describes it. */}
       <main className="home-shell" data-home-mobile-pilot="v1" ref={ homeRef }>
         <div className="home-layout">
-          <div className="home-hero">
-            {/* THE LIME BRAND BADGE WAS HERE AND IT REPEATED THE HEADER.
-                It rendered the same bag mark at 18px plus WECARE.DIGITAL at 14px/600,
-                measured 109px below the header's own 60px mark and WECARE./DIGITAL at
-                23px/800 - 73px below it on a phone. Two lockups, one under the other,
-                saying exactly the same thing, and because the badge sat first in the hero
-                it was the first thing anyone read on the site.
+          <HomeFinder>
+            <div className="home-hero">
+              <h1 className="home-head">
+                <span className="home-head-line">Everyday&nbsp;AI, built&nbsp;for</span>
+                <RotatingPill words={ CYCLE_WORDS } />
+              </h1>
 
-                WHY NOT SIMPLY RE-LABEL IT, which was the original plan. The candidate copy
-                was a short "services · 1 foundation" lockup echoing the terminal below - but
-                it duplicated the brand name the header already carries, and the terminal (now
-                a 10-service AI-execution trace rather than the old 8-service count) states its
-                own foundation line in its done footer about 380px down the page. Re-labelling
-                would have traded a brand duplication for a copy duplication rather than
-                removing one. Dropping the mark only (keeping the words) was the other
-                candidate, and it halves the problem while leaving the brand name still stated
-                twice inside 109px.
-
-                So the slot is removed. Colour above the fold is unaffected: the rotating
-                pill carries its own tint through amber, violet, green and red. The headline
-                now starts 58px higher, and the brand is stated once, by the header, where a
-                visitor expects to find it. Putting it back is one line if that reads wrong. */}
-
-            {/* The pill sits on its OWN LINE, and that is a correctness fix rather
-                than a layout preference.
-                Inline after the frame text, the headline's line count depended on
-                which word was showing: measured at 1440px, "reflection" pushed the
-                h1 from 75px to 138px while the four shorter words fitted one line,
-                so every 2400ms the whole page below jumped by 63px. Widening
-                max-width only relocates that to a different viewport - with a word
-                whose width varies by 156px inside flowing text, some width will
-                always split the line for the long word and not the short one.
-                Giving the pill its own block makes line count independent of word
-                width, so the glide is free to be as wide as it likes. */}
-            {/* "built&nbsp;for" IS ONE UNIT ON PURPOSE. At the 40px mobile rung the frame line
-                needs ~367px, so phones narrower than ~399px wrap it, and the greedy break left
-                "for" alone on its own line on the commonest widths - 360px Android and 375-393px
-                iPhone. Keeping the pair together makes those widths break after "AI," instead,
-                which is what 320px already showed; from 320px up the line count and h1 height
-                are unchanged, and 412px and up still fit one line. The one cost is a 200%-zoom
-                reflow on a 320px phone (160px layout): "built for" runs ~8px into the hero's
-                existing clip, beside the 40px "Everyday" already loses there; no page scroll.
-                A text character rather than a nowrap span: the site translator walks text nodes
-                and translates each separately, so a span would split the phrase it translates.
-                "Everyday&nbsp;AI" IS THE SECOND UNIT, and it is what makes the break land after the
-                comma. #1613 capped this line at 288px below 400px and expected that break, but the
-                balanced wrapping on headings (#1585) chose the more even "Everyday" / "AI, built
-                for" instead, splitting the product's name on every phone from 320 to 393px
-                (measured in Chromium, WebKit and Firefox on 2026-10-26). With both pairs joined,
-                the comma is the only break left. "Everyday AI," still fits at a 160px layout
-                because the hero size shrinks there. */}
-            <h1 className="home-head">
-              <span className="home-head-line">Everyday&nbsp;AI, built&nbsp;for</span>
-              <RotatingPill words={ CYCLE_WORDS } />
-            </h1>
-
-            {/* The one body level the contract allows: 20px/400/1.4/-.125px at
-                rgba(0,0,0,.898). Carries the half of the positioning the headline
-                cannot - cost and complexity - while the rotation above carries
-                breadth. Deliberately one sentence: a second would put two body
-                blocks on a page that has no section rhythm yet. */}
-            <p className="home-sub">
-              Transparent pricing, guided journeys, and dependable support — on one
-              shared foundation.
-            </p>
-          </div>
+              <p className="home-sub">
+                Find a visa guide, compare flights or check the weather where you’re going.
+              </p>
+            </div>
+          </HomeFinder>
 
           {/* The 96px gap on .home-layout is the section rhythm this was reserved for -
               it existed with one child specifically so the next block would land on it.
@@ -287,7 +229,7 @@ const HomePage: React.FC = () => {
                   someone non-technical: it is the part you are not meant to have to look at. */}
               <h2 className="home-flow-title" id="home-flow-title">The part you don’t have to think about.</h2>
               <p className="home-flow-lead">
-                Every service runs on the same foundation. Nothing falls between them.
+                When you place an order, we keep your request, payment and updates together.
               </p>
               { /* THREE BEATS, EACH ONE SOMETHING A CUSTOMER CAN NOTICE HAPPENING TO THEM.
                    These have now been rewritten twice. First they named components ("Built
@@ -352,7 +294,7 @@ const HomePage: React.FC = () => {
                 </li>
                 <li>
                   <strong>Updates find you.</strong>
-                  <span>Updates reach you wherever you already are.</span>
+                  <span>Check your order status online or ask for an update on WhatsApp.</span>
                 </li>
                 <li>
                   <strong>Follow-ups happen automatically.</strong>
@@ -645,7 +587,7 @@ const HomePage: React.FC = () => {
         /* Only tighten the first gap. The flow-to-closing gap stays shared. */
         @media(min-width:1025px) and (pointer:fine){
           .home-shell .home-layout{padding-top:48px}
-          .home-hero{margin-bottom:calc(64px - var(--public-hero-section-gap))}
+          .home-layout > :global([data-home-reference="services"]){margin-bottom:calc(64px - var(--public-hero-section-gap))}
         }
         /* align-items:flex-start replaces the align-self the eyebrow used to carry.
            Without it the badge is stretched to the full 1300px measure by the flex
