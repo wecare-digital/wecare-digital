@@ -1492,8 +1492,17 @@ async function verifyDueJourney() {
       assert.equal(await page.getByRole('button',{name:/^Pay/}).count(),0);
       assert.equal(resumed,0);
       const priorReads=reads;
+      // An earlier poll can still be in flight. Only the response authorizing
+      // this invoice may unlock the original provider order.
+      const authorization=page.waitForResponse(async response=>{
+        const req=response.request();
+        if(req.method()!=='POST'||new URL(req.url()).pathname!=='/api/ecommerce/checkout')return false;
+        const body=req.postDataJSON();
+        return body.action==='customer-dues-payment-status'&&body.invoiceId===invoiceId&&
+          (await response.json()).resumeAvailable===true;
+      });
       dueRetry=true;
-      await page.waitForResponse(response=>response.request().method()==='POST'&&response.request().postDataJSON()?.action==='customer-dues-payment-status');
+      await authorization;
       assert.ok(reads>priorReads,'Dues must automatically read the exact invoice without a customer status click');
       await page.getByRole('button',{name:'Pay ₹123.45',exact:true}).click();
       await page.waitForFunction(()=>window.dueOpen===2);
@@ -1502,9 +1511,11 @@ async function verifyDueJourney() {
       await page.evaluate(()=>window.dueCapture());
       await page.getByRole('heading',{name:'Payment successful',exact:true}).waitFor();
       assert.equal(await page.getByRole('button',{name:/Check receipt|^Pay/}).count(),0);
-      const download=page.waitForEvent('download',{timeout:20000});
-      await page.getByRole('button',{name:'Receipt',exact:true}).click();
-      assert.equal((await download).suggestedFilename(),'synthetic-checkout-fixture.txt');
+      const [download]=await Promise.all([
+        page.waitForEvent('download',{timeout:20000}),
+        page.getByRole('button',{name:'Receipt',exact:true}).click(),
+      ]);
+      assert.equal(download.suggestedFilename(),'synthetic-checkout-fixture.txt');
       assert.equal(downloads,1);assert.equal(verified,1);assert.ok(reads>=1);
       console.log(JSON.stringify({engine,duesJourney:true,prepared,resumed,verified,downloads,syntheticOnly:true}));
     } finally {await context.close();}
