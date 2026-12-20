@@ -115,7 +115,7 @@ export default function VisaDirectory() {
             price={PRODUCT_CHECKOUT[p.slug]?.formattedPrice ?? ''} />
         )}</div>
         {matches.length>0 && <div className={styles.pagerWrap}>
-          <nav className={styles.pager} aria-label="Destinations">
+          <nav className={styles.pager} data-workspace-pagination="" aria-label="Destinations">
             <button type="button" aria-label="Previous page" disabled={page<=0} onClick={()=>setPage(page-1)}>←</button>
             <span role="status" aria-live="polite" aria-atomic="true">{start+1}–{Math.min(start+4,matches.length)} of {matches.length}</span>
             <button type="button" aria-label="Next page" disabled={page>=last} onClick={()=>setPage(page+1)}>→</button>
@@ -133,7 +133,7 @@ export default function VisaDirectory() {
             </details>
           )}
         </section></noscript>
-        <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your reviewed guide is delivered digitally through Vault." />
+        <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your reviewed guide is delivered as a personalised PDF via WhatsApp." />
       </div>
     </main>
   </PageShell>;
