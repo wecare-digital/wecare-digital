@@ -1,3 +1,4 @@
+import LegalSearch from './LegalSearch';
 import React,{useState} from 'react';
 import Button from '../ui/Button';
 import data from '../../../amplify/functions/shared/lambda_utils/legal_reference.json';
@@ -47,8 +48,7 @@ export default function ReferenceBrowser({slug,choose}:{slug:string;choose?:(v:V
     .filter(({m,back,act,section})=>(mapping?back===reverse:!filter||act===filter)&&matches(q,act,names[act],section,m.topic,mapping?[m.left,m.right,names[m.old],names[m.new]].join(' '):''));
   return <div id="reference" style={{marginBlockEnd:36,borderBottom:'1px solid #ccdace',paddingBottom:20}}>
     {!!tabs.length&&<div style={group}>{tabs.map(t=><Button key={t} size="sm" aria-pressed={(tab||tabs[0])===t} variant={(tab||tabs[0])===t?'primary':'secondary'} onClick={()=>{switchTo(t);reset();}}>{t}</Button>)}</div>}
-    <div className="public-outlined-field" data-public-integrated-field=""><label htmlFor="library">{label}</label>
-      <input id="library" type="search" autoComplete="off" data-public-form-field="" value={q} onChange={e=>search(e.target.value)}/></div>
+    <LegalSearch id="library" label={label} value={q} onChange={search}/>
     {dictionary&&<div style={{...group,gap:2}}>{Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ').map(l=><Button key={l} size="sm" variant={letter===l?'primary':'ghost'} disabled={!terms.some(t=>t.term.startsWith(l))} aria-pressed={letter===l} onClick={()=>jump(letter===l?'':l)}>{l}</Button>)}</div>}
     <div style={group}>{options.map(o=><Button key={o} size="sm" variant={filter===o?'primary':'secondary'} aria-pressed={filter===o} onClick={()=>pick(filter===o?'':o)}>{o}</Button>)}
     {mapping&&<Button size="sm" onClick={()=>flip(!reverse)}>{reverse?'Switch to old → new':'Switch to new → old'}</Button>}
