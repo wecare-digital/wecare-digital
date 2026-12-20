@@ -1,12 +1,26 @@
 """F009a subset of src/components/flight/parseQuery.ts. Never log the sentence."""
 import calendar
 import re
+import unicodedata
 from datetime import date, timedelta
 
 MONTHS = {name.lower(): i for names in (calendar.month_name, calendar.month_abbr)
           for i, name in enumerate(names) if i}
 DATE = r"(?:on )?(\d{1,2})(?:st|nd|rd|th)? (\w+)(?: (\d{4}))?"
 PLACE = r"[a-z][a-z .'-]{1,29}"
+
+
+# Whole-place aliases only. Never fuzzy-match an airport code or choose between airports.
+CITY_ALIASES = {
+    "dehii": "delhi", "dehli": "delhi", "delih": "delhi", "dilli": "delhi",
+    "new delhi": "delhi", "kolkatta": "kolkata", "calcutta": "kolkata",
+    "bombay": "mumbai", "bangalore": "bengaluru", "madras": "chennai",
+}
+
+
+def normalise_city(value):
+    place = " ".join(value.casefold().split())
+    return CITY_ALIASES.get(place, place)
 
 
 def _day(match, today):
@@ -25,9 +39,8 @@ def _numeric_day(match):
 
 
 def _normalise(text, today):
-    text = " ".join(text.lower().split()).rstrip(".,!? ")
+    text = " ".join(unicodedata.normalize("NFKC", text).casefold().split()).rstrip(".,!? ")
     text = re.sub(r"^(?:please )?(?:find |show me |book )?(?:a )?flights? (?:from )?", "", text)
-    text = re.sub(r"^([a-z]{3})\s*(?:-|→|>)\s*([a-z]{3})\b", r"\1 to \2", text)
     text = re.sub(r"\b(?:business|economy) class\b", lambda m: m[0][:-6], text)
     # Expand relative days before splitting legs, relative to the same request date.
     offsets = {"today": 0, "tomorrow": 1, "day after tomorrow": 2}
@@ -78,7 +91,12 @@ def parse(text, today):
             # A route alone is useful. Keep its date blank for the required picker.
             if not match and (legs or route.endswith(" on")):
                 raise ValueError
-            pair = (match[1] if match else route).split(" to ")
+            # Split after extracting dates. Preserve hyphenated city names around an explicit "to".
+            places = match[1] if match else route
+            pair = places.split(" to ")
+            if len(pair) == 1 and not part.startswith("then "):
+                pair = re.split(r"\s*(?:->|[-‐‑–—→>])\s*", places)
+            pair = [normalise_city(place) for place in pair]
             if len(pair) == 1 and legs and part.startswith("then "):
                 pair.insert(0, legs[-1][1])
             if len(pair) != 2 or not all(re.fullmatch(PLACE, p) for p in pair):

@@ -7,6 +7,7 @@ import os
 import re
 import secrets
 import time
+import unicodedata
 from datetime import date, datetime, timezone
 
 from lambda_utils import canonical_flows, flow_completion, flow_launch, subscribe_messages
@@ -133,7 +134,13 @@ def action_id(message):
 
 def is_launch(message):
     if message.get("type") == "text":
-        return str((message.get("text") or {}).get("body") or "").strip().lower() == "flight"
+        text = unicodedata.normalize("NFKC", str((message.get("text") or {}).get("body") or ""))
+        phrase = " ".join(text.casefold().split()).strip(" .!?✈️")
+        return phrase in {
+            "flight", "flights", "flight search", "search flight", "search flights",
+            "find flights", "find flight", "flight ticket", "flight tickets", "flight fare",
+            "flight fares", "book a flight", "book flights", "flight booking", "fligth", "fligt",
+        }
     return action_id(message) == "f009_search_again"
 
 
@@ -174,7 +181,7 @@ def _read_page(db, sender, match):
     return _button(EXPIRED)
 
 
-def _paginate(db, sender, heading, options):
+def _paginate(db, sender, heading, options, overview=""):
     note = "_Local times · Fares may change_"
     pages, start = [], 0
     while start < len(options):
@@ -182,7 +189,7 @@ def _paginate(db, sender, heading, options):
         for i in range(start, min(start + 3, len(options))):
             line = f"*{i+1}. {options[i]}"
             label = f"{start+1}–{i+1} of {len(options)}"
-            page_heading = heading.replace("*Cheapest ·", "*More options ·", 1) if start else heading
+            page_heading = heading.replace("*Cheapest ·", "*More options ·", 1) if start else heading + overview
             body = "\n\n".join([page_heading, *lines, line, label, note])
             if len(body) > 1024:
                 break
@@ -214,6 +221,21 @@ def _query(form):
             "travel_class": form["cabin"].upper().replace(" ", "_"), "platform": "web"}
 
 
+def _period(hour):
+    # Match the website's departure buckets in airport-local time.
+    if 5 <= hour < 12:
+        return "Morning"
+    if 12 <= hour < 17:
+        return "Afternoon"
+    if 17 <= hour < 21:
+        return "Evening"
+    return "Night"
+
+
+def _price(amount):
+    return f"{amount:,.2f}".removesuffix(".00")
+
+
 def _option(offer, count):
     fare = offer.get("fare") or {}
     amount = (fare.get("itinerary_price") or {}).get("total_fare")
@@ -233,15 +255,16 @@ def _option(offer, count):
                 and re.fullmatch("[A-Z0-9]{2,3}", code)):
             return None
         dep = datetime.fromisoformat(first["departs_at"])
+        if not lines:
+            outbound = _period(dep.hour)
         arr = datetime.fromisoformat(last["arrives_at"])
         arrival = arr.strftime("%H:%M" if dep.date() == arr.date() else "%d %b %H:%M")
         stops = len(flights) - 1
         via = "nonstop" if not stops else ("1 stop" if stops == 1 else f"{stops} stops")
         number = str(first.get("flight_number") or "")
         label = code + (" " + number if re.fullmatch("[0-9]{1,5}[A-Z]?", number) else "")
-        lines.append(f"*{label}* · {dep:%d %b} · {start} {dep:%H:%M} → {end} {arrival} · _{via}_")
-    price = f"{amount:,.2f}".removesuffix(".00")
-    return f"{fare['currency']} {price}*\n" + "\n".join(lines)
+        lines.append(f"*{label}* · {dep:%d %b} · {start} {dep:%H:%M} → {end} {arrival} · _{_period(dep.hour)}_ · _{via}_")
+    return outbound, f"{fare['currency']} {_price(amount)}*\n" + "\n".join(lines)
 
 
 def _results(form, sender, client, db=None):
@@ -285,12 +308,21 @@ def _results(form, sender, client, db=None):
         title = "Cheapest" if comparable else "Flight options"
         heading = f"*{title} · {trip}*\n_{form['cabin']} · {people}_"
         lines = []
-        for _, price, option in options:
+        minima = {}
+        for index, (currency, price, (period, option)) in enumerate(options, 1):
+            if comparable:
+                unit = "₹" if currency == "INR" else currency + " "
+                minima.setdefault(period, f"{period} · {unit}{_price(price)} (#{index})")
             tags = [trip, form["cabin"]]
             if comparable and price == options[0][1]:
                 tags.insert(0, "Cheapest")
             lines.append(option + "\n_" + " · ".join(tags) + "_")
-        return _paginate(db, sender, heading, lines)
+        overview = ""
+        if minima:
+            periods = ("Morning", "Afternoon", "Evening", "Night")
+            overview = "\n\n*Lowest total by departure*\n" + "\n".join(
+                minima.get(p, f"{p} · No offers returned") for p in periods)
+        return _paginate(db, sender, heading, lines, overview)
     except Exception:
         logging.getLogger(__name__).warning('{"event":"f009_search_unavailable"}')
         return unavailable
