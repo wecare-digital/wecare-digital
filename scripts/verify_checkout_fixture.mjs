@@ -236,16 +236,23 @@ async function runScenario(browser,width,mode) {
     assert.equal(prepare,0);
     assert.equal(await page.evaluate(()=>window.__qaRazorpayOpen||0),0);
     await page.evaluate(()=>sessionStorage.setItem('qa-contribution-storage-restored','1'));
+    // Firefox may cancel the intermediate checkout navigation during URL
+    // cleanup. Assert the destination document and its return path together.
+    const waitForCheckoutSignIn = async () => {
+      await page.locator('#auth-code').waitFor({state:'visible'});
+      const url = new URL(page.url());
+      assert.equal(url.origin,origin.origin);
+      assert.equal(url.pathname.replace(/\/$/,''),'/auth');
+      assert.equal(url.searchParams.get('return'),'/checkout/');
+    };
     phase='contribution selection recovery';
     await page.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'commit'});
-    await page.waitForURL(url=>url.pathname.replace(/\/$/,'')==='/auth'&&url.searchParams.get('return')==='/checkout/');
-    await page.locator('#auth-code').waitFor({state:'visible'});
+    await waitForCheckoutSignIn();
     const selectedBasket=await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]'));
     assert.deepEqual(selectedBasket.map(({productId,variantId,quantity})=>({productId,variantId,quantity})),[{productId,variantId,quantity:1}]);
     assert.equal(selectedBasket[0].name,'Contribute','New contribution selection stores the canonical name');
     const assertSignedOutReviewHidden=async()=>{
-      await page.waitForURL(url=>url.pathname.replace(/\/$/,'')==='/auth'&&url.searchParams.get('return')==='/checkout/');
-      await page.locator('#auth-code').waitFor({state:'visible'});
+      await waitForCheckoutSignIn();
       for(const part of ['.cart-review-grid','.cart-customer-summary','.cart-order-summary','.cart-row','.cart-name','.cart-sku','.cart-quote','.cart-payment-panel','.cart-pay-website','.checkout-profile-grid'])assert.equal(await page.locator(part).count(),0,part+' must not mount before sign-in');
       assert.equal(await page.locator('.cart-in').count(),0,'Checkout must not remain mounted as an intermediate sign-in screen');
       assert.doesNotMatch(await page.locator('.auth-card').innerText(),/₹|CNT5Q2M8|Amount payable/);
@@ -265,20 +272,18 @@ async function runScenario(browser,width,mode) {
       basket[0].name='Contribute \u20b91';
       localStorage.setItem(key,JSON.stringify(basket));
     });
-    await page.goto(new URL('/checkout/',origin).href,{waitUntil:'domcontentloaded'});
-    await page.waitForURL(url=>url.pathname.replace(/\/$/,'')==='/auth'&&url.searchParams.get('return')==='/checkout/');
-    await page.locator('#auth-code').waitFor({state:'visible'});
+    await page.goto(new URL('/checkout/',origin).href,{waitUntil:'commit'});
+    await waitForCheckoutSignIn();
     await assertSignedOutReviewHidden();
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]')),selectedBasket,'Legacy display repair must preserve selection and metadata');
     assert.equal(prepare,0,'Repairing the name must never prepare payment');
     // Synthetic storage clearing models a removed selection without exposing a signed-out remove control.
     await page.evaluate(()=>localStorage.removeItem('wecare.cart.v1'));
-    await page.goto(new URL('/checkout/',origin).href,{waitUntil:'domcontentloaded'});
+    await page.goto(new URL('/checkout/',origin).href,{waitUntil:'commit'});
     await page.getByText('Your cart is empty.',{exact:true}).waitFor({state:'visible'});
     assert.equal(await page.locator('.cart-row').count(),0,'Consumed contribution must not reappear after removal');
-    await page.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'domcontentloaded'});
-    await page.waitForURL(url=>url.pathname.replace(/\/$/,'')==='/auth'&&url.searchParams.get('return')==='/checkout/');
-    await page.locator('#auth-code').waitFor({state:'visible'});
+    await page.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'commit'});
+    await waitForCheckoutSignIn();
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]')),selectedBasket);
     assert.equal(prepare,0);
     await assertSignedOutReviewHidden();
