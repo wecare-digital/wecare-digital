@@ -155,7 +155,11 @@ import {isRetiredDestination, retiredDestinations} from './retired_destinations.
 test('retirement is exact for public pages and covers the complete former staff namespace', () => {
   for (const path of retiredDestinations) assert.ok(isRetiredDestination(path + '/?tag=x#old'));
   assert.ok(isRetiredDestination('https://wecare.digital/workspace/anything/'));
-  for (const path of ['/ws/', '/vault/', '/shop/', '/niji-setu/khata/', '/niji-setu/parichay/',
+  for (const path of ['/workspace/new/unlisted.html', '/%77orkspace/new/index.html',
+                      '/shop/file-assist.html?old=1', '/relay%2Dos/index.html', '/growth.html']) {
+    assert.ok(isRetiredDestination(path), path);
+  }
+  for (const path of ['https://example.org/workspace/', '/growth%ZZ/', '/ws/', '/vault/', '/shop/', '/niji-setu/khata/', '/niji-setu/parichay/',
                       '/elsewhere/flight/', '/bharat-search/ip/', '/hilos/', '/growth-plan/']) {
     assert.ok(!isRetiredDestination(path), path);
   }
@@ -168,8 +172,9 @@ if (process.argv.includes('--export')) test('no retired export, sitemap entry or
   const urls = readFileSync('out/sitemap.xml','utf8').matchAll(/<loc>([^<]+)<\/loc>/g);
   for (const [, url] of urls) assert.ok(!isRetiredDestination(url), url);
   for (const file of readdirSync('out', {recursive:true}).filter(name => name.endsWith('.html'))) {
-    const html = readFileSync('out/' + file, 'utf8');
     const base = new URL(file, 'https://wecare.digital/');
+    assert.ok(!isRetiredDestination(base), 'retired export: ' + file);
+    const html = readFileSync('out/' + file, 'utf8');
     for (const [,link] of html.matchAll(/\s(?:href|src|action)\s*=\s*["']([^"']+)["']/gi)) {
       assert.ok(!isRetiredDestination(link, base), file + ' links to ' + link);
     }
