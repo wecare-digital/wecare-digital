@@ -860,6 +860,53 @@ def _park_stale_entries(body: Any, request_id: str) -> int:
     return parked
 
 
+# Both inbound lines use SIP. A WACID is shared by Meta lifecycle events
+# and the x-wa-meta-wacid header, independently of the Asterisk uniqueid.
+_SIP_LINES = {
+    PHONE1_META_ID: (WABA1_ID, '919330994400'),
+    PHONE2_META_ID: (WABA2_ID, '919903300044'),
+}
+
+
+def _valid_wacid(wacid):
+    return (isinstance(wacid, str) and wacid.startswith('wacid.') and 6 < len(wacid) <= 512
+            and wacid.isascii() and wacid.isprintable() and ' ' not in wacid)
+
+
+def _sync_sip_log(wacid, waba, phone, caller, ts, stage, duration=None, status=None):
+    """One row per Meta call. A late start or duplicate cannot replace a final result."""
+    line = _SIP_LINES.get(phone)
+    if not line or line[0] != waba or not _valid_wacid(wacid):
+        raise ValueError('Invalid SIP call identity')
+    rank = {'call_created': 1, 'nano': 2, 'terminate': 3}[stage]
+    when = int(ts or time.time())
+    row = dict(callId=wacid, wabaId=waba, phoneNumberId=phone,
+               displayPhone='+' + line[1], toNumber='+' + line[1],
+               eventType='sip_inbound', direction='inbound', attribution='confirmed',
+               source='meta_sip', sipRank=rank, createdAt=when, timestamp=when,
+               ttl=when + TTL_SECONDS, status=status or ('ringing' if rank == 1 else 'completed'))
+    if caller:
+        row['fromNumber'] = caller
+    if duration is not None and str(duration).isdigit():
+        row['duration'] = int(duration)
+    names = {'#' + k: k for k in row}
+    values = {':' + k: v for k, v in row.items()}
+    try:
+        dynamodb.Table(CALL_LOG_TABLE).update_item(
+            Key={'id': 'sip_' + wacid},
+            UpdateExpression='SET ' + ', '.join(
+                f'#{k} = if_not_exists(#{k}, :{k})' if k in ('createdAt', 'ttl')
+                else f'#{k} = :{k}' for k in row),
+            ConditionExpression=('attribute_not_exists(id) OR '
+                                 '(#phoneNumberId = :phoneNumberId AND #wabaId = :wabaId '
+                                 'AND #sipRank < :sipRank)'),
+            ExpressionAttributeNames=names, ExpressionAttributeValues=values)
+    except Exception as exc:
+        if getattr(exc, 'response', {}).get('Error', {}).get('Code') != 'ConditionalCheckFailedException':
+            raise
+        logger.info('sip_log_duplicate_or_conflict stage=%s', stage)
+
+
 def _handle_call_event(waba_id: str, call: Dict, metadata: Dict, contacts: list, request_id: str) -> None:
     """Handle a single call event from webhook. Extracts BSUID and username."""
     event_type = call.get('event', '')
@@ -870,6 +917,23 @@ def _handle_call_event(waba_id: str, call: Dict, metadata: Dict, contacts: list,
     phone_number_id = metadata.get('phone_number_id', '')
     display_phone = metadata.get('display_phone_number', '')
     timestamp = call.get('timestamp', str(int(time.time())))
+
+    # Logging-only SIP notifications contain no SDP. Persist before claiming
+    # side effects so a transient DynamoDB failure remains retryable.
+    if (event_type in ('call_created', 'terminate') and direction == 'USER_INITIATED'
+            and phone_number_id in _SIP_LINES and _valid_wacid(call_id)):
+        expected_waba, digits = _SIP_LINES[phone_number_id]
+        if expected_waba != waba_id or any(
+                ''.join(c for c in str(number) if c.isdigit()) not in (digits, digits[2:])
+                for number in (display_phone, to_number) if number and str(number)[:1] in '+0123456789'):
+            logger.warning('sip_log_line_mismatch requestId=%s', request_id)
+            return
+        result = str(call.get('status') or '').lower()
+        _sync_sip_log(call_id, waba_id, phone_number_id, from_number, timestamp,
+                      event_type, call.get('duration'),
+                      result if event_type == 'terminate' and result in ('failed', 'missed', 'completed')
+                      else ('ended' if event_type == 'terminate' else None))
+        return
 
     # Extract BSUID from call event (from_user_id for user-initiated, to_user_id for biz-initiated)
     from_bsuid = call.get('from_user_id', '')
@@ -1189,14 +1253,18 @@ def _handle_post_call_sip(event: Dict, request_id: str) -> Dict[str, Any]:
         item['duration'] = duration
     if receiver:
         item['wabaId'], item['phoneNumberId'] = receiver
-    try:
-        dynamodb.Table(CALL_LOG_TABLE).put_item(
-            Item=item, ConditionExpression='attribute_not_exists(id)')
-    except Exception as exc:
-        # An asynchronous retry must not replace the original call timestamp.
-        if getattr(exc, 'response', {}).get('Error', {}).get('Code') != 'ConditionalCheckFailedException':
-            logger.error('sip_call_log_write_failed requestId=%s', request_id)
-            raise
+    if receiver and _valid_wacid(event.get('metaCallId')):
+        call_id = event['metaCallId']
+        _sync_sip_log(call_id, receiver[0], receiver[1], caller_phone, now, 'nano', duration)
+    else:
+        try:
+            dynamodb.Table(CALL_LOG_TABLE).put_item(
+                Item=item, ConditionExpression='attribute_not_exists(id)')
+        except Exception as exc:
+            # An asynchronous retry must not replace the original call timestamp.
+            if getattr(exc, 'response', {}).get('Error', {}).get('Code') != 'ConditionalCheckFailedException':
+                logger.error('sip_call_log_write_failed requestId=%s', request_id)
+                raise
 
     # Unified-timeline breadcrumb — makes the SIP call show on the Calls page,
     # the unified inbox (channel=voice), and Contact 360. Non-blocking.
