@@ -36,6 +36,8 @@ interface BlogSearchProps {
   placeholder?: string;
   /** Plural noun for the two count strings, e.g. 'posts' or 'products'. */
   noun?: string;
+  /** Replaces the voice mic with an icon-only submit button. Off by default so other listings are unchanged. */
+  searchButton?: boolean;
 }
 
 /**
@@ -77,7 +79,7 @@ interface BlogSearchProps {
 const BlogSearch: React.FC<BlogSearchProps> = ( {
   value, onChange, resultCount, totalCount,
   action = '/blog/', inputId = 'blog-q', label = 'Search the blog',
-  placeholder = 'Search posts', noun = 'posts',
+  placeholder = 'Search posts', noun = 'posts', searchButton = false,
 } ) => {
   const live = typeof value === 'string' && typeof onChange === 'function';
   // Announce only when a query is actually narrowing something.
@@ -125,7 +127,12 @@ const BlogSearch: React.FC<BlogSearchProps> = ( {
               ? { value, onChange: ( e: React.ChangeEvent<HTMLInputElement> ) => onChange!( e.target.value.slice( 0, 120 ) ) }
               : { onChange: ( e: React.ChangeEvent<HTMLInputElement> ) => setLocalQuery( e.target.value ) } ) }
           />
-          <PublicSearchAccessories query={ query } onClear={ clearSearch } onTranscript={ onVoiceTranscript } />
+          <PublicSearchAccessories query={ query } onClear={ clearSearch } onTranscript={ searchButton ? undefined : onVoiceTranscript } />
+          { searchButton && (
+            <button type="submit" className="bs-submit" aria-label="Search">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            </button>
+          ) }
         </div>
       </form>
 
@@ -169,6 +176,8 @@ const BlogSearch: React.FC<BlogSearchProps> = ( {
           border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);outline:none;
           transition:border-color .2s,box-shadow .2s;
         }
+        .bs-submit{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--public-brand-green);cursor:pointer}
+        .bs-submit:focus-visible{outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
         .bs-form input:not(:placeholder-shown){padding-inline-end:90px;padding-inline-end:var(--public-search-end-padding,90px)}
         .bs-form input::-webkit-search-cancel-button,.bs-form input::-webkit-search-decoration{display:none;-webkit-appearance:none}
         .bs-form input::-ms-clear{display:none}
