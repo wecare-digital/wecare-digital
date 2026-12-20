@@ -172,6 +172,14 @@ def route(action, screen, data, token):
         return start
     try:
         digest = verify_launch(token, boto3.resource("dynamodb"))
+        if screen == "PICK":
+            result = _describe(data["description"], digest, data)
+            if result["screen"] == "TRIP":
+                # A nested picker cannot navigate backwards through the routing model.
+                return {"screen": "PICK", "data": dict(description=data["description"],
+                        place=data["place"], choices=data["choices"], matches=data["matches"],
+                        prompt="Go back and check the route or try again.")}
+            return result
         if screen == "PREFILL":
             return _edited(data, digest)
         if screen == "TRIP":
@@ -199,23 +207,35 @@ def route(action, screen, data, token):
     return start
 
 
-def _review(form, trip, legs, digest=None, mode="review", notice=""):
+def _review(form, trip, legs, digest=None, mode="review", notice="", memory=""):
     labels = (("adult", "adults"), ("child", "children"),
               ("infant on lap", "infants on lap"), ("infant with seat", "infants with seats"))
     people = ", ".join(f"{form[k]} {pair[int(form[k]) != 1]}"
                        for k, pair in zip(PAX, labels) if int(form[k]))
-    request = json.dumps(dict(trip=trip, legs=legs, **{k: form[k] for k in PAX}))
-    fields = _fields(trip, legs, {k: form[k] for k in PAX})
     clean = flight.clean(form)
+    request = json.dumps(dict(trip=clean["trip"], legs=clean["legs"], **{k: form[k] for k in PAX}))
+    fields = _fields(trip, legs, {k: form[k] for k in PAX})
     heading = {"review": "Check your travel details", "journey": "Edit journey",
-               "people": "Edit travellers & cabin"}[mode]
+               "people": "Edit travellers & cabin", "describe": "Edit description",
+               "pick": "Choose airport"}[mode]
     for i in range(2, 7):
         fields[f"show{i}"] = mode == "journey" and fields[f"show{i}"]
     fields.update(summary=mode == "review", warning=bool(notice), editing=mode == "journey",
                   returning=mode == "journey" and trip == "Return", passengers=mode == "people")
+    actions = [{"id": "search", "title": "Search flights"}]
+    for target, title in (("One-way", "Remove return" if trip == "Return" else "Change to one-way"),
+                          ("Return", "Add return" if trip == "One-way" else "Change to round trip"),
+                          ("Multi-city", "Change to multi-city")):
+        if target != trip:
+            actions.append({"id": target, "title": title})
+    for i in range(int(fields["count"])):
+        actions.append({"id": f"swap{i+1}", "title": f"Swap airports · {legs[i][0]}–{legs[i][1]}"})
+    actions.append({"id": "describe", "title": "Edit description"})
+    fields.update(memory=memory, actions=actions, describing=mode == "describe",
+                  picking=mode == "pick", description="", matches=[], prompt="", place="", choices="{}")
     fields.update(request=request, people=people, mode=mode, heading=heading, notice=notice,
                   journey=_summary(clean["legs"], digest if mode == "review" else None),
-                  button="Search flights" if mode == "review" else "Save changes")
+                  button="Continue" if mode == "review" else "Save changes")
     return {"screen": "CHECK", "data": fields}
 
 
@@ -253,32 +273,123 @@ def _summary(legs, digest):
     return "\n\n".join(rows)
 
 
+def _memory(data):
+    # Only active legs go to confirmation. Park unused dates and legs in the open Flow.
+    raw = data.get("memory") or "{}"
+    if not isinstance(raw, str) or len(raw) > 2000:
+        raise ValueError
+    obj = json.loads(raw)
+    if not isinstance(obj, dict):
+        raise ValueError
+    extra = obj.get("extra", [])
+    if not isinstance(extra, list) or len(extra) > 5 or any(
+            not isinstance(leg, list) or len(leg) != 3 or
+            not all(isinstance(v, str) and len(v) <= 10 for v in leg) for leg in extra):
+        raise ValueError
+    if not all(isinstance(obj.get(k, ""), str) for k in ("description", "back", "target")):
+        raise ValueError
+    return {k: obj[k] for k in ("back", "extra", "description", "target") if k in obj}
+
+
+def _change(form, trip, legs, action, memory, digest):
+    if action == "describe":
+        result = _review(form, trip, legs, mode="describe", memory=json.dumps(memory))
+        parts = [f"{a} to {b} {flight.date.fromisoformat(day):%d %b %Y}" for a, b, day in legs]
+        if trip == "Return":
+            parts[1] = f"back {flight.date.fromisoformat(legs[1][2]):%d %b %Y}"
+        result["data"]["description"] = memory.get("description") or ", ".join(parts)
+        return result
+    if re.fullmatch(r"swap[1-6]", action):
+        index = int(action[-1]) - 1
+        if index >= len(legs) or (trip == "Return" and index):
+            raise ValueError
+        a, b, day = legs[index]
+        legs[index] = [b, a, day]
+        if trip == "Return":
+            legs[1][:2] = [a, b]
+        memory.pop("description", None)
+        return _review(_form(trip, legs, form), trip, legs, digest, memory=json.dumps(memory))
+    if action not in flight.TRIPS or action == trip:
+        raise ValueError
+    if trip == "Return":
+        memory["back"] = legs[1][2]
+    if trip == "Multi-city":
+        memory["extra"] = legs[1:]
+    memory.pop("description", None)
+    a, b, day = legs[0]
+    target = [legs[0]]
+    if action == "Return":
+        target.append([b, a, memory.get("back", legs[1][2] if len(legs) > 1 and legs[1][:2] == [b, a] else "")])
+    if action == "Multi-city":
+        target.extend(memory.get("extra") or legs[1:] or [[b, "", ""]])
+    # Keep the previous validated snapshot until the new route has valid dates and airports.
+    if action == "One-way":
+        return _review(_form(action, target, form), action, target, digest, memory=json.dumps(memory))
+    memory["target"] = action
+    return _review(form, action, target, mode="journey", memory=json.dumps(memory))
+
+
 def _check(data, digest):
     # The validated snapshot is authoritative for every field outside the edited section.
     form = unpack(data["request"])
     clean = flight.clean(form)
     trip, legs = clean["trip"], clean["legs"]
+    memory = _memory(data)
+    saved = json.dumps(memory)
     op = data.get("op", "save")
     if op in ("journey", "people"):
-        return _review(form, trip, legs, mode=op)
+        return _review(form, trip, legs, mode=op, memory=saved)
     mode = data.get("mode")
+    if op == "save" and mode in ("describe", "pick"):
+        query = data.get("original" if mode == "pick" else "description", "")
+        result = _describe(query, digest, data if mode == "pick" else None, form)
+        if result["screen"] == "PICK":
+            pick = _review(form, trip, legs, mode="pick", memory=saved)
+            pick["data"].update(result["data"])
+            return pick
+        if result["screen"] == "PREFILL":
+            if trip == "Multi-city":
+                memory["extra"] = legs[1:]
+            if trip == "Return":
+                memory["back"] = legs[1][2]
+            return _edited(dict(result["data"], memory=json.dumps(memory)), digest)
+        retry = _review(form, trip, legs, mode="describe", memory=saved, notice=result["data"]["notice"])
+        retry["data"]["description"] = query
+        return retry
     if op != "save" or mode not in ("journey", "people", "review"):
         raise ValueError("Invalid edit")
     if mode == "review":
+        action = data.get("next_step") or "search"
+        if action != "search":
+            return _change(form, trip, legs, action, memory, digest)
         return {"screen": "CONFIRMATION", "data": {"request": data["request"]}}
     try:
         if mode == "people":
             updated = _form(trip, legs, data)
-            return _review(updated, trip, legs, digest)
+            memory.pop("description", None)
+            return _review(updated, trip, legs, digest, memory=json.dumps(memory))
         count = 1 if trip == "Return" else len(legs)
-        edited = _edited({**data, "trip": trip, "count": count, **{k: form[k] for k in PAX}}, digest)
+        if memory.get("target"):
+            trip = memory.pop("target")
+            if trip not in ("Return", "Multi-city"):
+                raise ValueError
+            count = 1 if trip == "Return" else int(data["count"])
+            if not 1 <= count <= 6:
+                raise ValueError
+            legs = [[data.get(f"from{i}") or "", data.get(f"to{i}") or "", data.get(f"date{i}") or ""]
+                    for i in range(1, count + 1)]
+            if trip == "Return":
+                legs.append([legs[0][1], legs[0][0], data.get("back") or ""])
+        memory.pop("description", None)
+        edited = _edited({**data, "memory": json.dumps(memory), "trip": trip, "count": count,
+                          **{k: form[k] for k in PAX}, "description": ""}, digest)
         if edited["screen"] == "CHECK":
             return edited
     except (KeyError, ValueError, TypeError):
         pass
     message = ("Check airport codes and dates in travel order." if mode == "journey"
                else "Choose up to 9 seats and at most one infant per adult.")
-    retry = _review(form, trip, legs, mode=mode, notice=message)
+    retry = _review(form, trip, legs, mode=mode, notice=message, memory=saved)
     for key in retry["data"]:
         if (key in PAX if mode == "people" else re.fullmatch(r"(?:from|to|date)[1-6]|back", key)):
             if isinstance(data.get(key), str) and data[key]:
@@ -286,7 +397,7 @@ def _check(data, digest):
     return retry
 
 
-def _describe(query, digest):
+def _describe(query, digest, selection=None, existing=None):
     from lambda_utils.flight_description import parse
 
     def retry(message):
@@ -299,20 +410,36 @@ def _describe(query, digest):
             return retry("Choose trip details for this route.")
         client = boto3.client("lambda", config=Config(connect_timeout=1, read_timeout=5,
                                                        retries={"total_max_attempts": 1}))
+        choices = json.loads(selection["choices"]) if selection else {}
+        if not isinstance(choices, dict) or len(choices) > len(places):
+            raise ValueError
+        selected = selection.get("airport") if selection else None
         codes = {}
         with ThreadPoolExecutor(max_workers=7) as pool:
             jobs = {p: pool.submit(_places, client, digest, p) for p in places}
             for p, job in jobs.items():
                 found = job.result()
                 exact = [x for x in found if x["id"] == p.upper()]
-                if len(exact or found) != 1:
-                    return retry("Use a three-letter airport code for each city or choose airports.")
-                codes[p] = (exact or found)[0]["id"]
+                rows = exact or found
+                if not rows:
+                    return retry("Check the city or enter a three-letter airport code.")
+                if len(rows) > 1:
+                    if p not in choices and selected and selection.get("place") == p:
+                        choices[p], selected = selected, None
+                    if choices.get(p) not in [row["id"] for row in rows]:
+                        choices.pop(p, None)
+                        return {"screen": "PICK", "data": dict(description=query, choices=json.dumps(choices),
+                                place=p, prompt=f"Choose an airport for {p.title()}", matches=rows)}
+                    codes[p] = choices[p]
+                else:
+                    codes[p] = rows[0]["id"]
                 _remember(digest, codes[p], [{"id": codes[p]}])
         legs = [[codes[a], codes[b], day] for a, b, day in legs]
-        values = {**DEFAULTS, **pax}
+        values = {**{k: (existing or DEFAULTS)[k] for k in PAX}, **pax}
         _form(trip, legs, values)
         fields = _fields(trip, legs, values)
+        fields["description"] = query
+        fields["initial"] = json.dumps([legs, values], sort_keys=True)
         return {"screen": "PREFILL", "data": fields}
     except (ValueError, KeyError, TypeError):
         return retry("Check cities, dates and travellers. Follow the example or choose details.")
@@ -336,9 +463,16 @@ def _edited(data, digest=None):
                                          if not _matches(digest, code, code)))
             if pending and not _verify_codes(pending, digest):
                 fields = _fields(trip, legs, {k: data[k] for k in PAX})
+                fields["description"] = data.get("description", "")
+                fields["initial"] = data.get("initial", "")
                 fields["notice"] = "Check each airport code or try again shortly."
                 return {"screen": "PREFILL", "data": fields}
-        return _review(form, trip, legs, digest)
+        memory = _memory(data)
+        current = json.dumps([legs, {k: data[k] for k in PAX}], sort_keys=True)
+        memory.pop("description", None)
+        if data.get("description") and current == data.get("initial"):
+            memory["description"] = data["description"][:200]
+        return _review(form, trip, legs, digest, memory=json.dumps(memory))
     except (KeyError, ValueError, TypeError, AttributeError):
         return {"screen": "TRIP", "data": {"notice": "Check airport codes, dates and traveller counts."}}
 

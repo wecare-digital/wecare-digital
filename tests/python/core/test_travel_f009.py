@@ -2,7 +2,7 @@
 import io
 import json
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -23,7 +23,7 @@ def test_draft_contract():
     assert doc["screens"][0]["id"] == "TRIP"
     action = doc["screens"][-1]["layout"]["children"][-1]["on-click-action"]
     assert action["name"] == "complete" and "request" in action["payload"]
-    assert doc["screens"][-2]["data"]["button"]["__example__"] == "Search flights"
+    assert doc["screens"][-2]["data"]["button"]["__example__"] == "Continue"
     assert action["payload"]["flow_key"] == BASE["flow_key"]
     assert flight.FLOW_ID == "2684704509047883"
     assert flight.canonical_flows.canonical_flow_status(flight.CAPABILITY) == "DRAFT"
@@ -418,7 +418,7 @@ def test_describe_review_and_ambiguity(monkeypatch):
     assert j.unpack(result["data"]["request"])["to_1"] == "BOM"
     assert j.unpack(result["data"]["request"])["cabin"] == "Business"
     monkeypatch.setattr(j, "_places", lambda *args: [{"id":"LHR"}, {"id":"LGW"}])
-    assert j._describe("London to Delhi 28 Jan", "digest")["screen"] == "TRIP"
+    assert j._describe("London to Delhi 28 Jan", "digest")["screen"] == "PICK"
     for bad in ["", "x"*201, "DEL to BOM 31 Feb", "DEL to BOM 10 Jan, 20 adults"]:
         assert j._describe(bad, "digest")["screen"] == "TRIP"
 
@@ -501,7 +501,7 @@ def test_edit_links_and_footer_contract():
     screen = next(s for s in doc["screens"] if s["id"] == "CHECK")
     fields = screen["layout"]["children"][-1]["children"]
     conditional = [x for x in fields if "visible" in x and "name" in x]
-    assert len(conditional) == 24
+    assert len(conditional) == 27
     for x in conditional:
         assert x["required"] == x["visible"], x["name"]
     assert {x["text"]: x["on-click-action"]["payload"]["op"] for x in fields
@@ -561,3 +561,62 @@ def test_whatsapp_emphasis():
     result = flight._results(flight.clean(BASE, TODAY), "test", _client([_offer()]), Mock())
     message = result["interactive"]["body"]["text"]
     assert "*AI 101*" in message and "_nonstop_" in message and "*1. INR 4,580*" in message
+
+
+def test_trip_switch_restores_dates_legs_and_passengers():
+    from lambda_utils import flight_journey as j
+    day = flight.datetime.now(flight.timezone.utc).date()
+    dates = [(day + timedelta(days=i+1)).isoformat() for i in range(7)]
+    codes = "DEL BOM CCU BLR HYD MAA DEL".split()
+    legs = [[codes[i], codes[i+1], dates[i]] for i in range(6)]
+    pax = dict(j.DEFAULTS, adults="3", children="1", infants="1", infant_seats="1", cabin="Business")
+    state = j._review(j._form("Multi-city", legs, pax), "Multi-city", legs)["data"]
+
+    def step(**updates):
+        nonlocal state
+        state = j._check(dict(state, **updates), None)["data"]
+        for key, value in pax.items():
+            assert state[key] == value
+        return state
+
+    assert step(next_step="One-way")["count"] == "1"
+    assert len(json.loads(state["request"])["legs"]) == 1
+    assert step(next_step="Return")["returning"]
+    assert step(back=day.isoformat())["warning"]
+    assert step(back=dates[6])["summary"]
+    assert step(next_step="swap1")["from1"] == "BOM"
+    assert json.loads(state["request"])["legs"][1] == ["DEL", "BOM", dates[6]]
+    step(next_step="swap1")
+    assert step(next_step="One-way")["back"] == ""
+    assert step(next_step="Return")["back"] == dates[6]
+    step()
+    assert step(next_step="Multi-city")["show6"]
+    assert json.loads(step()["request"])["legs"] == legs
+    assert step(next_step="swap6")["to6"] == "MAA"
+    final = j._check(state, None)
+    assert final["screen"] == "CONFIRMATION" and "memory" not in final["data"]["request"]
+
+
+def test_new_multicity_leg_and_edit_description_with_airport_choice(monkeypatch):
+    from lambda_utils import flight_journey as j
+    monkeypatch.setattr(j.boto3, "client", Mock())
+    monkeypatch.setattr(j, "_places", lambda c, d, p: (
+        [{"id": "BOM"}, {"id": "NMI"}] if p.lower() == "mumbai" else [{"id": p.upper()}]))
+    day = flight.datetime.now(flight.timezone.utc).date()
+    query = f"DEL to Mumbai {day:%d %b %Y}"
+    pick = j._describe(query, "digest")["data"]
+    assert [r["id"] for r in pick["matches"]] == ["BOM", "NMI"]
+    assert j._describe(query, "digest", dict(pick, airport="XXX"))["screen"] == "PICK"
+    pre = j._describe(query, "digest", dict(pick, airport="NMI"))["data"]
+    assert pre["to1"] == "NMI"
+    state = j._edited(dict(pre, adults="2", cabin="First"))["data"]
+    edit = j._check(dict(state, next_step="describe"), None)["data"]
+    assert edit["description"].startswith("DEL to NMI")
+    chosen = j._check(dict(edit, description=query), "digest")["data"]
+    assert chosen["picking"]
+    result = j._check(dict(chosen, original=query, airport="BOM"), "digest")["data"]
+    assert result["adults"] == "2" and result["cabin"] == "First" and result["to1"] == "BOM"
+    add = j._check(dict(result, next_step="Multi-city"), None)["data"]
+    assert add["from2"] == "BOM" and add["show2"]
+    review = j._check(dict(add, to2="CCU", date2=day.isoformat()), None)["data"]
+    assert review["summary"] and review["trip"] == "Multi-city"
