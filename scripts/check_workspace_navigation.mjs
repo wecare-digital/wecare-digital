@@ -91,3 +91,16 @@ assert.ok(!/localStorage\.(setItem|getItem)|\bsignOut\s*\(/.test(renewal));
 for (const link of ['ws-brand-side','ws-nav-link','ws-bottom-link']) {
   assert.ok(ws.includes(':global(a.' + link + '){'), link + ' styles must reach the anchor rendered by Next Link');
 }
+
+// Both inboxes share one F009 target. Flow responses are nested in WhatsApp.
+const { wsFlightSubmissionPath } = await import('../src/lib/recordIdentity.ts');
+const communications = JSON.parse(readFileSync('config/retired-workspace.json', 'utf8'))['/workspace/communications'];
+const submission = 'flight+42&view=inbox#ref';
+const targetUrl = new URL(wsFlightSubmissionPath(submission), 'https://example.invalid');
+assert.equal(targetUrl.pathname, communications);
+assert.deepEqual(Object.fromEntries(targetUrl.searchParams), {
+  view:'manage', section:'whatsapp', tool:'flow-responses', flow:'F009', submission
+});
+for (const path of ['src/components/ws/inbox/InboxView.tsx','src/panels/workspace/engage/inbox/index.tsx']) {
+  assert.ok(readFileSync(path, 'utf8').includes('wsFlightSubmissionPath( m.flowSubmissionId )'), path);
+}

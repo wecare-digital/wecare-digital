@@ -112,6 +112,21 @@ class CheckReleaseTests(unittest.TestCase):
         with self.assertRaises(gate.ReleaseGateError):
             gate.check_release(COMMIT, read=reader(runs=runs))
 
+    def test_only_approval_failure_can_be_superseded(self):
+        previous = check_run(id=1, conclusion="failure", started_at="2026-12-19T13:19:05Z",
+                             details_url=f"https://github.com/{REPO}/actions/runs/123/job/1")
+        later = check_run(id=2, started_at="2026-12-19T13:21:27Z")
+
+        def read(path, base=None):
+            if path == "/actions/jobs/1":
+                return {"id": 1, "head_sha": HEAD, "conclusion": "failure", "steps": [
+                    {"name": "Run PR checks", "conclusion": "success"},
+                    {"name": "Check production QA approval", "conclusion": "failure"},
+                ]}
+            return reader(runs=[previous, later])(path, base)
+
+        self.assertEqual(gate.check_release(COMMIT, read=read)["checkRunId"], 2)
+
     def test_stale_or_unmerged_commits_block(self):
         cases = {
             "direct push, no PR": [],

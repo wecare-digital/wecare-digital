@@ -135,6 +135,7 @@ def main() -> int:
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_release_retry_budget.py")], cwd=ROOT, check=True)
     print("== test_release_gate_evidence.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_release_gate_evidence.py")], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "test_qa_release_gate.py")], cwd=ROOT, check=True)
     print("== test_docs_release_concurrency.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_docs_release_concurrency.py")], cwd=ROOT, check=True)
     print("== recovery target validation ==", flush=True)
