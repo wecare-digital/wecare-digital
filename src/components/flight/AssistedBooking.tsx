@@ -14,7 +14,7 @@ export default function AssistedBooking( { offer, search, fare, close }: {
   const summary = assistanceSummary( offer, search );
   return (
     <Modal isOpen onClose={ close } appearance="public" title="Request booking assistance">
-      <form onSubmit={ e => {
+      <form data-public-task-frame="idle" data-public-task-frame-inset="inside" onSubmit={ e => {
         e.preventDefault();
         const phone = WHATSAPP_PHONES.primary.display.replace( /\D/g, '' );
         const message = [ 'Please help me book this trip.', summary, 'Displayed fare ' + fare,
@@ -34,7 +34,7 @@ export default function AssistedBooking( { offer, search, fare, close }: {
         <Button type="submit">Continue to WhatsApp</Button>
       </form>
       <style jsx>{`
-        form,fieldset{display:grid;gap:12px;min-width:0}
+        form{padding:16px}form,fieldset{display:grid;gap:12px;min-width:0}
         p,fieldset{margin:0}fieldset{border:0;padding:0;gap:0}
         label{display:flex;align-items:center;gap:8px;min-height:44px}
         .summary{white-space:pre-line;overflow-wrap:anywhere;padding:16px;border-radius:16px;background:#f3fae9}
