@@ -88,7 +88,11 @@ try{
       await summary.click();assert.ok(await summary.evaluate(el=>el.parentElement.open));
     }
     const sources=p.getByRole('region',{name:'Official sources'});
-    assert.ok(await sources.locator('a[href^="https://www.ica.gov.sg/"]').isVisible());
+    for(const href of [
+      'https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/entry-requirements',
+      'https://www.ica.gov.sg/enter-transit-depart/transiting-singapore',
+      'https://www.mom.gov.sg/passes-and-permits',
+    ])assert.ok(await sources.locator(`a[href="${href}"]`).isVisible(),href);
     await p.getByText(/Singapore work guide in Vault/).waitFor();
     await tourist.click();
     await p.getByText(/Singapore tourist guide in Vault/).waitFor();
