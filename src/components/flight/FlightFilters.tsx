@@ -2,7 +2,7 @@ import React, { useId, useMemo, useState } from 'react';
 import Button from '../ui/Button';
 import Checkbox from '../ui/Checkbox';
 import Modal from '../ui/Modal';
-import { filterFacets, type DepartureBucket, type FlightFilterState, type FlightStops } from './filters';
+import { filterFacets, selectStops, type DepartureBucket, type FlightFilterState, type FlightStops } from './filters';
 import type { Offer } from './types';
 
 interface Props {
@@ -64,13 +64,13 @@ export default function FlightFilters({ offers, airlines, value, onChange, resul
           <legend>Stops</legend>
           {facets.upTo1Count > 0 && facets.stops.length > 1 && (
             <label className="ff-check" htmlFor={`${prefix}-stop-upto1`}>
-              <Checkbox id={`${prefix}-stop-upto1`} checked={value.upTo1} onChange={() => onChange({ ...value, upTo1: !value.upTo1 })} />
+              <Checkbox id={`${prefix}-stop-upto1`} checked={value.upTo1} onChange={() => onChange(selectStops(value, 'upto1'))} />
               <span className="ff-label">Up to 1 stop</span><span className="ff-count">{facets.upTo1Count}</span>
             </label>
           )}
           {facets.stops.map(s => (
             <label key={s.value} className="ff-check" htmlFor={`${prefix}-stop-${s.value}`}>
-              <Checkbox id={`${prefix}-stop-${s.value}`} checked={value.stops.includes(s.value)} onChange={() => onChange({ ...value, stops: toggle(value.stops, s.value) })} />
+              <Checkbox id={`${prefix}-stop-${s.value}`} checked={value.stops.includes(s.value)} onChange={() => onChange(selectStops(value, s.value))} />
               <span className="ff-label">{STOP_LABEL[s.value]}</span><span className="ff-count">{s.count}</span>
             </label>
           ))}

@@ -9,7 +9,7 @@ import ActionLink from './ui/ActionLink';
 import StatusBadge from './ui/StatusBadge';
 import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import FlightFilters from './flight/FlightFilters';
-import { EMPTY_FILTERS, applyFlightFilters, type FlightFilterState } from './flight/filters';
+import { EMPTY_FILTERS, applyFlightFilters, lowestVisibleFare, type FlightFilterState } from './flight/filters';
 import { parseFlightQuery } from './flight/parseQuery';
 import { distanceText, geoIssue, issueText, nearbyLabel, nearestQuery, parseNearest, statusIssue, type LocateIssue, type NearbyAirport } from './flight/nearest';
 import PlanTripCard from './flight/PlanTripCard';
@@ -410,12 +410,20 @@ export default function FlightSearch() {
   const priced = useMemo( () => ( reply?.results || [] ).filter( o => o.bounds?.length && o.fare?.itinerary_price?.total_fare !== undefined ), [ reply ] );
   const merchants = useMemo( () => summarizeMerchantErrors( reply?.errors, reply?.airlines ), [ reply ] );
   const showNotes = merchants.notes.length > 0 && !( priced.length === 0 && ( merchants.allBusy || merchants.allWindow ) );
-  const cheapest = useMemo( () => { const best = [ ...priced ].sort( ( a, b ) => total( a ) - total( b ) )[ 0 ]; return best ? money( total( best ), best.fare?.currency ) : ''; }, [ priced ] );
   const offers = useMemo( () => {
     const by = sort === 'duration' ? ( o: Offer ) => totalMinutes( o ) : sort === 'departure' ? ( o: Offer ) => Date.parse( ( ( o.bounds || [] )[ 0 ]?.flights?.[ 0 ]?.departs_at || '' ).slice( 0, 16 ) + 'Z' ) || Infinity : total;
     return [ ...applyFlightFilters( priced, filters ) ].sort( ( a, b ) => by( a ) - by( b ) );
   }, [ priced, sort, filters ] );
-  const lowest = offers.reduce( ( min, o ) => Math.min( min, total( o ) ), Infinity );
+  const lowest = lowestVisibleFare( offers );
+  const cheapest = lowest ? money( lowest.amount, lowest.currency ) : '';
+  const sortLabel = sort === 'price' && !lowest ? 'Flight options' : SORTS.find( item => item.key === sort )?.label;
+  const activeFilters = [
+    ...( filters.price ? [ 'Price range' ] : [] ),
+    ...( filters.upTo1 ? [ 'Up to 1 stop' ] : [] ),
+    ...filters.stops.map( n => [ 'Non-stop', '1 stop', '2+ stops' ][ n ] ),
+    ...filters.airlines.map( code => reply?.airlines?.[ code ] || code ),
+    ...filters.times.map( t => t.charAt( 0 ).toUpperCase() + t.slice( 1 ) ),
+  ];
 
   return (
     <section className="flight-search" aria-labelledby="flight-search-title" data-wcs="components-flightsearch">
@@ -472,7 +480,7 @@ export default function FlightSearch() {
         { state === 'done' && priced.length === 0 && <p>{ emptyMessage( merchants ) }</p> }
         { state === 'done' && priced.length > 0 && <p className="flight-tags">
           <StatusBadge tone="info">{ offers.length === priced.length ? `${ offers.length } flights` : `${ offers.length } of ${ priced.length } flights` }</StatusBadge>
-          { cheapest && <StatusBadge tone="success" title="Cheapest total fare"><Icon d={ ICON.tag } size={ 12 } />&nbsp;{ cheapest }</StatusBadge> }
+          { cheapest && <StatusBadge tone="success" title="Cheapest matching total fare"><Icon d={ ICON.tag } size={ 12 } />&nbsp;From { cheapest }</StatusBadge> }
           { reply?.counts && reply.counts.total > reply.counts.shown && <StatusBadge title={ `${ reply.counts.shown } cheapest of ${ reply.counts.total } found` }>{ reply.counts.shown } of { reply.counts.total } cheapest</StatusBadge> }
         </p> }
         { state === 'done' && showNotes && <ul className="flight-notes">{ merchants.notes.map( note => <li key={ note.issue }>{ note.text }</li> ) }</ul> }
@@ -480,11 +488,18 @@ export default function FlightSearch() {
       { state === 'done' && priced.length > 0 && <div className="flight-body">
         <FlightFilters offers={ priced } airlines={ reply?.airlines || {} } value={ filters } onChange={ next => { setFilters( next ); setVisible( PAGE_SIZE ); } } resultCount={ offers.length } />
         <div className="flight-main">
+          { searched && <h3 aria-live="polite">{ sortLabel } · { tripLabel[ searched.trip ] }</h3> }
+          { searched && <p className="flight-fine">{ searched.legs.map( leg => `${ leg.from } → ${ leg.to } · ${ dayOf( leg.date ) }` ).join( ' / ' ) }
+            { searched.trip === 'return' && searched.returnDate && <> · Return { dayOf( searched.returnDate ) }</> }</p> }
+          { activeFilters.length > 0 && <div className="flight-tags" role="group" aria-label="Active filters">
+            { activeFilters.map( ( label, index ) => <StatusBadge key={ index }>{ label }</StatusBadge> ) }
+            <Button type="button" variant="secondary" size="sm" glyph={ false } onClick={ () => { setFilters( EMPTY_FILTERS ); setVisible( PAGE_SIZE ); } }>Clear filters</Button>
+          </div> }
           <div className="flight-sort" role="group" aria-label="Sort flights by">
             { SORTS.map( option => <Button key={ option.key } type="button" variant={ sort === option.key ? 'primary' : 'secondary' } size="sm" glyph={ false } aria-pressed={ sort === option.key } onClick={ () => { setSort( option.key ); setVisible( PAGE_SIZE ); } }>{ option.label }</Button> ) }
           </div>
           { offers.length
-            ? <ul className="flight-results">{ offers.slice( 0, visible ).map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } search={ searched } lowest={ total( offer ) === lowest } /> ) }</ul>
+            ? <ul className="flight-results">{ offers.slice( 0, visible ).map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } search={ searched } lowest={ total( offer ) === lowest?.amount } /> ) }</ul>
             : <p className="flight-empty">No flights match these filters.</p> }
           { offers.length > visible && <div className="flight-more"><Button type="button" variant="secondary" size="md" glyph={ false } onClick={ () => setVisible( v => v + PAGE_SIZE ) }>Show { Math.min( PAGE_SIZE, offers.length - visible ) } more</Button></div> }
           <p className="flight-fine">Fares can change. Times are local.{ fetchedClock( reply?.fetchedAt ) && <> Prices at { fetchedClock( reply?.fetchedAt ) }.</> }</p>
