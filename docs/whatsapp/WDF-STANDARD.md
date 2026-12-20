@@ -54,3 +54,56 @@ Read the [product and service register](README.md) first. Use its permanent plan
 - For feedback, referrals and preferences, respect consent and show only the accepted change. Never contact third parties automatically.
 
 Apply the five steps as customer goals. Merge irrelevant fields or steps for simple services. Use pagination only for multiple results. Replace Search again with a relevant action for non-search journeys. Each brief must distinguish required inputs, optional inputs, conditional inputs and server-derived values.
+
+## Integration and isolation
+
+Own the complete approved journey from design to Meta, routing, persistence, Inbox and Workspace. Use the connected GitHub, WhatsApp Business, Meta Developer Tools and AWS tools within the approved scope. Read the [coverage and asset table](README.md#coverage-on-20-december-2026) and verify current state before each implementation. Combine unresolved decisions into one short request. Never treat this prompt as permission to send, publish, charge or deploy.
+
+### Reference environment
+
+Check repository wecare-digital/wecare-digital on wecare.digital, AWS us-east-1, business 382642103987922, WABA 2094615664435155 and application 2238810740192680. Confirm the approved sender, account, region, endpoint, permissions, retained Flow, template associations, release lock and live aliases. Audit one working journey end to end. WDF-1 uses flight_search, legacy number F009, code WD-F009-FLIGHT and reference prefix WD-FLT. Never copy its tokens, payload identifiers, customer fields or provider calls into another Flow.
+
+| Shared component | Responsibility and boundary |
+| --- | --- |
+| src/lib/canonicalFlows.ts and amplify/functions/shared/lambda_utils/canonical_flows.py | Align capability, retained ID and lifecycle. Check registry and Meta before changes. |
+| stack-wecare-digital-FlowRegistryTable | Look up the exact flowId. Check registry status, Meta state, approved launch policy and audience independently. |
+| wecare-whatsapp-business-api | Handle approved launches and authenticated POST /wa-business/flow-data exchanges. Dispatch by verified session context to the correct screen handler. |
+| wecare-inbound-whatsapp | Validate inbound origin, keyword, nfm_reply and completion identity. Route once to the authorised capability. |
+| stack-wecare-digital-WhatsAppInboundTable | Preserve inbound event association and existing retry handling. |
+| stack-wecare-digital-FlowSubmissionTable | Use the established submissionId and central writer. Persist each accepted response once under its verified identity. |
+| stack-wecare-digital-MessagesTable | Associate the structured Inbox response with the correct sender, contact, message, conversation and submission. |
+| wecare-travel-flights | Flight-only provider access. Other products must use their own approved service adapters. |
+
+These are shared responsibilities. Verify the actual path for each capability. This inventory does not certify that all planned Flows use every component. Never create a table or Lambda per product by default.
+
+### Contract required for each plan
+
+Record the following in its linked brief before wiring any route. Use “unassigned” until verified. Never derive a real Meta ID from a planning number.
+
+| Field group | Required evidence |
+| --- | --- |
+| Identity | Stable WDF number, source key, capability, canonical name, Meta ID, WABA, approved sender, historical IDs and explicit migration decision |
+| Routing | Exact keyword and aliases, entry mode, audience, template status if applicable, token namespace, screen IDs, schema version and completion marker |
+| Processing | Input allowlist, validation rules, handler module, authorised data source, output schema, idempotency key and failure behaviour |
+| Storage | Registry row, flowCode, submission prefix, field mapping, retention, permitted viewer roles, Inbox and Workspace filters |
+| Release | Draft validation, saved asset comparison, PR, deployed versions, test evidence, rollback and separate publication and public-launch decisions |
+
+Check every proposed alias after the same normalisation used by inbound routing. Reject ambiguous matches. Bind every session, edit, cursor and action to the capability, approved sender, customer and expiry. Reject unknown, expired, mismatched or replayed identifiers before writes or provider calls. Never trust a client-supplied flowId, screen name or common field as sole proof. Keep drafts and production separate even when an older contract shares a code. Preserve historical references. Ensure only one path owns completion if both exchange and webhook events occur.
+
+### Meta and launch
+
+Prepare a supported Flow JSON version, routing model, screen data contracts, conditional visibility and required expressions, navigation, terminal complete action and unique submission payload. Use approved logos, artwork and native component styling. Configure encrypted exchange only when required. Validate in Meta, read back the saved asset and compare with the approved source. Use the supplied draft only after ownership and lifecycle checks. Do not clone a published asset without approval.
+
+Default to customer-initiated keywords in the existing chat. Only if separately authorised for this product, audit a staff, event or template route. Verify template category, language, approval, parameters, button label, Flow ID, launch payload, correct sending number and retained context. Never add a template fallback to WDF-1.
+
+### Submission and Workspace
+
+Preserve the accepted field set, Flow identity, reference, sender and customer association, timestamp, status, channel, conversation, message and authorised attachment references. Minimise stored data and apply existing retention. Reconcile failed writes safely. Do not infer consent, staff access, contact creation, lead creation, referral outreach, payment, invoicing or service fulfilment.
+
+Verify the structured Inbox card, WhatsApp Flow Responses, Requests → Responses, authorised customer history, main Workspace launch controls and applicable analytics and exports. Check actual field labels, search, filters, status transitions and access on mobile and desktop. Trace one submission through all applicable views without copying records into unrelated tables.
+
+### Isolation tests and completion report
+
+Run a positive test for A and a regression for B. Swap their tokens, cursors, sender identities, screen payloads and completion markers. Check cross-customer access within A, draft versus published IDs, duplicate callbacks, expired sessions, failed writes and unknown keywords. Expect no wrong-route dispatch, duplicate submission, unrelated notification or disclosure. Verify old records still resolve. Keep product-specific tests alongside the shared register checks.
+
+Validate packages and imports. Record immutable Lambda versions, alias targets before and after, source comparison, release lock, CodeBuild, Amplify Build/Deploy/Verify and live UI checks as applicable. Report each component as prepared, merged, deployed, verified, blocked or untested with evidence. Include Meta asset and validation state, trigger, template or inapplicability, registry, endpoint, provider, actual submission, Inbox, Workspace, handset result, PR and rollback. Never mark an end-to-end test passed based on a simulated response.
