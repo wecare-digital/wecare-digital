@@ -52,6 +52,18 @@ def main():
             pass
         else:
             raise AssertionError(name + " did not reach existing service preflight")
+    for purpose in (None, "Business", "Tourist", "Work"):
+        options = {"variantId": "EV000001"}
+        if purpose is not None:
+            options["visaType"] = purpose
+        line = {"catalogReference": {"catalogItemId": "synthetic", "options": options}, "quantity": 1}
+        try:
+            status, body = ns["_website_prepare"](None, {"lineItems": [line], "requestKey": "synthetic"}, "")
+        except ReachedPreflight:
+            assert purpose in ("Tourist", "Work"), purpose
+        else:
+            assert purpose in (None, "Business"), purpose
+            assert status == 409 and body["error"] == "VISA_TYPE_REQUIRED", (purpose, status, body)
     print("PASS: website quote and prepare reject invalid basket shapes before existing preflight")
 
 if __name__ == "__main__":
