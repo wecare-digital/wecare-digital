@@ -32,7 +32,12 @@ on:
     types: [created, edited, deleted]
 permissions: {}
 concurrency:
-  group: verified-production-auto-merge
+  # Preserve one conflict-repair sweep at a time. Owner commands and CI completions
+  # can make progress while a separate sweep is waiting for its repair agent.
+  group: >-
+    ${{ github.event_name == 'issue_comment' && format('production-qa-pr-{0}', github.event.issue.number)
+        || github.event_name == 'workflow_run' && format('production-ci-run-{0}', github.event.workflow_run.id)
+        || 'verified-production-repair-sweep' }}
   cancel-in-progress: false
 jobs:
   refresh-qa-check:
@@ -113,7 +118,13 @@ jobs:
           [[ "$attempt" != 1 ]] || gh run rerun "$RUN_ID" --repo "$GITHUB_REPOSITORY"
   merge:
     name: Merge verified PRs
+    needs: refresh-qa-check
+    concurrency:
+      group: verified-production-merge-writer
+      cancel-in-progress: false
     if: >-
+      !cancelled() &&
+      (needs.refresh-qa-check.result == 'success' || needs.refresh-qa-check.result == 'skipped') &&
       (github.event_name != 'issue_comment' ||
        (github.event.issue.pull_request != null && github.event.comment.author_association == 'OWNER' &&
         (startsWith(github.event.comment.body, '/qa-passed ') ||
