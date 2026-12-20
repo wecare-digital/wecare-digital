@@ -94,8 +94,7 @@ export default function VisaDirectory() {
             price="" />
         )}</div>
         {last>0 && <Pagination currentPage={page+1} totalPages={last+1} onPageChange={n=>setPage(n-1)} ariaLabel="Destinations" />}
-        <p>Official fees and assisted filing are separate.</p>
-        <section className={styles.index} id="guide-directory" aria-labelledby="destinations">
+        <noscript><section className={styles.index} id="guide-directory" aria-labelledby="destinations">
           <h2 id="destinations">Browse by continent</h2>
           {directory.map(({continent,guides})=>
             <details className={styles.fold} key={continent}>
@@ -105,7 +104,7 @@ export default function VisaDirectory() {
               )}</ul>
             </details>
           )}
-        </section>
+        </section></noscript>
         <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your reviewed guide is delivered digitally through Vault." />
       </div>
     </main>
