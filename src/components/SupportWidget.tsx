@@ -801,7 +801,21 @@ const SupportWidget: React.FC = () => {
       bar.style.setProperty( '--wc-visible-left', `${viewportLeft}px` );
       bar.style.setProperty( '--wc-visible-right', `${Math.max( 0, document.documentElement.clientWidth - viewportLeft - viewportWidth )}px` );
       bar.style.setProperty( '--wc-panel-width', `${Math.max( 1, viewportWidth - leftGap - rightGap )}px` );
-      setParkedBottom( geometry.bottom );
+      // Allow the closed mobile pill to settle below Everyday Bharat with a
+      // 12px gap, retaining the safe inset and the existing footer stop.
+      const closing = !open && viewportWidth <= MOBILE_MAX
+        ? document.querySelector( '.home-shell .home-close-panel' ) : null;
+      let bottom = geometry.bottom;
+      if ( closing ) {
+        const edge = closing.getBoundingClientRect().bottom;
+        const pillHeight = pill.getBoundingClientRect().height;
+        const available = layoutHeight - edge - pillHeight - 12;
+        const minimum = Math.max( 0, layoutHeight - viewportTop - viewportHeight ) + safeBottom + 8;
+        if ( available >= minimum && edge + 12 + pillHeight <= footer.getBoundingClientRect().top - 16 ) {
+          bottom = Math.min( bottom, available );
+        }
+      }
+      setParkedBottom( bottom );
       setPanelMax( geometry.panelMax );
     };
     const onScroll = () => { if ( !frame ) frame = requestAnimationFrame( compute ); };
