@@ -27,6 +27,12 @@ const MEASUREMENTS = [
   { key: 'pressure', label: 'Pressure', unit: 'hPa' },
 ] as const;
 const PALETTE = [
+  { name: 'Visa · Butter', token: '--public-accent-amber-tint', ink: '--public-brand-green' },
+  { name: 'Lilac', token: '--public-accent-purple-tint', ink: '--public-brand-green' },
+  { name: 'Mint', token: '--public-accent-green-tint', ink: '--public-brand-green' },
+  { name: 'Sky', token: '--public-accent-blue-tint', ink: '--public-brand-green' },
+  { name: 'Search', token: '--public-search-field-surface', ink: '--public-brand-green' },
+  { name: 'Search focus', token: '--public-search-active-surface', ink: '--public-brand-green' },
   { name: 'Forest', token: '--public-brand-green', ink: '--public-bg' },
   { name: 'Lime', token: '--public-brand-lime', ink: '--public-brand-green' },
   { name: 'Canvas', token: '--public-bg', ink: '--public-brand-green' },
@@ -96,13 +102,14 @@ export default function PublicDesignReference() {
       </header>
       <div className="reference-canvas" dir={ direction } data-preview-width={ width }>
         <section className="reference-section" aria-labelledby="ref-palette-title">
-          <h3 id="ref-palette-title">Colors, spacing and geometry</h3>
+          <h3 id="ref-palette-title" data-wc-title-accent="">Colors, spacing and geometry</h3>
           <div className="reference-swatches">
             { PALETTE.map( item => <div className="reference-swatch" key={ item.token }>
               <div style={ { background: 'var(' + item.token + ')', color: 'var(' + item.ink + ')' } }>{ item.name }</div>
               <code>{ item.token }</code>
             </div> ) }
           </div>
+          <p className="reference-meta">Use the four Visa tones for content grouping. Keep status labels explicit. Assign each card a stable colour when filtering or sorting.</p>
           <div className="reference-geometry">
             { [ [ 'Control', '--public-control-radius' ], [ 'Dropdown', '--public-picker-radius' ], [ 'Card', '--public-card-radius' ], [ 'Feature', '--public-feature-radius' ] ].map( ( [ name, token ] ) => <div key={ token } style={ { borderRadius: 'var(' + token + ')' } }><strong>{ name }</strong><code>{ token }</code></div> ) }
           </div>

@@ -203,7 +203,7 @@ export function ShopCard({listing,query,palette,description,price}:{
           }
           .shop-card-mark{display:flex;align-items:center;justify-content:flex-start;width:36px;max-width:100%;flex:none;background:transparent}
           .shop-card-mark :global(.brand-lockup img){display:block;max-width:100%;height:auto;width:36px;aspect-ratio:1;object-fit:contain;background:transparent}
-          .shop-card-name::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:4px;border-radius:999px;background:var(--shop-card-accent,var(--public-brand-lime))}
+          .shop-card-name::after{content:'';display:block;width:var(--public-title-stroke-width);max-width:100%;height:var(--public-title-stroke-height);margin-top:4px;border-radius:999px;background:var(--shop-card-accent,var(--public-brand-lime))}
           .shop-card-name{margin:0;font-size:max(20px,var(--public-supporting-size));font-weight:var(--public-card-weight);line-height:1.2;letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
           .shop-card-tag{margin:0;font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:1.3;letter-spacing:var(--public-body-tracking);color:var(--public-brand-green)}
 

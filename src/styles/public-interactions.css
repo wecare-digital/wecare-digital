@@ -401,7 +401,7 @@
 
 /* V4 integrated search: one permanent tonal label and circular accessories.
  * Original input, clear, speech lifecycle and provider states remain authoritative. */
-:is([data-public-search-field],[data-public-picker-search]):has(> [data-public-field-label-row]) {border-radius:13px;align-content:start;row-gap:0;transition:background-color var(--public-form-motion),border-color var(--public-form-motion)}
+:is([data-public-search-field],[data-public-picker-search]):has(> [data-public-field-label-row]) {border-radius:var(--public-search-shell-radius);align-content:start;row-gap:0;transition:background-color var(--public-form-motion),border-color var(--public-form-motion)}
 [data-public-field-label-row] {order:-2;flex:0 0 100%;min-width:0;display:block;text-align:start}
 [data-public-field-label] {display:inline-block;max-width:100%;box-sizing:border-box;padding:var(--public-field-label-padding);border-end-end-radius:var(--public-field-label-end-radius);background:var(--public-field-label-surface);color:var(--public-forest-ink);font:600 var(--public-outlined-label-size)/1.3 var(--font-sans);overflow-wrap:anywhere;transition:background-color var(--public-form-motion)}
 /* Approved flush tab: reach the inside edges of the rounded search frame,
@@ -586,3 +586,45 @@ button[data-field-feedback-icon]{cursor:pointer}
 @media(hover:hover) and (pointer:fine){[data-public-control-shelf] .public-control-tabs > .tab-btn:not([aria-selected="true"]):not(:disabled):hover{background:var(--public-search-active-surface)}}
 @media(forced-colors:active){[data-public-control-shelf] .public-control-tabs > .tab-btn{border:1px solid ButtonText;background:ButtonFace;color:ButtonText}[data-public-control-shelf] .public-control-tabs > .tab-btn[aria-selected="true"]{border:2px solid Highlight}[data-public-control-shelf] .public-control-tabs > .tab-btn:focus-visible{outline:2px solid Highlight}[data-public-control-shelf] .pcs-tab-icon{border:1px solid ButtonText}}
 @media print{[data-public-control-shelf]{display:none!important}}
+
+/* The kit title's short accent also anchors editorial, account and staff headings.
+   Only text headings participate. Leave status colours and control icons intact. */
+:where([data-wc-title-accent], .post-title, .cart-panel-heading, .sf-card-title, .sr-title,
+  .pay-heading, .ws-shell.ws-notion :is(.ws-home-title,.ws-page-title,.wsx-title,.wsc-title))::after {
+  content:"";
+  display:block;
+  inline-size:min(100%,var(--public-title-stroke-width));
+  block-size:var(--public-title-stroke-height);
+  margin-block-start:var(--space-2);
+  border-radius:var(--public-chip-radius);
+  background:var(--public-brand-lime);
+}
+.post-title::after { background:var(--public-blue-edge) }
+:where(.post-article-header,.cart-customer-summary,.cart-order-summary,.cart-quote,.pay-panel,.sf-card) {
+  min-inline-size:0;
+  overflow-wrap:anywhere;
+  color:var(--public-heading);
+}
+:where(.post-title,.cart-panel-heading,.sf-card-title,.sr-title,.pay-heading,.ws-page-title) {
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+}
+
+/* Keep a full input line on a watch or a narrow split pane. The accessory buttons
+   keep their native focus order, existing labels and independent 44px targets. */
+@media(max-width:239px) {
+  :is([data-public-search-field],[data-public-picker-search]):has(> [data-public-field-label-row]) > input {
+    flex:1 0 100%;
+    inline-size:100%;
+  }
+  :is([data-public-search-field],[data-public-picker-search]) > [data-public-field-label-row] {
+    min-inline-size:0;
+    overflow-wrap:anywhere;
+  }
+}
+@media(forced-colors:active) {
+  [data-public-shelf-card]:focus-within, .ws-shell.ws-notion .ws-home-card:focus-visible {
+    outline:2px solid Highlight;
+    outline-offset:2px;
+  }
+}

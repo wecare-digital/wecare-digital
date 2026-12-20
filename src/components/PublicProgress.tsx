@@ -56,7 +56,7 @@ export function PublicProgressSlider( { min = 0, max = 100, step = 1, value, onC
       .public-progress-native:focus-visible+.public-progress-visual{outline:2px solid var(--public-brand-green,#1a1a1a);outline-offset:2px}
       .public-progress-slider[data-disabled=true]{opacity:.55}.public-progress-native:disabled{cursor:default}
       .public-progress-slider[data-hidden=true]{visibility:hidden}
-      @media(forced-colors:active){.public-progress-before,.public-progress-handle{forced-color-adjust:none;background:Highlight}.public-progress-after{forced-color-adjust:none;background:CanvasText}.public-progress-native:focus-visible+.public-progress-visual{outline-color:Highlight}}
+      @media(forced-colors:active){.public-progress-before,.public-progress-handle{forced-color-adjust:none;background:Highlight}.public-progress-after{forced-color-adjust:none;background:CanvasText}.public-progress-native:focus+.public-progress-visual{outline:2px solid Highlight;outline-offset:2px}}
     `}</style>
   </span>;
 }

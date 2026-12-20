@@ -12,7 +12,7 @@
 .page a{color:inherit;text-underline-offset:4px}
 .page small{font-size:var(--public-meta-size)}
 .badge,.row,.tools,.pager{display:flex;align-items:center;gap:10px}
-.badge{background:var(--public-brand-lime);border-radius:40px;padding:5px 10px;width:fit-content;font-weight:600;font-size:var(--public-supporting-size)}
+.badge{background:var(--public-brand-lime);border-radius:var(--public-chip-radius);padding:var(--public-chip-padding);width:fit-content;font-weight:var(--public-chip-weight);font-size:var(--public-supporting-size)}
 .badge img,.badge :global(.brand-lockup){width:20px;height:20px}
 .flow,.group,.offer{display:flex;flex-direction:column;min-width:0;gap:20px}
 .page .flow> :global(.bs){margin:0}
@@ -34,12 +34,12 @@
 .group,.offer{gap:12px;scroll-margin-top:120px}
 .group h2{font-size:var(--public-section-size,1.4em)}
 .row strong,.row h2{font-size:var(--public-body-size)}
-.row h2:after{content:'';display:block;width:36px;height:3px;border-radius:8px;background:var(--wc-action-fill);margin:5px 0}
+.row h2:after{content:'';display:block;width:var(--public-title-stroke-width);height:var(--public-title-stroke-height);border-radius:8px;background:var(--wc-action-fill);margin:5px 0}
 .row strong{white-space:nowrap;margin-left:auto}
 
 .row img,.row :global(.brand-lockup){width:34px;height:34px}
 .offer,.group{font-size:var(--public-supporting-size)}
-.offer{border:1px solid;border-radius:16px;padding:16px}
+.offer{border:1px solid;border-radius:var(--public-card-radius);padding:var(--space-4)}
 .offer a,.group a{overflow-wrap:anywhere;white-space:normal}
 .fold{border-bottom:1px solid var(--public-hairline);padding-bottom:6px}
 .fold summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:44px;list-style:none;font-weight:600}
@@ -71,7 +71,7 @@
 .index ul{padding:0;list-style:none;margin:6px 0}
 .index li{border-bottom:1px solid var(--public-hairline)}
 .index section>a{font-size:var(--public-meta-size)}
-.page a:focus-visible,.fold summary:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:2px}
+.page a:focus-visible,.fold summary:focus-visible{outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
 @media(max-width:359px){
  .grid{grid-template-columns:minmax(0,1fr)}
  .tools,.pager,.badge{flex-wrap:wrap;gap:8px}
