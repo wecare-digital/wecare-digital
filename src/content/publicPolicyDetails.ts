@@ -1,3 +1,5 @@
+import { productPolicyCopy } from './productCommerce';
+
 export interface PublicPolicyCopy {
   shipping: string;
   returns: string;
@@ -12,8 +14,6 @@ export interface PublicPolicyCopy {
 export const EMBEDDED_POLICY_ROUTES = new Set<string>( [
   '/hilos',
   '/elsewhere/arogya-yatra',
-  '/elsewhere/visa',
-  '/elsewhere/visa/[country]',
   '/elsewhere/trip',
   '/expo-week',
   '/dastavez/drafting',
@@ -167,6 +167,9 @@ const BLOG_POST_POLICY: PublicPolicyCopy = {
 export function publicPolicyDetailsForRoute( pathname: string ): PublicPolicyCopy | null {
   // Home has no Policy details disclosure. The redirect-only 404 has no content policy.
   if ( pathname === '/' || pathname === '/404' ) return null;
+  if ( pathname === '/elsewhere/visa' || pathname === '/elsewhere/visa/[country]' ) {
+    return productPolicyCopy( 'elsewhere-visa', 'DIY Visa Guide' );
+  }
   if ( pathname === '/shop/[slug]' || EMBEDDED_POLICY_ROUTES.has( pathname ) ) return null;
 
   if (

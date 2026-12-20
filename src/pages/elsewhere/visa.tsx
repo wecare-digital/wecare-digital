@@ -1,8 +1,6 @@
 import { ordered, palette } from '../../lib/visaPresentation';
 import { scheduleRequest } from '../../lib/scheduleRequest';
 import Button from '../../components/ui/Button';
-import PolicyDetails from '../../components/public/PolicyDetails';
-import { productPolicyCopy } from '../../content/productCommerce';
 import Link from 'next/link';
 import React, { useState } from 'react';
 import PageShell from '../../components/public/PageShell';
@@ -139,7 +137,6 @@ export default function VisaDirectory() {
             </details>
           )}
         </details>
-        <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="We’ll send you a WhatsApp link to your reviewed PDF in Vault." />
       </div>
     </main>
   </PageShell>;
