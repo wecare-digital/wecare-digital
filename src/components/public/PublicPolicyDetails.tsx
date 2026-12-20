@@ -1,7 +1,6 @@
 import React from 'react';
 import { useRouter } from 'next/router';
 import PolicyDetails from './PolicyDetails';
-import { productPolicyCopy } from '../../content/productCommerce';
 import { publicPolicyDetailsForRoute } from '../../content/publicPolicyDetails';
 
 /**
@@ -11,10 +10,7 @@ import { publicPolicyDetailsForRoute } from '../../content/publicPolicyDetails';
  */
 const PublicPolicyDetails: React.FC = () => {
   const router = useRouter();
-  const isVisa = router.pathname === '/elsewhere/visa' || router.pathname === '/elsewhere/visa/[country]';
-  const policy = isVisa
-    ? productPolicyCopy( 'elsewhere-visa', 'DIY Visa Guide' )
-    : publicPolicyDetailsForRoute( router.pathname );
+  const policy = publicPolicyDetailsForRoute( router.pathname );
   if ( !policy ) return null;
   return (
     <section className="public-policy-tail" aria-label="Policy details">

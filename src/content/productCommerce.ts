@@ -1,3 +1,4 @@
+import { VISA_POLICY_DETAILS } from './publicPolicyDetails';
 import { SHOP_LISTINGS } from './shopProducts';
 import { browseCatalogueSku } from '../lib/catalogueDisplaySku';
 
@@ -68,12 +69,7 @@ const POLICY_OVERRIDES: Readonly<Record<string, Partial<ProductPolicyCopy>>> = {
     refunds: 'Appointment cancellation eligibility depends on the disclosed booking terms. Eligible voluntary cancellations and discretionary adjustments may be resolved through WECARE.DIGITAL store credit valid for 30 calendar days. Monetary refunds are provided where required by law.',
     disclaimer: 'Arogya Yatra is an appointment-booking service, not medical advice, diagnosis or treatment. For emergencies, contact the appropriate emergency service.',
   },
-  'elsewhere-visa': {
-    shipping: 'Application preparation, documentation and tracking are delivered according to the confirmed service scope. Physical document handling, if included, follows the agreed arrangements.',
-    returns: 'Change-of-mind returns may be limited once service work begins or a digital deliverable is supplied. Statutory remedies for deficient or misdescribed services remain available.',
-    refunds: 'Cancellation may depend on work performed and disclosed non-recoverable government or filing charges. Eligible voluntary cancellations and discretionary adjustments may be resolved through WECARE.DIGITAL store credit valid for 30 calendar days. Monetary refunds are provided where required by law.',
-    disclaimer: 'Visa decisions, entry permissions and processing times are controlled by the relevant authority. Application support does not guarantee approval.',
-  },
+  'elsewhere-visa': VISA_POLICY_DETAILS,
   'elsewhere-trip': {
     shipping: 'Travel planning is supplied digitally. Tickets, accommodation and transport are supplied according to the confirmed provider arrangements.',
     returns: 'Booking changes and returns depend on the provider\'s disclosed conditions and applicable passenger or consumer rights.',
