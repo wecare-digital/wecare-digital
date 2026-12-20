@@ -97,7 +97,7 @@ def test_offer_without_deep_link_or_price_is_kept_and_sorted_last(mod):
 
 
 def test_limit_and_non_dict_entries(mod):
-    trimmed, found = mod._trim_results([_offer(3), "junk", _offer(1), None, _offer(2)], limit=2)
+    trimmed, found = mod._trim_results([_offer(3, n=3), "junk", _offer(1, n=1), None, _offer(2, n=2)], limit=2)
     assert found == 3
     assert [o["fare"]["itinerary_price"]["total_fare"] for o in trimmed] == [1, 2]
 
@@ -149,3 +149,49 @@ def test_whatsapp_passenger_totals_only(mod):
     assert item["fare"]["per_person"] == {"adults": 18208, "children": 18208, "infants": 6657, "infant_seats": 18208}
     raw["fare"].update(price_per_child={"total_fare": -1}, price_per_infant={"total_fare": 0}, price_per_ptc=None)
     assert mod._project_offer(raw, whatsapp=True)["fare"]["per_person"] == {"adults": 18208, "infants": 0}
+
+
+@pytest.mark.parametrize("whatsapp", [True, False])
+def test_lowest_per_itinerary_and_visible_terms_before_limit(mod, whatsapp):
+    def offer(price, bags, refund):
+        item = _offer(price)
+        item["bounds"][0]["included_checked_bags"] = [
+            dict(type="weight", weight_amount=bags, weight_unit="KG", applicable_legs=[1])]
+        item["fare"]["restrictions"] = {"conditions": [
+            dict(type="refund", applicable_bounds=[1], penalties=[
+                dict(allowed_before_departure=refund, amount_per_passenger=50, currency="GBP")])]}
+        return item
+    rows = [offer(150, 15, True), offer(120, 15, True), offer(125, 15, True),
+            offer(165, 23, True), offer(110, 15, False)]
+    results, count = mod._trim_results(rows, limit=3, whatsapp=whatsapp)
+    assert count == len(results) == 3
+    assert [mod._price_of(r) for r in results] == [110, 120, 165]
+    assert [r["bounds"][0]["terms"] for r in results] == [
+        "Checked baggage: 15 kg · No refund before departure",
+        "Checked baggage: 15 kg · Refundable before departure · Fee up to GBP 50 per person",
+        "Checked baggage: 23 kg · Refundable before departure · Fee up to GBP 50 per person"]
+
+
+def test_partial_and_unknown_terms_are_not_promised(mod):
+    item = _offer(100)
+    bound = item["bounds"][0]
+    bound["flights"].append(_flight(2))
+    bag = dict(type="piece", quantity=1, applicable_legs=[1])
+    bound["included_checked_bags"] = [bag]
+    rule = dict(type="refund", applicable_bounds=[1], is_data_available=False,
+                penalties=[dict(allowed_before_departure=True)])
+    item["fare"]["restrictions"] = {"conditions": [rule]}
+    assert "terms" not in mod._project_offer(item)["bounds"][0]
+    bag["applicable_legs"] = [1, 2]
+    assert mod._project_offer(item)["bounds"][0]["terms"] == "Checked baggage: 1 bag"
+    bag["quantity"] = 0
+    assert mod._project_offer(item)["bounds"][0]["terms"] == "No checked baggage included"
+    rule.pop("is_data_available")
+    assert "Fees may apply" in mod._project_offer(item)["bounds"][0]["terms"]
+
+
+def test_do_not_merge_sellers_currencies_or_connections(mod):
+    rows = [_offer(100), _offer(100, merchant="AF"), _offer(100), _offer(100)]
+    rows[2]["fare"]["currency"] = "EUR"
+    rows[3]["bounds"][0]["flights"].append(_flight(3))
+    assert mod._trim_results(rows)[1] == 4

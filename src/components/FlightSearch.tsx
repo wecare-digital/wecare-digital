@@ -174,6 +174,7 @@ function OfferCard( { offer, airlines, search, lowest }: {
                 <StatusBadge title="Duration"><Icon d={ ICON.clock } size={ 12 } />&nbsp;{ spell( bound.duration ) }</StatusBadge>
                 <StatusBadge tone={ n === 0 ? 'success' : 'pending' } title={ n > 0 ? `Via ${ flights.slice( 0, -1 ).map( f => f.destination?.airport ).join( ', ' ) }` : undefined }>{ n === 0 ? 'Non-stop' : `${ n } stop${ n > 1 ? 's' : '' } · ${ flights.slice( 0, -1 ).map( f => f.destination?.airport ).join( ', ' ) }` }</StatusBadge>
               </div>
+              { bound.terms && <div className="flight-meta">{ bound.terms }</div> }
               <div className="flight-meta">{ Array.from( new Set( flights.map( f => name( f.marketing_airline ) ) ) ).join( ', ' ) } · { flights.map( f => `${ f.marketing_airline || '' }${ f.flight_number || '' }` ).join( ', ' ) }</div>
             </div>
           );

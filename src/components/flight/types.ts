@@ -9,7 +9,7 @@ export interface Flight {
   departs_at?: string; arrives_at?: string; duration?: string;
   booking_infos?: { travel_class?: string }[];
 }
-export interface Bound { duration?: string; flights?: Flight[] }
+export interface Bound { terms?: string; duration?: string; flights?: Flight[] }
 export interface Offer {
   bounds?: Bound[]; merchant?: string; deep_link?: string;
   fare?: { currency?: string; itinerary_price?: { total_fare?: number; tax?: number } };
