@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import {useState} from 'react';
 import PageShell from '../../../components/public/PageShell';
 import RotatingHero from '../../../components/RotatingHero';
@@ -19,7 +20,7 @@ export default function Page(){
         <div style={{display:'flex',flexWrap:'wrap',gap:8}}>{outlines.map(([label],i)=><Button size="sm" key={label} variant={i===index?'primary':'secondary'} aria-pressed={i===index} onClick={()=>set(i)}>{i?label:'Draft a document'}</Button>)}</div>
         <div aria-live="polite"><h2 style={{marginBlock:20}}>{heading}</h2><p>{text}</p><h3 style={{marginBlock:16}}>Before you use it</h3><p>{check}</p></div>
         <p style={{marginBlock:18}}>These examples are for planning. Personalised generation and uploads are unavailable.</p>
-        <a href="/dastavez/legal/templates/">Browse templates</a>
+        <Link href="/dastavez/legal/templates/">Browse templates</Link>
       </section>
     </RotatingHero>
   </PageShell>;
