@@ -43,6 +43,8 @@ from lambda_utils import direct_send  # trusted Meta sender-phone-ID -> messagin
 from lambda_utils import shared_tables  # one name per shared store (contacts, orders, flows)
 from lambda_utils.identity import subscriber_id
 from lambda_utils.identity import consent as consent_evidence  # marketing consent ledger
+from lambda_utils import flight_search_response
+from lambda_utils.meta_client import MetaGraphClient
 from lambda_utils import customer_ideas, request_amendment_response, submit_request_response, track_shipping_response, pickup_request_response, referral_response
 from lambda_utils.canonical_flows import published_flow_by_id  # one source of truth for WABA 1 flow ids
 from lambda_utils import media_paths  # one bucket, two roots: o/ public, secure/ gated
@@ -1340,6 +1342,27 @@ def _apply_revoke(message: Dict, contact_id: str, revoke_message_id: str,
                                        'requestId': request_id}))
 
 
+def _flight_session_reply(message, form, invalid=False):
+    """Same-chat only, after inbox dedup. Never retry an ambiguous Graph send."""
+    try:
+        sender = str(message.get('from') or '').lstrip('+')
+        if not sender.isascii() or not sender.isdigit() or not message.get('id'):
+            return
+        if not 0 <= time.time() - int(message.get('timestamp') or 0) < 86400 - 60:
+            return
+        reply = flight_search_response.session_reply(dynamodb, message['id'], form, invalid)
+        if not reply:
+            return
+        result = MetaGraphClient().graph_api(
+            f'{PHONE1_META_ID}/messages', method='POST', phone_id=PHONE1_META_ID,
+            payload={'messaging_product': 'whatsapp', 'to': sender, **reply},
+            single_attempt=True)
+        if not result.get('messages'):
+            raise RuntimeError('No message acknowledgement')
+    except Exception:
+        logger.warning('{"event":"f009_session_reply_failed"}')
+
+
 def _process_message(
     message: Dict,
     metadata: Dict,
@@ -1458,6 +1481,25 @@ def _process_message(
     
     # Save endpointless Flow business records before inbox dedup. A retry must repair a
     # failed contact/activity projection even when the transport message already exists.
+    _flight_data = flight_search_response.payload(message)
+    _flight_origin = (source_waba_id == flight_search_response.CONTRACT['wabaId']
+                      and (metadata or {}).get('phone_number_id') == PHONE1_META_ID)
+    _flight_contact = _flight_form = _flight_inbox = None
+    if _flight_data is not None:
+        if not _flight_origin:
+            return
+        try:
+            _flight_form = flight_search_response.clean(_flight_data)
+        except ValueError:
+            pass  # Store a safe failure summary and offer a correction after dedup.
+        if _flight_form:
+            _flight_contact = _get_or_create_contact(
+                sender_phone, sender_name, bsuid=msg_bsuid, username=sender_username,
+                contact_book_name=sender_contact_book_name, parent_bsuid=msg_parent_bsuid,
+                waba_id=source_waba_id)
+            _flight_inbox = flight_search_response.save(
+                _flight_form, _flight_contact, sender_phone, sender_name, whatsapp_message_id, request_id)
+
     _referral_data = referral_response.referral_payload(message)
     _referral_contact = None
     _referral_result = None
@@ -1575,7 +1617,7 @@ def _process_message(
                 raise contact_store.IdentityConflict('unresolvable-system-identity', ())
 
     # Lookup or create contact with sender name, BSUID, parent BSUID, and username
-    contact = (previous_system_contact or _referral_contact or _idea_contact or _track_shipping_contact or _pickup_contact
+    contact = (previous_system_contact or _flight_contact or _referral_contact or _idea_contact or _track_shipping_contact or _pickup_contact
                or _submit_request_contact or _request_amendment_contact
                or _get_or_create_contact(sender_phone, sender_name, bsuid=msg_bsuid,
                                          username=sender_username,
@@ -1589,6 +1631,9 @@ def _process_message(
     # `[Flow Response: {...}]` transport preview. The FlowSubmission row remains the
     # durable business record; these fields are the Inbox projection of that same row.
     content = _extract_content(message, msg_type)
+    if _flight_data is not None:
+        msg_type = 'flow_response'
+        content = 'Flow response — Flight search' if _flight_form else 'Flight search — check inputs'
     _referral_inbox = None
     if _referral_data is not None and _referral_result is not None:
         _referral_form = referral_response.clean_referral(_referral_data)
@@ -1812,6 +1857,8 @@ def _process_message(
         # None values out, so no attribute is added.
         'contactsPayload': _contacts_payload,
     }
+    if _flight_inbox:
+        message_record.update(_flight_inbox)
     if _referral_inbox:
         message_record.update(_referral_inbox)
     if _idea_inbox:
@@ -1830,7 +1877,7 @@ def _process_message(
     from lambda_utils.flow_inbox import from_message as project_flow_message
     _flow_card = (
         project_flow_message(message)
-        if (_referral_data is None and _idea_data is None and _track_shipping_data is None
+        if (_flight_data is None and _referral_data is None and _idea_data is None and _track_shipping_data is None
             and _pickup_data is None and _submit_request_data is None
             and _request_amendment_data is None)
         else {})
@@ -1922,6 +1969,7 @@ def _process_message(
         contacts_payload=_contacts_payload,
         **{k: v for k, v in _flow_card.items() if k not in ('content', 'messageType')},
         timestamp=timestamp,
+        **(_flight_inbox or {}),
         **(_referral_inbox or {}),
         **(_idea_inbox or {}),
         **(_track_shipping_inbox or {}),
@@ -1929,6 +1977,13 @@ def _process_message(
         **(_submit_request_inbox or {}),
         **(_request_amendment_inbox or {}),
     )
+
+    if _flight_data is not None:
+        _update_contact_timestamp(contact_id, now, wamid=whatsapp_message_id or '')
+        _flight_session_reply(message, _flight_form, invalid=not _flight_form)
+        return
+    if _flight_origin and msg_type == 'text' and (content or '').strip().lower() == 'flight':
+        _flight_session_reply(message, None)
 
     # ── Customer alert (Sinch SMS "Alert" + RCS "wecareivralert") ──
     # Only a customer reaching out qualifies (text/media/location/contacts/replies); system,
@@ -2213,7 +2268,7 @@ def _process_message(
     if msg_type == 'audio' and s3_key:
         _auto_transcribe_voice_note(message_id, s3_key, request_id)
 
-    # No automatic reply is sent to any inbound message. Staff reply from the inbox.
+    # Staff reply from the inbox except for the explicitly gated F009 session above.
 
 
 def _extract_content(message: Dict, msg_type: str) -> str:

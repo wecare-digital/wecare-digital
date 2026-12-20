@@ -4562,7 +4562,13 @@ def _list_flow_submissions(params: Dict) -> Dict:
         status_filter = params.get('status', '')
         phone_filter = params.get('phone', '')
 
-        if flow_code:
+        if 'flightSubmission' in params:
+            target = str(params['flightSubmission'])
+            if flow_code != 'WD-F009-FLIGHT' or not re.fullmatch(r'WD-FLT-[A-F0-9]{8}(?:-[A-F0-9]+)?', target):
+                return _resp(400, {'error': 'Invalid flight reference'})
+            row = table.get_item(Key={'submissionId': target}, ConsistentRead=True).get('Item') or {}
+            resp = {'Items': [row] if row.get('flowCode') == flow_code else []}
+        elif flow_code:
             resp = table.query(
                 IndexName='flowCode', KeyConditionExpression='flowCode = :c',
                 ExpressionAttributeValues={':c': flow_code},

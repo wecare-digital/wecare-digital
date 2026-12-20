@@ -132,3 +132,11 @@ test('payment bookmarks require an unambiguous contact ID', () => {
   assert.equal(paymentCustomerId({customer:'A',contactId:'B'}), null);
   assert.equal(paymentCustomerId({customer:'A',contactId:'A'}), 'A');
 });
+
+test('both inboxes keep flight submission identity in the WS response viewer', () => {
+  for (const path of ['src/components/ws/inbox/InboxView.tsx','src/panels/workspace/engage/inbox/index.tsx']) {
+    const source = readFileSync(path, 'utf8');
+    assert.ok(source.includes("'/ws/operations/communications?view=manage&section=flow-responses&flow=F009&submission=' + encodeURIComponent( m.flowSubmissionId )"), path);
+    assert.ok(!source.includes("'/workspace/communications?"), path);
+  }
+});

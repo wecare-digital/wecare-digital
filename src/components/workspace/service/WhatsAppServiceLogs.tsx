@@ -16,7 +16,7 @@ import Button from '../../ui/Button';
 
 const TEMPLATE_NAMES = new Set( [ 'service_details', 'wecare_leave_review', 'wecare_referal_update' ] );
 const FLOW_CODES = new Set( [
-  'WD-F001-SUBSCRIBE-PROFILE', 'WD-F002-LEAVE-REVIEW', 'WD-F008-REFERRAL', 'WD_IDEA', 'WD_REV',
+  'WD-F001-SUBSCRIBE-PROFILE', 'WD-F002-LEAVE-REVIEW', 'WD-F008-REFERRAL', 'WD-F009-FLIGHT', 'WD_IDEA', 'WD_REV',
 ] );
 
 function kind ( message: api.Message ): 'send' | 'response' | null {
@@ -29,6 +29,7 @@ function kind ( message: api.Message ): 'send' | 'response' | null {
 }
 
 function title ( message: api.Message ): string {
+  if ( message.flowCode === 'WD-F009-FLIGHT' ) return 'Flight search';
   if ( message.templateName === 'service_details'
     || message.flowCode === 'WD-F001-SUBSCRIBE-PROFILE' ) return 'Subscribe';
   if ( message.templateName === 'wecare_referal_update'

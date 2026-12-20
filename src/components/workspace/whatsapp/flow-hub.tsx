@@ -71,10 +71,21 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
   // Submissions state
   const [ submissions, setSubmissions ] = useState<api.FlowSubmissionItem[]>( [] );
   const [ subsLoading, setSubsLoading ] = useState( false );
-  const [ subsFlowFilter, setSubsFlowFilter ] = useState( '' );
+  const [ subsFlowFilter, setSubsFlowFilter ] = useState( () =>
+    typeof window !== 'undefined' && new URLSearchParams( window.location.search ).get( 'flow' ) === 'F009'
+      ? CANONICAL_CONTRACTS.flight_search.flowCode : '' );
   const [ subsStatusFilter, setSubsStatusFilter ] = useState( '' );
   const [ subsPaymentFilter, setSubsPaymentFilter ] = useState( '' );
-  const [ expandedSub, setExpandedSub ] = useState<string | null>( null );
+  const [ flightTarget, setFlightTarget ] = useState( () => subsFlowFilter === 'WD-F009-FLIGHT'
+    ? new URLSearchParams( window.location.search ).get( 'submission' ) || '' : '' );
+  const [ flightQuery, setFlightQuery ] = useState( '' );
+  const [ expandedSub, setExpandedSub ] = useState<string | null>( flightTarget || null );
+  const flightFilter = subsFlowFilter === 'WD-F009-FLIGHT';
+  const rows = flightFilter ? submissions.filter( s =>
+    ( !subsStatusFilter || s.status === subsStatusFilter ) &&
+    ( !subsPaymentFilter || s.paymentStatus === subsPaymentFilter ) &&
+    [ s.submissionId, s.senderName, s.formData ].join( ' ' ).toLowerCase().includes( flightQuery.trim().toLowerCase() )
+  ) : submissions;
 
   // Stats state
   const [ stats, setStats ] = useState<api.FlowSubmissionStats | null>( null );
@@ -155,12 +166,15 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
     setSubsLoading( true );
     try
     {
-      setSubmissions( await api.listFlowSubmissions( {
+      const result = await api.listFlowSubmissionsResult( {
+        flightSubmission: flightTarget || undefined,
         flowCode: subsFlowFilter || undefined,
         status: subsStatusFilter || undefined,
         paymentStatus: subsPaymentFilter || undefined,
-      } ) );
-    } catch ( e ) { console.error( e ); toast.error( 'Failed to load submissions' ); }
+      } );
+      if ( !result.ok ) throw new Error( 'Submission read failed' );
+      setSubmissions( result.data?.submissions || [] );
+    } catch { setSubmissions( [] ); toast.error( 'Failed to load submissions' ); }
     finally { setSubsLoading( false ); }
   };
 
@@ -172,7 +186,7 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
   };
 
   useEffect( () => { if ( !responsesOnly ) loadRegistry(); }, [ responsesOnly ] );
-  useEffect( () => { if ( activeTab === 'submissions' ) loadSubmissions(); }, [ activeTab, subsFlowFilter, subsStatusFilter, subsPaymentFilter ] );
+  useEffect( () => { if ( activeTab === 'submissions' ) loadSubmissions(); }, [ activeTab, subsFlowFilter, subsStatusFilter, subsPaymentFilter, flightTarget ] );
   useEffect( () => { if ( activeTab === 'stats' || activeTab === 'payments' ) loadStats(); }, [ activeTab, statsFlowFilter ] );
 
   const loadJourney = async () => {
@@ -417,8 +431,10 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
         <div>
           <div style={ { display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' } }>
             <Select ariaLabel="Filter by flow" value={ subsFlowFilter }
-              onChange={ v => setSubsFlowFilter( v ) }
+              onChange={ v => { setFlightTarget( '' ); setSubsFlowFilter( v ); } }
               options={ flowFilterOptions } style={ FILTER_SELECT_STYLE } />
+            { flightFilter && <input aria-label="Search loaded flight responses" placeholder="Search loaded flights" value={ flightQuery } onChange={ e => setFlightQuery( e.target.value ) } /> }
+            { flightTarget && <button type="button" onClick={ () => setFlightTarget( '' ) }>All flight searches</button> }
             <Select ariaLabel="Filter by status" value={ subsStatusFilter }
               onChange={ v => setSubsStatusFilter( v ) }
               options={ SUBMISSION_STATUS_FILTER_OPTIONS } style={ FILTER_SELECT_STYLE } />
@@ -439,14 +455,14 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                 Auto-assigned: { slaResult?.actions?.auto_assigned || 0 }, Escalated: { slaResult?.actions?.escalated || 0 }, Overdue: { slaResult?.actions?.overdue_payments || 0 }
               </span>
             ) }
-            <span style={ { fontSize: '0.8rem', color: 'var(--text-muted)', alignSelf: 'center' } }>{ submissions.length } results</span>
+            <span style={ { fontSize: '0.8rem', color: 'var(--text-muted)', alignSelf: 'center' } }>{ rows.length } results</span>
           </div>
 
           { subsLoading && <div style={ { textAlign: 'center', padding: '2rem' } }><Spinner size="lg" /></div> }
 
-          { !subsLoading && submissions.length > 0 && (
+          { !subsLoading && rows.length > 0 && (
             <div style={ { overflowX: 'auto' } }>
-              <Table<any> ariaLabel="Flow submissions" keyField="submissionId" data={ submissions } onRowClick={ ( s: any ) => setExpandedSub( expandedSub === s.submissionId ? null : s.submissionId ) }
+              <Table<any> ariaLabel="Flow submissions" keyField="submissionId" data={ rows } onRowClick={ ( s: any ) => setExpandedSub( expandedSub === s.submissionId ? null : s.submissionId ) }
                 renderExpandedRow={ ( s: any ) => {
                   const isOpen = expandedSub === s.submissionId;
                   if ( !isOpen ) return null;
@@ -470,6 +486,20 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                               { websiteRequest && <dl style={ { marginTop: 10, display: 'grid', gap: 6, overflowWrap: 'anywhere' } }>
                                 { websiteRequest.fields.map( field => <div key={ field.label }><dt><b>{ field.label }</b></dt><dd style={ { margin: 0, whiteSpace: 'pre-wrap' } }>{ field.value }</dd></div> ) }
                               </dl> }
+                              { s.flowCode === CANONICAL_CONTRACTS.flight_search.flowCode &&
+                                <div>
+                                  <FlightDetails raw={ s.formData } />
+                                  { ( role === 'Admin' || role === 'Operator' ) &&
+                                    <Select ariaLabel="Flight request status" value={ s.status }
+                                      options={ SUBMISSION_STATUS_FILTER_OPTIONS.slice( 1 ) }
+                                      onChange={ async status => {
+                                        try {
+                                          const result = await api.updateSubmissionStatus( s.submissionId, status );
+                                          if ( !result.updated ) throw new Error();
+                                          await loadSubmissions();
+                                        } catch { toast.error( 'Could not update flight status' ); }
+                                      } } /> }
+                                </div> }
                               { referral && <div style={ { marginTop: 10, display: 'grid', gap: 6, overflowWrap: 'anywhere' } }>
                                 <div><b>Their name:</b> { referral.name }</div>
                                 <div><b>WhatsApp number:</b> <MaskedPhone value={ referral.whatsapp } allowReveal={ role === 'Admin' } /></div>
@@ -512,7 +542,7 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
             </div>
           ) }
 
-          { !subsLoading && submissions.length === 0 && (
+          { !subsLoading && rows.length === 0 && (
             <div style={ { textAlign: 'center', padding: '3rem', color: '#9ca3af' } }>No submissions found.</div>
           ) }
         </div>
@@ -686,3 +716,18 @@ const FlowHubPage: React.FC<FlowHubProps> = ( props ) => (
 );
 
 export default FlowHubPage;
+
+
+function FlightDetails ( { raw }: { raw: unknown } ) {
+  if ( typeof raw !== 'string' || raw.length > 4096 ) return null;
+  let form: Record<string, unknown>;
+  try { form = JSON.parse( raw ); } catch { return null; }
+  if ( typeof form?.searchUrl !== 'string' ||
+    !/^https:\/\/wecare\.digital\/elsewhere\/flight\/\?s=[orm]~[A-Z0-9_-]+~[0-9.]+~[EPBF]$/.test( form.searchUrl ) ) return null;
+  return <div style={ { overflowWrap: 'anywhere' } }>
+    <strong>{ String( form.trip ) } · { String( form.cabin ) }</strong>
+    <p>{ String( form.itinerary ) }</p>
+    <p>Adults { String( form.adults ) } · Children { String( form.children ) } · Lap infants { String( form.infants ) } · Seated infants { String( form.infant_seats ) }</p>
+    <a href={ form.searchUrl } target="_blank" rel="noreferrer">Check live flights</a>
+  </div>;
+}
