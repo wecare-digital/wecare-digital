@@ -23,7 +23,7 @@ test('result cards use the public share helper and assisted request', () => {
   assert.match(source, /setSort\( 'price' \)/);
 });
 
-import { applyFlightFilters, EMPTY_FILTERS, lowestVisibleFare, selectStops } from '../src/components/flight/filters.ts';
+import { applyFlightFilters, EMPTY_FILTERS, lowestVisibleFare, priceSlider, selectStops } from '../src/components/flight/filters.ts';
 test('the price summary follows the filtered offers and never compares mixed currencies', () => {
   const priced = (price, currency='INR') => ({fare:{currency,itinerary_price:{total_fare:price}}});
   const offers = [priced(4500),priced(2900),priced(6000)];
@@ -39,4 +39,13 @@ test('selecting exact stops replaces the up-to-one-stop shortcut and vice versa'
   const exact = selectStops(shortcut,2);
   assert.equal(exact.upTo1,false);
   assert.deepEqual(exact.stops,[2]);
+});
+test('a typed cap below all prices stays visible, editable and exact', () => {
+  for (const max of [6500, 12200]) {
+    const range = priceSlider(6500, max, [0, 3999]);
+    assert.equal(range.curHi, 3999);
+    assert.ok(range.lo <= range.curLo && range.curLo <= range.curHi && range.hi >= max);
+    assert.equal((range.curHi - range.lo) % range.step, 0);
+  }
+  assert.equal(priceSlider(5000, 6000, null).curLo, 5000);
 });
