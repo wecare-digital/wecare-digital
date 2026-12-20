@@ -1,6 +1,8 @@
 """F009 endpointless search. Only the visitor's browser requests live offers."""
 import hashlib
 import json
+import logging
+import math
 import re
 from datetime import date, datetime, timezone
 
@@ -97,7 +99,105 @@ def save(form, contact, phone, sender_name, message_id, request_id):
             "flowReference": result.reference, "flowAnswers": answers, "flowAttachments": []}
 
 
-def session_reply(db, message_id, form=None, invalid=False, *, sender=""):
+def is_launch(message):
+    if message.get("type") == "text":
+        return str((message.get("text") or {}).get("body") or "").strip().lower() == "flight"
+    interactive = message.get("interactive") or {}
+    return (message.get("type") == "interactive" and isinstance(interactive, dict)
+            and interactive.get("type") == "button_reply"
+            and (interactive.get("button_reply") or {}).get("id") == "f009_search_again")
+
+
+def _button(text):
+    return {"type": "interactive", "interactive": {
+        "type": "button", "body": {"text": text}, "footer": {"text": "WECARE.DIGITAL"},
+        "action": {"buttons": [{"type": "reply", "reply": {
+            "id": "f009_search_again", "title": "Search again"}}]}}}
+
+
+def _query(form):
+    # This token was constructed locally by clean(). Never fetch a submitted URL.
+    _, legs, _, _ = form["searchUrl"].split("?s=")[1].split("~")
+    origins, destinations, dates = zip(*(leg.split("-") for leg in legs.split("_")))
+    return {"origins": ",".join(origins), "destinations": ",".join(destinations),
+            "dates": ",".join(f"{d[:4]}-{d[4:6]}-{d[6:]}" for d in dates),
+            "adults": form["adults"], "children": form["children"], "infants": form["infants"],
+            "infants_with_seat": form["infant_seats"], "currency": "INR", "locale": "en-IN",
+            "travel_class": form["cabin"].upper().replace(" ", "_"), "platform": "web"}
+
+
+def _option(offer, count):
+    fare = offer.get("fare") or {}
+    amount = (fare.get("itinerary_price") or {}).get("total_fare")
+    bounds = offer.get("bounds") or []
+    if (len(bounds) != count or type(amount) not in (float, int) or not math.isfinite(amount)
+            or amount <= 0 or not re.fullmatch("[A-Z]{3}", fare.get("currency") or "")):
+        return None
+    lines = []
+    for bound in bounds:
+        flights = bound.get("flights") or []
+        if not flights:
+            return None
+        first, last = flights[0], flights[-1]
+        start, end = first["origin"]["airport"], last["destination"]["airport"]
+        code = first.get("marketing_airline") or offer.get("merchant") or ""
+        if not (re.fullmatch("[A-Z]{3}", start) and re.fullmatch("[A-Z]{3}", end)
+                and re.fullmatch("[A-Z0-9]{2,3}", code)):
+            return None
+        dep = datetime.fromisoformat(first["departs_at"])
+        arr = datetime.fromisoformat(last["arrives_at"])
+        arrival = arr.strftime("%H:%M" if dep.date() == arr.date() else "%d %b %H:%M")
+        stops = len(flights) - 1
+        via = "nonstop" if not stops else ("1 stop" if stops == 1 else f"{stops} stops")
+        number = str(first.get("flight_number") or "")
+        label = code + (" " + number if re.fullmatch("[0-9]{1,5}[A-Z]?", number) else "")
+        lines.append(f"{label} · {dep:%d %b} · {start} {dep:%H:%M} → {end} {arrival} · {via}")
+    price = f"{amount:,.2f}".removesuffix(".00")
+    return f"{fare['currency']} {price}*\n" + "\n".join(lines)
+
+
+def _results(form, sender, client):
+    unavailable = "We couldn’t check fares just now. Please try again shortly."
+    try:
+        params = _query(form)
+        result = client.invoke(FunctionName="wecare-travel-flights:live", InvocationType="RequestResponse",
+                               Payload=json.dumps({"f009SenderDigest": hashlib.sha256(
+                                   ("f009:" + sender).encode()).hexdigest(),
+                                   "queryStringParameters": params}).encode())
+        if result.get("FunctionError"):
+            return unavailable
+        response = json.load(result["Payload"])
+        if response["statusCode"] == 429:
+            return "Search limit reached. Please try again later."
+        if response["statusCode"] != 200:
+            return unavailable
+        body = json.loads(response["body"])
+        if not body.get("results"):
+            return unavailable if body.get("errors") else "No flights found. Try another date or route."
+        heading = f"*{form['trip']} · {form['cabin']}*"
+        note = "Times are local. Fares can change. Reply here for help."
+        options, seen = [], set()
+        for offer in body["results"]:
+            try:
+                option = _option(offer, len(params["dates"].split(",")))
+            except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
+                continue
+            if not option or option in seen:
+                continue
+            line = f"*{len(options)+1}. {option}"
+            if len("\n\n".join([heading, *options, line, note])) > 1024:
+                break
+            seen.add(option)
+            options.append(line)
+            if len(options) == 3:
+                break
+        return "\n\n".join([heading, *options, note]) if options else unavailable
+    except Exception:
+        logging.getLogger(__name__).warning('{"event":"f009_search_unavailable"}')
+        return unavailable
+
+
+def session_reply(db, message_id, form=None, invalid=False, *, sender="", client=None):
     """Require explicit publication and operator opt-in even for same-chat results."""
     if canonical_flows.canonical_flow_status(CAPABILITY) != "PUBLISHED":
         return None
@@ -110,7 +210,7 @@ def session_reply(db, message_id, form=None, invalid=False, *, sender=""):
     if isinstance(value, str):
         value = json.loads(value)
     entry = value.get(CAPABILITY)
-    if not isinstance(entry, dict):
+    if not isinstance(entry, dict) or entry.get("delivery") != "whatsapp_results":
         return None
     # Only the verified webhook sender can qualify for a restricted rollout.
     if entry.get("audience") == "test":
@@ -125,11 +225,12 @@ def session_reply(db, message_id, form=None, invalid=False, *, sender=""):
             capability=CAPABILITY, registry_row=row, trigger=trigger).allowed:
         return None
     if invalid or form:
-        body = ("Check your airport codes, dates and traveller counts. Type FLIGHT to try again."
-                if invalid else "Tap to see current flight options and availability.\n" + form["searchUrl"])
-        return {"type": "text", "text": {"preview_url": False, "body": body}}
+        if invalid:
+            return _button("Please check the airport codes, travel dates and number of travellers.")
+        return _button(_results(form, sender, client))
     return {"type": "interactive", "interactive": {
-        "type": "flow", "body": {"text": "Where would you like to fly?"},
+        "type": "flow", "body": {"text": "Where would you like to fly? Choose your route and dates to see fares here in WhatsApp."},
+        "footer": {"text": "WECARE.DIGITAL"},
         "action": {"name": "flow", "parameters": {
             "flow_message_version": "3", "flow_id": FLOW_ID, "flow_token": "flight_search:" + message_id,
             "flow_cta": "Search flights", "flow_action": "navigate",
