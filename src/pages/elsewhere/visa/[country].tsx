@@ -17,24 +17,28 @@ function questionTone(index:number) {
   const {fill,accent}=PUBLIC_SHELF_CARD_PALETTE[index % PUBLIC_SHELF_CARD_PALETTE.length];
   return {'--question-fill':fill,'--question-accent':accent} as React.CSSProperties;
 }
-type Props = { product: typeof products[number] };
+type Reference = { sources: { label: string; url: string }[]; lastReviewed: string };
+type Props = { product: typeof products[number]; official: Reference };
 export const getStaticPaths:GetStaticPaths = async () => ({
   paths: products.map(p=>({params:{country:p.slug.slice(5)}})), fallback:false,
 });
 export const getStaticProps:GetStaticProps<Props> = async ({params}) => {
   const product=products.find(p=>p.slug==='visa-'+params?.country);
-  return product ? {props:{product}} : {notFound:true};
+  if (!product) return {notFound:true};
+  // Ship only this guide's references in its page props.
+  const official=(officialSources as Record<string, Reference>)[product.slug];
+  if (!official?.sources.length) throw new Error('Missing source for '+product.slug);
+  return {props:{product,official}};
 };
-export default function VisaGuide({product}:Props) {
-  return <Guide key={product.sku} product={product}/>;
+export default function VisaGuide({product,official}:Props) {
+  return <Guide key={product.sku} product={product} official={official}/>;
 }
-function Guide({product:p}:Props) {
+function Guide({product:p,official}:Props) {
   const name=p.name+' DIY Visa Guide';
   const [type,setType]=useState<'Tourist'|'Work'>('Tourist');
   const description='Choose a tourist or work guide for '+p.name+'. Get a WhatsApp link to your reviewed checklist and filing instructions in Vault.';
   const released=guideReleased(p.sku);
   const tone=palette.get(p.code) ?? PUBLIC_SHELF_CARD_PALETTE[0];
-  const official=(officialSources as Record<string,{sources:{label:string;url:string}[];lastReviewed:string}>)[p.slug];
   return <main data-visa-hero="" className={styles.page}>
     <div className={`${styles.flow} ${styles.country}`}>
     <Head><meta name="robots" content="noindex, follow" /></Head>
@@ -83,7 +87,7 @@ function Guide({product:p}:Props) {
         <summary>Documents to prepare</summary>
         <ul><li>A passport valid for your whole stay. Check the validity rule for {p.name}.</li><li>Recent photographs and proof of your travel dates.</li><li>Proof of funds and accommodation or an invitation, where requested.</li></ul>
         {p.code!=='SG' && p.question && <p>{p.question}</p>}
-        <p>Your guide lists exactly what applies to your passport and travel plans.</p>
+        <p>Confirm the passport validity period and required documents with the responsible authority before applying.</p>
       </details>
       <details className={styles.fold} style={questionTone(1)}>
         <summary>Fees and processing time</summary>
@@ -94,8 +98,10 @@ function Guide({product:p}:Props) {
         <p>Your guide names the official channel to apply for {p.name}, such as an online portal, an embassy or consulate, or a visa centre, and walks you through the filing steps.</p>
         {official&&<section className={`${styles.group} ${styles.sources}`} aria-label="Official sources">
           <h2>Official sources</h2>
+          <p>Confirm entry and work conditions for your passport, travel dates and route. A diplomatic contact can help identify the issuing authority. Territories may have separate rules.</p>
+          {official.sources.some(s=>s.url.includes('/foreign-travel-advice/'))&&<p>UK travel advice is for British passport holders. It does not establish eligibility for Indian passport holders.</p>}
           <ul>{official.sources.map(s=><li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<span className={styles.hidden}> (opens in a new tab)</span></a></li>)}</ul>
-          <small>{`Last reviewed ${official.lastReviewed}. Check the official source for current rules.`}</small>
+          <small>{`Reference links checked ${official.lastReviewed}. Check the official source for current rules.`}</small>
         </section>}
       </details>
       <details className={styles.fold} style={questionTone(3)}>
