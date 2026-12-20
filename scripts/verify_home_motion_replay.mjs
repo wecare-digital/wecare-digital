@@ -28,7 +28,7 @@ await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);
 const origin='http://127.0.0.1:'+server.address().port;
 const profiles=[{name:'desktop',width:1440,height:900,touch:false,body:20,code:16},{name:'mobile',width:390,height:844,touch:true,body:22,code:18},{name:'fold',width:280,height:653,touch:true,body:22,code:18},{name:'desktop-short',width:1440,height:420,touch:false,body:20,code:16}];
 const roles=['headline','description','flow-title','flow-lead','feature1','feature2','feature3','closing-eyebrow','closing-rule','closing1','closing2','closing3','closing-cta','dock-label','dock1','dock2','dock3','footer-sweep'];
-const timings=[[480,0],[450,120],[480,0],[450,120],[480,0],[480,120],[480,240],[480,0],[620,0],[500,340],[500,430],[500,520],[240,620],[480,0],[450,120],[450,240],[450,360],[1150,420]];
+const timings=[[480,0],[450,120],[480,0],[450,120],[480,0],[480,120],[480,240],[480,0],[620,0],[500,180],[500,250],[500,320],[240,380],[480,0],[450,120],[450,240],[450,360],[1150,420]];
 let browser;
 try{
   browser=await chromium.launch({headless:true,executablePath:process.env.HOME_QA_CHROME,args:['--disable-background-networking']});
