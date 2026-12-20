@@ -1,7 +1,7 @@
 import Button from '../../components/ui/Button';
 import PolicyDetails from '../../components/public/PolicyDetails';
 import { productPolicyCopy } from '../../content/productCommerce';
-import Link from 'next/link';
+import Pagination from '../../components/ui/Pagination';
 import React, { useState } from 'react';
 import PageShell from '../../components/public/PageShell';
 import products from '../../content/visaProducts.json';
@@ -10,7 +10,7 @@ import BrandLockup from '../../components/BrandLockup';
 import Select from '../../components/ui/Select';
 import { ShopCard } from '../../components/ShopListingView';
 import { PUBLIC_SHELF_CARD_PALETTE } from '../../lib/publicHeroRotation';
-import { PRODUCT_CHECKOUT, guideReleased } from '../../config/productCheckout';
+import { guideReleased } from '../../config/productCheckout';
 import styles from './visa.module.css';
 
 const aliases: Record<string,string> = { AE:'UAE Dubai Abu Dhabi', GB:'UK England Scotland', US:'USA America', TR:'Turkey', SZ:'Swaziland', CI:'Ivory Coast', CG:'Brazzaville', CD:'Kinshasa' };
@@ -21,24 +21,28 @@ const ordered = [...featured.flatMap(code => products.filter(p => p.code === cod
   ...products.filter(p => !featured.includes(p.code))];
 
 const palette = new Map(ordered.map((p,i)=>[p.code, PUBLIC_SHELF_CARD_PALETTE[i%4]]));
-const groups = new Map<string, typeof products>();
-for (const product of [...products].sort((a,b)=>a.name.localeCompare(b.name,'en'))) {
-  const initial = normalize(product.name)[0].toUpperCase();
-  if (!groups.has(initial)) groups.set(initial, []);
-  groups.get(initial)!.push(product);
-}
+const continents:Record<string,string> = {
+  "Asia": "AF AM AZ BH BD BT BN KH CN CY GE HK IN ID IR IQ IL JP JO KZ KW KG LA LB MO MY MV MN MM NP KP OM PK PS PH QA SA SG KR LK SY TW TJ TH TL TR TM AE UZ VN YE",
+  "Europe": "AX AL AD AT BY BE BA BG HR CZ DK EE FO FI FR DE GI GR GG VA HU IS IE IM IT JE LOCAL-KOSOVO LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SJ SE CH UA GB",
+  "Africa": "DZ AO BJ BW IO BF BI CV CM CF TD KM CD CG CI DJ EG GQ ER SZ ET GA GM GH GN GW KE LS LR LY MG MW ML MR MU YT MA MZ NA NE NG RE RW SH ST SN SC SL SO ZA SS SD TZ TG TN UG EH ZM ZW",
+  "North America": "AI AG AW BS BB BZ BM BQ VG CA KY CR CU CW DM DO SV GL GD GP GT HT HN JM MQ MX MS NI PA PR BL KN LC MF PM VC SX TT TC US VI",
+  "South America": "AR BO BR CL CO EC FK GF GY PY PE SR UY VE",
+  "Oceania": "AS AU CX CC CK FJ PF GU KI MH FM NR NC NZ NU NF MP PW PG PN WS SB TK TO TV UM VU WF",
+  "Antarctica": "AQ BV TF GS HM"
+};
+const byCode=new Map(Object.entries(continents).flatMap(([region,codes])=>codes.split(' ').map(code=>[code,region] as const)));
 
 // Restore only this history entry on client-side Back. Never persist search text to storage.
-let previous: {key:string;term:string;page:number;sort:string;href:string} | undefined;
+let previous: {key:string;term:string;page:number;region:string;href:string} | undefined;
 export default function VisaDirectory() {
   const [term,setTerm] = useState('');
   const [page,setPage] = useState(0);
-  const [sort,setSort] = useState('featured');
+  const [region,setRegion] = useState('');
   React.useEffect(()=>{
     const saved = previous;
     if (saved?.key && saved.key === window.history.state?.key) {
       setTerm(saved.term);
-      setSort(saved.sort);
+      setRegion(saved.region);
       setPage(saved.page);
       const frame = requestAnimationFrame(()=>{
         document.querySelector<HTMLAnchorElement>('main a[href="'+saved.href+'"]')?.focus();
@@ -47,20 +51,19 @@ export default function VisaDirectory() {
     }
     setTerm((new URLSearchParams(window.location.search).get('q') || '').slice(0,120));
   },[]);
-  const matches = ordered.filter(p => normalize([p.name,p.sku,p.code,aliases[p.code]].join(' ')).includes(normalize(term)));
-  if(sort==='az') matches.sort((x,y)=>x.name.localeCompare(y.name,'en'));
+  const matches = ordered.filter(p => (!region||byCode.get(p.code)===region) && normalize([p.name,p.sku,p.code,aliases[p.code]].join(' ')).includes(normalize(term)));
   const last = Math.ceil(matches.length/4)-1;
   const start = page*4;
   const current = matches.slice(start,start+4);
   const closed = products.every(p=>!guideReleased(p.sku));
-  return <PageShell title="DIY visa guides by destination" description="Find a personalised visa checklist and request a separate filing quote." canonical="/elsewhere/visa/">
+  return <PageShell title="DIY visa guides by destination" description="Find a tourist or work visa guide by destination or continent." canonical="/elsewhere/visa/">
     <main className={styles.page}>
       <div className={styles.badge}><BrandLockup compact iconOnly /> Visa services</div>
       <h1>Where are you <mark style={{background:PUBLIC_SHELF_CARD_PALETTE[2].fill}}>travelling?</mark></h1>
       <div className={styles.flow} onClickCapture={event=>{
         const link = (event.target as Element).closest('a');
         if(link?.pathname.startsWith('/elsewhere/visa/')) {
-          previous = {key:window.history.state?.key, term, page, sort, href:link.pathname};
+          previous = {key:window.history.state?.key, term, page, region, href:link.pathname};
         }
       }}>
         <BlogSearch value={term} onChange={value=>{setPage(0);setTerm(value.slice(0,120));}}
@@ -68,41 +71,20 @@ export default function VisaDirectory() {
           inputId="visa-search" label="Search destinations" placeholder="Search destination or SKU" noun="destinations" />
         <div className={styles.tools}>
           <strong>{matches.length} {matches.length===1?'destination':'destinations'}</strong>
-          <Select ariaLabel="Sort destinations" value={sort} onChange={value=>{setSort(value);setPage(0);}}
-            options={[{value:'featured',label:'Featured'},{value:'az',label:'A–Z'}]} />
+          <Select ariaLabel="Filter by continent" value={region} onChange={value=>{setRegion(value);setPage(0);}}
+            options={[{value:'',label:'All continents'},...Object.keys(continents).map(value=>({value,label:value}))]} />
         </div>
         {closed && <p>Enquiries only · Online orders are closed.</p>}
-        {last<0 && <Button type="button" variant="secondary" onClick={()=>{setTerm('');setPage(0);}}>Clear search</Button>}
+        {last<0 && <Button type="button" variant="secondary" onClick={()=>{setTerm('');setRegion('');setPage(0);}}>Clear search</Button>}
         <div className={styles.grid}>{current.map(p=>
           <ShopCard key={p.sku} query={term} palette={palette.get(p.code)}
             listing={{name:p.name,slug:p.slug,sku:p.sku,href:p.path,source:'catalogue',blurb:'DIY Visa Kit'}}
             description={!closed&&!guideReleased(p.sku)?'DIY Visa Kit · Enquiry only':'DIY Visa Kit'}
-            price={PRODUCT_CHECKOUT[p.slug].formattedPrice} />
+            price="" />
         )}</div>
-        {last>0 && <nav className={styles.pager} aria-label="Destinations">
-          <Button variant="secondary" glyph={false} size="sm" type="button" disabled={!page} aria-label="Previous destinations" onClick={()=>setPage(page-1)}>←</Button>
-          <span aria-live="polite">{start+1}–{start+current.length} of {matches.length}</span>
-          <Button variant="secondary" glyph={false} size="sm" type="button" disabled={page===last} aria-label="Next destinations" onClick={()=>setPage(page+1)}>→</Button>
-        </nav>}
-        <p>Base prices exclude taxes and charges. Official fees and assisted filing are separate.</p>
-        <section aria-labelledby="destinations">
-          <h2 id="destinations">All destinations A–Z</h2>
-          <nav className={styles.letters} aria-label="Jump to a letter">
-            {Array.from(groups.keys(),letter=><a key={letter} href={'#visa-'+letter}>{letter}</a>)}
-          </nav>
-          <div className={styles.index}>
-            {Array.from(groups,([letter,items])=>
-              <section key={letter}>
-                <h3 id={'visa-'+letter} tabIndex={-1}>{letter}</h3>
-                <ul>{items.map(p=><li key={p.sku}>
-                  <Link prefetch={false} href={p.path}>{p.name}</Link>
-                </li>)}</ul>
-                <a href="#destinations">Back to A–Z ↑</a>
-              </section>
-            )}
-          </div>
-        </section>
-        <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your personalised guide and optional assisted filing quote are delivered digitally via WhatsApp." />
+        {last>0 && <Pagination currentPage={page+1} totalPages={last+1} onPageChange={n=>setPage(n-1)} ariaLabel="Destinations" />}
+        <p>Official fees and assisted filing are separate.</p>
+        <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your reviewed guide is delivered digitally through Vault." />
       </div>
     </main>
   </PageShell>;

@@ -377,7 +377,8 @@ def test_optional_flight_removal_preserves_only_completed_legs():
             action = remove[0]["on-click-action"]
             assert action["name"] == "navigate"
             assert action["next"]["name"] == "TRAVELLERS"
-            assert action["payload"] == {"trip": "${data.trip}", "history": "${data.history}", "notice": ""}
+            assert action["payload"] == {"trip": "${data.trip}", "history": "${data.history}", "notice": "",
+                                         **{k: "${data." + k + "}" for k in ("adults", "children", "infants", "infant_seats", "cabin")}}
         assert ("＋ Add another flight" in json.dumps(fields, ensure_ascii=False)) == (count < 5)
     assert flow["screens"][-1]["layout"]["children"][2]["text"] == "Trip ready"
 
@@ -489,7 +490,7 @@ def test_trip_preview_is_separate_from_manual_continue():
         "Example: DEL to BOM 28 Jan, back 4 Feb, 2 adults.")
     items = screen["layout"]["children"][-1]["children"]
     preview = next(x for x in items if x.get("text") == "Preview my trip")
-    assert preview["on-click-action"] == {"name": "data_exchange", "payload": {"query": "${form.query}"}}
+    assert preview["on-click-action"] == {"name": "data_exchange", "payload": {"query": "${form.query}", "inline": True}}
     manual = items[-1]["on-click-action"]
     assert manual["next"]["name"] == "ITINERARY"
     assert manual["payload"]["trip"] == "${form.trip}" and "query" not in manual["payload"]
@@ -622,3 +623,42 @@ def test_new_multicity_leg_and_edit_description_with_airport_choice(monkeypatch)
     assert add["from2"] == "BOM" and add["show2"]
     review = j._check(dict(add, to2="CCU", date2=day.isoformat()), None)["data"]
     assert review["summary"] and review["trip"] == "Multi-city"
+
+
+@pytest.mark.parametrize("suffix,trip", [("", "One-way"), (", back 4 Feb", "Return"), (" then CCU 4 Feb", "Multi-city")])
+def test_preview_uses_guided_itinerary(monkeypatch, suffix, trip):
+    from lambda_utils import flight_journey as j
+    monkeypatch.setattr(j, "verify_launch", lambda *_: "owner")
+    monkeypatch.setattr(j.boto3, "resource", Mock())
+    monkeypatch.setattr(j, "airports", lambda _, a, b: (
+        [{"id": a}], [{"id": "BOM"}, {"id": "NMI"}] if b == "Mumbai" else [{"id": b}]))
+    flow = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())
+    screens = {s["id"]: s for s in flow["screens"]}
+    assert not {"PICK", "PREFILL"} & screens.keys()
+    assert flow["routing_model"]["TRIP"] == ["ITINERARY"]
+    query = f"DEL to Mumbai 28 Jan{suffix}, 2 adults, business"
+    step = j.route("data_exchange", "TRIP", dict(query=query, inline=True), "test")
+    assert step["screen"] == "ITINERARY"
+    state = step["data"]
+    assert state["trip"] == trip and state["src"] == "DEL" and state["dst"] == ""
+    assert state["departure"].endswith("-01-28")
+    assert state["return_date"].endswith("-02-04") == (trip == "Return")
+    for i in range(2 if trip == "Multi-city" else 1):
+        state = step["data"]
+        screen = screens[step["screen"]]
+        assert screen["data"].keys() <= state.keys()
+        if i:
+            assert state["src"] == "NMI" and state["dst"] == "CCU"
+        form = screen["layout"]["children"][-1]
+        values = {k: state[v[7:-1]] for k, v in form["init-values"].items()}
+        if not i:
+            values["dst"] = "NMI"
+        payload = form["children"][-1]["on-click-action"]["payload"]
+        body = {k: state[v[7:-1]] if v.startswith("${data.") else
+                values[v[7:-1]] if v.startswith("${form.") else v for k,v in payload.items()}
+        step = j.route("data_exchange", step["screen"], body, "test")
+    assert step["screen"] == "TRAVELLERS"
+    assert step["data"]["adults"] == "2" and step["data"]["cabin"] == "Business"
+    legs = json.loads(step["data"]["history"])
+    if trip == "Return":
+        assert legs[1][:2] == ["NMI", "DEL"]

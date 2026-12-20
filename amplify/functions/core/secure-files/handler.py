@@ -1943,6 +1943,44 @@ def _admin_request_payment(file_id: str, event: Dict[str, Any], origin: str) -> 
         delivery_address_confirmation=confirmation)
 
 
+def _approve_visa_delivery(file_id, event, origin, body):
+    """Use the exact paid guide order for one new customer-owned file, never a second charge."""
+    blocked = cors_response(409, {"error":"VISA_DELIVERY_NOT_CONFIRMED",
+        "message":"Check the paid order and Vault log before retrying. Do not charge again."}, origin)
+    actor = (event.get("_auth") or {}).get("username")
+    item, refusal = _owned_file_for_admin(file_id)
+    if (not actor or refusal or not item or item.get("contentType") != "application/pdf"
+            or _file_access_state(item, int(time.time())) != "UNPAID"
+            or not _vault_file_storage_ready(item) or item.get("accessResendRequestId")):
+        return blocked
+    order_id, sku, purpose = (body.get(k) for k in ("visaOrderId", "sku", "purpose"))
+    if (not isinstance(order_id, str) or purpose not in ("Tourist", "Work")
+            or not isinstance(sku, str) or not re.fullmatch(r"EV[0-9A-F]{6}", sku)
+            or item.get("originalFilename") != f"{sku}-{purpose}-{order_id}.pdf"):
+        return blocked
+    try:
+        response = _lambda_client().invoke(FunctionName=BUSINESS_API_FUNCTION,
+            InvocationType="RequestResponse", Payload=json.dumps({
+                "internalAction":"approveVisaGuide", "orderId":order_id, "sku":sku, "purpose":purpose,
+                "owner":item["ownerCustomerId"], "fileId":file_id, "actor":actor}).encode())
+        proof = json.loads(response["Payload"].read())
+        if (response.get("FunctionError") or proof.get("approved") is not True
+                or proof.get("fileId") != file_id or proof.get("orderId") != order_id):
+            return blocked
+        grant = {"grantId":"visa-guide#" + order_id, "paid":True,
+                 "ownerPhone":item["ownerPhone"], "customerId":item["ownerCustomerId"],
+                 "orderId":order_id, "fileId":file_id, "paymentId":proof["paymentId"],
+                 "paidAmountPaise":proof["amountPaise"]}
+        entitlement = _ensure_entitlement(grant)
+        if (not entitlement or entitlement.get("orderId") != order_id
+                or not _point_file_at_entitlement(grant, entitlement)):
+            return blocked
+    except Exception:
+        return blocked
+    # Use the normal authenticated staff sender and its delivery log/window checks.
+    return _admin_send_access(file_id, {**event, "body":json.dumps({"requestId":str(uuid.uuid4())})}, origin)
+
+
 def _admin_send_access(file_id: str, event: Dict[str, Any], origin: str) -> Dict[str, Any]:
     """Resend Access Vault and persist the authenticated staff actor. Never charges."""
     item, refusal = _owned_file_for_admin(file_id)
@@ -3674,6 +3712,12 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         if len(tail) == 2 and tail[1] == "request-payment" and method == "POST":
             return _admin_request_payment(tail[0], event, origin)
         if len(tail) == 2 and tail[1] == "send-access" and method == "POST":
+            try:
+                params = json.loads(event.get("body") or "{}")
+            except (TypeError, ValueError):
+                return cors_response(400, {"error":"INVALID_ACCESS_REQUEST"}, origin)
+            if isinstance(params, dict) and "visaOrderId" in params:
+                return _approve_visa_delivery(tail[0], event, origin, params)
             return _admin_send_access(tail[0], event, origin)
 
         return cors_response(404, {"error": f"Unknown route {path}"}, origin)

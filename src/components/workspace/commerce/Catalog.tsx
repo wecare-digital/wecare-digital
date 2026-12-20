@@ -1,3 +1,4 @@
+import VisaRequests from './VisaRequests';
 import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import Select from '../../../components/ui/Select';
 /**
@@ -53,7 +54,7 @@ type PriceCard = {
   convenienceGstPaise:number; totalPayablePaise:number;
 };
 type CatalogueCheck = {ok:boolean; productCount:number; variantCount:number; issues:string[]; priceCards:PriceCard[]};
-type Tab = 'products';
+type Tab = 'products' | 'visa';
 type VariantDraft = { price: string; label: string };
 
 const API_ROOT = (process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api')
@@ -287,7 +288,7 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
         />
 
         <nav aria-label="Commerce sections" style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
-          {(['products'] as Tab[]).map(id => (
+          {(['products','visa'] as Tab[]).map(id => (
             <Button variant="secondary" glyph={ false } key={id} onClick={() => setTab(id)}
               aria-pressed={tab === id}
               style={{
@@ -295,7 +296,7 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                 border: '1px solid #bdd0c7',
                 background: tab === id ? '#1b4837' : '#fff',
                 color: tab === id ? '#fff' : '#1b4837',
-              }}>{id === 'products' ? 'Products & variants' : 'Publishing'}</Button>
+              }}>{id === 'products' ? 'Products & variants' : 'Visa requests'}</Button>
           ))}
         </nav>
 
@@ -303,6 +304,7 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
         {message && <div role="status" style={{ color: '#176440', margin: '10px 0' }}>{message}</div>}
         {busy && <div role="status" style={{ marginBottom: 12 }}><Spinner size="sm" /> Updating...</div>}
 
+        {tab === 'visa' && <VisaRequests />}
         {tab === 'products' && (
           <div style={{ display: 'grid', gap: 18, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 350px), 1fr))' }}>
             <section style={boxStyle} aria-label="Products">

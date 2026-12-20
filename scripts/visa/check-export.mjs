@@ -13,10 +13,10 @@ function checkLandmark(html,path) {
 checkLandmark(directory,'Visa directory');
 assert.equal(data.length,250);
 assert.match(directory,/data-public-search-field="standard"/);
-const index=directory.split('<section aria-labelledby="destinations">')[1]?.split('</main>')[0];
-assert.ok(index,'Missing server-rendered A–Z');
-const links=[...index.matchAll(/<a\b[^>]* href="(\/elsewhere\/visa\/[^"]+\/)"/g)].map(match=>match[1]);
-assert.deepEqual(links.sort(),data.map(p=>p.path).sort(),'Exactly one initial index anchor per guide');
+assert.ok(!directory.includes('All destinations A–Z'));
+assert.match(directory,/Filter by continent/);
+assert.match(directory,/data-workspace-pagination/);
+assert.equal((directory.match(/data-shop-slug="visa-/g)||[]).length,4);
 for (const key of ['path','sku','slug','productId','title','meta']) {
   assert.equal(new Set(data.map(row=>row[key])).size,250,key);
 }
@@ -33,7 +33,8 @@ for(const p of data){
   assert.match(html,/aria-label="Breadcrumb"/);
   assert.match(p.sku,/^[A-Z0-9]{8}$/);
   assert.ok(mappings.includes(`'${p.slug}': line( '${p.productId}', '${p.slug}', '${p.sku}'`),p.sku);
-  assert.ok(directory.includes('href="'+p.path+'"'),p.path);
+  assert.ok(html.includes('Choose visa type') && html.includes('Tourist') && html.includes('Work'),p.path);
+  assert.ok(!html.includes('Review total') && !html.includes('Check availability'),p.path);
   assert.ok(sitemap.includes('<loc>https://wecare.digital'+p.path+'</loc>'),p.path);
   assert.ok(isIndexableHtml(html,p.path.slice(0,-1)),p.path);
   assert.ok(html.includes(p.sku) && html.includes('Order your guide') && !html.includes('Online orders are closed.'),p.path);
