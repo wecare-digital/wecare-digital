@@ -37,6 +37,17 @@ class VisaDelivery(unittest.TestCase):
                 ref['catalogItemId']='other'
                 self.assertIs(label(spec,[{'catalogReference':ref}]),spec)
 
+    def test_cart_purpose(self):
+        purpose = load_function('ecommerce/checkout', '_visa_cart_purpose', {'re':re})
+        options = {'variantId':'EVD1F093'}
+        line = {'catalogReference':{'catalogItemId':'product','options':options}, 'quantity':1}
+        self.assertEqual(purpose([line]), '')
+        for value in ('Tourist','Work','other',None):
+            options['visaType'] = value
+            self.assertEqual(purpose([line]), value if value in ('Tourist','Work') else '')
+        self.assertEqual(purpose([{'variantId':'EVD1F093','quantity':1}]), '')
+        self.assertIsNone(purpose([{'variantId':'OTHER','quantity':1}]))
+
     def test_staff_claim(self):
         db = Mock()
         claim = load_function('messaging/whatsapp-business-api','_claim_visa_guide',
