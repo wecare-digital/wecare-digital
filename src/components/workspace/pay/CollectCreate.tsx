@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React from 'react';
 import * as api from '../../../api/client';
 import * as collectApi from '../../../api/collect';
@@ -21,8 +22,8 @@ export default function CollectCreate({onPreview,onCreated}:{onPreview:(p:Collec
   const issues=React.useMemo(()=>collectDraftIssues(customer,lines,express),[customer,lines,express]);
   React.useLayoutEffect(()=>{currentKey.current=key;},[key]);
   const ready=!!key&&quote?.key===key&&!!quote.value.previewFingerprint&&!!quote.value.previewImageBase64&&!loading;
-  React.useEffect(()=>{try{const saved=sessionStorage.getItem(PENDING_KEY);if(saved)setPending(saved);}catch{/* The server reference still guards this page's intent. */}},[]);
-  React.useEffect(()=>{let active=true;setQuote(null);setLoading(!!key);if(!request||!key){onPreview({state:'blocked',label:'Complete these details to preview the invoice',details:issues});return()=>{active=false;};}
+  React.useEffect(()=>scheduleRequest( () => {try{const saved=sessionStorage.getItem(PENDING_KEY);if(saved)setPending(saved);}catch{/* The server reference still guards this page's intent. */}} ),[]);
+  React.useEffect(()=>scheduleRequest( () => {let active=true;setQuote(null);setLoading(!!key);if(!request||!key){onPreview({state:'blocked',label:'Complete these details to preview the invoice',details:issues});return()=>{active=false;};}
     onPreview({state:'loading',label:'Rendering your invoice preview…',details:['The server is checking the customer and calculating the invoice image.']});
     const timer=setTimeout(()=>{void collectApi.quoteCollect(request).then(value=>{
       if(!active||currentKey.current!==key)return;
@@ -30,7 +31,7 @@ export default function CollectCreate({onPreview,onCreated}:{onPreview:(p:Collec
       setQuote({key,value});setNotice('');onPreview({src:`data:image/png;base64,${value.previewImageBase64}`,label:'Server-rendered draft · no invoice number issued'});
     }).catch(()=>{if(active){setNotice('Server preview could not be loaded. Nothing can be confirmed yet.');onPreview({state:'error',label:'Invoice preview unavailable',details:['Refresh the server preview to try again.']});}}).finally(()=>{if(active)setLoading(false);});},350);
     return()=>{active=false;clearTimeout(timer);};
-  },[key,request,onPreview,previewRevision,issues]);
+  } ),[key,request,onPreview,previewRevision,issues]);
   const select=(c:api.Contact|null)=>{setCustomer(c);setCreated(null);};
   const update=(index:number,field:keyof CollectLine,value:string)=>setLines(rows=>rows.map((row,n)=>n===index?{...row,[field]:value}:row));
   const showSaved=async(invoice:api.Invoice)=>{

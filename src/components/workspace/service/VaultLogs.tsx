@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React from 'react';
 import * as api from '../../../api/client';
 import type { SecureFileLog } from '../../../api/client';
@@ -50,7 +51,7 @@ export default function VaultLogs () {
     setLoading( false );
   }, [] );
 
-  React.useEffect( () => { void load(); }, [ load ] );
+  React.useEffect( () => scheduleRequest( () => { void load(); } ), [ load ] );
 
   React.useEffect( () => {
     let active = true;

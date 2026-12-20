@@ -15,6 +15,8 @@
  * the GET of an already server-issued private https asset URL, byte-verified — exactly as the
  * live CollectLog does it).
  */
+import NextImage from 'next/image';
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import EmptyState from '../../ui/EmptyState';
 import Modal from '../../ui/Modal';
 import React from 'react';
@@ -74,12 +76,12 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
     return () => { active = false; };
   }, [ revision, refresh ] );
 
-  React.useEffect( () => {
-    const seq = ++sequence.current;
+  React.useEffect( () => scheduleRequest( () => { const sequenceRef = sequence;
+    const seq = ++sequenceRef.current;
     setInvoice( null ); setHistory( null ); setOrder( null ); onPreview( null );
     if ( !selected ) return;
     void service.collectInvoice( selected ).then( async inv => {
-      if ( sequence.current !== seq ) return;
+      if ( sequenceRef.current !== seq ) return;
       if ( !collectScope( inv ) ) throw new Error( 'This invoice is outside Collect.' );
       setInvoice( inv );
       const asset = latestInvoiceImage( inv );
@@ -87,13 +89,13 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
       const internal = inv.internalOrderId || ( /^[a-f0-9-]{36}$/i.test( inv.orderId || '' ) ? inv.orderId : '' );
       if ( internal ) {
         const linked = await api.getOrder( internal );
-        if ( sequence.current === seq && linked?.invoiceId === inv.invoiceId && ( !inv.orderNumber || linked.orderNumber === inv.orderNumber ) ) setOrder( linked );
+        if ( sequenceRef.current === seq && linked?.invoiceId === inv.invoiceId && ( !inv.orderNumber || linked.orderNumber === inv.orderNumber ) ) setOrder( linked );
       }
-    } ).catch( () => { if ( sequence.current === seq ) setNotice( 'Invoice details could not be verified. Refresh before taking action.' ); } );
-    void service.collectDelivery( selected ).then( data => { if ( sequence.current === seq ) setHistory( data ); } )
-      .catch( () => { if ( sequence.current === seq ) setNotice( 'Delivery evidence is unavailable. No delivery or read status is assumed.' ); } );
-    return () => { sequence.current++; };
-  }, [ selected, refresh, onPreview ] );
+    } ).catch( () => { if ( sequenceRef.current === seq ) setNotice( 'Invoice details could not be verified. Refresh before taking action.' ); } );
+    void service.collectDelivery( selected ).then( data => { if ( sequenceRef.current === seq ) setHistory( data ); } )
+      .catch( () => { if ( sequenceRef.current === seq ) setNotice( 'Delivery evidence is unavailable. No delivery or read status is assumed.' ); } );
+    return () => { sequenceRef.current++; };
+  } ), [ selected, refresh, onPreview ] );
 
   const reload = () => { setModal( false ); setRefresh( n => n + 1 ); };
 
@@ -274,7 +276,7 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
         </> }>
           <div className="cl-dialog">
             <p className="cl-meta">From WECARE.DIGITAL · +91 93309 94400<br />To { invoice.customerPhone }<br />Template: wecare_default_invoice_image_template · 1782246473079550</p>
-            <img className="cl-img" src={ image.url } alt={ 'Exact saved receipt ' + invoice.invoiceNumber } />
+            <NextImage unoptimized width={640} height={480} style={{ width: 'auto', height: 'auto' }} className="cl-img" src={ image.url } alt={ 'Exact saved receipt ' + invoice.invoiceNumber } />
             <p className="cl-meta">One explicit resend request. The server rechecks payment, recipient and this saved image.</p>
           </div>
         </Modal>
@@ -336,7 +338,7 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
         .cl-meta{ font-size:12px; line-height:1.6; color:var(--text-muted,#6b7280); margin:6px 0 0; overflow-wrap:anywhere; }
         .cl-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
         .cl-dialog{ display:grid; gap:12px; }
-        .cl-img{ display:block; max-width:100%; height:auto; max-height:40vh; margin:0 auto; }
+        :global(.cl-img){ display:block; max-width:100%; height:auto; max-height:40vh; margin:0 auto; }
       ` }</style>
     </section>
   );

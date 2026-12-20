@@ -9,6 +9,7 @@
  * - System events from webhook handler
  */
 
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import Layout from '../../../components/Layout';
@@ -83,22 +84,22 @@ const WABADashboard: React.FC<PageProps> = ({ signOut, user, embedded = false })
   const [customTopicArn, setCustomTopicArn] = useState('');
   const [customRoleArn, setCustomRoleArn] = useState('');
 
-  const loadSnsStatus = async (wabaId?: string) => {
+  const loadSnsStatus = useCallback( async (wabaId?: string) => {
     const id = wabaId || selectedWaba?.id;
     if (!id) return;
     setSnsLoading(true);
     try {
       const status = await api.getWABASNSSubscriptionStatus(id);
       setSnsStatus(status);
-      if (status?.defaultTopicArn && !customTopicArn) {
-        setCustomTopicArn(status.defaultTopicArn);
+      if (status?.defaultTopicArn) {
+        setCustomTopicArn(current => current || status.defaultTopicArn);
       }
     } catch (err) {
       console.error('Failed to load SNS status:', err);
     } finally {
       setSnsLoading(false);
     }
-  };
+  }, [selectedWaba?.id] );
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -130,15 +131,15 @@ const WABADashboard: React.FC<PageProps> = ({ signOut, user, embedded = false })
     } finally {
       setLoading(false);
     }
-  }, [selectedWaba]);
+  }, [loadSnsStatus, selectedWaba, toast]);
 
-  useEffect(() => {
+  useEffect(() => scheduleRequest( () => {
     loadData();
     const interval = setInterval(loadData, 60000); // Refresh every minute
     return () => clearInterval(interval);
-  }, []);
+  } ), [loadData]);
 
-  useEffect(() => {
+  useEffect(() => scheduleRequest( () => {
     const id = selectedWaba?.wabaId || selectedWaba?.id;
     if (!id) { setObaStatus(null); return; }
     let live = true;
@@ -146,7 +147,7 @@ const WABADashboard: React.FC<PageProps> = ({ signOut, user, embedded = false })
       .then(s => { if (live) setObaStatus(s); })
       .catch(() => { if (live) setObaStatus(null); });
     return () => { live = false; };
-  }, [selectedWaba?.wabaId, selectedWaba?.id]);
+  } ), [selectedWaba?.wabaId, selectedWaba?.id]);
 
   const handleSelectWaba = async (wabaId: string) => {
     try {
@@ -527,7 +528,7 @@ const WABADashboard: React.FC<PageProps> = ({ signOut, user, embedded = false })
                     </div>
                     <div className="sns-actions">
                       <Button variant="primary" size="sm"
-                       
+
                         onClick={handleSubscribeSNS}
                         disabled={snsLoading}
                       >
@@ -535,7 +536,7 @@ const WABADashboard: React.FC<PageProps> = ({ signOut, user, embedded = false })
                       </Button>
                       {snsStatus?.isSubscribed && (
                         <Button variant="danger" size="sm"
-                         
+
                           onClick={handleUnsubscribeSNS}
                           disabled={snsLoading}
                         >
@@ -543,7 +544,7 @@ const WABADashboard: React.FC<PageProps> = ({ signOut, user, embedded = false })
                         </Button>
                       )}
                       <Button variant="secondary" size="sm"
-                       
+
                         onClick={() => loadSnsStatus()}
                         disabled={snsLoading}
                       >

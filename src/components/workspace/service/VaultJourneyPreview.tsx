@@ -6,6 +6,7 @@
  * record. Body copy below is a visual reference to approved Meta templates; only
  * the existing sender and Meta decide the actual message and dynamic payload.
  */
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React from 'react';
 import Link from 'next/link';
 import { getSystemConfigResult, getTemplateDetails, type SecureFile } from '../../../api/client';
@@ -202,7 +203,7 @@ export default function VaultJourneyPreview ( props: Props ) {
     paidIdByStage[ activeStage ] && registryStep?.templateId
     && paidIdByStage[ activeStage ] !== registryStep.templateId
   );
-  const paidTemplateRows = [
+  const paidTemplateRows = React.useMemo( () => [
     { stage: 2, label: 'Review & Pay', name: props.templates?.nativePay || stages[ 0 ].fallback,
       metaId: metaIds?.nativePay || props.journey?.steps.find( s => s.role === 'native_payment' )?.templateId || '' },
     { stage: 3, label: 'Payment status ×2', name: props.templates?.orderStatus || stages[ 1 ].fallback,
@@ -211,7 +212,7 @@ export default function VaultJourneyPreview ( props: Props ) {
       metaId: metaIds?.receipt || props.journey?.steps.find( s => s.role === 'receipt' )?.templateId || '' },
     { stage: 5, label: 'Access Vault', name: props.templates?.delivery || stages[ 3 ].fallback,
       metaId: metaIds?.delivery || props.journey?.steps.find( s => s.role === 'access' )?.templateId || '' },
-  ];
+  ], [ props.templates, metaIds, props.journey ] );
 
   const [ copies, setCopies ] = React.useState<Record<string, MetaTemplateCopy>>( {} );
   const [ copyLoading, setCopyLoading ] = React.useState( false );
@@ -220,7 +221,7 @@ export default function VaultJourneyPreview ( props: Props ) {
 
   // Read the CURRENT Meta template BODY by the backend-provided ID. This API is
   // staff-only and read-only; nothing here creates a message or alters a template.
-  React.useEffect( () => {
+  React.useEffect( () => scheduleRequest( () => {
     // Check every visible row against live Meta. If pricing has not supplied an
     // ID yet, use the saved registry's ID as a lookup HINT, never as proof of approval.
     const requested = paidTemplateRows.map( item => ( { id: item.metaId, name: item.name } ) )
@@ -252,10 +253,7 @@ export default function VaultJourneyPreview ( props: Props ) {
       setCopyLoading( false );
     } );
     return () => { active = false; };
-  }, [ paidTemplateRows[ 0 ].metaId, paidTemplateRows[ 0 ].name,
-    paidTemplateRows[ 1 ].metaId, paidTemplateRows[ 1 ].name,
-    paidTemplateRows[ 2 ].metaId, paidTemplateRows[ 2 ].name,
-    paidTemplateRows[ 3 ].metaId, paidTemplateRows[ 3 ].name ] );
+  } ), [paidTemplateRows] );
 
   React.useEffect( () => {
     let active = true;
@@ -458,7 +456,7 @@ export default function VaultJourneyPreview ( props: Props ) {
               ? 'Live price breakdown unavailable. Do not request payment until it recovers.'
               : 'Prices are server-provided. The actual invoice image is created after verified capture.' }
         </p>
-        
+
       </details>
 
       <details className={ styles.historyDetails }>

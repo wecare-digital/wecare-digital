@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React from 'react';
 import type {PDFDocumentProxy,PDFDocumentLoadingTask,RenderTask} from 'pdfjs-dist';
 import {nativeVaultPdfRequired,loadNativeVaultPdf} from '../../../lib/vaultPreview';
@@ -8,7 +9,7 @@ export default function VaultPdfPreview({src,onRendered}:{src:string;onRendered?
  const canvas=React.useRef<HTMLCanvasElement>(null);
  const [native,setNative]=React.useState(false),[nativeSource,setNativeSource]=React.useState('');
  const [pdfDoc,setPdfDoc]=React.useState<PDFDocumentProxy|null>(null),[page,setPage]=React.useState(1),[status,setStatus]=React.useState<'loading'|'ready'|'error'>('loading');
- React.useEffect(()=>{let active=true;let loading:PDFDocumentLoadingTask|undefined;setPdfDoc(null);setPage(1);setStatus('loading');
+ React.useEffect(()=>scheduleRequest( () => {let active=true;let loading:PDFDocumentLoadingTask|undefined;setPdfDoc(null);setPage(1);setStatus('loading');
   const nativeViewer=nativeVaultPdfRequired(navigator.userAgent,typeof Promise.withResolvers==='function');setNative(nativeViewer);setNativeSource('');
   // A hung import/worker/getDocument would otherwise leave the panel on "loading" forever,
   // reading as a silent blank. Bound the wait: on timeout, surface the same actionable error
@@ -23,7 +24,7 @@ export default function VaultPdfPreview({src,onRendered}:{src:string;onRendered?
    return loading.promise.then(value=>{if(active)setPdfDoc(value);});
   }).catch(()=>{if(active)setStatus('error');});
   return()=>{active=false;clearTimeout(stall);void loading?.destroy();};
- },[src]);
+ } ),[src]);
  React.useEffect(()=>{if(!pdfDoc||!canvas.current)return;let active=true;let render:RenderTask|undefined;setStatus('loading');const target=canvas.current;target.dataset.rendered='false';
   void pdfDoc.getPage(page).then(value=>{if(!active)return;const original=value.getViewport({scale:1}),width=Math.max(240,target.parentElement?.clientWidth||420),density=Math.min(window.devicePixelRatio||1,2);const scale=Math.min(width/original.width*density,Math.sqrt(3000000/(original.width*original.height)));const viewport=value.getViewport({scale});target.width=Math.ceil(viewport.width);target.height=Math.ceil(viewport.height);render=value.render({canvas:target,viewport,annotationMode:0});return render.promise.then(()=>{if(active){target.dataset.rendered='true';setStatus('ready');onRendered?.();}});}).catch(()=>{if(active)setStatus('error');});
   return()=>{active=false;render?.cancel();};

@@ -1,3 +1,5 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
+import { useInputsChanged } from '../../../lib/useInputsChanged';
 import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import React from 'react';
 import * as api from '../../../api/client';
@@ -8,21 +10,21 @@ import Button from '../../ui/Button';
 interface Props{customer?:api.Contact|null;unified?:boolean;price:ServicePrice;templates:ServicePaymentTemplates|null;loadingPrice:boolean;refreshPrice:()=>void;}
 const usable=(c:api.Contact)=>!!c.id&&!!c.phone&&!c.deletedAt&&!c.archivedAt;
 export default function ContributeStaffControls({price,templates,loadingPrice,refreshPrice,customer,unified=false}:Props){
- const [contacts,setContacts]=React.useState<api.Contact[]>([]),[query,setQuery]=React.useState(''),[selected,setSelected]=React.useState<api.Contact|null>(null);
+ const [contacts,setContacts]=React.useState<api.Contact[]>([]),[query,setQuery]=React.useState(''),[selected,setSelected]=React.useState<api.Contact|null>(unified ? customer || null : null);
  const [loading,setLoading]=React.useState(true),[error,setError]=React.useState(''),[editing,setEditing]=React.useState<'new'|'edit'|null>(null),[refresh,setRefresh]=React.useState(0);
  const [readiness,setReadiness]=React.useState<'checking'|'ready'|'blocked'>('checking'),[reason,setReason]=React.useState(''),[approved,setApproved]=React.useState(false),[templateReason,setTemplateReason]=React.useState('');
  const [review,setReview]=React.useState(false),[sending,setSending]=React.useState(false),[locked,setLocked]=React.useState(false),[outcome,setOutcome]=React.useState('');
  const busy=React.useRef(false);const confirm=useConfirm();
- React.useEffect(()=>{if(unified){setSelected(customer||null);setReview(false);}},[customer,unified]);
+ if ( useInputsChanged( customer,unified ) ) {if(unified){setSelected(customer||null);setReview(false);}}
 
- React.useEffect(()=>{if(unified)return;let active=true;setLoading(true);setError('');setContacts([]);
+ React.useEffect(()=>scheduleRequest( () => {if(unified)return;let active=true;setLoading(true);setError('');setContacts([]);
   const timer=setTimeout(()=>{void (query.trim()?api.searchContactsResult(query,40):api.listContactsResult()).then(result=>{if(!active)return;if(!result.ok){setError(result.failure.message||'Customer lookup failed.');return;}setContacts(result.data.filter(usable));}).catch(()=>{if(active)setError('Customers could not be loaded. Reload to retry.');}).finally(()=>{if(active)setLoading(false);});},query.trim()?250:0);
   return()=>{active=false;clearTimeout(timer);};
- },[query,refresh,unified]);
- React.useEffect(()=>{let active=true;setReadiness('checking');setApproved(false);
+ } ),[query,refresh,unified]);
+ React.useEffect(()=>scheduleRequest( () => {let active=true;setReadiness('checking');setApproved(false);
   void Promise.all([api.getStaffContributionSendReadiness(),templates?.templateIds?.nativePay?api.getTemplateDetailsResult(templates.templateIds.nativePay):Promise.resolve(null)]).then(([ready,result])=>{if(!active)return;const t=result?.ok?result.data:null;setTemplateReason(result&&!result.ok?result.failure.message:!templates?.templateIds?.nativePay?'Payment template reference is missing.':'');setReadiness(ready.sendEnabled&&ready.amountPaise===41307?'ready':'blocked');setReason(ready.reason);const parts=Array.isArray(t?.components)?t.components:[];setApproved(t?.status==='APPROVED'&&t?.name===templates?.nativePay&&(!t?.id||String(t.id)===templates?.templateIds?.nativePay)&&parts.some((p:any)=>p.type==='HEADER'&&p.format==='IMAGE')&&parts.some((p:any)=>p.type==='BUTTONS'&&p.buttons?.some((b:any)=>b.type==='ORDER_DETAILS')));}).catch(()=>{if(active){setReadiness('blocked');setReason('Payment checks unavailable.');}});
   return()=>{active=false;};
- },[templates?.templateIds?.nativePay,templates?.nativePay,refresh]);
+ } ),[templates?.templateIds?.nativePay,templates?.nativePay,refresh]);
  const b=price.available?price.breakdown:undefined;
  const exact=price.available&&price.paise===30000&&b?.totalPayablePaise===41307&&b.itemSubtotalPaise===30000&&b.supplyGstPaise===5400&&b.delightPaise===177&&b.expressPaise===4900&&b.convenienceFeePaise===1003&&b.convenienceGstPaise===181&&b.collectionBeforeConveniencePaise===40123;
  const canReview=!!selected&&exact&&!loadingPrice&&!editing&&!locked&&!sending;

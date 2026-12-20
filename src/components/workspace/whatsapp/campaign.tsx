@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 ﻿/**
  * WhatsApp Campaign Page
@@ -116,7 +117,7 @@ const WhatsAppCampaignPage: React.FC<PageProps> = ( { signOut, user, embedded = 
     }
   }, [ selectedWaba, toast ] );
 
-  useEffect( () => { loadData(); }, [ loadData ] );
+  useEffect( () => scheduleRequest( () => { loadData(); } ), [ loadData ] );
 
   useEffect( () => {
     let live = true;

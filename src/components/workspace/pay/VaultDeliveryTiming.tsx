@@ -3,6 +3,7 @@
  * Processing -> Completed has a fixed 1s gap for Vault. All other steps before the paid receipt have no added wait.
  * Payment capture and exact-file entitlement remain mandatory event gates.
  */
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React from 'react';
 import Link from 'next/link';
 import * as api from '../../../api/client';
@@ -41,7 +42,7 @@ const VaultDeliveryTiming: React.FC<{backHref?: string}> = ({backHref = '/ws/ope
   const [ registry, setRegistry ] = React.useState<VaultRegistryJourney | null>( null );
   const [ retryRead, setRetryRead ] = React.useState( 0 );
 
-  React.useEffect( () => {
+  React.useEffect( () => scheduleRequest( () => {
     let current = true;
     setLoading( true );
     setCanSave( false );
@@ -65,7 +66,7 @@ const VaultDeliveryTiming: React.FC<{backHref?: string}> = ({backHref = '/ws/ope
       if ( current ) setError( 'Unable to reach the settings API. Saving remains disabled.' );
     } ).finally( () => { if ( current ) setLoading( false ); } );
     return () => { current = false; };
-  }, [ retryRead ] );
+  } ), [ retryRead ] );
 
   React.useEffect( () => {
     let current = true;

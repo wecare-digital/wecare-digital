@@ -1,3 +1,5 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
+import { useInputsChanged } from '../../../lib/useInputsChanged';
 import React from 'react';
 import * as api from '../../../api/client';
 import {fetchServicePrices,type ServicePrice} from '../../../lib/servicePricing';
@@ -11,8 +13,8 @@ export default function ItemServicePayment({itemId,itemName,serviceSlug,customer
   const [loading,setLoading]=React.useState(true),[revision,setRevision]=React.useState(0);
   const [orderNumber,setOrderNumber]=React.useState(''),[review,setReview]=React.useState(false),[sending,setSending]=React.useState(false),[locked,setLocked]=React.useState(false),[outcome,setOutcome]=React.useState('');
   const busy=React.useRef(false);const confirm=useConfirm();
-  React.useEffect(()=>{let active=true;setLoading(true);setReview(false);void fetchServicePrices().then(prices=>{if(active)setPrice(prices[serviceSlug]||{available:false});}).catch(()=>{if(active)setPrice({available:false});}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[serviceSlug,revision]);
-  React.useEffect(()=>{setReview(false);setOrderNumber('');},[customer.id]);
+  React.useEffect(()=>scheduleRequest( () => {let active=true;setLoading(true);setReview(false);void fetchServicePrices().then(prices=>{if(active)setPrice(prices[serviceSlug]||{available:false});}).catch(()=>{if(active)setPrice({available:false});}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};} ),[serviceSlug,revision]);
+  if ( useInputsChanged( customer.id ) ) {setReview(false);setOrderNumber('');}
   const b=price.available?price.breakdown:undefined;
   const money=(value:number)=>formatPaiseINR(value,'INR');
   const ready=!loading&&!!b&&b.totalPayablePaise>0&&isOrderNumber(orderNumber.trim().toUpperCase());

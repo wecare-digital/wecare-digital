@@ -1,3 +1,5 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
+import { useInputsChanged } from '../../../lib/useInputsChanged';
 import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 /**
  * Canonical Commerce Orders queue
@@ -304,11 +306,11 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
   const [ paymentFilter, setPaymentFilter ] = useState( '' );
   const [ page, setPage ] = useState( 1 );
 
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     const raw = router.query.search;
     const value = Array.isArray( raw ) ? raw[ 0 ] : raw;
     if ( value ) { setSearch( value ); setPage( 1 ); }
-  }, [ router.query.search ] );
+  } ), [ router.query.search ] );
 
   // Detail panel
   const [ selectedOrder, setSelectedOrder ] = useState<api.Order | null>( null );
@@ -342,9 +344,9 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
     setOrders( rows );
     setFailure( rows.length === 0 && failures.length ? failures[ 0 ] : null );
     setLoading( false );
-  }, [ sourceFilter, channelFilter, search, toast ] );
+  }, [sourceFilter, channelFilter, search] );
 
-  useEffect( () => { loadOrders(); }, [ loadOrders ] );
+  useEffect( () => scheduleRequest( () => { loadOrders(); } ), [ loadOrders ] );
 
   // ── Detail panel ──
 
@@ -736,14 +738,14 @@ const OrderDetailPanel: React.FC<DetailProps> = ( { order, submissions, subsLoad
   const [ refundReasons, setRefundReasons ] = useState<Record<string, string>>( {} );
   const [ refundSaving, setRefundSaving ] = useState<string | null>( null );
 
-  useEffect( () => {
+  if ( useInputsChanged( order.orderId, order.carrierName, order.trackingNumber, order.trackingUrl ) ) {
     setTrackingDraft( {
       carrierName: order.carrierName || '',
       trackingNumber: order.trackingNumber || '',
       trackingUrl: order.trackingUrl || '',
     } );
     setTrackingError( '' );
-  }, [ order.orderId, order.carrierName, order.trackingNumber, order.trackingUrl ] );
+  }
 
   const savedTrackingUrl = safeTrackingUrl( order.trackingUrl );
 

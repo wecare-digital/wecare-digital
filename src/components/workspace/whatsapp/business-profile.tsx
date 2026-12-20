@@ -2,6 +2,9 @@
  * WhatsApp Business Profile Management
  * View and update business profile for each phone number
  */
+import NextImage from 'next/image';
+import { useCallback } from 'react';
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useEffect } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
@@ -39,7 +42,7 @@ const BusinessProfilePage: React.FC<PageProps> = ( { signOut, user, embedded = f
   const [ encryptionState, setEncryptionState ] = useState<api.WhatsAppFlowEncryptionStatus | null>( null );
   const [ loadError, setLoadError ] = useState<string | null>( null );
 
-  const loadProfile = async ( phone: typeof PHONES[ 0 ] ) => {
+  const loadProfile = useCallback( async ( phone: typeof PHONES[ 0 ] ) => {
     setLoading( true );
     setLoadError( null );
     try
@@ -74,9 +77,9 @@ const BusinessProfilePage: React.FC<PageProps> = ( { signOut, user, embedded = f
       toast.error( `Failed to load profile for ${phone.name}` );
     }
     setLoading( false );
-  };
+  }, [toast] );
 
-  useEffect( () => { loadProfile( selectedPhone ); }, [ selectedPhone ] );
+  useEffect( () => scheduleRequest( () => { loadProfile( selectedPhone ); } ), [loadProfile, selectedPhone] );
 
   const handleSave = async () => {
     setSaving( true );
@@ -143,7 +146,7 @@ const BusinessProfilePage: React.FC<PageProps> = ( { signOut, user, embedded = f
             {/* Profile Picture */ }
             { profile?.profile_picture_url && (
               <div style={ { marginBottom: 16 } }>
-                <img src={ profile.profile_picture_url } alt="Profile" style={ { width: 80, height: 80, borderRadius: '50%', objectFit: 'cover' } } />
+                <NextImage unoptimized width={80} height={80} src={ profile.profile_picture_url } alt="Profile" style={ { width: 80, height: 80, borderRadius: '50%', objectFit: 'cover' } } />
               </div>
             ) }
 

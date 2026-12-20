@@ -14,6 +14,7 @@
  * automatically on Razorpay payment success; this page also lets you log events
  * manually for testing/verification in Events Manager.
  */
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
@@ -74,7 +75,7 @@ const ConversionsApiPage: React.FC<PageProps> = ( { signOut, user, embedded = fa
         } finally { setBusy( '' ); }
     }, [ wabaId ] );
 
-    useEffect( () => { load(); }, [ load ] );
+    useEffect( () => scheduleRequest( () => { load(); } ), [ load ] );
 
     const doCreateDataset = async () => {
         setBusy( 'dataset' );

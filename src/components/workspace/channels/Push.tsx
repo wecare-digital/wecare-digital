@@ -1,3 +1,5 @@
+import NextImage from 'next/image';
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import EmptyState from '../../../components/ui/EmptyState';
 /**
  * Push Notifications Page - WECARE.DIGITAL
@@ -108,7 +110,7 @@ const PushPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
     setLoading( false );
   };
 
-  useEffect( () => { loadDevices(); }, [] );
+  useEffect( () => scheduleRequest( () => { loadDevices(); } ), [] );
 
   const handleSendPush = async () => {
     if ( !pushTitle.trim() || !pushBody.trim() ) return;
@@ -240,7 +242,7 @@ const PushPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   <div className="push-preview-label">Preview</div>
                   <div className="push-preview-card">
                     <div className="push-preview-app">
-                      <img src="https://wecare.digital/get/o/stream/media/m/wecaredigital.png" alt="" width={ 20 } height={ 20 } style={ { borderRadius: 4 } } />
+                      <NextImage unoptimized src="https://wecare.digital/get/o/stream/media/m/wecaredigital.png" alt="" width={ 20 } height={ 20 } style={ { borderRadius: 4 } } />
                       <span>Stack CRM</span>
                       <span className="push-preview-time">now</span>
                     </div>

@@ -1,3 +1,5 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
+import { useInputsChanged } from '../../../lib/useInputsChanged';
 import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import EmptyState from '../../../components/ui/EmptyState';
 /**
@@ -173,8 +175,8 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
     } catch ( err ) { console.error( 'Load error:', err ); setLoadError( true ); toast.error( 'Failed to load data' ); } finally { setLoading( false ); }
   }, [ toast ] );
 
-  useEffect( () => { setPage( 1 ); }, [ searchQuery, directionFilter ] );
-  useEffect( () => { if ( showContactPicker ) loadContacts(); }, [ showContactPicker, loadContacts ] );
+  if ( useInputsChanged( searchQuery, directionFilter ) ) { setPage( 1 ); }
+  useEffect( () => scheduleRequest( () => { if ( showContactPicker ) loadContacts(); } ), [ showContactPicker, loadContacts ] );
 
   const filteredContacts = contacts.filter( c => c.name.toLowerCase().includes( contactSearch.toLowerCase() ) || c.phone.includes( contactSearch ) );
   const selectContact = ( contact: Contact ) => {
@@ -248,7 +250,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
     } catch ( err ) { console.error( 'Load templates error:', err ); } finally { setTemplatesLoading( false ); }
   }, [] );
 
-  useEffect( () => { loadTemplates(); }, [ loadTemplates ] );
+  useEffect( () => scheduleRequest( () => { loadTemplates(); } ), [ loadTemplates ] );
 
 
   const handleCreateTemplate = async () => {

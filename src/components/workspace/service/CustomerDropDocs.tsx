@@ -7,6 +7,7 @@
  * Payment quotes, approved template names/IDs and media come from the canonical
  * /ecommerce/service-prices projection, not browser constants.
  */
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React from 'react';
 import * as api from '../../../api/client';
 import type { ApiFailure, Document as ServiceDocument } from '../../../api/client';
@@ -62,7 +63,7 @@ export default function CustomerDropDocs() {
     setLoading(false);
   }, []);
 
-  React.useEffect(() => { void refresh(); }, [refresh]);
+  React.useEffect(() => scheduleRequest( () => { void refresh(); } ), [refresh]);
   React.useEffect(() => {
     let active = true;
     void fetchServicePrices().then(prices => {

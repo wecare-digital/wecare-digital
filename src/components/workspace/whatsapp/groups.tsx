@@ -7,6 +7,8 @@
  * Privacy: messaging_permission (all|admins), member_visibility (all|admins)
  * Ref: https://developers.facebook.com/docs/whatsapp/cloud-api
  */
+import { useCallback } from 'react';
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useEffect } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
@@ -75,8 +77,8 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
   const [ showSettings, setShowSettings ] = useState( false );
   const [ imageUrl, setImageUrl ] = useState( '' );
 
-  const load = async ( w: typeof WABAS[ 0 ] ) => { setLoading( true ); try { setGroups( await api.listGroups( w.id, w.metaId ) ); } catch { toast.error( 'Failed to load groups' ); } setLoading( false ); };
-  useEffect( () => { load( waba ); }, [ waba ] );
+  const load = useCallback( async ( w: typeof WABAS[ 0 ] ) => { setLoading( true ); try { setGroups( await api.listGroups( w.id, w.metaId ) ); } catch { toast.error( 'Failed to load groups' ); } setLoading( false ); }, [toast] );
+  useEffect( () => scheduleRequest( () => { load( waba ); } ), [load, waba] );
 
   const handleCreate = async () => {
     if ( !newSubject.trim() ) return;

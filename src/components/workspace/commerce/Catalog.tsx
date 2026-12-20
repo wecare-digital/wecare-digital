@@ -1,4 +1,6 @@
 import VisaRequests from './VisaRequests';
+import NextImage from 'next/image';
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import Select from '../../../components/ui/Select';
 /**
@@ -178,9 +180,9 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
     }])));
   }, []);
 
-  useEffect(() => {
+  useEffect(() => scheduleRequest( () => {
     void run(async () => { await reloadProducts(); });
-  }, [reloadProducts, run]);
+  } ), [reloadProducts, run]);
 
   const updateProduct = () => {
     if (!selected) return;
@@ -320,7 +322,7 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                   <Button variant="bare" key={p.id} onClick={() => showProduct(p)}
                     style={{ ...rowStyle, width: '100%', background: selected?.id === p.id ? '#e8f3ed' : '#fff',
                       borderTop: 'none', borderLeft: 'none', borderRight: 'none', cursor: 'pointer', textAlign: 'left' }}>
-                    {p.imageRefs?.[0] && <img src={p.imageRefs[0]} alt=""
+                    {p.imageRefs?.[0] && <NextImage unoptimized src={p.imageRefs[0]} alt=""
                       width={48} height={48} style={{ borderRadius: 6, objectFit: 'cover' }} />}
                     <span style={{ flex: 1 }}>
                       <strong style={{ display: 'block' }}>{p.title}</strong>
@@ -358,7 +360,7 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                       onChange={e => setEditCatalogImageKey(e.target.value)} />
                   </label>
                   {selected.imageRefs?.[0] && (
-                    <img src={selected.imageRefs[0]} alt={selected.title + ' artwork preview'}
+                    <NextImage unoptimized src={selected.imageRefs[0]} alt={selected.title + ' artwork preview'}
                       width={180} height={180}
                       style={{ display: 'block', marginTop: 10, borderRadius: 10, objectFit: 'cover', border: '1px solid #dfe5e4' }} />
                   )}

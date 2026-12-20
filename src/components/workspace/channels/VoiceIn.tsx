@@ -1,3 +1,5 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
+import { useInputsChanged } from '../../../lib/useInputsChanged';
 import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import Select from '../../../components/ui/Select';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -73,8 +75,8 @@ const CallHistoryPage: React.FC<PageProps> = ({ signOut, user, embedded = false 
     }
   }, [startDate, endDate]);
 
-  useEffect(() => { load(); }, [load]);
-  useEffect(() => { setPage(1); }, [query, direction, startDate, endDate]);
+  useEffect(() => scheduleRequest( () => { load(); } ), [load]);
+  if ( useInputsChanged( query, direction, startDate, endDate ) ) { setPage(1); }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

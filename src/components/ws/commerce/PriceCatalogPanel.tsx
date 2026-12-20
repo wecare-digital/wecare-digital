@@ -3,6 +3,7 @@
  * Every financial value is copied from the validated, read-only ProductsTable-backed
  * service-prices endpoint. Never calculate fees or submit payments here.
  */
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React from 'react';
 import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 import { SERVICE_CHOICES } from '../../../config/services';
@@ -46,7 +47,7 @@ const PriceCatalogPanel: React.FC = () => {
   const [search, setSearch] = React.useState('');
   const [checkedAt, setCheckedAt] = React.useState<Date | null>(null);
 
-  React.useEffect(() => {
+  React.useEffect(() => scheduleRequest( () => {
     let active = true;
     setLoading(true);
     void fetchServiceWorkspacePrices().then(result => {
@@ -55,7 +56,7 @@ const PriceCatalogPanel: React.FC = () => {
       setCheckedAt(new Date());
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [refreshToken]);
+  } ), [refreshToken]);
 
   const query = search.trim().toLowerCase();
   const matches = ITEMS.filter(item => !query || [item.title, item.category, item.sku, item.slug]

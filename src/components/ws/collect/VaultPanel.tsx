@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import Tabs from '../../ui/Tabs';
 import {canRequestVaultPayment,vaultPaymentBlock,vaultPaymentBlockMessage} from '../../../lib/vault-payment';
 import {vaultDeliveryReview,vaultDeliveryReviewPrompt} from '../../../lib/vault-delivery-review';
@@ -119,27 +120,27 @@ function VaultCreate( { revision, onPreview, onChanged }: Props ) {
     return value.breakdown;
   }, [] );
 
-  React.useEffect( () => {
+  React.useEffect( () => scheduleRequest( () => {
     void loadQuote().catch( e => setNotice( e.message ) );
     try {
       const p = JSON.parse( sessionStorage.getItem( UPLOAD_KEY ) || 'null' );
       if ( p ) { setUploadBlocked( true ); setPending( p.fileId || '' ); setNotice( 'An earlier upload needs checking in Log. Confirm its known file ID below; do not start a duplicate upload.' ); }
     } catch { setUploadBlocked( true ); setNotice( 'The previous upload state could not be read. Inspect Log before another upload.' ); }
-  }, [ loadQuote ] );
+  } ), [ loadQuote ] );
 
-  React.useEffect( () => {
-    const seq = ++ownerSequence.current;
+  React.useEffect( () => scheduleRequest( () => { const ownerSequenceRef = ownerSequence;
+    const seq = ++ownerSequenceRef.current;
     setFiles( [] ); setSelected( null ); setLocal( null ); setPayBlocked( false ); setFilePreviewReady( false );
     previewSequence.current++; onPreview( null );
     if ( !customer ) return;
     void api.listSecureFiles( customer.phone ).then( r => {
-      if ( seq !== ownerSequence.current ) return;
+      if ( seq !== ownerSequenceRef.current ) return;
       if ( !r.ok ) throw Error( r.failure.message );
       setFiles( r.data.files );
       if ( r.data.truncated ) setNotice( 'Listing is partial. Refine the customer or inspect Log.' );
-    } ).catch( () => { if ( seq === ownerSequence.current ) setNotice( 'Saved files could not be loaded. Reload before taking action.' ); } );
-    return () => { ownerSequence.current++; };
-  }, [ customer, revision, refresh, onPreview ] );
+    } ).catch( () => { if ( seq === ownerSequenceRef.current ) setNotice( 'Saved files could not be loaded. Reload before taking action.' ); } );
+    return () => { ownerSequenceRef.current++; };
+  } ), [ customer, revision, refresh, onPreview ] );
 
   React.useEffect( () => {
     if ( local ) {
@@ -354,7 +355,7 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
   const flight = React.useRef( false );
   const sequence = React.useRef( 0 );
 
-  React.useEffect( () => {
+  React.useEffect( () => scheduleRequest( () => { const sequenceRef = sequence;
     let active = true;
     setRows( [] ); setSelected( null ); setDelivery( null ); setInvoice( null ); setOrder( null ); onPreview( null );
     void ( history ? api.listSecureFileLogs( customer?.phone ) : api.listSecureFiles( customer?.phone ) ).then( r => {
@@ -363,8 +364,8 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
       setRows( 'logs' in r.data ? r.data.logs : r.data.files );
       setNotice( r.data.truncated ? 'Partial listing. Select a customer to narrow the results.' : '' );
     } ).catch( () => { if ( active ) setNotice( 'Vault Log could not be loaded. No payment or delivery is assumed.' ); } );
-    return () => { active = false; sequence.current++; };
-  }, [ customer, history, refresh, revision, onPreview ] );
+    return () => { active = false; sequenceRef.current++; };
+  } ), [ customer, history, refresh, revision, onPreview ] );
 
   const inspect = async ( file: api.SecureFileLog ) => {
     const seq = ++sequence.current;

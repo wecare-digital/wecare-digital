@@ -3,6 +3,8 @@
  * View and manage webhook subscriptions per WABA
  * Ref: https://developers.facebook.com/docs/whatsapp/webhooks/overview
  */
+import { useCallback } from 'react';
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useEffect } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
@@ -65,7 +67,7 @@ const WebhooksPage: React.FC<PageProps> = ( { signOut, user, embedded = false } 
   const [ subscribing, setSubscribing ] = useState( false );
   const [ lastSync, setLastSync ] = useState<number | undefined>( undefined );
 
-  const loadSubs = async ( waba: typeof WABAS[ 0 ] ) => {
+  const loadSubs = useCallback( async ( waba: typeof WABAS[ 0 ] ) => {
     setLoading( true );
     try
     {
@@ -74,9 +76,9 @@ const WebhooksPage: React.FC<PageProps> = ( { signOut, user, embedded = false } 
       setLastSync( Math.floor( Date.now() / 1000 ) );
     } catch ( e ) { toast.error( 'Failed to load subscriptions' ); }
     setLoading( false );
-  };
+  }, [toast] );
 
-  useEffect( () => { loadSubs( selectedWaba ); }, [ selectedWaba ] );
+  useEffect( () => scheduleRequest( () => { loadSubs( selectedWaba ); } ), [loadSubs, selectedWaba] );
 
   const handleSubscribe = async () => {
     setSubscribing( true );

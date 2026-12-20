@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import DataLoading from '../../../components/ui/DataLoading';
 import EmptyState from '../../../components/ui/EmptyState';
 /**
@@ -54,7 +55,7 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         finally { setLoading( false ); }
     }, [ toast ] );
 
-    useEffect( () => { load(); }, [ load ] );
+    useEffect( () => scheduleRequest( () => { load(); } ), [ load ] );
 
     const rows = useMemo( () => {
         const r = statusFilter === 'all' ? items : items.filter( i => ( i.status || '' ).toLowerCase() === statusFilter );
