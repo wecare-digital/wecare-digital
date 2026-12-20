@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { wsPaymentHandoff } from '../src/lib/wsPaymentHandoff.ts';
 import { getWsRouteAccess } from '../src/lib/wsStaffAccess.ts';
-import { recordPath, recordKey, rawRecordId } from '../src/lib/recordIdentity.ts';
+import { wsFlightSubmissionPath, recordPath, recordKey, rawRecordId } from '../src/lib/recordIdentity.ts';
 
 const routes = readdirSync('src/pages/ws', {recursive: true})
   .filter(file => file.endsWith('.tsx'))
@@ -134,9 +134,18 @@ test('payment bookmarks require an unambiguous contact ID', () => {
 });
 
 test('both inboxes keep flight submission identity in the WS response viewer', () => {
+  const submission = 'flight+A & B/42#ref';
+  const url = new URL(wsFlightSubmissionPath(submission), 'https://example.invalid');
+  assert.equal(url.pathname, '/ws/operations/communications');
+  assert.deepEqual(Object.fromEntries(url.searchParams), {
+    view:'manage', section:'whatsapp', tool:'flow-responses', flow:'F009', submission
+  });
+  const viewer = readFileSync('src/panels/workspace/communications/index.tsx', 'utf8');
+  assert.ok(viewer.includes("case 'whatsapp': return renderWhatsApp()"));
+  assert.ok(viewer.includes("case 'flow-responses': return <FlowsPanel"));
   for (const path of ['src/components/ws/inbox/InboxView.tsx','src/panels/workspace/engage/inbox/index.tsx']) {
     const source = readFileSync(path, 'utf8');
-    assert.ok(source.includes("'/ws/operations/communications?view=manage&section=flow-responses&flow=F009&submission=' + encodeURIComponent( m.flowSubmissionId )"), path);
+    assert.ok(source.includes("wsFlightSubmissionPath( m.flowSubmissionId )"), path);
     assert.ok(!source.includes("'/workspace/communications?"), path);
   }
 });

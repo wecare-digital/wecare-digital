@@ -1,3 +1,4 @@
+import { wsFlightSubmissionPath } from '../../../../lib/recordIdentity';
 import WorkspaceSearchField from '../../../../components/ui/WorkspaceSearchField';
 /**
  * Unified Inbox — conversation-grouped view across ALL channels.
@@ -1353,7 +1354,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                                                     </span>
                                                                 </summary>
                                                                 <div className="ui-flow-data">
-                                                                    { m.flowCode === 'WD-F009-FLIGHT' && m.flowSubmissionId && <a href={ '/ws/operations/communications?view=manage&section=flow-responses&flow=F009&submission=' + encodeURIComponent( m.flowSubmissionId ) }>View submission</a> }
+                                                                    { m.flowCode === 'WD-F009-FLIGHT' && m.flowSubmissionId && <a href={ wsFlightSubmissionPath( m.flowSubmissionId ) }>View submission</a> }
                                                                     <FlowResponseDetails flowAnswers={ m.flowAnswers } flowAttachments={ m.flowAttachments } />
                                                                 </div>
                                                             </details>
