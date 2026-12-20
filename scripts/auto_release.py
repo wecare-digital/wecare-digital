@@ -625,8 +625,16 @@ def check_catalogue_slug_parity() -> None:
         failures.append((proc.stdout.strip() or proc.stderr.strip() or "catalogue slug parity failed")[:500])
 
 
+def check_live_commit(commit: str, client) -> None:
+    """The newest SUCCEED Amplify job is what production serves; it must be exactly `commit`."""
+    jobs = client.list_jobs(appId="d22dm4b0jn71jw", branchName="wecare.digital", maxResults=20).get("jobSummaries") or []
+    live = next((str(j.get("commitId") or "") for j in jobs if isinstance(j, dict) and j.get("status") == "SUCCEED"), "")
+    if live != commit:
+        raise ReleaseGateError(f"Production frontend is {live[:12] or 'unknown'}, not {commit[:12]}; refusing to publish a different backend")
 def verify_live_frontend(commit: str) -> None:
-    evidence = check_amplify(commit, client=session.client("amplify"))
+    amplify = session.client("amplify")
+    evidence = check_amplify(commit, client=amplify)
+    check_live_commit(commit, amplify)
     opener = urllib.request.build_opener(_NoRedirect())
     request = urllib.request.Request("https://wecare.digital/", headers={"Cache-Control": "no-cache"})
     with opener.open(request, timeout=20) as response:

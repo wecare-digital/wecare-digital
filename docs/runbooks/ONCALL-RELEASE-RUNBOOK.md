@@ -15,14 +15,14 @@ Scope: AWS account in `ONCALL-RUNBOOK.md`, us-east-1 only. Branch `wecare.digita
 6. Circuit breaker: if the three newest release builds did not succeed, all automatic starts stop and one alert is sent. A release build that SUCCEEDS closes it. Start that build manually after fixing the cause.
 7. Amplify FAILED jobs: at most one automatic retry per commit, only for explicit transient service errors. Each failure fingerprint has a permanent budget of 3 automatic attempts. Clearing an exhausted budget is a reviewed manual delete of its RetryLedger item.
 
-For a manual Amplify release, use `aws amplify start-job --app-id d22dm4b0jn71jw --branch-name wecare.digital --job-type RELEASE --commit-id "$commit"`, where `commit` is the full protected-branch SHA. For an unpinned failure such as job 1755, start a new pinned job.
+For a manual Amplify release, use `aws amplify start-job --app-id d22dm4b0jn71jw --branch-name wecare.digital --job-type RELEASE --commit-id "$commit"`, where `commit` is the full protected-branch SHA. For an unpinned failure such as job 1755, start a new pinned job. Use `python3 scripts/release_exact_commit.py --commit "$commit" --start --wait` to launch and verify the release, or omit `--start` for read-only verification.
 
 Emergency stop: disable EventBridge rules `wecare-release-automation-amplify`, `-daily` and `-reconcile`. Re-enable after the fix.
 
 ## 2. Verify a release
 
 - Amplify: the job for the merged commit is SUCCEED.
-- CodeBuild `wecare-release-automation`: a production build SUCCEEDED with `RELEASE_SHA` equal to the Amplify commit and the log line `Production release verified: <sha>`. Dry runs do not count.
+- CodeBuild `wecare-release-automation`: a production build SUCCEEDED with `RELEASE_SHA` equal to the Amplify commit and the log line `RELEASED_SHA=<sha>`. Dry runs and builds from before the current Amplify deployment do not count.
 - Live site: `curl -sI https://wecare.digital/` returns 200, and the changed pages render.
 - Local contracts: `python scripts/check_release_contracts.py` (the release build also runs it). Browser check: `node scripts/verify_public_browser.mjs`.
 - No new alarm email and `wecare-inbound-dlq-depth` is 0 (section 4).

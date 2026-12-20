@@ -65,7 +65,7 @@ export default function VisaDirectory() {
       }}>
         <BlogSearch value={term} onChange={value=>{setPage(0);setTerm(value.slice(0,120));}}
           resultCount={matches.length} totalCount={products.length} action="/elsewhere/visa/"
-          inputId="visa-search" label="Search destinations" placeholder="Destination or SKU" noun="destinations" />
+          inputId="visa-search" label="Search destinations" placeholder="Search destination or SKU" noun="destinations" />
         <div className={styles.tools}>
           <strong>{matches.length} {matches.length===1?'destination':'destinations'}</strong>
           <Select ariaLabel="Sort destinations" value={sort} onChange={value=>{setSort(value);setPage(0);}}
@@ -80,9 +80,9 @@ export default function VisaDirectory() {
             price={PRODUCT_CHECKOUT[p.slug].formattedPrice} />
         )}</div>
         {last>0 && <nav className={styles.pager} aria-label="Destinations">
-          <Button variant="secondary" size="sm" type="button" disabled={!page} aria-label="Previous destinations" onClick={()=>setPage(page-1)}>←</Button>
+          <Button variant="secondary" glyph={false} size="sm" type="button" disabled={!page} aria-label="Previous destinations" onClick={()=>setPage(page-1)}>←</Button>
           <span aria-live="polite">{start+1}–{start+current.length} of {matches.length}</span>
-          <Button variant="secondary" size="sm" type="button" disabled={page===last} aria-label="Next destinations" onClick={()=>setPage(page+1)}>→</Button>
+          <Button variant="secondary" glyph={false} size="sm" type="button" disabled={page===last} aria-label="Next destinations" onClick={()=>setPage(page+1)}>→</Button>
         </nav>}
         <p>Base prices exclude taxes and charges. Official fees and assisted filing are separate.</p>
         <section aria-labelledby="destinations">

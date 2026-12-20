@@ -156,7 +156,7 @@ class PinnedReleaseBuildspec(unittest.TestCase):
         template = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
         spec = template["Resources"]["ReleaseProject"]["Properties"]["Source"]["BuildSpec"]
         validation = spec[spec.index('        commit='):spec.index('        export PYTHONDONTWRITEBYTECODE')]
-        release = spec[spec.index('        frontend_commit='):]
+        release = spec[spec.index('        live='):]
         release = release.replace('(cd "$dir" && /tmp/venv/bin/python scripts/auto_release.py', '(fake_release')
         script = """set -euo pipefail
 reason=test

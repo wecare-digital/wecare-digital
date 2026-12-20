@@ -15,20 +15,30 @@
 .badge{background:var(--public-brand-lime);border-radius:40px;padding:5px 10px;width:fit-content;font-weight:600;font-size:var(--public-supporting-size)}
 .badge img,.badge :global(.brand-lockup){width:20px;height:20px}
 .flow,.group,.offer{display:flex;flex-direction:column;min-width:0;gap:20px}
-.flow :global(.bs){margin:0}
+.page .flow> :global(.bs){margin:0}
+.overview{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:24px}
+@media(min-width:900px){
+ .overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-8,32px)}
+ .page>h1{max-width:none}
+ .group[id]{max-width:var(--public-compact-task-measure)}
+}
 .tools,.row{justify-content:space-between}
-.tools>strong{flex:1 0 auto}
+.tools>strong{min-width:0;font-size:var(--public-supporting-size)}
+.tools{flex-wrap:wrap}
 .tools>:last-child{max-width:48%}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .grid>article[data-public-shelf-card]{display:flex;width:100%;max-width:100%;min-width:0;height:auto;min-height:0;box-sizing:border-box;overflow-wrap:anywhere}
 .grid :global(.shop-card-actions){width:100%}
 .pager{justify-content:center;gap:20px;white-space:nowrap}
-.pager button{border-radius:50%;width:44px;min-width:44px;padding:0}
+.pager button[data-wc-action]{border-radius:50%;width:44px;min-width:44px;max-width:44px;padding:0;justify-content:center;--wc-action-fill:var(--public-brand-green);color:var(--public-bg);font-size:var(--public-body-size)}
 .group,.offer{gap:12px;scroll-margin-top:120px}
-.group h2,.row strong,.row h2{font-size:var(--public-section-size,1.4em)}
+.group h2{font-size:var(--public-section-size,1.4em)}
+.row strong,.row h2{font-size:var(--public-body-size)}
+.row h2:after{content:'';display:block;width:36px;height:3px;border-radius:8px;background:var(--wc-action-fill);margin:5px 0}
 .row strong{white-space:nowrap;margin-left:auto}
-.row h2{font-size:var(--public-supporting-size)}
+
 .row img,.row :global(.brand-lockup){width:34px;height:34px}
+.offer,.group{font-size:var(--public-supporting-size)}
 .offer{border:1px solid;border-radius:16px;padding:16px}
 .offer a,.group a{overflow-wrap:anywhere;white-space:normal}
 .fold{border-bottom:1px solid var(--public-hairline);padding-bottom:6px}
@@ -47,6 +57,7 @@
  .grid>article[data-public-shelf-card]{padding:9px}
  .grid :global(.shop-card-name),.row strong{font-size:var(--public-supporting-size)}
  .row{flex-wrap:wrap}
+ .row h2{font-size:var(--public-supporting-size)}
  .page h1{font-size:var(--public-narrow-hero-size)}
 }
 
@@ -61,14 +72,6 @@
 .index li{border-bottom:1px solid var(--public-hairline)}
 .index section>a{font-size:var(--public-meta-size)}
 .page a:focus-visible,.fold summary:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:2px}
-.guide,.preparation{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
-.guide>*{min-width:0}
-@media(min-width:960px){
- .guide{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
- .guide>*{grid-column:1/-1}
- .guide>.offer{grid-column:1}
- .guide>.preparation{grid-column:2}
-}
 @media(max-width:359px){
  .grid{grid-template-columns:minmax(0,1fr)}
  .tools,.pager,.badge{flex-wrap:wrap;gap:8px}

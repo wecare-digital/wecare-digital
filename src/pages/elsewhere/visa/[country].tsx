@@ -35,7 +35,7 @@ export default function VisaGuide({product:p}:Props) {
   const message='Please check availability for '+context;
   const amber=PUBLIC_SHELF_CARD_PALETTE[0];
   return <main className={styles.page}>
-    <div className={styles.guide}>
+    <div className={styles.flow}>
     <PageMeta title={p.title} description={p.meta} path={p.path} jsonLd={[{
       '@context':'https://schema.org','@type':'Service',name,description:p.description,
       url:'https://wecare.digital'+p.path,identifier:p.sku,provider:{'@type':'Organization',name:'WECARE.DIGITAL'},
@@ -54,6 +54,7 @@ export default function VisaGuide({product:p}:Props) {
     </nav>
     <div><h1>{p.name} <mark style={{background:PUBLIC_SHELF_CARD_PALETTE[3].fill}}>Visa</mark></h1>
       <p>{residence} → {p.name}</p></div>
+    <div className={styles.overview}>
     <section className={styles.offer} style={{background:amber.fill,borderColor:amber.accent,'--wc-action-fill':amber.accent,'--wc-action-glyph-fill':amber.fill} as React.CSSProperties}>
       <div className={styles.row}><BrandLockup compact iconOnly />
         <div><h2>DIY Visa Kit</h2><small data-wc-no-translate="true">SKU {p.sku}</small></div>
@@ -62,11 +63,11 @@ export default function VisaGuide({product:p}:Props) {
       <p>Personalised PDF via WhatsApp</p>
       <div>✓ Document checklist and filing steps<br/>✓ Official fee and timing guidance</div>
       <small>Base price excludes taxes, charges, official fees and filing help.</small>
-      {released ? <a data-wc-action="primary" data-wc-action-arrow="" href="#guide-order">Review total</a> : <strong>Enquiries only · Online orders are closed.</strong>}
-      <a data-wc-action={released?"secondary":"primary"} data-wc-action-arrow="" href={whatsappKeywordLink(message)} aria-label="Check availability on WhatsApp">Check availability</a>
+      {released ? <a data-wc-action="primary" data-wc-action-arrow="" style={{'--wc-action-fill':amber.accent,'--wc-action-glyph-fill':amber.fill} as React.CSSProperties} href="#guide-order">Review total</a> : <strong>Enquiries only · Online orders are closed.</strong>}
+      <a data-wc-action={released?"secondary":"primary"} data-wc-action-arrow="" aria-label="Check availability on WhatsApp" href={whatsappKeywordLink(message)}>Check availability</a>
       <details className={styles.fold}><summary>Preview kit</summary><p>{p.description}</p></details>
     </section>
-    <div className={styles.preparation}>
+    <div className={styles.flow}>
     <section className={styles.group}>
       <h2>Need form filling help?</h2>
       <p>Quoted separately.</p>
@@ -74,8 +75,9 @@ export default function VisaGuide({product:p}:Props) {
     </section>
     <section className={styles.group}>
       <h2>Before you apply</h2>
-      <p>{residence} → {p.name} · {passport} passport · {purpose}{date?' · '+date:''}</p>
+      
       <details className={styles.fold}><summary>Change trip details</summary>
+        <p>{residence} → {p.name} · {passport} passport · {purpose}{date?' · '+date:''}</p>
         <div className={styles.group}>
           <Select label="Passport country" options={countries} value={passport} onChange={setPassport}/>
           <Select label="Country of residence" options={countries} value={residence} onChange={setResidence}/>
@@ -100,11 +102,12 @@ export default function VisaGuide({product:p}:Props) {
         <a href={whatsappKeywordLink('Please check the filing route, fees and timing for '+context)}>Check my route →</a>
       </details>
       {singapore && <a href="https://www.ica.gov.sg/enter-transit-depart/entering-singapore/visa_requirements/visa-detail-page/india">Verify current requirements with Singapore ICA →</a>}
-      {p.code==='SG' && <details className={styles.fold}><summary>Transiting through Changi?</summary>
+      {p.code==='SG' && <details className={styles.fold} style={{background:PUBLIC_SHELF_CARD_PALETTE[2].fill,paddingInline:12,borderRadius:12}}><summary>Transiting through Changi?</summary>
         <p>Ask your airline whether you must clear immigration to collect baggage or check in again. If so, check entry requirements.</p>
         <a href="https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/transit-through-singapore">ICA transit guidance →</a>
       </details>}
     </section>
+    </div>
     </div>
     {released && <section id="guide-order" className={styles.group}>
       <h2>Order your guide</h2>
