@@ -60,7 +60,7 @@ export function useUserRole (): UserRole {
  *  The shared WhatsApp inbox is intentionally excluded until it is tenant-scoped,
  *  otherwise a customer would see platform-wide data. */
 export const PARTNER_ALLOWED_PATHS = [
-    '/workspace/engage/whatsapp/my-account',
+    '/ws/account/',
     '/',
 ];
 

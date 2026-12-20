@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-12-14",
-  "sourceRevision": "a2ff2e694c5d6e2eb2c6f6cfa0950ccb500e8ce3",
-  "authority": "Existing master-audit project IDs; no project-level end-to-end certification.",
+  "asOf": "2026-12-20",
+  "sourceRevision": "b981cbe25697b87517bf322dc82dcfcf97a05bf4",
+  "authority": "Current public page registration with previous project IDs and acceptance statuses retained; no project-level end-to-end certification. WEC-22 is historical; Relay OS is not a current public page.",
   "projects": [
     {
       "id": "WEC-00",
@@ -217,8 +217,8 @@
       "qa": "public SEO verified; functionality not certified"
     },
     {
-      "path": "/relay-os",
-      "name": "Relay OS",
+      "path": "/hilos",
+      "name": "Hilos",
       "group": "platform",
       "sourceRegistered": true,
       "sourceMenuCovered": true,

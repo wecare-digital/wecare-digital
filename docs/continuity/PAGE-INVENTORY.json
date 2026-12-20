@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "auditedRevision": "a2ff2e694c5d6e2eb2c6f6cfa0950ccb500e8ce3",
-  "asOf": "2026-12-14",
+  "auditedRevision": "b981cbe25697b87517bf322dc82dcfcf97a05bf4",
+  "asOf": "2026-12-20",
   "authority": "config/public-pages.json for current public registration; src/pages for current route templates; generated sitemap for crawlable URLs",
   "publicRegistration": [
     {
@@ -30,8 +30,8 @@
       "group": "start"
     },
     {
-      "path": "/relay-os",
-      "name": "Relay OS",
+      "path": "/hilos",
+      "name": "Hilos",
       "group": "platform"
     },
     {
@@ -332,11 +332,6 @@
       "scope": "public-or-customer-flow"
     },
     {
-      "source": "src/pages/elsewhere/flight.tsx",
-      "route": "/elsewhere/flight",
-      "scope": "public-or-customer-flow"
-    },
-    {
       "source": "src/pages/elsewhere/arogya-yatra.tsx",
       "route": "/elsewhere/arogya-yatra",
       "scope": "public-or-customer-flow"
@@ -344,6 +339,11 @@
     {
       "source": "src/pages/elsewhere/cruise.tsx",
       "route": "/elsewhere/cruise",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/elsewhere/flight.tsx",
+      "route": "/elsewhere/flight",
       "scope": "public-or-customer-flow"
     },
     {
@@ -369,6 +369,11 @@
     {
       "source": "src/pages/get-kosh.tsx",
       "route": "/get-kosh",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/hilos/index.tsx",
+      "route": "/hilos",
       "scope": "public-or-customer-flow"
     },
     {
@@ -417,11 +422,6 @@
       "scope": "public-or-customer-flow"
     },
     {
-      "source": "src/pages/relay-os/index.tsx",
-      "route": "/relay-os",
-      "scope": "public-or-customer-flow"
-    },
-    {
       "source": "src/pages/shop/[slug].tsx",
       "route": "/shop/[slug]",
       "scope": "public-or-customer-flow"
@@ -447,103 +447,8 @@
       "scope": "public-or-customer-flow"
     },
     {
-      "source": "src/pages/workspace/access/index.tsx",
-      "route": "/workspace/access",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/automation/index.tsx",
-      "route": "/workspace/automation",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/collect/index.tsx",
-      "route": "/workspace/collect",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/commerce/index.tsx",
-      "route": "/workspace/commerce",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/communications/index.tsx",
-      "route": "/workspace/communications",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/content/index.tsx",
-      "route": "/workspace/content",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/customers/index.tsx",
-      "route": "/workspace/customers",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/engage/broadcast/index.tsx",
-      "route": "/workspace/engage/broadcast",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/engage/channels/index.tsx",
-      "route": "/workspace/engage/channels",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/engage/inbox/index.tsx",
-      "route": "/workspace/engage/inbox",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/engage/logs/index.tsx",
-      "route": "/workspace/engage/logs",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/engage/settings/index.tsx",
-      "route": "/workspace/engage/settings",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/engage/whatsapp/my-account.tsx",
-      "route": "/workspace/engage/whatsapp/my-account",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/index.tsx",
-      "route": "/workspace",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/payments/index.tsx",
-      "route": "/workspace/payments",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/platform/index.tsx",
-      "route": "/workspace/platform",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/request.tsx",
-      "route": "/workspace/request",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/service/index.tsx",
-      "route": "/workspace/service",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/task/index.tsx",
-      "route": "/workspace/task",
-      "scope": "workspace"
-    },
-    {
-      "source": "src/pages/workspace/vault/index.tsx",
-      "route": "/workspace/vault",
+      "source": "src/pages/ws/account.tsx",
+      "route": "/ws/account",
       "scope": "workspace"
     },
     {
@@ -562,6 +467,11 @@
       "scope": "workspace"
     },
     {
+      "source": "src/pages/ws/design-reference.tsx",
+      "route": "/ws/design-reference",
+      "scope": "workspace"
+    },
+    {
       "source": "src/pages/ws/inbox/index.tsx",
       "route": "/ws/inbox",
       "scope": "workspace"
@@ -569,6 +479,96 @@
     {
       "source": "src/pages/ws/index.tsx",
       "route": "/ws",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/automation.tsx",
+      "route": "/ws/operations/automation",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/collect.tsx",
+      "route": "/ws/operations/collect",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/commerce.tsx",
+      "route": "/ws/operations/commerce",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/communications.tsx",
+      "route": "/ws/operations/communications",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/content.tsx",
+      "route": "/ws/operations/content",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/customers.tsx",
+      "route": "/ws/operations/customers",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/engage-broadcast.tsx",
+      "route": "/ws/operations/engage-broadcast",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/engage-channels.tsx",
+      "route": "/ws/operations/engage-channels",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/engage-inbox.tsx",
+      "route": "/ws/operations/engage-inbox",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/engage-logs.tsx",
+      "route": "/ws/operations/engage-logs",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/engage-settings.tsx",
+      "route": "/ws/operations/engage-settings",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/overview.tsx",
+      "route": "/ws/operations/overview",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/payments.tsx",
+      "route": "/ws/operations/payments",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/platform.tsx",
+      "route": "/ws/operations/platform",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/request.tsx",
+      "route": "/ws/operations/request",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/service.tsx",
+      "route": "/ws/operations/service",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/task.tsx",
+      "route": "/ws/operations/task",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/operations/vault.tsx",
+      "route": "/ws/operations/vault",
       "scope": "workspace"
     },
     {
@@ -589,12 +589,13 @@
     "numberedBlogUrls": 0,
     "numberedShopUrls": 0,
     "privateNamespaceUrls": 0,
-    "observation": "Public sitemap extracted URL observation; not exact build evidence."
+    "observation": "Count of 1,470 URLs re-observed on 2026-12-20; no retired URLs from the workspace, public product or Shop service audit were listed. Other category counts are retained from the previous observation; this is not exact build evidence."
   },
   "notes": [
-    "No historical URL registry is included.",
+    "Current source inventory only; historical retirement mappings are in config/retired-workspace.json and the routing policy.",
     "Dynamic templates do not represent every generated URL.",
     "Catalogue identity and authenticated customer routes are not public marketing pages.",
-    "Source navigation covers 39 registered static and six canonical /shop/ product destinations. Rendered Contribute and latest AWS job remain unverified."
+    "Public registration lists 39 static routes; live sitemap includes six canonical Shop details. Source includes 27 /ws routes; old /workspace routes are not page templates.",
+    "No design or functional acceptance is implied; check the current source, deployment and authorized browser fixtures."
   ]
 }
