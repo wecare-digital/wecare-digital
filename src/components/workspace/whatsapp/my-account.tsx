@@ -21,7 +21,7 @@ interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const card: React.CSSProperties = { background: '#fff', border: '1px solid #e5e5e5', borderRadius: 8, padding: 20, marginBottom: 16 };
 const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #f0f0f0', fontSize: 'var(--text-md)' };
-const key: React.CSSProperties = { color: '#777' };
+const key: React.CSSProperties = { color: 'var(--public-muted)' };
 
 const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
     const { toast, feedback } = useInlineNotice();
@@ -136,9 +136,9 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
             { feedback }
             <SEO title="My WhatsApp Account" description="Your linked WhatsApp Business Account." noindex />
             <h1 style={ { fontSize: 22, fontWeight: 700, marginBottom: 4 } }>My WhatsApp Account</h1>
-            <p style={ { color: '#777', fontSize: 'var(--text-sm)', marginBottom: 16 } }>Your linked WhatsApp Business Account and its status.</p>
+            <p style={ { color: 'var(--public-muted)', fontSize: 'var(--text-sm)', marginBottom: 16 } }>Your linked WhatsApp Business Account and its status.</p>
 
-            { loading ? <div style={ { color: '#777' } }>Loading…</div>
+            { loading ? <div style={ { color: 'var(--public-muted)' } }>Loading…</div>
                 : isAdmin ? (
                     <div style={ card }>
                         <p style={ { fontSize: 'var(--text-md)', margin: 0 } }>You’re signed in as an admin. Manage all connected accounts on the <strong>Connected Accounts</strong> page.</p>
@@ -168,7 +168,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                         </span>
                     </div>
                     <div style={ { marginTop: 10, fontSize: 'var(--text-sm)', color: '#555' } }>Recent activity</div>
-                    { ledger.length === 0 ? <div style={ { fontSize: 'var(--text-sm)', color: '#999', marginTop: 4 } }>No usage yet.</div>
+                    { ledger.length === 0 ? <div style={ { fontSize: 'var(--text-sm)', color: 'var(--public-muted)', marginTop: 4 } }>No usage yet.</div>
                         : (
                             <div style={ { marginTop: 6 } }>
                                 { ledger.slice( 0, 10 ).map( ( l, i ) => (
@@ -185,7 +185,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                             { adding ? 'Creating link…' : 'Add funds' }
                         </Button>
                     </div>
-                    <p style={ { fontSize: 'var(--text-xs)', color: '#999', marginTop: 8 } }>Your balance updates automatically after payment.</p>
+                    <p style={ { fontSize: 'var(--text-xs)', color: 'var(--public-muted)', marginTop: 8 } }>Your balance updates automatically after payment.</p>
                     { analytics && (
                         <div style={ { marginTop: 14, paddingTop: 12, borderTop: '1px solid #f0f0f0' } }>
                             <div style={ { fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 6 } }>Usage (last 30 days)</div>
@@ -205,7 +205,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
             { !loading && !isAdmin && linked && (
                 <div style={ card }>
                     <h3 style={ { marginTop: 0, fontSize: 'var(--text-base)' } }>Send a message</h3>
-                    <p style={ { fontSize: 'var(--text-xs)', color: '#777', marginTop: 0 } }>Sends from your WhatsApp number. Charged to your prepaid wallet.</p>
+                    <p style={ { fontSize: 'var(--text-xs)', color: 'var(--public-muted)', marginTop: 0 } }>Sends from your WhatsApp number. Charged to your prepaid wallet.</p>
                     <label data-public-integrated-field=""><span>Recipient (E.164)</span><input data-public-ui="" data-public-neutral-placeholder="" type="text" value={ sendTo } onChange={ e => setSendTo( e.target.value ) } placeholder="Recipient (E.164, e.g. 919900000000)" /></label>
                     <label data-public-integrated-field=""><span>Message text</span><textarea data-public-ui="" data-public-neutral-placeholder="" value={ sendText } onChange={ e => setSendText( e.target.value ) } placeholder="Message text" /></label>
                     <Button variant="primary" size="md" onClick={ sendMessage } disabled={ sending }>
@@ -220,7 +220,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                         <h3 style={ { margin: 0, fontSize: 'var(--text-base)' } }>Recent messages</h3>
                         <Button variant="secondary" size="sm" onClick={ loadMessages }>Refresh</Button>
                     </div>
-                    { messages.length === 0 ? <div style={ { fontSize: 'var(--text-sm)', color: '#999', marginTop: 8 } }>No messages yet.</div>
+                    { messages.length === 0 ? <div style={ { fontSize: 'var(--text-sm)', color: 'var(--public-muted)', marginTop: 8 } }>No messages yet.</div>
                         : (
                             <div style={ { marginTop: 8 } }>
                                 { messages.map( ( m, i ) => (

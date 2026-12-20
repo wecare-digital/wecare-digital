@@ -42,10 +42,10 @@ function useAutoRefresh ( intervalMs = 60000 ) {
 // ─── Design Tokens ───
 const C = {
   bg: '#fff', bgSoft: 'var(--bg-secondary)', bgDark: 'var(--accent)', lime: 'var(--lime)', limeDark: '#b8dc5a',
-  text: '#374151', textDark: 'var(--accent)', textMuted: 'var(--text-muted)', textLight: '#9ca3af',
+  text: '#374151', textDark: 'var(--accent)', textMuted: 'var(--text-muted)', textLight: 'var(--public-muted)',
   border: '#f3f4f6', borderActive: 'var(--lime)',
-  green: '#059669', greenBg: '#f0fdf4', red: '#374151', redBg: '#f5f5f5',
-  amber: '#d97706', amberBg: '#fffbeb', blue: '#2563eb', blueBg: '#eff6ff',
+  green: 'var(--public-forest-ink)', greenBg: '#f0fdf4', red: '#374151', redBg: '#f5f5f5',
+  amber: 'var(--warning)', amberBg: '#fffbeb', blue: '#2563eb', blueBg: '#eff6ff',
   radius: 13, radiusSm: 10,
 };
 
