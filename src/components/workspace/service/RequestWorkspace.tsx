@@ -80,7 +80,7 @@ function Documents({ compact }: { compact: boolean }) {
   return (
     <section aria-busy={message === 'Loading…'}>
       <h2>Drop Docs</h2>
-      <RequestDropDocsIndex requestPath={compact ? '/ws/request' : '/workspace/request'} />
+      <RequestDropDocsIndex requestPath={compact ? '/ws/request' : '/ws/operations/request'} />
       <p>
         Website and WhatsApp records. Check upload reservations for files still processing. Verification alone
         does not grant access.
@@ -229,7 +229,7 @@ function Reply({ order, reference, reload, compact }: { order: string; reference
         </fieldset>
         <p>
           Existing Vault access terms apply.{' '}
-          <a href={compact ? "/ws/collect?view=vault" : "/workspace/payments?view=vault"} target="_blank" rel="noreferrer">
+          <a href={compact ? "/ws/collect?view=vault" : "/ws/operations/payments?view=vault"} target="_blank" rel="noreferrer">
             Manage Vault files
           </a>
         </p>
@@ -378,7 +378,7 @@ function AdminRequestWorkspace({ compact }: { compact: boolean }) {
   return (
     <section className="request-workspace" aria-label="Request management">
       <h1>Request</h1>
-      <nav aria-label="Request operations"><Link href={compact ? '/ws/commerce' : '/workspace/commerce?view=orders'}>Orders</Link>{' · '}<Link href={compact ? '/ws/collect?view=vault' : '/workspace/vault'}>Vault files and publication</Link>{' · '}<Link href={compact ? '/ws/collect?view=log' : '/workspace/payments?view=ledger'}>Receipt records</Link></nav>
+      <nav aria-label="Request operations"><Link href={compact ? '/ws/commerce' : '/ws/operations/commerce?view=orders'}>Orders</Link>{' · '}<Link href={compact ? '/ws/collect?view=vault' : '/ws/operations/vault'}>Vault files and publication</Link>{' · '}<Link href={compact ? '/ws/collect?view=log' : '/ws/operations/payments?view=ledger'}>Receipt records</Link></nav>
       <RequestDirectory open={row=>{setOrder(row.order);setSelectedReference(row.canRespond?row.reference:'');void load(row.order,row.canRespond?row.reference:'');}} />
       <form data-public-task-frame={status === 'Loading…'?'checking':'idle'} data-public-task-frame-spacing="roomy"
         onSubmit={(e) => {

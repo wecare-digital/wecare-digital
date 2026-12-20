@@ -34,9 +34,10 @@ export function useUserRole (): UserRole {
                 const session = await fetchAuthSession();
                 const payload: any = session.tokens?.accessToken?.payload || {};
                 const idPayload: any = session.tokens?.idToken?.payload || {};
-                const groups: string[] = payload[ 'cognito:groups' ] || idPayload[ 'cognito:groups' ] || [];
+                const claims: unknown = payload[ 'cognito:groups' ] || idPayload[ 'cognito:groups' ] || [];
                 const wabaId: string | null = idPayload[ 'custom:partner_waba_id' ] || null;
 
+                const groups: string[] = Array.isArray(claims) && claims.every(group => typeof group === 'string') ? claims : [];
                 const isAdmin = groups.includes( 'Admin' ) || groups.includes( 'Operator' );
                 const isPartner = !isAdmin && groups.includes( 'Partner' );
                 const role: AppRole = isAdmin

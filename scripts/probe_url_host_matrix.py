@@ -124,12 +124,9 @@ def matrix() -> list[dict]:
                      "unknown nested page uses the shared 404 fallback",
                      body_contains=('"page":"/404"', 'noindex')))
 
-    # ── the staff entry, untouched ──────────────────────────────────────────────────
-    # Not hidden and not opened. This task does not touch authorization, and a 200 here is
-    # the Authenticator shell doing its job - it is only a defect when a CUSTOMER path
-    # resolves to it, which the legacy-workspace rows above are what guard.
-    rows.append(_row("staff", f"{SITE}/workspace/", 200, "the real staff entry, unchanged"))
-    rows.append(_row("staff", f"{SITE}/workspace/access/", 200, "staff sign-in, unchanged"))
+    rows.append(_row("staff", f"{SITE}/ws/", 200, "WS authentication boundary"))
+    for path in ("workspace", "workspace/access", "workspace/vault", "workspace/payments"):
+        rows.append(_row("retired-staff", f"{SITE}/{path}/", 404, "retired URL with browser return to Home"))
 
     # ── customer auth and public pages ──────────────────────────────────────────────
     rows.append(_row("public", f"{SITE}/auth", 200, "the canonical CUSTOMER auth flow",

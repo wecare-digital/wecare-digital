@@ -73,12 +73,12 @@ const SearchPage:React.FC<PageProps>=({signOut,user,embedded})=>{
       {contactState==='failed'&&<ContextualFeedback kind="retry" title="Contact search unavailable."/>}
       {contactState==='restricted'&&<ContextualFeedback kind="retry" title="Contact search is restricted for your role."/>}
       {contactState==='ready'&&!contacts.length&&<p role="status" data-public-search-result-status="">No matches in the returned contacts.</p>}
-      {contacts.map((c,index)=><Link key={c.id} href={`/workspace/customers?contact=${encodeURIComponent(c.id)}`} className="se-row" data-public-search-result-row="" data-public-search-result-layout="stacked" style={searchResultPaint(index)}>
+      {contacts.map((c,index)=><Link key={c.id} href={`/ws/operations/customers?contact=${encodeURIComponent(c.id)}`} className="se-row" data-public-search-result-row="" data-public-search-result-layout="stacked" style={searchResultPaint(index)}>
         <SearchResultCopy><span data-public-search-result-title=""><SearchMatchText text={c.name||c.phone||'Contact'} query={q}/></span><span data-public-search-result-detail="">{c.phone||c.email}</span></SearchResultCopy><SearchResultArrow/>
       </Link>)}
       {contactSource.canContinue&&<Button variant="secondary" loading={contactSource.loadingMore} onClick={()=>coordinator.more('contacts')}>Search more contacts</Button>}
       <div className="se-section" data-public-search-result-status="">Messages ({messages.length})</div>
-      {messages.map((m,index)=><Link key={m.messageId} href="/workspace/engage/inbox" className="se-row" data-public-search-result-row="" data-public-search-result-layout="stacked" style={searchResultPaint(index)}>
+      {messages.map((m,index)=><Link key={m.messageId} href="/ws/operations/engage-inbox" className="se-row" data-public-search-result-row="" data-public-search-result-layout="stacked" style={searchResultPaint(index)}>
         <SearchResultCopy><span data-public-search-result-title=""><SearchMatchText text={(m.content||'Message').slice(0,100)} query={q}/></span><span data-public-search-result-detail="">{(m.channel||'whatsapp').toLowerCase()}{m.direction?' · '+m.direction.toLowerCase():''}</span></SearchResultCopy><SearchResultArrow/>
       </Link>)}
       {messageState==='loading'&&<DataLoading label="Searching message history…"/>}

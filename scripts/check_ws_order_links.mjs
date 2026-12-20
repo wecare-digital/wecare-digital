@@ -10,11 +10,11 @@ for (const ref of ['ORD-001', 'order / café & #42', 'x?next=/workspace', '注�
   assert.equal(url.hash, '');
 }
 for (const invalid of ['', '  ', null, undefined]) assert.equal(wsOrderRecordPath(invalid), null);
-// No global migration for unverified record types.
-assert.equal(recordPath('order', 'ORD-001', 'staff'), '/workspace/commerce?view=orders&search=ORD-001');
+// Staff orders and WS callers share the reviewed Orders target.
+assert.equal(recordPath('order', 'ORD-001', 'staff'), '/ws/commerce?view=orders&search=ORD-001');
 assert.equal(recordPath('order', 'ORD-001', 'customer'), null);
 const ws = readFileSync('src/pages/ws/commerce/index.tsx', 'utf8');
-const legacy = readFileSync('src/pages/workspace/commerce/index.tsx', 'utf8');
+const legacy = readFileSync('src/panels/workspace/commerce/index.tsx', 'utf8');
 for (const page of [ws, legacy]) assert.ok(page.includes('components/workspace/commerce/Orders'));
 const orders = readFileSync('src/components/workspace/commerce/Orders.tsx', 'utf8');
 assert.ok(orders.includes('router.query.search'));
