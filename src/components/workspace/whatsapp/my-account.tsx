@@ -229,7 +229,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
 
             { !loading && !isAdmin && linked && (
                 <div style={ card }>
-                    <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }>
+                    <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 } }>
                         <h3 style={ { margin: 0, fontSize: 'var(--text-base)' } }>Recent messages</h3>
                         <Button variant="secondary" size="sm" onClick={ loadMessages }>Refresh</Button>
                     </div>
