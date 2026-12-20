@@ -119,9 +119,9 @@ def _replacement_check(required, head, read):
     return latest if latest["conclusion"] == "success" else None
 
 
-def _failed_only_qa(check, read):
-    # The approval step runs after all required regression checks and may fail until
-    # an owner approves. Only that exact, provider-reported job failure is supersedable.
+def _failed_only_release_gate(check, read):
+    # The release hold step runs after all required regression checks and may fail until
+    # a hold is removed. Only that exact, provider-reported job failure is supersedable.
     job_id = check.get("id")
     url = check.get("details_url") or ""
     if not isinstance(job_id, int) or not re.fullmatch(
@@ -135,8 +135,8 @@ def _failed_only_qa(check, read):
             job_id, check["head_sha"], "failure"):
         return False
     steps = job.get("steps") or []
-    return ([step["name"] for step in steps if step.get("conclusion") == "failure"] ==
-            ["Check production QA approval"]
+    return ([step["name"] for step in steps if step.get("conclusion") == "failure"] in
+            [["Check production QA approval"], ["Check production release holds"]]
             and any(step.get("name") == "Run PR checks" and step.get("conclusion") == "success"
                     for step in steps))
 
@@ -186,7 +186,7 @@ def check_release(commit: str, *, read=_json) -> dict:
                 if not (newest_success and isinstance(run.get("started_at"), str)
                         and run["started_at"] < newest_success
                         and (run.get("conclusion") == "cancelled"
-                             or (run.get("conclusion") == "failure" and _failed_only_qa(run, read))))]
+                             or (run.get("conclusion") == "failure" and _failed_only_release_gate(run, read))))]
     if any(run.get("status") != "completed" for run in required):
         raise PendingEvidenceError(f"Required check '{CHECK}' is still running for pull request #{pr['number']} head")
     outcomes = {run.get("conclusion") for run in required}
