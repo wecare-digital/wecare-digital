@@ -58,6 +58,13 @@ def check_qa(pr, *, read=_json):
     if not qa_required:
         return f"PR #{number} has no QA hold"
 
+    command = latest_command(number, head, read, merged_at=merged_at)
+    if not command or command[2] not in {"passed", "release"}:
+        raise ReleaseGateError(f"PR #{number} needs owner approval: /qa-passed {head}")
+    return f"PR #{number} has owner QA approval for {head}"
+
+
+def latest_command(number, head, read, *, merged_at=None):
     commands = []
     for comment in pages(f"/issues/{number}/comments", read):
         if (comment.get("author_association") != "OWNER"
@@ -65,12 +72,24 @@ def check_qa(pr, *, read=_json):
             continue
         if merged_at and (comment["updated_at"] > merged_at or comment["created_at"] >= merged_at):
             continue
-        match = re.fullmatch(r"/qa-(passed|revoke) ([0-9a-f]{40})", comment.get("body", "").strip())
+        match = re.fullmatch(r"/qa-(passed|release|revoke) ([0-9a-f]{40})", comment.get("body", "").strip())
         if match and match[2] == head:
-            commands.append((comment["updated_at"], comment["id"], match[1]))
-    if not commands or max(commands)[2] != "passed":
-        raise ReleaseGateError(f"PR #{number} needs owner approval: /qa-passed {head}")
-    return f"PR #{number} has owner QA approval for {head}"
+            commands.append((comment["updated_at"], comment["id"], match[1], comment["created_at"]))
+    return max(commands, default=None)
+
+
+def authorize_hold_removal(pr, comment_id, *, read=_json):
+    number = pr["number"]
+    if pr["base"]["ref"] != BRANCH or pr["head"]["repo"]["full_name"] != REPO:
+        raise ReleaseGateError(f"PR #{number} is outside the production release policy")
+    command = latest_command(number, pr["head"]["sha"], read)
+    if not command or command[1:3] != (comment_id, "release") or command[0] != command[3]:
+        raise ReleaseGateError(f"PR #{number} has no current, unedited owner release command")
+    holds = [e["created_at"] for e in pages(f"/issues/{number}/events", read)
+             if e["event"] == "labeled" and e.get("label", {}).get("name", "").casefold() == HOLD]
+    if holds and command[3] <= max(holds):
+        raise ReleaseGateError(f"PR #{number} was held after the release command")
+    return f"PR #{number} owner authorized hold removal for {pr['head']['sha']}"
 
 
 def check_production(commit):
@@ -89,6 +108,7 @@ def main():
     group.add_argument("--pr", type=int)
     group.add_argument("--commit")
     parser.add_argument("--head", help="expected PR head before merge")
+    parser.add_argument("--release-comment", type=int, help="validate an owner command before clearing a hold")
     args = parser.parse_args()
     try:
         if args.commit:
@@ -97,7 +117,10 @@ def main():
         pr = _json(f"/pulls/{args.pr}")
         if pr["state"] != "open" or not args.head or pr["head"]["sha"] != args.head:
             raise ReleaseGateError("The pull request moved or closed")
-        print(check_qa(pr))
+        if args.release_comment is not None:
+            print(authorize_hold_removal(pr, args.release_comment))
+        else:
+            print(check_qa(pr))
     except (KeyError, TypeError, ValueError, ReleaseGateError) as exc:
         parser.exit(1, f"Release blocked: {exc}\n")
 
