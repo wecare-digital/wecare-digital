@@ -176,8 +176,7 @@
   overflow-wrap: anywhere;
 }
 /* Keep the owner's lime OUTER border; shared commerce cards use a neutral
- * border, but Orders is deliberately outlined. Keep its header and resting
- * rows white at rest; OrdersPage owns the pointer-only lime heading hover. */
+ * border, but Orders is deliberately outlined. OrdersPage owns the lime header, numeric alignment and vertical centering. */
 :root:has([data-public-auth-button-theme="active"]) .ord-list {
   border-color: var(--public-brand-lime);
 }
@@ -188,8 +187,6 @@
   overflow-x: auto;
   overscroll-behavior-inline: contain;
 }
-/* The Orders component owns its heading background and divider. A shared
- * background rule competes with the pointer-only heading hover after export. */
 :root:has([data-public-auth-button-theme="active"]) .ord-amount {
   font-variant-numeric: tabular-nums;
 }
@@ -627,12 +624,12 @@
   width: 100%; border-collapse: collapse; color: var(--public-body);
   font: 400 var(--public-supporting-size)/1.4 var(--font-sans);
 }
-:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table="standard"] :is(th,td) {
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table="standard"]:where(:not(.ord-table)) :is(th,td) {
   padding: var(--public-table-cell-block) var(--public-table-cell-inline);
   text-align: start; vertical-align: top; overflow-wrap: anywhere; white-space: normal;
   border-block-end: 1px solid var(--public-card-hairline);
 }
-:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table="standard"] thead th {
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table="standard"]:where(:not(.ord-table)) thead th {
   color: var(--public-brand-green); background: var(--public-control-surface);
   font-size: var(--public-meta-size); font-weight: 700;
 }
