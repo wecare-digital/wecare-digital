@@ -51,13 +51,13 @@ function Guide({product:p}:Props) {
           <div><h2>DIY Visa Kit</h2><small data-wc-no-translate="true">SKU {p.sku}</small></div>
         </div>
         <p>Your reviewed guide is delivered through Vault.</p>
-        <div>✓ Document checklist<br/>✓ Filing instructions</div>
+        <ul className={styles.benefits}><li>Document checklist</li><li>Filing instructions</li></ul>
       </section>
       <section style={{'--visa-accent':amber.accent,'--visa-fill':amber.fill} as React.CSSProperties} key={p.sku} className={styles.group} aria-label="Order your guide">
         <h2>Choose visa type</h2>
         <div role="group" aria-label="Visa type" className={styles.choices}>
           {(['Tourist','Work'] as const).map(value=><Button type="button" variant="secondary" glyph={false}
-            key={value} aria-pressed={type===value} onClick={()=>setType(value)}>{value}</Button>)}
+            key={value} aria-pressed={type===value} onClick={()=>setType(value)}>{value}{type===value && <span className={styles.tick} aria-hidden="true">✓</span>}</Button>)}
         </div>
         <small>Base price only. Checkout shows the total with taxes and charges before payment. Official fees and filing help are separate.</small>
         {guideReleased(p.sku) ? <ProductBuyBox slug={p.slug} visaType={type} /> : <p>Online orders are closed.</p>}
