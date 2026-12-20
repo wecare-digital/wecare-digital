@@ -29,10 +29,12 @@ interface ProductBuyBoxProps {
   displayPrice?: string;
   /** Quiet line below the price, matching the Grahak OS commerce pattern. */
   offerNote?: string;
+  visaType?: 'Tourist'|'Work'|'';
 }
 
 const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
   slug,
+  visaType,
   offerNote = 'One-time purchase',
 } ) => {
   const router = useRouter();
@@ -61,11 +63,11 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
   }, [ line, formattedPrice ] );
 
   const onContinue = useCallback( async () => {
-    if ( !line || busy || !formattedPrice ) return;
+    if ( !line || busy || !formattedPrice || visaType === '' ) return;
     setError( null );
     setBusy( true );
     try {
-      addProductLine( { ...line, formattedPrice } );
+      addProductLine( { ...line, formattedPrice }, visaType || undefined );
       trackMetaAddToCart( {
         productId: line.productId,
         variantId: line.variantId,
@@ -80,7 +82,7 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
         setBusy( false );
       }
     }
-  }, [ busy, router, line, formattedPrice ] );
+  }, [ busy, router, line, formattedPrice, visaType ] );
 
   // No fresh catalog line yet: keep the public product page, but offer no stale checkout action.
   if ( !line ) return null;
@@ -89,12 +91,13 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
     <div className="pbb">
       <CheckoutAction
         onClick={ () => { void onContinue(); } }
-        disabled={ busy || !ready }
+        disabled={ busy || !ready || visaType === '' }
         busy={ busy }
       >
-        { busy ? 'One moment…' : 'Checkout' }
+        { busy ? 'One moment…' : visaType === undefined ? 'Checkout' : ready ? 'Pay '+formattedPrice.replace(/\.00$/, '') : livePrice.state==='loading'?'Checking price…':'Price unavailable' }
       </CheckoutAction>
 
+      {visaType===undefined && <>
       {/* Configured price and one supporting line are one canonical rail. */}
       <p className="pbb-buy" role="status">
         <span className="pbb-price" data-wc-no-translate={ ready ? 'true' : undefined }>{ ready ? 'Base price · ' : '' }{ formattedPrice || ( livePrice.state === 'loading' ? 'Checking price…' : 'Price unavailable' ) }</span>
@@ -103,6 +106,7 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
         <p className="pbb-offer-note">Total with taxes and charges · ₹{(livePrice.singleTotalPaise / 100).toFixed(2)}</p> }
       { ready && <p className="pbb-offer-note">{ offerNote }</p> }
 
+      </>}
       { error && <PublicNotice mode="inline" tone="error" message={ error } /> }
 
       <style jsx>{`
@@ -124,7 +128,7 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
   );
 };
 
-export function addProductLine ( line: NonNullable<ReturnType<typeof productCheckoutLine>> ): CartItem[] {
+export function addProductLine ( line: NonNullable<ReturnType<typeof productCheckoutLine>>, visaType?: 'Tourist'|'Work' ): CartItem[] {
   const product: ShopProduct = {
     id: line.productId,
     name: line.name,
@@ -137,7 +141,7 @@ export function addProductLine ( line: NonNullable<ReturnType<typeof productChec
     body: [],
     variants: [ { id: line.variantId, label: 'Standard', inStock: true } ],
   };
-  return addItem( product, 1, line.variantId );
+  return addItem( product, 1, line.variantId, visaType );
 }
 
 export default ProductBuyBox;

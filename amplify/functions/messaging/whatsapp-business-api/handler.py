@@ -7074,10 +7074,49 @@ def _customer_referral_template(event: Dict[str, Any]) -> Dict[str, Any]:
     })
 
 
+def _claim_visa_guide(event):
+    """Reserve a single reviewed Vault file against one captured guide. Internal only."""
+    fields = {'internalAction', 'orderId', 'fileId', 'owner', 'sku', 'purpose', 'actor'}
+    refused = {'error': 'VISA_ORDER_UNAVAILABLE'}
+    if set(event) != fields or not all(isinstance(v, str) and 0 < len(v) <= 160 for v in event.values()):
+        return refused
+    sku, purpose = event['sku'], event['purpose']
+    if not re.fullmatch(r'EV[0-9A-F]{6}', sku) or purpose not in ('Tourist', 'Work'):
+        return refused
+    table = dynamodb.Table(ORDERS_TABLE)
+    key = {'orderId': event['orderId']}
+    order = table.get_item(Key=key, ConsistentRead=True).get('Item') or {}
+    items = order.get('items') or []
+    if (len(items) != 1 or not isinstance(items[0], dict) or items[0].get('sku') != sku
+            or items[0].get('quantity') != 1 or not items[0].get('productId')
+            or 'visa' not in str(items[0].get('name')).lower()
+            or not str(items[0].get('name')).endswith(' · ' + purpose)
+            or order.get('customerId') != event['owner'] or not order.get('providerPaymentId')
+            or order.get('currency') != 'INR' or int(order.get('amountPaise') or 0) <= 0):
+        return refused
+    try:
+        table.update_item(Key=key,
+            UpdateExpression='SET visaGuideFile=:file, visaGuideApprovedBy=:actor, visaGuideApprovedAt=:now',
+            ConditionExpression=('paymentStatus=:paid AND orderStatus=:state AND #s=:state '
+                'AND attribute_not_exists(refundStatus) AND customerId=:owner AND #items=:items '
+                'AND providerPaymentId=:payment AND attribute_not_exists(visaGuideFile)'),
+            ExpressionAttributeNames={'#s':'status', '#items':'items'},
+            ExpressionAttributeValues={':paid':'PAYMENT_PAID', ':state':'processing',
+                ':owner':event['owner'], ':items':items, ':payment':order['providerPaymentId'],
+                ':file':event['fileId'], ':actor':event['actor'], ':now':int(time.time())})
+    except Exception:
+        return refused  # uncertain writes require reconciliation, never another file
+    return {'approved': True, 'fileId':event['fileId'], 'orderId':order['orderId'],
+            'paymentId':order['providerPaymentId'], 'amountPaise':int(order['amountPaise'])}
+
+
 def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     request_id = context.aws_request_id if context else 'local'
     global origin
     origin = extract_origin(event)
+
+    if event.get('internalAction') == 'approveVisaGuide':
+        return _claim_visa_guide(event)
 
     if event.get('internalAction') == 'syncTemplateFlowMappings':
         # EventBridge scheduled invocation only. Never expose this write through

@@ -27,7 +27,7 @@
  *   * `options.variantId` is present only when the line carries one: a no-option product's
  *     reference carries no `options`.
  *
- * Nothing else rides in the reference. Product and variant ids are ProductsTable keys (some are
+ * Visa guide lines can also carry a Tourist or Work fulfilment choice. Product and variant ids are ProductsTable keys (some are
  * preserved legacy catalogue ids), and the committed snapshot carries the same ids the checkout
  * resolves, so every line this function builds names a row the server can price.
  */
@@ -55,6 +55,7 @@ const MAX_CART_LINES = 100;
 const MAX_CART_QTY = 99;
 
 export interface CartItem {
+  visaType?: 'Tourist'|'Work';
   contributionOrderNumber?: string;
   subscribeOrderNumber?: string;
   productId?: string;
@@ -86,7 +87,7 @@ export interface ClaimedLine {
 
 /** One entry of the checkout `create` payload: a catalogue reference and a quantity, nothing else. */
 export interface CheckoutLineItem {
-  catalogReference: { catalogItemId: string; options?: { variantId: string } };
+  catalogReference: { catalogItemId: string; options?: { variantId: string; visaType?: CartItem["visaType"] } };
   quantity: number;
 }
 
@@ -207,6 +208,7 @@ function reconcileStoredCart ( items: CartItem[] ): { items: CartItem[]; changed
     const variant = currentVariant( item, product );
     const hasMultiple = ( product.variants || [] ).length > 1;
     const next: CartItem = {
+      ...(item.visaType && product.slug.startsWith('visa-') ? {visaType:item.visaType} : {}),
       productId: product.id,
       ...( variant ? { variantId: variant.id } : {} ),
       // Keep an unresolved legacy ref distinct until the customer chooses an option. Once a
@@ -257,6 +259,7 @@ function parseCart ( raw: string | null ): CartItem[] {
     if ( !ref ) continue;
     out.push( {
       ref,
+      ...(typeof item.slug==='string' && item.slug.startsWith('visa-') && (item.visaType==='Tourist'||item.visaType==='Work') ? {visaType:item.visaType} : {}),
       ...( item.productId ? { productId: String( item.productId ) } : {} ),
       ...( item.variantId ? { variantId: String( item.variantId ) } : {} ),
       ...( item.productId === CONTRIBUTION_PRODUCT_ID && typeof item.contributionOrderNumber === 'string' && isOrderNumber( item.contributionOrderNumber )
@@ -321,7 +324,7 @@ export function refreshCartLineDisplay ( product: ShopProduct, variantId: string
 }
 
 /** An explicit product Checkout selects exactly one unit; repeating it is idempotent. */
-export function addItem ( product: ShopProduct, qty = 1, selectedVariantId?: string ): CartItem[] {
+export function addItem ( product: ShopProduct, qty = 1, selectedVariantId?: string, visaType?: CartItem["visaType"] ): CartItem[] {
   const variantId = selectedVariantId || ( product.variants?.length === 1 ? product.variants[0].id : undefined );
   if ( product.variants && product.variants.length > 1 && !variantId ) throw new Error( 'Choose an option first.' );
   if ( variantId && !product.variants?.some( variant => variant.id === variantId && variant.inStock ) ) throw new Error( 'Choose an available option.' );
@@ -329,6 +332,7 @@ export function addItem ( product: ShopProduct, qty = 1, selectedVariantId?: str
   if ( !ref ) return readCart();
   if ( qty !== 1 ) throw new Error( 'Choose one item at a time.' );
   const selected: CartItem = {
+    ...(visaType && product.slug.startsWith('visa-') ? {visaType} : {}),
     productId: product.id,
     ...( variantId ? { variantId } : {} ),
     ref,
@@ -671,7 +675,7 @@ export const cartRequiresDelivery = ( items: CartItem[] = readCart() ): boolean 
 export function basketFingerprint ( items: CheckoutLineItem[] = toLineItems() ): string {
   const canonical = items
     .map( line => `${ line.catalogReference.catalogItemId }:${
-      line.catalogReference.options?.variantId || '' }:${ line.quantity }` )
+      line.catalogReference.options?.variantId || '' }:${ line.quantity }${line.catalogReference.options?.visaType || ''}` )
     .sort()
     .join( '|' );
   let hash = 5381;
@@ -708,7 +712,7 @@ export function toLineItems ( items: CartItem[] = readCart() ): CheckoutLineItem
   return items
     .filter( item => item.ref && item.quantity > 0 )
     .map( item => ( { catalogReference: { catalogItemId: item.productId || item.ref,
-      ...( item.variantId ? { options: { variantId: item.variantId } } : {} ) },
+      ...( item.variantId ? { options: { variantId: item.variantId, ...(item.visaType ? {visaType:item.visaType} : {}) } } : {} ) },
       quantity: item.quantity } ) );
 }
 
