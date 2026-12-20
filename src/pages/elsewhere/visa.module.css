@@ -158,3 +158,7 @@
 .apply .fold p{margin:0 0 10px}
 .transit{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--public-hairline);padding-top:var(--space-4);font-size:var(--public-supporting-size)}
 .page .transit h2{font-size:var(--public-card-size,1.4rem)}
+.sources{gap:var(--space-2)}
+.sources ul{list-style:none;margin:0;padding:0}
+.sources li a{display:flex;align-items:center;min-height:44px}
+.hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

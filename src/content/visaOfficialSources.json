@@ -1,0 +1,34 @@
+{
+  "visa-australia": {
+    "sources": [{"label": "Department of Home Affairs: visa finder", "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-finder"}],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-singapore": {
+    "sources": [{"label": "Immigration & Checkpoints Authority: entry requirements", "url": "https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/entry-requirements"}],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-sri-lanka": {
+    "sources": [{"label": "Sri Lanka online visa application", "url": "https://eta.gov.lk/slvisa/"}],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-thailand": {
+    "sources": [{"label": "Thailand Electronic Visa (official website)", "url": "https://www.thaievisa.go.th/"}],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-united-arab-emirates": {
+    "sources": [{"label": "UAE Government portal: visa and Emirates ID", "url": "https://u.ae/en/information-and-services/visa-and-emirates-id"}],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-united-kingdom": {
+    "sources": [{"label": "GOV.UK: check if you need a UK visa", "url": "https://www.gov.uk/check-uk-visa"}],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-united-states": {
+    "sources": [{"label": "US Department of State: visas", "url": "https://www.state.gov/visas/"}],
+    "lastReviewed": "2026-12-20"
+  },
+  "visa-vietnam": {
+    "sources": [{"label": "Vietnam National Electronic Visa system", "url": "https://evisa.gov.vn/"}],
+    "lastReviewed": "2026-12-20"
+  }
+}

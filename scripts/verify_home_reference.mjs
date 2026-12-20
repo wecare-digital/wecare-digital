@@ -23,18 +23,15 @@ try {
     page.on('pageerror',error=>errors.push(error.message));
     const response=await page.goto(base+'/',{waitUntil:'load',timeout:75000});
     assert.equal(response.status(),200);
-    const region=page.locator('#home-services');
-    const items=region.locator('a');
-    const paths=()=>items.evaluateAll(list=>list.map(a=>a.getAttribute('href')));
-    assert.deepEqual(await paths(),links);
+    assert.equal(await page.locator('main #home-services, main #home-service-search, main [data-home-reference="services"]').count(),0);
+    assert.equal(await page.locator('.home-layout > .home-hero').count(),1);
+    for(const path of links)assert.ok(await page.locator('header a[href="'+path+'"]').count(),path);
     assert.equal(await page.locator('h1').count(),1);
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://wecare.digital/');
     const types=await page.locator('script[type="application/ld+json"]').evaluateAll(tags=>tags.map(t=>JSON.parse(t.textContent)['@type']));
     assert.ok(types.includes('WebPage') && types.includes('WebSite'));
     console.log('Home links and metadata',javaScriptEnabled,types);
     if(!javaScriptEnabled){await context.close();continue;}
-    const input=page.locator('#home-service-search');
-    const results=region.getByRole('status');
     const failures=[];
     for(const width of [390,1280,160,200,240,280,320,350,375,430,540,720,768,820,1024,1040,1366,1920,3840]){
       await page.setViewportSize({width,height:width===160?200:width<=430?844:900});
@@ -49,15 +46,15 @@ try {
         assert.ok(await pill.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('header.hdr').getBoundingClientRect().bottom-1),'Support must be reachable below the header');
         await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
       }
-      const bad=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('[data-home-reference] a,[data-home-reference] strong,[data-home-reference] input,[data-home-reference] button,[data-home-reference] h1')].filter(el=>{
+      const bad=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('.home-hero,.home-head,.home-sub')].filter(el=>{
         const box=el.getBoundingClientRect();
         return box.width && (box.right>innerWidth+1||box.left< -1||el.scrollWidth>el.clientWidth+2);
       }).map(el=>el.tagName+':'+el.clientWidth+'/'+el.scrollWidth));
       if(bad.length)failures.push([width,bad]);
       const gaps=await page.evaluate(()=>{
         const bounds=s=>document.querySelector(s).getBoundingClientRect();
-        return [bounds('[data-home-reference] [role=search]').top-bounds('.home-sub').bottom,
-          bounds('.home-flow').top-bounds('[data-home-reference]').bottom];
+        return [bounds('.home-sub').top-bounds('.home-head').bottom,
+          bounds('.home-flow').top-bounds('.home-hero').bottom];
       });
       if(gaps[0]<15||gaps[1]<16)failures.push([width,'section spacing',gaps]);
       if(width===390||width===1280){
@@ -69,18 +66,10 @@ try {
     console.log('Layout and accessibility findings',JSON.stringify(failures));
     for(const width of [390,1280]){
       await page.setViewportSize({width,height:844});
-      for(const [text,path] of [['visa',links[0]],['flights',links[1]],['weather',links[2]],['shop',links[3]]]){
-        await input.fill(text);await results.waitFor({state:'visible'});
-        assert.ok((await paths()).includes(path),text);
-        await input.press('ArrowDown');
-        assert.equal(await items.first().evaluate(a=>a===document.activeElement),true);
-        await page.keyboard.press('Escape');assert.equal(await input.inputValue(),'');
-      }
-      await input.fill('zzz-no-such-item-123');
-      await page.waitForFunction(()=>document.querySelector('#home-services [role=status]')?.textContent.includes('No matches'));
-      await page.locator('[data-home-reference]').getByRole('button',{name:'Clear search',exact:true}).click();
-      assert.equal(await input.inputValue(),'');assert.deepEqual(await paths(),links);
-      console.log('Search and keyboard passed',width);
+      await page.locator('.nav-trigger').click();
+      await page.locator('header .nav-search').waitFor({state:'visible'});
+      await page.keyboard.press('Escape');
+      await page.locator('header .nav-search').waitFor({state:'hidden'});
     }
     assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
     await context.close();
