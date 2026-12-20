@@ -322,6 +322,18 @@ const HomePage: React.FC = () => {
             title="Start with what you need today."
             lead="Bring us what’s next. Think it, say it, send it — in your language, your way. It starts moving the moment you send it."
             points={ [ 'Know the price before you commit.', 'Tell us once. We remember the context.', 'See where everything stands.' ] }
+            renderPoint={ ( point, index ) => {
+              const label = [ 'Know the price', 'Tell us once.', 'See where' ][ index ];
+              return <>
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                  { index === 0 && <path d="M4 2.5h16v19l-4-2-4 2-4-2-4 2zM9 6h7M9 9h7M9 6h2a3 3 0 0 1 0 6H9l5 5" /> }
+                  { index === 1 && <path d="M21 14a4 4 0 0 1-4 4H9l-6 4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z M8 10l3 3 5-5" /> }
+                  { index === 2 && <><circle cx="12" cy="12" r="9" /><path d="m8 12 2.8 2.8 5.5-6" /></> }
+                </svg>
+                <span>{ label && point.startsWith( label ) ? <><strong>{ label }</strong>{ point.slice( label.length ) }</> : point }</span>
+              </>;
+            } }
             href="/contact/" action="Tell us what you need" />
         </div>
       </main>
@@ -694,26 +706,61 @@ const HomePage: React.FC = () => {
            767px, so tablets and desktop got the greedy break, which left "today." alone. */
         /* Keep the shared ClosingBand unchanged on product pages. */
         :global(.cb.home-close .home-close-panel){
-          display:grid;grid-template-columns:minmax(0,1fr);row-gap:14px;align-items:start
+          display:grid;grid-template-columns:minmax(0,1fr);row-gap:14px;align-items:start;
+          border-radius:16px;background:#f7fbe6;border:1.5px solid #c5e76d;padding:clamp(24px,4vw,48px)
         }
         :global(.cb.home-close .home-close-panel > *){margin:0;min-width:0}
-        :global(.cb.home-close .home-close-rule){margin-block:6px;height:2px}
-        :global(.cb.home-close .home-close-points){gap:14px}
+        :global(.cb.home-close .home-close-eyebrow){grid-area:1/1;padding-inline-start:36px;letter-spacing:1.7px}
+        :global(.cb.home-close .home-close-rule){
+          grid-area:1/1;align-self:center;width:25px;height:3px;border-radius:3px;background:#99c534
+        }
+        :global(.cb.home-close .home-close-title){line-height:1.08;max-width:17ch}
+        :global(.cb.home-close .home-close-lead){font-size:18px;line-height:1.52;max-width:397px;text-wrap:balance}
+        :global(.cb.home-close .home-close-points){gap:0;max-width:none}
+        :global(.cb.home-close .home-close-panel .home-close-points > li){
+          display:flex;align-items:center;gap:20px;padding:23px 0;font-size:18px;line-height:1.45
+        }
+        :global(.cb.home-close .home-close-points > li::before){display:none}
+        :global(.cb.home-close .home-close-points > li + li){border-top:1px solid #d7e5c3}
+        :global(.cb.home-close .home-close-points span){min-width:0;overflow-wrap:anywhere}
+        :global(.cb.home-close .home-close-points strong){display:block;font-size:20px;letter-spacing:-.03em;font-weight:680}
+        :global(.cb.home-close .home-close-points svg){
+          flex:none;box-sizing:border-box;width:56px;height:56px;border-radius:15px;padding:13px;
+          background:#e0f2d2;color:#287a49
+        }
+        :global(.cb.home-close .home-close-points li:nth-child(2) svg){background:#dfecff;color:#3269c4}
+        :global(.cb.home-close .home-close-points li:nth-child(3) svg){background:#eee5ff;color:#824bc6}
         :global(.cb.home-close .home-close-cta[data-wc-action]){justify-self:start;margin-block-start:10px}
         @media(min-width:900px){
           :global(.cb.home-close .home-close-panel){
-            grid-template-columns:minmax(0,1.15fr) 2px minmax(0,1fr);
-            grid-template-areas:"label rule points" "title rule points" "lead rule points" "action rule points";
-            column-gap:clamp(24px,4vw,60px)
+            grid-template-columns:repeat(2,minmax(0,1fr));
+            grid-template-areas:"label points" "title points" "lead points" "action points";
+            column-gap:clamp(32px,4vw,56px);row-gap:18px
           }
-          :global(.cb.home-close .home-close-eyebrow){grid-area:label}
+          :global(.cb.home-close .home-close-eyebrow),:global(.cb.home-close .home-close-rule){grid-area:label}
           :global(.cb.home-close .home-close-title){grid-area:title}
-          :global(.cb.home-close .home-close-lead){grid-area:lead;text-wrap:balance}
+          :global(.cb.home-close .home-close-lead){grid-area:lead}
           :global(.cb.home-close .home-close-cta){grid-area:action}
-          :global(.cb.home-close .home-close-rule){grid-area:rule;align-self:stretch;height:auto;margin:0}
-          :global(.cb.home-close .home-close-points){grid-area:points;align-self:center;gap:20px}
+          :global(.cb.home-close .home-close-points){grid-area:points;align-self:center}
+        }
+        @media(max-width:899px){
+          :global(.cb.home-close .home-close-panel){padding:26px 21px;border-radius:14px}
+          :global(.cb.home-close .home-close-lead){font-size:16px;text-wrap:pretty;max-width:54ch}
+          :global(.cb.home-close .home-close-panel .home-close-points > li){gap:14px;padding:16px 0;font-size:15px}
+          :global(.cb.home-close .home-close-points strong){font-size:17px}
+          :global(.cb.home-close .home-close-points svg){width:44px;height:44px;border-radius:12px;padding:10px}
+          :global(.cb.home-close .home-close-cta[data-wc-action]){margin-block-start:0}
+        }
+        @media(max-width:319px){
+          :global(.cb.home-close .home-close-panel .home-close-points > li){flex-direction:column;align-items:flex-start;gap:8px}
+          :global(.cb.home-close .home-close-rule){display:none}
+          :global(.cb.home-close .home-close-eyebrow){padding-inline-start:0}
         }
         @media(prefers-reduced-motion:no-preference){
+          @keyframes home-benefit-icon{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+          :global(.cb.home-close .home-close-points li[data-home-motion-in] svg){
+            animation:home-benefit-icon .45s ease-out backwards;animation-delay:inherit
+          }
           :global(.cb.home-close .home-close-eyebrow[data-home-motion-in] ~ .home-close-title),
           :global(.cb.home-close .home-close-eyebrow[data-home-motion-in] ~ .home-close-lead){
             animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) .07s backwards
@@ -722,7 +769,7 @@ const HomePage: React.FC = () => {
           :global(.cb.home-close .home-close-points > li[data-home-motion-in]:nth-child(1)){animation-delay:.18s}
           :global(.cb.home-close .home-close-points > li[data-home-motion-in]:nth-child(2)){animation-delay:.25s}
           :global(.cb.home-close .home-close-points > li[data-home-motion-in]:nth-child(3)){animation-delay:.32s}
-          :global(.cb.home-close .home-close-cta[data-home-motion-in]:not(:focus)){animation-delay:.38s}
+          :global(.cb.home-close .home-close-cta[data-home-motion-in]:not(:focus)){animation-delay:.5s}
         }
         :global(.cb.home-close .home-close-cta){font-size:18px;max-width:100%;min-width:0;justify-content:center;text-align:center;overflow-wrap:anywhere}
         :global(.cb.home-close .home-close-title){text-wrap:balance;overflow-wrap:anywhere}
@@ -747,7 +794,7 @@ const HomePage: React.FC = () => {
 
         @media(max-width:767px){
           /* Leave room below the closing card for the fixed support pill. */
-          :global(.cb.home-close .home-close-panel){padding-block:18px}
+          :global(.cb.home-close .home-close-panel){padding-block:24px}
           /* Let the elapsed time wrap before it splits a command. */
           .home-flow-panel :global(.wt-call-main){flex-basis:max-content}
           .home-flow-panel :global(.wt-call-text),

@@ -8,6 +8,7 @@ interface ClosingBandProps {
   title: string;
   lead: string;
   points: string[];
+  renderPoint?: ( point: string, index: number ) => React.ReactNode;
   href: string;
   action: string;
   /** Home supplies its own replay controller; all other bands keep their original observer. */
@@ -15,7 +16,7 @@ interface ClosingBandProps {
 }
 
 /** Home uses the original coordinated sequence; other bands reveal individual parts. Content is visible without JS. */
-export default function ClosingBand( { id, eyebrow, title, lead, points, href, action, managedMotion = false }: ClosingBandProps ) {
+export default function ClosingBand( { id, eyebrow, title, lead, points, renderPoint, href, action, managedMotion = false }: ClosingBandProps ) {
   const ref = useRef<HTMLElement | null>( null );
   useEffect( () => {
     const el = ref.current;
@@ -27,7 +28,7 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
       <h2 className={ `cb-title ${id}-title` } id={ `${id}-title` }>{ title }</h2>
       <p className={ `cb-lead ${id}-lead` }>{ lead }</p>
       <span className={ `cb-rule ${id}-rule` } aria-hidden="true" />
-      <ul className={ `cb-points ${id}-points` }>{ points.map( point => <li key={ point }>{ point }</li> ) }</ul>
+      <ul className={ `cb-points ${id}-points` }>{ points.map( ( point, index ) => <li key={ point }>{ renderPoint ? renderPoint( point, index ) : point }</li> ) }</ul>
       {/* ActionLink renders outside this scope, so the .cb-cta rules below are :global and keep
           the scoped specificity through [data-wc-action]. */}
       <ActionLink className={ `cb-cta ${id}-cta` } href={ href } variant="primary">{ action }</ActionLink>
