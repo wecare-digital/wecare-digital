@@ -35,6 +35,9 @@ LOG.setLevel(logging.INFO)
 WABA1_PHONE_NUMBER_ID = "1016149501586345"  # same sender id travel-share and customer auth use
 PHONE_ID = re.compile(r"^[0-9]{10,20}$")
 TRANSIENT_STATUS = {408, 425, 429}
+# Meta error codes that are temporary (server trouble, throttling). The sender turns EVERY Graph
+# error into HTTP 400 with Meta's envelope in the body, so the body decides, not the status.
+TRANSIENT_META_CODES = {1, 2, 4, 17, 32, 341, 613, 80007, 130429, 131016, 131056, 133004}
 SENDER_FUNCTION = os.environ.get("OPS_ALERT_SENDER_FUNCTION", "wecare-whatsapp-business-api:live")
 TEMPLATE = os.environ.get("OPS_ALERT_TEMPLATE", "wecare_ops_alert_v1")
 LANGUAGE = "en"
@@ -48,6 +51,30 @@ class SendFailed(Exception):
     pass
 class SendRefused(SendFailed):
     """Permanent provider refusal (4xx): retrying the same message cannot succeed."""
+def _meta_error(result: Any) -> Any:
+    body = result.get("body") if isinstance(result, dict) else None
+    if isinstance(body, str):
+        try:
+            body = json.loads(body)
+        except ValueError:
+            return None
+    return body.get("error") if isinstance(body, dict) else None
+def is_permanent(status: int, result: Any) -> bool:
+    """True only when the refusal is positively known to be final. Unknown shapes retry."""
+    if status in TRANSIENT_STATUS or status >= 500 or status < 400:
+        return False
+    error = _meta_error(result)
+    if isinstance(error, str):  # the sender's own validation error (missing field, bad sender)
+        return True
+    if not isinstance(error, dict):
+        return False
+    try:
+        code = int(error.get("code"))
+    except (TypeError, ValueError):
+        return False
+    if error.get("is_transient") is True or code in TRANSIENT_META_CODES or code in TRANSIENT_STATUS or code >= 500:
+        return False
+    return True
 def sender_phone_id() -> str:
     value = os.environ.get("OPS_ALERT_PHONE_ID", "").strip()
     if not value:
@@ -118,7 +145,7 @@ def send(to: str, fields: List[str]) -> None:
     status = int(result.get("statusCode") or 500) if isinstance(result, dict) else 500
     if reply.get("FunctionError") or status >= 300:
         function_error = bool(reply.get("FunctionError"))
-        permanent = (not function_error and 400 <= status < 500 and status not in TRANSIENT_STATUS)
+        permanent = (not function_error) and is_permanent(status, result)
         LOG.error(json.dumps({"event": "ops_alert_send_refused", "sender_status": status,
                               "function_error": function_error, "permanent": permanent}))
         raise (SendRefused if permanent else SendFailed)()

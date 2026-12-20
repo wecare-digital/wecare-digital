@@ -18,13 +18,13 @@ def sns(message, subject=None):
 
 
 class FakeLambda:
-    def __init__(self, status=200, error=None):
-        self.calls, self.status, self.error = [], status, error
+    def __init__(self, status=200, error=None, body=None):
+        self.calls, self.status, self.error, self.body = [], status, error, body
 
     def invoke(self, **kw):
         self.calls.append(kw)
         payload = mock.Mock()
-        payload.read.return_value = json.dumps({"statusCode": self.status}).encode()
+        payload.read.return_value = json.dumps({"statusCode": self.status, **({"body": json.dumps(self.body)} if self.body is not None else {})}).encode()
         out = {"Payload": payload}
         if self.error:
             out["FunctionError"] = "Unhandled"
@@ -71,11 +71,15 @@ class OpsAlertsTest(unittest.TestCase):
         self.assertEqual(self.body(fake)["components"][0]["parameters"][0]["text"], "alerts heartbeat")
 
     def test_transient_failure_raises_so_sns_retries(self):
-        for fake in (FakeLambda(status=500), FakeLambda(status=429), FakeLambda(status=408), FakeLambda(error=True)):
+        meta = lambda **e: {"error": e}  # noqa: E731  (the sender returns every Graph error as HTTP 400)
+        for fake in (FakeLambda(status=500), FakeLambda(status=429), FakeLambda(status=408), FakeLambda(error=True),
+                     FakeLambda(status=400), FakeLambda(status=400, body=meta(code=2, message="temporarily unavailable")),
+                     FakeLambda(status=400, body=meta(code=131016)), FakeLambda(status=400, body=meta(code=80007)),
+                     FakeLambda(status=400, body=meta(code=999, is_transient=True)), FakeLambda(status=400, body="not an envelope")):
             with self.assertRaises(ops.SendFailed):
                 self.run_handler(sns(ALARM), fake)
     def test_permanent_refusal_on_sns_alert_does_not_raise_and_logs_structured_error(self):
-        fake = FakeLambda(status=400)
+        fake = FakeLambda(status=400, body={"error": {"message": "(#100) Invalid parameter", "type": "OAuthException", "code": 100}})
         with self.assertLogs(ops.LOG, level="ERROR") as logs:
             result = self.run_handler(sns(ALARM), fake)
         self.assertEqual(result, {"sent": 0, "refused": 1})
@@ -84,10 +88,13 @@ class OpsAlertsTest(unittest.TestCase):
         self.assertNotIn("9330994400", "\n".join(r.getMessage() for r in logs.records))
     def test_permanent_refusal_on_heartbeat_still_raises(self):
         with self.assertRaises(ops.SendFailed):
-            self.run_handler({"heartbeat": True}, FakeLambda(status=400))
+            self.run_handler({"heartbeat": True}, FakeLambda(status=400, body={"error": {"code": 100}}))
+    def test_sender_validation_error_is_permanent(self):
+        self.assertEqual(self.run_handler(sns(ALARM), FakeLambda(status=400, body={"error": "to is required"})),
+                         {"sent": 0, "refused": 1})
     def test_mixed_batch_transient_still_raises(self):
         event = {"Records": sns(ALARM)["Records"] * 2}
-        fakes = [FakeLambda(status=400), FakeLambda(status=503)]
+        fakes = [FakeLambda(status=400, body={"error": {"code": 100}}), FakeLambda(status=503)]
         class Seq:
             calls = []
             def invoke(self, **kw):
