@@ -66,6 +66,7 @@ for(const p of data){
   assert.ok(/class="(?:[^"]* )?pbb"/.test(html) && !html.includes('jetsave.in/'),p.path);
 }
 const slugs = new Set(data.map(p=>p.slug));
+assert.deepEqual(new Set(Object.keys(officialSources)),slugs,'Every guide needs a reference');
 for (const [slug,entry] of Object.entries(officialSources)) {
   assert.ok(slugs.has(slug),'Official sources key is not a real slug: '+slug);
   assert.ok(Array.isArray(entry.sources) && entry.sources.length>0,slug);
@@ -81,8 +82,5 @@ for (const [slug,entry] of Object.entries(officialSources)) {
     assert.ok(new URL(url).protocol==='https:' && url.startsWith('https://'),'Official source must be https: '+url);
     assert.ok(html.includes('href="'+url+'"'),slug+' is missing '+url);
   }
-}
-for (const p of data) {
-  if (!officialSources[p.slug]) assert.ok(!read('out'+p.path+'index.html').includes('aria-label="Official sources"'),p.path+' shows an empty Official sources section');
 }
 console.log('250 unique product, checkout and SEO mappings. All guide pages have an order panel.');
