@@ -1,5 +1,6 @@
+import { palette } from '../../../lib/visaPresentation';
 import Head from 'next/head';
-import Link from 'next/link';
+import Breadcrumbs from '../../../components/Breadcrumbs';
 import React, {useState} from 'react';
 import Tabs from '../../../components/ui/Tabs';
 import BrandLockup from '../../../components/BrandLockup';
@@ -31,7 +32,7 @@ function Guide({product:p}:Props) {
   const description='Choose a tourist or work guide for '+p.name+'. Get a WhatsApp link to your reviewed checklist and filing instructions in Vault.';
   const released=guideReleased(p.sku);
   const transit=TRANSIT_HUBS[p.code];
-  const amber=PUBLIC_SHELF_CARD_PALETTE[0];
+  const tone=palette.get(p.code) ?? PUBLIC_SHELF_CARD_PALETTE[0];
   const official=(officialSources as Record<string,{sources:{label:string;url:string}[];lastReviewed:string}>)[p.slug];
   return <main className={styles.page}>
     <div className={`${styles.flow} ${styles.country}`}>
@@ -48,26 +49,28 @@ function Guide({product:p}:Props) {
       ],
     }]} />
 
-    <nav aria-label="Breadcrumb" className={styles.trail}><Link href="/elsewhere/visa/">← All destinations</Link></nav>
+    <Breadcrumbs backLabel="All destinations" items={[
+      {label:'Home',href:'/'},{label:'Visa',href:'/elsewhere/visa/'},{label:p.name}
+    ]}/>
     <div><h1>{p.name} <mark style={{background:PUBLIC_SHELF_CARD_PALETTE[3].fill}}>Visa</mark></h1>
-      <p>India → {p.name}</p></div>
+      <p className={styles.route}>India → {p.name}</p></div>
     <div className={styles.columns}>
     <div className={styles.overview}>
-      <section className={styles.offer} style={{'--visa-kit-fill':amber.fill,background:amber.fill,borderColor:amber.accent,'--wc-action-fill':amber.accent} as React.CSSProperties}>
+      <section className={styles.offer} style={{'--visa-kit-fill':tone.fill,background:tone.fill,borderColor:tone.accent,'--wc-action-fill':tone.accent} as React.CSSProperties}>
         <div className={styles.row}><BrandLockup compact iconOnly />
           <div><h2>DIY Visa Kit</h2><small data-wc-no-translate="true">SKU {p.sku}</small></div>
         </div>
         <p>We’ll send you a WhatsApp link to your reviewed PDF in Vault.</p>
-        <ul className={styles.benefits}><li>Document checklist</li><li>Filing instructions</li></ul>
+        <ul className={styles.benefits}><li>{type==='Work'?'Work visa document checklist':type==='Tourist'?'Tourist visa document checklist':'Document checklist'}</li><li>Step-by-step filing instructions</li></ul>
       </section>
-      <section style={{'--visa-accent':amber.accent,'--visa-fill':amber.fill} as React.CSSProperties} key={p.sku} className={styles.group} aria-label="Order your guide">
+      <section style={{'--visa-accent':tone.accent,'--visa-fill':tone.fill} as React.CSSProperties} key={p.sku} className={styles.group} aria-label="Order your guide">
         {released ? <>
         <h2>Choose visa type</h2>
         <Tabs ariaLabel="Visa type" className={styles.visaTabs} activeTab={type}
           items={['Tourist','Work'].map(id=>({id,label:id,tabId:'visa-'+id,panelId:'visa-order'}))}
           onChange={id=>{if(id==='Tourist'||id==='Work')setType(id)}} />
         <div className={styles.payment} id="visa-order" role="tabpanel" aria-labelledby={type?'visa-'+type:undefined} aria-label={type?undefined:'Choose visa type'}>
-        <small>Base price only. Checkout shows the total with taxes and charges before payment. Official fees and filing help are separate.</small>
+        <small>Checkout shows taxes and charges before you pay. Official fees and filing help are separate.</small>
         <ProductBuyBox slug={p.slug} visaType={type} />
         </div></> : <p>Ordering is temporarily unavailable.</p>}
       </section>
