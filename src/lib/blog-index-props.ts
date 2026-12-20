@@ -6,76 +6,25 @@ import {
   type BlogCard,
 } from './public-blog';
 
-// Supplement evenly spaced links with entry points to clusters of older posts.
-// Selected from the public HTML link graph to keep paths within four clicks
-// of Home. Only cards published in the current topic can be rendered.
-const extraShortcuts = new Set( [
-  'a-life-you-love-cannot-be-built-from-having-and-doing-alone-790f8202',
-  'a-position-on-immigration-is-usually-several-positions',
-  'admiration-can-make-human-capacity-look-superhuman',
-  'agathi-leaves-fry',
-  'agreement-vs-alignment',
-  'almond-milk',
-  'alu-methi',
-  'approach-people-without-deciding-their-integrity-in-advance',
-  'at-stake-what-matters-most',
-  'banana-flower-dal-fry',
-  'banana-oat-and-berry-muffins',
-  'blackberry-apple-oat-bars',
-  'brown-rice-flour-crepes',
-  'cant-beet-it-salad',
-  'carrot-ginger-soup',
-  'choosing-vs-deciding',
-  'cinnamon-and-sweet-warm-almond-milk',
-  'commitment-becomes-visible-under-resistance',
-  'content-delivery-and-life-must-meet',
-  'conversation-is-a-skill-we-can-stop-practicing',
-  'doshas-at-the-table-vata-pitta-and-kapha-as-culinary-context',
-  'everyday-salad-dressing',
-  'familiar-is-not-always-aligned',
-  'garam-masala-what-a-spice-blend-does-to-a-dish',
-  'gasagasaa-poppy-seed-sweet-gruel',
-  'groundnut-capsicum-subzi',
-  'indian-and-east-african-foodways-on-one-table',
-  'jackfruit-cool-shake',
-  'kala-channa-in-coconut-sauce',
-  'kavuni-arisi-black-rice-sweet-gruel',
-  'late-spring-and-summer-cooling-the-plate',
-  'love-when-love-is-no-longer-a-goal',
-  'mexican-brunch-through-an-ayurvedic-lens',
-  'more-information-is-not-the-same-as-changed-practice',
-  'new-potato-salad',
-  'nice-and-nutty-brown-rice-milk',
-  'non-alcoholic-mulled-wine',
-  'nuts-and-seeds-texture-richness-and-contrast',
-  'palak-and-fruit-salad',
-  'papaya-juice',
-  'pasta-salad',
-  'praise-and-criticism-are-both-evidence-to-examine',
-  'prakruti-and-vikruti-why-the-same-meal-is-not-the-same-for-everyone',
-  'quick-and-easy-red-masoor-dal',
-  'rainbow-wild-rice-salad',
-  'retail-business-of-enlightenment',
-  'rice-kanji',
-  'sauteing-aromatics-without-flattening-their-flavor',
-  'service-without-the-story-of-rescue',
-  'shikand',
-  'small-red-bean-curry',
-  'soup-as-a-meal-starter-and-seasonal-tool',
-  'spiced-pecans',
-  'start-from-already-ok',
-  'superstition-beliefs-and-assumptions',
-  'temporary-relief-does-not-explain-why-it-happened',
-  'tofu-veggie-breakfast-wrap',
-  'traditional-vegetable-curry',
-  'tridoshic-salad-dressing',
-  'ugali',
-  'we-are-what-we-imagine',
-  'we-judge-roles-we-have-never-had-to-hold',
-  'when-a-temporary-place-becomes-home',
-  'when-the-accusation-was-wrong-the-repair-is-ours',
-  'zucchini-soup',
-] );
+// Omit a slug only when the title reproduces the exact published path.
+export type ArchiveGroup = { letter: string; entries: [ string, string? ][] };
+export const archiveSlug = ( title: string ): string =>
+  title.toLowerCase().replace( /[^a-z0-9]+/g, '-' ).replace( /^-|-$/g, '' );
+
+function articleDirectory ( cards: BlogCard[] ): ArchiveGroup[] {
+  const groups = new Map<string, ArchiveGroup>();
+  for ( const { title, slug } of cards ) {
+    const letter = title.match( /[a-z0-9]/i )?.[ 0 ].toUpperCase() || '#';
+    const group: ArchiveGroup = groups.get( letter ) || { letter, entries: [] };
+    group.entries.push( archiveSlug( title ) === slug ? [ title ] : [ title, slug ] );
+    groups.set( letter, group );
+  }
+  const collator = new Intl.Collator( 'en', { sensitivity: 'base', numeric: true } );
+  for ( const group of groups.values() ) {
+    group.entries.sort( ( a, b ) => collator.compare( a[ 0 ], b[ 0 ] ) );
+  }
+  return Array.from( groups.values() ).sort( ( a, b ) => collator.compare( a.letter, b.letter ) );
+}
 
 /**
  * The props for one page of the blog index, built the same way for /blog/ and /blog/page/N/.
@@ -90,7 +39,7 @@ const extraShortcuts = new Set( [
  * class of accidental public URL that /workspace/seo/page/[id] turned out to be.
  */
 export interface BlogIndexPageProps {
-  archiveLinks: Pick<BlogCard, 'slug' | 'title'>[];
+  archiveLinks: ArchiveGroup[];
   posts: BlogCard[];
   page: number;
   totalPages: number;
@@ -175,17 +124,9 @@ export async function blogIndexProps (
     if ( card.category ) categoryCounts[ card.category ] = ( categoryCounts[ card.category ] || 0 ) + 1;
   }
 
-  // Topic pages sit one link deeper than the main blog. Halve the gap
-  // between entry points and include the tail of the last partial group.
-  const isTopic = active !== categories[ 0 ];
-  const stride = isTopic ? 6 : 12;
-
   return {
-    archiveLinks: cards.slice( start + perPage )
-      .filter( ( card, index, older ) =>
-        index % stride === 0 || ( isTopic && index === older.length - 1 ) || extraShortcuts.has( card.slug )
-      )
-      .map( ( { slug, title } ) => ( { slug, title } ) ),
+    // Keep the reading shelf scoped, but link every published post from /blog/.
+    archiveLinks: articleDirectory( active === categories[ 0 ] ? everyCard : cards ),
     posts: cards.slice( start, start + perPage ),
     page,
     totalPages,

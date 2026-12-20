@@ -7,7 +7,7 @@ import {SearchResultCopy,SearchResultArrow,searchResultPaint} from './SearchResu
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { POSTS_PER_PAGE, type BlogCard } from '../lib/public-blog';
-import { topicSlug } from '../lib/blog-index-props';
+import { archiveSlug, topicSlug, type ArchiveGroup } from '../lib/blog-index-props';
 import BlogHero from './BlogHero';
 import { PUBLIC_SHELF_CARD_PALETTE } from '../lib/publicHeroRotation';
 import Breadcrumbs from './Breadcrumbs';
@@ -20,7 +20,7 @@ import { usePublicShelf } from './public/usePublicShelf';
 import ContextualFeedback from './ui/ContextualFeedback';
 
 interface BlogIndexViewProps {
-  archiveLinks?: Pick<BlogCard, 'slug' | 'title'>[];
+  archiveLinks?: ArchiveGroup[];
   posts: BlogCard[];
   page: number;
   totalPages: number;
@@ -35,6 +35,36 @@ interface BlogIndexViewProps {
 // small initial payload. The hydrated reader sees one continuous category shelf.
 export const blogPageHref = ( page: number, streamBase = '/blog/' ): string =>
   page <= 1 ? streamBase : `${streamBase}page/${page}/`;
+
+const ArticleDirectory = React.memo( function ArticleDirectory (
+  { groups, label }: { groups: ArchiveGroup[]; label: string }
+) {
+  return (
+    <details className="archive-links">
+      <summary>{ label } · A–Z</summary>
+      <nav aria-label={ label }>
+        { groups.map( ( { letter, entries } ) => (
+          <details key={ letter }>
+            <summary>{ letter } ({ entries.length })</summary>
+            <ul>
+              { entries.map( ( [ title, slug = archiveSlug( title ) ] ) => (
+                <li key={ slug }><a href={ `/post/${slug}/` }>{ title }</a></li>
+              ) ) }
+            </ul>
+          </details>
+        ) ) }
+      </nav>
+      <style jsx>{`
+        .archive-links{margin-block:24px;overflow-wrap:anywhere}
+        summary{cursor:pointer;padding-block:12px;font-weight:600}
+        nav{padding-inline:12px}
+        nav details{border-top:1px solid var(--public-hairline)}
+        ul{padding-inline-start:20px;margin:0}
+        a{display:inline-block;padding-block:12px;text-decoration:underline}
+      `}</style>
+    </details>
+  );
+} );
 
 const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
   archiveLinks = [], posts, page, totalPages, totalPosts, categories, categoryCounts,
@@ -190,25 +220,13 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
           </>
         ) : <div className="empty" data-public-state="empty">No posts have been published yet.</div> }
         { !searching && archiveLinks.length > 0 && (
-          <details className="archive-links">
-            <summary>Explore older articles in { activeCategory || 'the archive' }</summary>
-            <nav aria-label="Older article shortcuts">
-              <ul>
-                { archiveLinks.map( ( { slug, title } ) => (
-                  <li key={ slug }><Link prefetch={ false } href={ `/post/${slug}/` }>{ title }</Link></li>
-                ) ) }
-              </ul>
-            </nav>
-          </details>
+          <ArticleDirectory groups={ archiveLinks }
+            label={ activeCategory === defaultCategory ? 'All articles' : activeCategory + ' articles' } />
         ) }
         <div className="blog-rss-foot"><RssIcon /></div>
       </div>
 
       <style jsx>{`
-        .archive-links{margin-block:24px;overflow-wrap:anywhere}
-        .archive-links summary{cursor:pointer;padding-block:12px}
-        .archive-links ul{padding-inline-start:20px}
-        .archive-links li :global(a){display:inline-block;padding-block:12px;text-decoration:underline}
         .blog-shell{margin:0;min-width:0;max-width:100%;color:var(--public-text);font-family:var(--font-sans)}
         .category-switch{margin:0 0 32px}
         .blog-shelf{display:flex;flex-direction:column;min-width:0;max-width:100%;gap:0}
