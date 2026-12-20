@@ -5,6 +5,7 @@
  * Run against the approved production HTML; all transactional endpoints are
  * intercepted before navigation and every other non-static request is aborted.
  */
+import { launchQaBrowser } from './launch_qa_browser.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -46,7 +47,7 @@ let endFingerprint = null;
 // scenario on the shared process. A crash in an isolated scenario still fails
 // the run; do not retry assertions, skip scenes, or forward live requests.
 async function withIsolatedBrowser(run) {
-  const browser = await playwright[engine].launch({headless:true});
+  const browser = await launchQaBrowser(playwright[engine], {headless:true});
   try { return await run(browser); }
   finally { await browser.close(); }
 }
@@ -236,7 +237,7 @@ async function runScenario(browser,width,mode) {
     assert.equal(await page.evaluate(()=>window.__qaRazorpayOpen||0),0);
     await page.evaluate(()=>sessionStorage.setItem('qa-contribution-storage-restored','1'));
     phase='contribution selection recovery';
-    await page.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'domcontentloaded'});
+    await page.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'commit'});
     await page.waitForURL(url=>url.pathname.replace(/\/$/,'')==='/auth'&&url.searchParams.get('return')==='/checkout/');
     await page.locator('#auth-code').waitFor({state:'visible'});
     const selectedBasket=await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]'));
