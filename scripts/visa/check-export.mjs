@@ -72,9 +72,9 @@ for(const p of data){
   assert.ok(mappings.includes(`'${p.slug}': line( '${p.productId}', '${p.slug}', '${p.sku}'`),p.sku);
   assert.ok(html.includes('Choose visa type') && html.includes('Tourist') && html.includes('Work'),p.path);
   assert.ok(!html.includes('Review total') && !html.includes('Check availability'),p.path);
-  assert.match(html, /<meta[^>]*name="robots"[^>]*content="noindex, follow"/);
-  assert.ok(!sitemap.includes('<loc>https://wecare.digital'+p.path+'</loc>'),p.path);
-  assert.ok(!isIndexableHtml(html,p.path.slice(0,-1)),p.path);
+  assert.match(html, /<meta[^>]*name="robots"[^>]*content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"/);
+  assert.ok(sitemap.includes('<loc>https://wecare.digital'+p.path+'</loc>'),p.path);
+  assert.ok(isIndexableHtml(html,p.path.slice(0,-1)),p.path);
   assert.ok(html.includes(p.sku) && html.includes('Order your guide') && !html.includes('Online orders are closed.'),p.path);
   assert.ok(/class="(?:[^"]* )?pbb"/.test(html) && !html.includes('jetsave.in/'),p.path);
 }
@@ -100,6 +100,9 @@ for (const [slug,entry] of Object.entries(officialSources)) {
   assert.equal(html.includes('For a short visit across several Schengen countries'),schengen.has(product.code),slug);
   assert.equal(html.includes('These contacts are for referrals.'),entry.sources.some(s=>s.label.includes('territorial enquiries')),slug);
   assert.ok(html.includes('data-purpose-check="Tourist"') && html.includes('check entry and transit rules'),slug);
+  if (entry.sources.some(s=>s.url.startsWith('https://www.mea.gov.in/indian-mission?'))) {
+    assert.equal(html.split('href="https://www.mea.gov.in/indian-mission-abroad"').length-1,1,slug+' mission fallback');
+  }
   if (hosts.has('idprotocolmea.gov.in')) {
     assert.ok(hosts.has('www.mea.gov.in'),slug+' needs a separate mission contact resource');
     assert.ok(html.includes('If the directory asks for validation'),slug);

@@ -115,9 +115,9 @@ try{
     await p.getByRole('link',{name:'Check requirements before ordering'}).click();
     await p.waitForURL(url+'france/#before-you-apply');
     await p.locator('summary').filter({hasText:'Where can an application be submitted?'}).click();
-    assert.ok(await sources.locator('a[href^="https://www.mea.gov.in/"]').isVisible());
+    assert.ok(await sources.locator('a[href="https://www.mea.gov.in/indian-mission-abroad"]').isVisible());
     assert.ok(await sources.locator('a[href^="https://idprotocolmea.gov.in/"]').first().isVisible());
-    assert.match(await p.locator('meta[name="robots"]').getAttribute('content'),/noindex/);
+    assert.match(await p.locator('meta[name="robots"]').getAttribute('content'),/^index, follow(?:,|$)/);
     console.log('Search, sorting, continent, reset, pagination, Back focus, tabs, official source and disclosures passed');
     await p.close();
   }

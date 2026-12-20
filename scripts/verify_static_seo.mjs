@@ -78,26 +78,27 @@ for(const route of registered){
   const url=origin+(route==='/'?'/':route+'/');
   if(!seen.has(url)) failures.push({url,errors:['registered public page missing from sitemap']});
 }
-// The catalogue has no guide-level verification record. All destination
-// pages remain accessible, self-canonical and excluded until verified.
+// Public discovery and editorial verification are independent. Compare the
+// sitemap against the whole catalogue, including any accidentally omitted page.
 const guides=JSON.parse(await readFile(new URL('../src/content/visaProducts.json',import.meta.url),'utf8'));
-const pending=new Set(guides.map(g=>origin+g.path));
+const guideUrls=new Set(guides.map(g=>origin+g.path));
 assert.equal(guides.length,250);
-assert.equal(pending.size,250,'Expected 250 distinct Visa guides');
+assert.equal(guideUrls.size,250,'Expected 250 distinct Visa guides');
 for(const {path} of guides){
   assert.match(path,/^\/elsewhere\/visa\/[a-z0-9][a-z0-9-]*\/$/);
   const url=origin+path;
-  if(seen.has(url)) failures.push({url,errors:['unverified Visa guide in sitemap']});
+  if(!seen.has(url)) failures.push({url,errors:['public Visa guide missing from sitemap']});
   const html=await readFile(join(dir,path.slice(1),'index.html'),'utf8');
-  check(html,url,false,true);
+  if(!seen.has(url)) check(html,url,true,true);
   const directives=tags(html,'meta').filter(tag=>attr(tag,'name').toLowerCase()==='robots').map(tag=>attr(tag,'content'));
-  if(directives.length!==1||directives[0]!=='noindex, follow') failures.push({url,errors:['expected one noindex, follow directive']});
+  if(directives.length!==1||!/^index, follow(?:,|$)/.test(directives[0])) failures.push({url,errors:['expected one public robots directive']});
+  if(!html.includes('Guide review pending.')) failures.push({url,errors:['missing pending-review notice']});
 }
 for(const file of await readdir(dir,{recursive:true})){
   if(!file.endsWith('/index.html')) continue;
   const route='/'+file.slice(0,-'/index.html'.length);
   const url=origin+route+'/';
-  if(isPublicRoute(route,registered)&&!pending.has(url)&&!seen.has(url)) failures.push({url,errors:['public export omitted from sitemap']});
+  if(isPublicRoute(route,registered)&&!seen.has(url)) failures.push({url,errors:['public export omitted from sitemap']});
   if(/^\/(?:ws|vault)(?:\/|$)/.test(route)){
     const html=await readFile(join(dir,file),'utf8');
     if(!tags(html,'meta').some(tag=>attr(tag,'name').toLowerCase()==='robots'&&/\bnoindex\b/i.test(attr(tag,'content')))){

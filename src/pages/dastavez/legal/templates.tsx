@@ -1,3 +1,4 @@
+import LegalSearch from '../../../components/dastavez/LegalSearch';
 import Router from 'next/router';
 import Link from 'next/link';
 import {ShopCard} from '../../../components/ShopListingView';
@@ -62,11 +63,8 @@ export function TemplateCatalogue({items, sample=false}: {items: Template[]; sam
       <h2 id="legal-drafts-bundle" style={{scrollMarginTop:"calc(var(--public-shell-header-height, 112px) + 16px)"}} tabIndex={-1}>Legal Drafts Bundle</h2>
       <p>Browse by purpose. Each price covers one blank template. Personalised drafting is separate.</p>
       {items.length===0 ? <p role="status">No reviewed templates are available yet.</p> : <>
-        <div className="public-outlined-field" data-public-integrated-field="">
-          <label htmlFor="template-search">Find a template</label>
-          <input id="template-search" data-public-form-field="" type="search" autoComplete="off"
-            placeholder="Search by title or purpose" value={query} onChange={e=>search(e.target.value)}/>
-        </div>
+        <LegalSearch id="template-search" label="Find a template" placeholder="Search by title or purpose"
+          value={query} onChange={search}/>
         {categories.length>1 && <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBlock:16}}>
           {['',...categories].map(c=><Button key={c} size="sm" aria-pressed={c===category}
             variant={category===c?'primary':'secondary'} onClick={()=>filter(c)}>{c||'All'}</Button>)}
