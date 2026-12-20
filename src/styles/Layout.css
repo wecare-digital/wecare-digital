@@ -2243,3 +2243,70 @@ input[type="checkbox"]:active {
   .bottom-nav { display: none; }
   .main-content { padding-bottom: 0; }
 }
+
+/* Shared reading and interaction rules for public pages, checkout and workspace.
+   Keep the local layout of data tables, horizontal tab strips and code samples. */
+:root {
+  --reading-measure: 68ch;
+  --reading-link-offset: .18em;
+  --reading-target-gap: calc(var(--public-shell-header-height) + var(--space-4));
+}
+::selection { background: var(--public-brand-lime); color: var(--public-forest-ink); }
+:where(main, [role="main"], .workspace-shell) :is(h1,h2,h3) {
+  font-family: var(--font-sans);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  scroll-margin-block-start: var(--reading-target-gap);
+}
+:where(main, [role="main"], .workspace-shell) :where(h1) {
+  color: var(--public-heading);
+  font-size: var(--public-hero-size);
+  font-weight: var(--public-hero-weight);
+  letter-spacing: var(--public-hero-tracking);
+  line-height: var(--public-hero-leading);
+}
+:where(main, [role="main"], .workspace-shell) :where(h2) {
+  color: var(--public-heading);
+  font-size: var(--public-section-size);
+  font-weight: var(--public-section-weight);
+  line-height: var(--public-section-leading);
+  letter-spacing: var(--public-section-tracking);
+}
+:where(main, article, [role="main"], .workspace-shell) :is(p,li,summary) {
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+:where(main,article,.workspace-shell) :is(p,li,dd) > a:not([class]) {
+  text-decoration-line: underline;
+  text-decoration-thickness: .08em;
+  text-underline-offset: var(--reading-link-offset);
+}
+:where(main,article,.workspace-shell) :is(p,li,dd) > a:not([class]):hover {
+  text-decoration-thickness: .15em;
+}
+:where(main, .workspace-shell) details > summary {
+  min-block-size: var(--tap-min);
+  cursor: pointer;
+  scroll-margin-block-start: var(--reading-target-gap);
+}
+:where(main,article,.workspace-shell) details > p {
+  max-inline-size: var(--reading-measure);
+  line-height: var(--public-body-leading);
+}
+:where(main,header,footer,nav,.workspace-shell) :is(a,summary,button,[role="tab"]):focus-visible {
+  outline: var(--public-focus-outline);
+  outline-offset: var(--public-focus-gap);
+}
+:where(main, .workspace-shell) :where(input,select,textarea,button) {
+  font-family: var(--font-sans);
+  accent-color: var(--public-brand-green);
+}
+@media (max-width: 359px) {
+  :where(main,.workspace-shell) :is(h1,h2,h3,summary) { text-wrap: wrap; }
+  :where(main,.workspace-shell) :where(fieldset,details,section,article,form) { min-inline-size: 0; }
+  :where(main,.workspace-shell) :where(img,svg,video,iframe) { max-inline-size: 100%; }
+}
+@media (forced-colors: active) {
+  :is(a,summary,button,[role="tab"]):focus-visible { outline: 3px solid Highlight; }
+  [aria-current="page"], [role="tab"][aria-selected="true"] { text-decoration: underline; }
+}

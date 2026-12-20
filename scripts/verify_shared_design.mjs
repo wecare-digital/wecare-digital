@@ -33,7 +33,8 @@ assert.ok([...cssFiles].some(name => name.startsWith('/vendor/global-workspace.'
 for (const file of cssFiles) {
   const css = read(file);
   for (const role of ['--public-amber-edge','--public-purple-edge','--public-green-edge','--public-blue-edge',
-    '--public-search-shell-radius','--public-search-field-surface','--public-title-stroke-height','--public-focus-outline']) {
+    '--public-search-shell-radius','--public-search-field-surface','--public-title-stroke-height','--public-focus-outline',
+    '--reading-measure','--reading-link-offset','--reading-target-gap']) {
     assert.ok(css.includes(role+':'), file+' missing '+role);
   }
 }
