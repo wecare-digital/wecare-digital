@@ -133,7 +133,7 @@ export default function VisaDirectory() {
             </details>
           )}
         </section></noscript>
-        <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your reviewed guide is delivered digitally through Vault." />
+        <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your reviewed guide is delivered as a personalised PDF via WhatsApp." />
       </div>
     </main>
   </PageShell>;

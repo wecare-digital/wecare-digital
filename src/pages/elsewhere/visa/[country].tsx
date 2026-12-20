@@ -14,6 +14,7 @@ import PageMeta from '../../../components/PageMeta';
 import { guideReleased, PRODUCT_CHECKOUT } from '../../../config/productCheckout';
 import ProductBuyBox from '../../../components/ProductBuyBox';
 import products from '../../../content/visaProducts.json';
+import officialSources from '../../../content/visaOfficialSources.json';
 import styles from '../visa.module.css';
 
 // Destinations with transit-hub content. Only Singapore has it today: its catalogue question covers Changi transit.
@@ -32,7 +33,7 @@ export default function VisaGuide({product}:Props) {
 function Guide({product:p}:Props) {
   const name=p.name+' DIY Visa Guide';
   const [type,setType]=useState<'Tourist'|'Work'|''>('');
-  const description='Choose a tourist or work guide for '+p.name+'. Receive your reviewed document checklist and filing instructions through Vault.';
+  const description='Choose a tourist or work guide for '+p.name+'. Receive your reviewed document checklist and filing instructions via WhatsApp.';
   const [passport,setPassport]=useState('India');
   const [residence,setResidence]=useState('India');
   const [purpose,setPurpose]=useState('');
@@ -48,6 +49,7 @@ function Guide({product:p}:Props) {
   const transit=TRANSIT_HUBS[p.code];
   const availability=whatsappKeywordLink('Please confirm availability of the DIY visa guide for '+p.name+' ('+p.sku+').');
   const amber=PUBLIC_SHELF_CARD_PALETTE[0];
+  const official=(officialSources as Record<string,{sources:{label:string;url:string}[];lastReviewed:string}>)[p.slug];
   return <main className={styles.page}>
     <div className={`${styles.flow} ${styles.country}`}>
     <Head><meta name="robots" content="noindex, follow" /></Head>
@@ -120,18 +122,23 @@ function Guide({product:p}:Props) {
         <p>Your guide names the official channel to apply for {p.name}, such as an online portal, an embassy or consulate, or a visa centre, and walks you through the filing steps.</p>
       </details>
     </section>
-    {transit && <section className={styles.transit} aria-labelledby="transit-hub">
-      <h2 id="transit-hub">Transiting through {transit.hub}?</h2>
+    <details className={`${styles.fold} ${styles.transit}`}>
+      <summary>{transit ? `Transiting through ${transit.hub}?` : `${p.name} travel question`}</summary>
       <p>{p.question}</p>
+    </details>
+    {official&&<section className={`${styles.group} ${styles.sources}`} aria-label="Official sources">
+      <h2>Official sources</h2>
+      <ul>{official.sources.map(s=><li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<span className={styles.hidden}> (opens in a new tab)</span></a></li>)}</ul>
+      <small>{`Last reviewed ${official.lastReviewed}. Check the official source for current rules.`}</small>
     </section>}
-    <details className={styles.manual}>
+    {!official&&<details className={styles.manual}>
       <summary>Before travelling to {p.name}</summary>
       <p>This paid guide is for travellers planning a tourist or work trip from India. It does not submit an application or guarantee approval.</p>
       <p>Eligibility depends on your passport, residence, travel purpose, dates and transit stops. Keep passport details out of search fields.</p>
       <p>Local filing channel, required documents, processing time, government fees and official authority link for {p.name} are unverified. Confirm these with the destination authority before paying or booking.</p>
       <p>Reviewer and review date unavailable. <Link href="/elsewhere/visa/">Choose another destination</Link></p>
-    </details>
-    <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your reviewed guide is delivered digitally through Vault." />
+    </details>}
+    <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your reviewed guide is delivered digitally via WhatsApp." />
     </div>
   </main>;
 }
