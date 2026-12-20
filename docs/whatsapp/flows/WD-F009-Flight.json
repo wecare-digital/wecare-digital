@@ -79,7 +79,7 @@
           },
           {
             "type": "TextBody",
-            "text": "Example: DEL to BOM 28 Jan, back 4 Feb, 2 adults. Tap Fill in my itinerary to review your details."
+            "text": "Example: DEL to BOM 28 Jan, back 4 Feb, 2 adults. Preview uses only what you type. You can edit the details before you confirm."
           },
           {
             "type": "Form",
@@ -94,7 +94,7 @@
               },
               {
                 "type": "EmbeddedLink",
-                "text": "Fill in my itinerary",
+                "text": "Preview my trip",
                 "on-click-action": {
                   "name": "data_exchange",
                   "payload": {
