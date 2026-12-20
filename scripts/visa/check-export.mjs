@@ -15,6 +15,10 @@ assert.equal(data.length,250);
 assert.match(directory,/data-public-search-field="standard"/);
 assert.ok(!directory.includes('All destinations A–Z'));
 assert.match(directory,/Filter by continent/);
+const index = directory.match(/<section[^>]*id="guide-directory"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+assert.ok(index, 'Missing server-rendered continent directory');
+const targets = [...index.matchAll(/<a\b[^>]* href="([^"]+)"/g)].map(m=>m[1]);
+assert.deepEqual(targets.sort(),data.map(p=>p.path).sort(),'One direct link per destination, independent of the pager');
 assert.match(directory,/data-workspace-pagination/);
 assert.equal((directory.match(/data-shop-slug="visa-/g)||[]).length,4);
 for (const key of ['path','sku','slug','productId','title','meta']) {

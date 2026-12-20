@@ -1,6 +1,7 @@
 import Button from '../../components/ui/Button';
 import PolicyDetails from '../../components/public/PolicyDetails';
 import { productPolicyCopy } from '../../content/productCommerce';
+import Link from 'next/link';
 import Pagination from '../../components/ui/Pagination';
 import React, { useState } from 'react';
 import PageShell from '../../components/public/PageShell';
@@ -32,8 +33,14 @@ const continents:Record<string,string> = {
 };
 const byCode=new Map(Object.entries(continents).flatMap(([region,codes])=>codes.split(' ').map(code=>[code,region] as const)));
 
+// The compact result pager is interactive. The directory must also work without scripts.
+const directory = Object.keys(continents).map(continent => ({
+  continent,
+  guides: products.filter(product => byCode.get(product.code) === continent),
+}));
+
 // Restore only this history entry on client-side Back. Never persist search text to storage.
-let previous: {key:string;term:string;page:number;region:string;href:string} | undefined;
+let previous: {key:string;term:string;page:number;region:string;href:string;fromDirectory:boolean} | undefined;
 export default function VisaDirectory() {
   const [term,setTerm] = useState('');
   const [page,setPage] = useState(0);
@@ -45,7 +52,11 @@ export default function VisaDirectory() {
       setRegion(saved.region);
       setPage(saved.page);
       const frame = requestAnimationFrame(()=>{
-        document.querySelector<HTMLAnchorElement>('main a[href="'+saved.href+'"]')?.focus();
+        const scope = saved.fromDirectory ? '#guide-directory' : 'main';
+        const link = document.querySelector<HTMLAnchorElement>(scope+' a[href="'+saved.href+'"]');
+        const group = link?.closest('details');
+        if (group) group.open = true;
+        link?.focus();
       });
       return ()=>cancelAnimationFrame(frame);
     }
@@ -63,7 +74,7 @@ export default function VisaDirectory() {
       <div className={styles.flow} onClickCapture={event=>{
         const link = (event.target as Element).closest('a');
         if(link?.pathname.startsWith('/elsewhere/visa/')) {
-          previous = {key:window.history.state?.key, term, page, region, href:link.pathname};
+          previous = {key:window.history.state?.key, term, page, region, href:link.pathname, fromDirectory:!!link.closest('#guide-directory')};
         }
       }}>
         <BlogSearch value={term} onChange={value=>{setPage(0);setTerm(value.slice(0,120));}}
@@ -84,6 +95,17 @@ export default function VisaDirectory() {
         )}</div>
         {last>0 && <Pagination currentPage={page+1} totalPages={last+1} onPageChange={n=>setPage(n-1)} ariaLabel="Destinations" />}
         <p>Official fees and assisted filing are separate.</p>
+        <section className={styles.index} id="guide-directory" aria-labelledby="destinations">
+          <h2 id="destinations">Browse by continent</h2>
+          {directory.map(({continent,guides})=>
+            <details className={styles.fold} key={continent}>
+              <summary>{continent} ({guides.length})</summary>
+              <ul>{guides.map(guide=>
+                <li key={guide.sku}><Link prefetch={false} href={guide.path}>{guide.name}</Link></li>
+              )}</ul>
+            </details>
+          )}
+        </section>
         <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your reviewed guide is delivered digitally through Vault." />
       </div>
     </main>
