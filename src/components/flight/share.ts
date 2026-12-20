@@ -84,6 +84,5 @@ export function shareText( offers: Offer[], airlines: Record<string, string>, pa
     const code = ( offer.merchant || '' ).toUpperCase();
     return `• ${ bounds } · ${ airlines[ code ] || code } · ${ money( offer.fare?.itinerary_price?.total_fare, offer.fare?.currency ) }`;
   } );
-  return [ 'Flights I found:', ...lines, 'Fares can change; booking happens on the airline\'s site.', pageUrl ].join( '\n' );
+  return [ 'Flights I found:', ...lines, 'Fares can change.', pageUrl ].join( '\n' );
 }
-export const whatsappShareUrl = ( text: string ) => `https://wa.me/?text=${ encodeURIComponent( text ) }`;
