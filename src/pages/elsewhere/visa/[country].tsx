@@ -4,7 +4,7 @@ import Link from 'next/link';
 import React from 'react';
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import PageMeta from '../../../components/PageMeta';
-import { guideReleased } from '../../../config/productCheckout';
+import { PRODUCT_CHECKOUT, guideReleased } from '../../../config/productCheckout';
 import ProductBuyBox from '../../../components/ProductBuyBox';
 import { whatsappKeywordLink } from '../../../config/whatsappServiceEntries';
 import products from '../../../content/visaProducts.json';
@@ -27,14 +27,27 @@ export default function VisaGuide({product:p}:Props) {
       url:'https://wecare.digital'+p.path,identifier:p.sku,provider:{'@type':'Organization',name:'WECARE.DIGITAL'},
     }]} />
     <nav aria-label="Breadcrumb"><Link href="/shop/">Shop</Link> / <Link href="/elsewhere/visa/">Visa</Link> / {p.name}</nav>
-    <h1>{name}</h1>
+    <h1>{p.name} <mark className={styles.blue}>Visa</mark></h1>
+    <p>Applying from India → {p.name}</p>
     <small>SKU {p.sku} · PDF via WhatsApp</small>
-    <p>{p.description}</p>
-    <section className={styles.panel}>
-      <h2>Check your trip first</h2>
-      <p>{p.question}</p>
+    <h2>Before you apply</h2>
+    <details><summary>Documents to prepare</summary>
+      <p>Have your passport details, travel dates and trip purpose ready. {p.question}</p>
+    </details>
+    <details><summary>Fees and processing time</summary>
+      <p>Your guide covers current official fees and published processing estimates. The kit price covers guidance only.</p>
+    </details>
+    <details><summary>Where to submit</summary>
+      <p>Submission depends on your passport and residence. Your PDF includes the applicable route and official links.</p>
       <a href={whatsappKeywordLink(message)}>Check availability on WhatsApp →</a>
+    </details>
+    <section className={styles.panel}>
+      <h2>DIY Visa Kit · {PRODUCT_CHECKOUT[p.slug]?.formattedPrice}</h2>
+      <p>Personalised PDF via WhatsApp. Official fees and filing help cost extra.</p>
+      <details><summary>Preview kit</summary><p>{p.description}</p></details>
     </section>
+    <h2>Form filling help</h2>
+    <a href={whatsappKeywordLink('Please quote separately for form filling for '+name+' ('+p.sku+').')}>Request a separate quote →</a>
     <h2>How it works</h2>
     <ol>
       <li><b>Share your plans.</b> After payment, send your order number, passport nationality, residence, travel dates and purpose in the WhatsApp chat. Use the number on your order. No passport scan is needed for this step.</li>
