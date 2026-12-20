@@ -486,6 +486,10 @@ def test_edit_links_and_footer_contract():
     doc = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())
     screen = next(s for s in doc["screens"] if s["id"] == "CHECK")
     fields = screen["layout"]["children"][-1]["children"]
+    conditional = [x for x in fields if "visible" in x and "name" in x]
+    assert len(conditional) == 24
+    for x in conditional:
+        assert x["required"] == x["visible"], x["name"]
     assert {x["text"]: x["on-click-action"]["payload"]["op"] for x in fields
             if x["type"] == "EmbeddedLink"} == {"Edit journey": "journey", "Edit travellers & cabin": "people"}
     assert fields[-1]["on-click-action"]["payload"]["mode"] == "${data.mode}"
