@@ -60,8 +60,8 @@ function Guide({product:p}:Props) {
         <div className={styles.row}><BrandLockup compact iconOnly />
           <div><h2>DIY Visa Kit</h2><small data-wc-no-translate="true">SKU {p.sku}</small></div>
         </div>
-        <p>We’ll send you a WhatsApp link to your reviewed PDF in Vault.</p>
-        <ul className={styles.benefits}><li>{type==='Work'?'Work visa document checklist':type==='Tourist'?'Tourist visa document checklist':'Document checklist'}</li><li>Step-by-step filing instructions</li></ul>
+        <p>Get your reviewed guide in Vault via a WhatsApp link.</p>
+        <ul className={styles.benefits}><li>Document checklist</li><li>Filing instructions</li></ul>
       </section>
       <section style={{'--visa-accent':tone.accent,'--visa-fill':tone.fill} as React.CSSProperties} key={p.sku} className={styles.group} aria-label="Order your guide">
         {released ? <>
@@ -70,7 +70,7 @@ function Guide({product:p}:Props) {
           items={['Tourist','Work'].map(id=>({id,label:id,tabId:'visa-'+id,panelId:'visa-order'}))}
           onChange={id=>{if(id==='Tourist'||id==='Work')setType(id)}} />
         <div className={styles.payment} id="visa-order" role="tabpanel" aria-labelledby={type?'visa-'+type:undefined} aria-label={type?undefined:'Choose visa type'}>
-        <small>Checkout shows taxes and charges before you pay. Official fees and filing help are separate.</small>
+        <small>Taxes and charges appear at checkout. Official fees and filing help are separate.</small>
         <ProductBuyBox slug={p.slug} visaType={type} displayPrice="₹899" />
         </div></> : <p>Ordering is temporarily unavailable.</p>}
       </section>
@@ -96,15 +96,15 @@ function Guide({product:p}:Props) {
           <small>{`Last reviewed ${official.lastReviewed}. Check the official source for current rules.`}</small>
         </section>}
       </details>
-      <details className={styles.fold}>
-        <summary>{p.question}</summary>
-        <p>{transit ? "If you plan to leave the transit area, check Singapore’s entry requirements. Use the Changi link below for official transit guidance." : "Include these details when you share your travel plans so your checklist reflects your trip."}</p>
+      <details className={styles.travelQuestion}>
+        <summary>{transit ? `Transiting through ${transit.hub}?` : p.question}</summary>
+        {transit ? <>
+          <p>{p.question}</p>
+          <a href="https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/transit-through-singapore">Check official transit guidance <span aria-hidden="true">↗</span></a>
+        </> : <p>Include these details when you share your travel plans so your checklist reflects your trip.</p>}
       </details>
     </section>
     <p className={styles.notice}>Confirm current entry requirements with the official immigration authority for {p.name} before you pay.</p>
-    {transit && <a className={styles.transit} href="https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/transit-through-singapore">
-      Transiting through {transit.hub}?<span aria-hidden="true">›</span>
-    </a>}
     </div>
     </div>
     </div>
