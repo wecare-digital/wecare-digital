@@ -20,9 +20,18 @@ class LintCapTests(unittest.TestCase):
         with patch.object(pr.subprocess, "run", return_value=result):
             pr.lint_with_cap(cap)
 
-    def test_baseline_is_positive_int(self):
+    def test_clean_baseline(self):
         self.assertIsInstance(pr.LINT_WARNING_CAP, int)
-        self.assertGreater(pr.LINT_WARNING_CAP, 0)
+        self.assertEqual(pr.LINT_WARNING_CAP, 0)
+
+    def test_default_cap_rejects_first_warning(self):
+        with patch.object(pr.subprocess, "run", return_value=report(0, 1)):
+            with self.assertRaises(SystemExit):
+                pr.lint_with_cap()
+
+    def test_clean_report_passes_default_cap(self):
+        with patch.object(pr.subprocess, "run", return_value=report(0, 0)):
+            pr.lint_with_cap()
 
     def test_at_cap_passes(self):
         self.lint(report(0, 10))

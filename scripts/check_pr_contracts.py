@@ -15,11 +15,9 @@ import check_release_contracts as release
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# ESLint warning cap. This is the measured baseline of `eslint .` (0 errors,
-# 224 warnings, 146 of them react-hooks/set-state-in-effect, which is set to warn
-# on purpose). Any increase fails the PR. When warnings are fixed, lower this
-# number to the new measured total in the same PR; never raise it.
-LINT_WARNING_CAP = 224
+# The repository-wide ESLint baseline is clean. Keep this aligned with the
+# empty per-file budget so every new warning fails the PR.
+LINT_WARNING_CAP = 0
 
 # Only independently scoped product tests are optional on another product's PR.
 # Unknown checks, shared changes and all backend/infrastructure changes fail
