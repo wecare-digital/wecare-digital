@@ -1,4 +1,5 @@
 """Offline F009 contracts with synthetic data and no Graph or AWS traffic."""
+import io
 import json
 import sys
 from datetime import date
@@ -21,26 +22,29 @@ def test_draft_contract():
     doc = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())
     assert doc["screens"][0]["id"] == "TRIP"
     action = doc["screens"][-1]["layout"]["children"][-1]["on-click-action"]
-    assert action["name"] == "complete" and set(BASE) <= action["payload"].keys()
+    assert action["name"] == "data_exchange" and set(BASE) <= action["payload"].keys()
     assert action["payload"]["flow_key"] == BASE["flow_key"]
-    assert flight.FLOW_ID == "2283776075514691"
-    assert flight.session_reply(None, "test") is None
+    assert flight.FLOW_ID == "2684704509047883"
+    assert flight.canonical_flows.canonical_flow_status(flight.CAPABILITY) == "DRAFT"
     assert flight.payload({"type": "interactive", "interactive": {
         "type": "nfm_reply", "nfm_reply": {"response_json": json.dumps(BASE)}}}) == BASE
     assert flight.payload({"type": "text"}) is None
 
 
-def test_links():
-    assert flight.clean(dict(BASE, to_2="XYZ", phone="ignored"), TODAY)["searchUrl"].endswith(
-        "?s=o~DEL-BOM-20300102~1.0.0.0~E")
-    assert flight.clean(dict(BASE, trip="Return", return_date="2030-01-03", cabin="Premium economy"),
-                        TODAY)["searchUrl"].endswith("?s=r~DEL-BOM-20300102_BOM-DEL-20300103~1.0.0.0~P")
+def test_no_result_urls():
+    one = flight.clean(dict(BASE, to_2="XYZ", phone="ignored"), TODAY)
+    assert one["legs"] == [["DEL", "BOM", "2030-01-02"]]
+    assert "searchUrl" not in one and "http" not in json.dumps(one)
+    ret = flight.clean(dict(BASE, trip="Return", return_date="2030-01-03", cabin="Premium economy"), TODAY)
+    assert ret["legs"][1] == ["BOM", "DEL", "2030-01-03"]
+    assert flight._query(ret)["travel_class"] == "PREMIUM_ECONOMY"
     for n in range(2, 7):
         data = dict(BASE, trip="Multi-city", leg_count=n, cabin="Business", infant_seats="1")
         for i in range(2, n+1):
             data.update({f"from_{i}": "BOM", f"to_{i}": "CCU", f"date_{i}": f"2030-01-0{i+1}"})
-        url = flight.clean(data, TODAY)["searchUrl"]
-        assert url.count("_") == n-1 and url.endswith("~1.0.0.1~B")
+        params = flight._query(flight.clean(data, TODAY))
+        assert len(params["dates"].split(",")) == n
+        assert params["infants_with_seat"] == "1" and params["travel_class"] == "BUSINESS"
 
 
 @pytest.mark.parametrize("changes", [
@@ -72,19 +76,37 @@ def test_persistence(monkeypatch):
     assert flight.save(*args) == card
 
 
-def test_launch_controls(monkeypatch):
+@pytest.fixture
+def published_flight(monkeypatch):
     monkeypatch.setitem(flight.canonical_flows.CANONICAL_FLOWS, flight.CAPABILITY,
-                        (flight.FLOW_ID, "PUBLISHED", "WD-F009-Flight"))
+                        (flight.FLOW_ID, "PUBLISHED", "WD-F009a-Flight"))
+
+
+def test_launch_controls(published_flight):
     db = Mock()
     row = dict(flight.CONTRACT, flowId=flight.FLOW_ID, status="PUBLISHED", metaStatus="PUBLISHED")
     config = {"enabled": True}
     def read(Key, **kwargs):
         return {"Item": row if "flowId" in Key else {"configValue": {"flight_search": config}}}
     db.Table.return_value.get_item.side_effect = read
+    assert flight.session_reply(db, "wamid.test") is None
+    config["delivery"] = "whatsapp_results"
+    config["audience"] = "test"
+    assert flight.session_reply(db, "test", sender="15550101234") is None
+    config["testSenderSha256"] = flight.hashlib.sha256(b"15550101234").hexdigest()
+    assert flight.session_reply(db, "test", sender="15550101234")["type"] == "interactive"
+    assert flight.session_reply(db, "test", sender="15550101235") is None
+    assert flight.session_reply(db, "test", flight.clean(BASE, TODAY), sender="15550101235") is None
+    assert flight.session_reply(db, "test", invalid=True, sender="15550101235") is None
+    config["audience"] = "all"
     reply = flight.session_reply(db, "wamid.test")
     assert reply["interactive"]["action"]["parameters"]["flow_id"] == flight.FLOW_ID
     form = flight.clean(BASE, TODAY)
-    assert flight.session_reply(db, "test", form)["text"]["body"].endswith(form["searchUrl"])
+    result = flight.session_reply(db, "test", form, sender="15550101234", client=_client([_offer()]))
+    assert result["interactive"]["type"] == "button"
+    assert "INR 4,580" in result["interactive"]["body"]["text"]
+    assert "http" not in json.dumps(result)
+    assert result["interactive"]["footer"]["text"] == "WECARE.DIGITAL"
     config["enabled"] = False
     assert flight.session_reply(db, "test") is None
     config["enabled"] = True
@@ -138,3 +160,146 @@ def test_no_repeat_after_ambiguous_send(monkeypatch):
         result = client.graph_api("test/messages", method="POST", payload={}, single_attempt=True)
         assert "error" in result
         network.assert_called_once()
+
+
+def _offer(price=4580):
+    return {"deep_link": "https://example.invalid/never-forward", "merchant": "AI",
+            "bounds": [{"flights": [{"flight_number": "101", "origin": {"airport": "DEL"},
+                        "destination": {"airport": "BOM"}, "departs_at": "2030-01-02T22:55:00",
+                        "arrives_at": "2030-01-03T01:05:00"}]}],
+            "fare": {"currency": "INR", "itinerary_price": {"total_fare": price}}}
+
+
+def _client(results, status=200, errors=None):
+    client = Mock()
+    response = {"statusCode": status, "body": json.dumps({"results": results, "errors": errors})}
+    client.invoke.return_value = {"Payload": io.BytesIO(json.dumps(response).encode())}
+    return client
+
+
+def test_in_chat_only():
+    form = flight.clean(BASE, TODAY)
+    client = _client([_offer(x) for x in (4580, 4580, 5000, 6000, 7000)])
+    text = flight._results(form, "15550101234", client, Mock())["interactive"]["body"]["text"]
+    assert text.count("INR") == 3 and "03 Jan 01:05" in text and "nonstop" in text
+    assert "http" not in text and len(text) <= 1024
+    args = client.invoke.call_args.kwargs
+    assert args["FunctionName"] == "wecare-travel-flights:live"
+    assert b"15550101234" not in args["Payload"] and b"http" not in args["Payload"]
+    assert flight.is_launch({"type": "text", "text": {"body": " Flight "}})
+    assert not flight.is_launch({"type": "text", "text": {"body": "late flight"}})
+    button = flight._button(text)["interactive"]["action"]["buttons"][0]["reply"]
+    assert flight.is_launch({"type": "interactive", "interactive": {"type": "button_reply",
+                                                                    "button_reply": button}})
+    doc = (ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text()
+    assert "Flight 1" not in doc and "Open the link" not in doc and "here in WhatsApp" in doc
+
+
+@pytest.mark.parametrize("n", [2, 6])
+def test_whole_itinerary(n):
+    data = dict(BASE, trip="Multi-city", leg_count=n)
+    for i in range(2, n+1):
+        data.update({f"from_{i}": "DEL", f"to_{i}": "BOM", f"date_{i}": "2030-01-02"})
+    offer = _offer()
+    offer["bounds"] *= n
+    text = flight._results(flight.clean(data, TODAY), "15550101234", _client([offer]))["interactive"]["body"]["text"]
+    assert text.count("DEL") == n and len(text) <= 1024
+    assert flight._query(flight.clean(dict(BASE, trip="Return", return_date="2030-01-06"), TODAY))[
+        "origins"] == "DEL,BOM"
+
+
+def test_result_failures():
+    form = flight.clean(BASE, TODAY)
+    for client, expected in [(_client([]), "No flights found"), (_client([], 429), "limit"),
+                             (_client([], 503), "try again"), (_client([], errors={"AI": "bad"}), "try again"),
+                             (_client([{"deep_link": "fake"}]), "try again")]:
+        assert expected in flight._results(form, "15550101234", client)["interactive"]["body"]["text"]
+
+
+def _buttons(response):
+    return {b["reply"]["title"]: b["reply"]["id"] for b in response["interactive"]["action"]["buttons"]}
+
+
+def test_pagination_is_bound_to_sender_search_and_expiry(monkeypatch, published_flight):
+    sender = "15550101234"
+    db = Mock()
+    store = {}
+    def put(Item, **_):
+        store[Item["id"]] = Item
+    def read(Key, **_):
+        if "flowId" in Key:
+            return {"Item": dict(flight.CONTRACT, flowId=flight.FLOW_ID, status="PUBLISHED", metaStatus="PUBLISHED")}
+        if Key["id"] == "flow_triggers_config":
+            return {"Item": {"configValue": {"flight_search": {
+                "enabled": True, "audience": "all", "delivery": "whatsapp_results"}}}}
+        return {"Item": store.get(Key["id"])}
+    db.Table.return_value.put_item.side_effect = put
+    db.Table.return_value.get_item.side_effect = read
+    monkeypatch.setattr(flight.time, "time", lambda: 10000)
+    client = _client([_offer(4500 + i) for i in range(150)])
+    def reply(action="", who=sender):
+        return flight.session_reply(db, "test", sender=who, client=client, action=action,
+                                    form=None if action else flight.clean(BASE, TODAY))
+    first = reply()
+    assert set(_buttons(first)) == {"More options", "Search again"}
+    key = _buttons(first)["More options"]
+    assert sender not in json.dumps(store) and sender not in key and "http" not in json.dumps(store)
+    assert next(iter(store.values()))["expiresAt"] == 10900
+    assert reply(key, "15550101235")["interactive"]["body"]["text"] == flight.EXPIRED
+    assert reply(key.rsplit(":", 1)[0] + ":999")["interactive"]["body"]["text"] == flight.EXPIRED
+    assert reply("f009_page:invalid:1") is None
+    second = reply(key)
+    assert reply(_buttons(second)["Previous options"]) == first
+    assert reply(key) == second
+    page = first
+    for i in range(50):
+        body = page["interactive"]["body"]["text"]
+        assert f"{3*i+1}–{3*i+3} of 150" in body
+        assert len(body) <= 1024 and len(_buttons(page)) <= 3
+        if i < 49:
+            page = reply(_buttons(page)["More options"])
+    assert set(_buttons(page)) == {"Previous options", "Search again"}
+    monkeypatch.setattr(flight.time, "time", lambda: 10900)
+    assert reply(key)["interactive"]["body"]["text"] == flight.EXPIRED
+    client.invoke.assert_called_once()
+
+
+def test_snapshot_failure_and_long_boundaries():
+    db = Mock()
+    db.Table.return_value.put_item.side_effect = RuntimeError()
+    first = flight._paginate(db, "15550101234", "Long trip", ["X" * 600] * 3)
+    assert set(_buttons(first)) == {"Search again"}
+    assert "More options unavailable" in first["interactive"]["body"]["text"]
+    db.Table.return_value.put_item.side_effect = None
+    flight._paginate(db, "15550101234", "Long trip", ["X" * 600] * 3)
+    pages = db.Table.return_value.put_item.call_args.kwargs["Item"]["pages"]
+    assert len(pages) == 3 and all(len(page) <= 1024 for page in pages)
+
+
+def test_f009_pattern_inputs_include_meta_required_helper_text():
+    flow = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())
+
+    def check(node):
+        if node.get("pattern"):
+            assert node.get("helper-text", "").strip(), node["name"]
+        for child in node.get("children", []):
+            check(child)
+
+    for screen in flow["screens"]:
+        check(screen["layout"])
+
+
+def test_endpoint_to_signed_inbound_payload():
+    token = "flight_search:wamid.test"
+    today = flight.datetime.now(flight.timezone.utc).date().isoformat()
+    form = dict(BASE, leg_count=1, date_1=today, phone="ignore", flow_token="ignore")
+    reply = flight.exchange("data_exchange", "CONFIRMATION", form, token)
+    assert reply["screen"] == "SUCCESS"
+    params = reply["data"]["extension_message_response"]["params"]
+    assert params["flow_token"] == token and "phone" not in params
+    assert flight.clean(params)["legs"] == [["DEL", "BOM", today]]
+    assert flight.session_reply(Mock(), "test") is None
+    invalid = flight.exchange("data_exchange", "CONFIRMATION", dict(form, to_1="DEL"), token)
+    assert invalid["screen"] == "CONFIRMATION" and invalid["data"]["error_message"]
+    assert flight.exchange("INIT", "", {}, token)["screen"] == "TRIP"
+    assert flight.exchange("data_exchange", "REVIEW", form, token)["screen"] == "TRIP"

@@ -148,3 +148,23 @@ def test_places_cached_for_a_day(tf, monkeypatch):
     clock.t += 1
     tf.handler(event, None)
     assert calls["n"] == 2
+
+
+def test_f009_direct_search_shares_limits_without_http_override(tf, monkeypatch):
+    calls = _wire(tf, monkeypatch)
+    params = _flight_event()["queryStringParameters"]
+    digest = "a" * 64
+    event = {"f009SenderDigest": digest, "queryStringParameters": params}
+    assert tf.handler(event, None)["statusCode"] == 200
+    assert any(":ipmin:" in key for key in calls["bumps"])
+    assert any(":ip:wa-" + digest in key for key in calls["bumps"])
+    assert any(":global:" in key for key in calls["bumps"])
+    public = dict(_flight_event(), f009SenderDigest=digest)
+    assert not tf._whatsapp_search(public)
+    assert tf._search_visitor(public) == tf._source_ip(public)
+    public["headers"] = {}
+    assert tf.handler(public, None)["statusCode"] == 403
+    assert tf.handler(dict(event, f009SenderDigest="invalid"), None)["statusCode"] == 404
+    monkeypatch.setattr(tf, "_cap_enforced", lambda: False)
+    assert tf.handler(event, None)["statusCode"] == 503
+    assert calls["upstream"] == 1

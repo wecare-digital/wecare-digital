@@ -576,6 +576,22 @@ def _ip_bucket(raw_ip: str) -> str:
     return str(address)
 def _source_ip(event: Dict[str, Any]) -> str:
     return _ip_bucket(_client_ip(event))
+
+def _whatsapp_search(event: Dict[str, Any]) -> bool:
+    # Direct IAM-authorized invocation only. HTTP events always have a request
+    # envelope. Never accept a visitor override from a header, body or query.
+    return (set(event) == {"f009SenderDigest", "queryStringParameters"}
+            and isinstance(event["f009SenderDigest"], str)
+            and bool(re.fullmatch("[0-9a-f]{64}", event["f009SenderDigest"]))
+            and isinstance(event["queryStringParameters"], dict))
+
+
+def _search_visitor(event: Dict[str, Any]) -> str:
+    if _whatsapp_search(event):
+        return "wa-" + event["f009SenderDigest"]
+    return _source_ip(event)
+
+
 def _bump(counter_id: str, now: int, ttl: int = COUNTER_TTL_SECONDS) -> int:
     global _ddb_client
     if _ddb_client is None:
@@ -609,7 +625,7 @@ def _enforce_ip_rate_limit(event: Dict[str, Any], scope: str = "travel-flights",
     now = int(time.time())
     # Key is hashed so the table holds no addresses; the window index is part of the key and
     # the row expires on its own, so only UpdateItem is needed (pattern of otp_throttle.py).
-    digest = hashlib.sha256(_source_ip(event).encode("utf-8")).hexdigest()[:32]
+    digest = hashlib.sha256(_search_visitor(event).encode("utf-8")).hexdigest()[:32]
     try:
         count = _bump(f"{scope}:ipmin:{digest}:{now // 60}", now, 600)
     except Exception as exc:  # noqa: BLE001
@@ -633,7 +649,7 @@ def _enforce_daily_caps(event: Dict[str, Any]) -> None:
     retry_after = 86400 - (now % 86400)
     try:
         # IP first: a caller already over its own cap must not drain the global budget.
-        if _bump(f"travel-flights:ip:{_source_ip(event)}:{day}", now) > ip_cap:
+        if _bump(f"travel-flights:ip:{_search_visitor(event)}:{day}", now) > ip_cap:
             raise SpendCapExceeded(retry_after)
         used = _bump(f"travel-flights:global:{day}", now)
         _emf("GlobalCapUsed", round(100.0 * used / global_cap, 1), "Percent")
@@ -791,6 +807,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         return _response(event, 200, {})
     _route["name"] = path.rsplit("/travel/", 1)[-1][:40] if "/travel/" in path else ""
     try:
+        if _whatsapp_search(event):
+            _route["name"] = "flights"
+            if not _cap_enforced():
+                return _response(event, 503, {"error": "cap_unavailable"})
+            return _flights(event)
         if method == "POST" and path.endswith("/travel/click"):
             if not _origin_allowed(event):
                 logger.warning("travel refused: origin not allowed")

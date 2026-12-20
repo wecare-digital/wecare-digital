@@ -1350,8 +1350,10 @@ def _flight_session_reply(message, form, invalid=False):
             return
         if not 0 <= time.time() - int(message.get('timestamp') or 0) < 86400 - 60:
             return
-        reply = flight_search_response.session_reply(dynamodb, message['id'], form, invalid)
-        if not reply:
+        reply = flight_search_response.session_reply(
+            dynamodb, message['id'], form, invalid, sender=sender, client=lambda_client,
+            action=flight_search_response.action_id(message))
+        if not reply or time.time() - int(message['timestamp']) >= 86400 - 60:
             return
         result = MetaGraphClient().graph_api(
             f'{PHONE1_META_ID}/messages', method='POST', phone_id=PHONE1_META_ID,
@@ -1982,7 +1984,11 @@ def _process_message(
         _update_contact_timestamp(contact_id, now, wamid=whatsapp_message_id or '')
         _flight_session_reply(message, _flight_form, invalid=not _flight_form)
         return
-    if _flight_origin and msg_type == 'text' and (content or '').strip().lower() == 'flight':
+    if _flight_origin and flight_search_response.PAGE.fullmatch(flight_search_response.action_id(message)):
+        _update_contact_timestamp(contact_id, now, wamid=whatsapp_message_id or '')
+        _flight_session_reply(message, None)
+        return
+    if _flight_origin and flight_search_response.is_launch(message):
         _flight_session_reply(message, None)
 
     # ── Customer alert (Sinch SMS "Alert" + RCS "wecareivralert") ──

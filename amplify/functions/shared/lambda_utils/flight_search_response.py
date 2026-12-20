@@ -1,6 +1,12 @@
-"""F009 endpointless search. Only the visitor's browser requests live offers."""
+"""F009 endpoint-assisted search. Sender-bound WhatsApp results with short-lived pagination."""
+import hashlib
 import json
+import logging
+import math
+import os
 import re
+import secrets
+import time
 from datetime import date, datetime, timezone
 
 from lambda_utils import canonical_flows, flow_completion, flow_launch, subscribe_messages
@@ -9,8 +15,8 @@ CAPABILITY = "flight_search"
 CONTRACT = canonical_flows.canonical_contract(CAPABILITY)
 FLOW_ID = canonical_flows.canonical_flow_id(CAPABILITY)
 FLOW_CODE = CONTRACT["flowCode"]
-TRIPS = {"One-way": "o", "Return": "r", "Multi-city": "m"}
-CABINS = {"Economy": "E", "Premium economy": "P", "Business": "B", "First": "F"}
+TRIPS = {"One-way", "Return", "Multi-city"}
+CABINS = {"Economy", "Premium economy", "Business", "First"}
 
 
 def payload(message):
@@ -65,12 +71,39 @@ def clean(data, today=None):
             raise ValueError("Choose dates in order within the booking window")
         previous = current
         legs.append((origin.upper(), dest.upper(), day))
-    route = "_".join(f"{a}-{b}-{d.replace('-', '')}" for a, b, d in legs)
-    token = "~".join((TRIPS[trip], route, ".".join(pax), CABINS[cabin]))
     itinerary = " · ".join(f"{a} → {b} ({d})" for a, b, d in legs)
     return {"trip": trip, "itinerary": itinerary, "cabin": cabin, **dict(zip(keys, pax)),
             "subject": f"Flight search · {trip}", "description": itinerary,
-            "searchUrl": "https://wecare.digital/elsewhere/flight/?s=" + token}
+            "legs": [list(leg) for leg in legs]}
+
+
+def exchange(action, screen, data, token):
+    """Validate without side effects. Only the signed inbound reply can request fares."""
+    if action == "INIT":
+        return {"screen": "TRIP", "data": {}}
+    if not isinstance(data, dict) or "error" in data:
+        return {"data": {"acknowledged": True}}
+    if (action != "data_exchange" or screen != "CONFIRMATION"
+            or data.get("flow_key") != "wd_f009_flight"):
+        return {"screen": "TRIP", "data": {}}
+    keys = ["trip", "return_date", "adults", "children", "infants",
+            "infant_seats", "cabin"]
+    keys.extend(f"{field}_{i}" for i in range(1, 7) for field in ("from", "to", "date"))
+    fields = {k: data[k] if data.get(k) is not None else "" for k in keys}
+    count = data.get("leg_count") if fields["trip"] == "Multi-city" else 1
+    if isinstance(count, str) and re.fullmatch("[2-6]", count):
+        count = int(count)
+    if any(not isinstance(v, str) for v in fields.values()) or type(count) is not int or count not in range(1, 7):
+        return {"screen": "TRIP", "data": {}}
+    fields["leg_count"] = count
+    params = dict(fields, flow_key=data["flow_key"], schema_version=data.get("schema_version"))
+    try:
+        clean(params)
+    except ValueError:
+        return {"screen": "CONFIRMATION", "data": dict(
+            fields, error_message="Go back and check your airports, dates and travellers.")}
+    return {"screen": "SUCCESS", "data": {"extension_message_response": {
+        "params": dict(params, flow_token=token)}}}
 
 
 def save(form, contact, phone, sender_name, message_id, request_id):
@@ -96,7 +129,172 @@ def save(form, contact, phone, sender_name, message_id, request_id):
             "flowReference": result.reference, "flowAnswers": answers, "flowAttachments": []}
 
 
-def session_reply(db, message_id, form=None, invalid=False):
+PAGE = re.compile(r"f009_page:([0-9a-f]{32}):([0-9]{1,3})")
+PAGE_SECONDS = 900
+EXPIRED = "These fares have expired. Search again for current options."
+
+
+def action_id(message):
+    interactive = message.get("interactive")
+    if (message.get("type") == "interactive" and isinstance(interactive, dict)
+            and interactive.get("type") == "button_reply"):
+        reply = interactive.get("button_reply")
+        if isinstance(reply, dict) and isinstance(reply.get("id"), str):
+            return reply["id"]
+    return ""
+
+
+def is_launch(message):
+    if message.get("type") == "text":
+        return str((message.get("text") or {}).get("body") or "").strip().lower() == "flight"
+    return action_id(message) == "f009_search_again"
+
+
+def _button(text, navigation=()):
+    buttons = [*navigation, ("f009_search_again", "Search again")]
+    return {"type": "interactive", "interactive": {
+        "type": "button", "body": {"text": text}, "footer": {"text": "WECARE.DIGITAL"},
+        "action": {"buttons": [{"type": "reply", "reply": {"id": key, "title": title}}
+                               for key, title in buttons]}}}
+
+
+def _key(sender, token):
+    return "f009:" + hashlib.sha256(f"{FLOW_ID}:{sender}:{token}".encode()).hexdigest()
+
+
+def _table(db):
+    return db.Table(os.environ.get("TRAVEL_SHARE_TABLE", "wecare-travel-share-records"))
+
+
+def _page(pages, token, index):
+    nav = []
+    if index + 1 < len(pages):
+        nav.append((f"f009_page:{token}:{index + 1}", "More options"))
+    if index:
+        nav.append((f"f009_page:{token}:{index - 1}", "Previous options"))
+    return _button(pages[index], nav)
+
+
+def _read_page(db, sender, match):
+    token, index = match[1], int(match[2])
+    try:
+        item = _table(db).get_item(Key={"id": _key(sender, token)}, ConsistentRead=True).get("Item") or {}
+        pages = item.get("pages") or []
+        if int(item.get("expiresAt", 0)) > time.time() and index < len(pages):
+            return _page(pages, token, index)
+    except Exception:
+        logging.getLogger(__name__).warning('{"event":"f009_page_unavailable"}')
+    return _button(EXPIRED)
+
+
+def _paginate(db, sender, heading, options):
+    note = "Times are local. Fares can change. Reply here for help."
+    pages, start = [], 0
+    while start < len(options):
+        lines = []
+        for i in range(start, min(start + 3, len(options))):
+            line = f"*{i+1}. {options[i]}"
+            label = f"{start+1}–{i+1} of {len(options)}"
+            body = "\n\n".join([heading, *lines, line, label, note])
+            if len(body) > 1024:
+                break
+            lines.append(line)
+            page = body
+        if not lines:
+            raise ValueError("Oversized flight details")
+        pages.append(page)
+        start += len(lines)
+    if len(pages) == 1:
+        return _button(pages[0])
+    token = secrets.token_hex(16)
+    try:
+        _table(db).put_item(Item={"id": _key(sender, token), "pages": pages,
+                                 "expiresAt": int(time.time()) + PAGE_SECONDS},
+                            ConditionExpression="attribute_not_exists(id)")
+    except Exception:
+        logging.getLogger(__name__).warning('{"event":"f009_page_write_failed"}')
+        return _button(pages[0].replace(note, "More options unavailable. Fares can change."))
+    return _page(pages, token, 0)
+
+
+def _query(form):
+    origins, destinations, dates = zip(*form["legs"])
+    return {"origins": ",".join(origins), "destinations": ",".join(destinations),
+            "dates": ",".join(dates),
+            "adults": form["adults"], "children": form["children"], "infants": form["infants"],
+            "infants_with_seat": form["infant_seats"], "currency": "INR", "locale": "en-IN",
+            "travel_class": form["cabin"].upper().replace(" ", "_"), "platform": "web"}
+
+
+def _option(offer, count):
+    fare = offer.get("fare") or {}
+    amount = (fare.get("itinerary_price") or {}).get("total_fare")
+    bounds = offer.get("bounds") or []
+    if (len(bounds) != count or type(amount) not in (float, int) or not math.isfinite(amount)
+            or amount <= 0 or not re.fullmatch("[A-Z]{3}", fare.get("currency") or "")):
+        return None
+    lines = []
+    for bound in bounds:
+        flights = bound.get("flights") or []
+        if not flights:
+            return None
+        first, last = flights[0], flights[-1]
+        start, end = first["origin"]["airport"], last["destination"]["airport"]
+        code = first.get("marketing_airline") or offer.get("merchant") or ""
+        if not (re.fullmatch("[A-Z]{3}", start) and re.fullmatch("[A-Z]{3}", end)
+                and re.fullmatch("[A-Z0-9]{2,3}", code)):
+            return None
+        dep = datetime.fromisoformat(first["departs_at"])
+        arr = datetime.fromisoformat(last["arrives_at"])
+        arrival = arr.strftime("%H:%M" if dep.date() == arr.date() else "%d %b %H:%M")
+        stops = len(flights) - 1
+        via = "nonstop" if not stops else ("1 stop" if stops == 1 else f"{stops} stops")
+        number = str(first.get("flight_number") or "")
+        label = code + (" " + number if re.fullmatch("[0-9]{1,5}[A-Z]?", number) else "")
+        lines.append(f"{label} · {dep:%d %b} · {start} {dep:%H:%M} → {end} {arrival} · {via}")
+    price = f"{amount:,.2f}".removesuffix(".00")
+    return f"{fare['currency']} {price}*\n" + "\n".join(lines)
+
+
+def _results(form, sender, client, db=None):
+    unavailable = _button("We couldn’t check fares just now. Please try again shortly.")
+    try:
+        params = _query(form)
+        result = client.invoke(FunctionName="wecare-travel-flights:live", InvocationType="RequestResponse",
+                               Payload=json.dumps({"f009SenderDigest": hashlib.sha256(
+                                   ("f009:" + sender).encode()).hexdigest(),
+                                   "queryStringParameters": params}).encode())
+        if result.get("FunctionError"):
+            return unavailable
+        response = json.load(result["Payload"])
+        if response["statusCode"] == 429:
+            return _button("Search limit reached. Please try again later.")
+        if response["statusCode"] != 200:
+            return unavailable
+        body = json.loads(response["body"])
+        if not body.get("results"):
+            return unavailable if body.get("errors") else _button("No flights found. Try another date or route.")
+        travellers = sum(int(form[k]) for k in ("adults", "children", "infants", "infant_seats"))
+        people = "1 traveller" if travellers == 1 else f"{travellers} travellers"
+        heading = f"*{form['trip']} · {form['cabin']} · {people}*"
+
+        options, seen = [], set()
+        for offer in body["results"][:150]:
+            try:
+                option = _option(offer, len(params["dates"].split(",")))
+            except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
+                continue
+            if not option or option in seen:
+                continue
+            seen.add(option)
+            options.append(option)
+        return _paginate(db, sender, heading, options) if options else unavailable
+    except Exception:
+        logging.getLogger(__name__).warning('{"event":"f009_search_unavailable"}')
+        return unavailable
+
+
+def session_reply(db, message_id, form=None, invalid=False, *, sender="", client=None, action=""):
     """Require explicit publication and operator opt-in even for same-chat results."""
     if canonical_flows.canonical_flow_status(CAPABILITY) != "PUBLISHED":
         return None
@@ -108,16 +306,31 @@ def session_reply(db, message_id, form=None, invalid=False):
     value = config.get("configValue") or {}
     if isinstance(value, str):
         value = json.loads(value)
-    trigger = flow_launch.runtime_trigger(CAPABILITY, value.get(CAPABILITY))
+    entry = value.get(CAPABILITY)
+    if not isinstance(entry, dict) or entry.get("delivery") != "whatsapp_results":
+        return None
+    # Only the verified webhook sender can qualify for a restricted rollout.
+    if entry.get("audience") == "test":
+        if not re.fullmatch(r"[1-9][0-9]{6,14}", sender):
+            return None
+        if hashlib.sha256(sender.encode("ascii")).hexdigest() != entry.get("testSenderSha256"):
+            return None
+    elif entry.get("audience") != "all":
+        return None
+    trigger = flow_launch.runtime_trigger(CAPABILITY, entry)
     if "flight" not in trigger["keywords"] or not flow_launch.keyword_launch_decision(
             capability=CAPABILITY, registry_row=row, trigger=trigger).allowed:
         return None
+    if action and action != "f009_search_again":
+        match = PAGE.fullmatch(action)
+        return _read_page(db, sender, match) if match else None
     if invalid or form:
-        body = ("Check your airport codes, dates and traveller counts. Type FLIGHT to try again."
-                if invalid else "Tap to see current flight options and availability.\n" + form["searchUrl"])
-        return {"type": "text", "text": {"preview_url": False, "body": body}}
+        if invalid:
+            return _button("Please check the airport codes, travel dates and number of travellers.")
+        return _results(form, sender, client, db)
     return {"type": "interactive", "interactive": {
-        "type": "flow", "body": {"text": "Where would you like to fly?"},
+        "type": "flow", "body": {"text": "Where would you like to fly? Choose your route and dates to see fares here in WhatsApp."},
+        "footer": {"text": "WECARE.DIGITAL"},
         "action": {"name": "flow", "parameters": {
             "flow_message_version": "3", "flow_id": FLOW_ID, "flow_token": "flight_search:" + message_id,
             "flow_cta": "Search flights", "flow_action": "navigate",

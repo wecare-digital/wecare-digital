@@ -722,12 +722,10 @@ function FlightDetails ( { raw }: { raw: unknown } ) {
   if ( typeof raw !== 'string' || raw.length > 4096 ) return null;
   let form: Record<string, unknown>;
   try { form = JSON.parse( raw ); } catch { return null; }
-  if ( typeof form?.searchUrl !== 'string' ||
-    !/^https:\/\/wecare\.digital\/elsewhere\/flight\/\?s=[orm]~[A-Z0-9_-]+~[0-9.]+~[EPBF]$/.test( form.searchUrl ) ) return null;
+  if ( typeof form?.itinerary !== 'string' || typeof form.trip !== 'string' || typeof form.cabin !== 'string' ) return null;
   return <div style={ { overflowWrap: 'anywhere' } }>
     <strong>{ String( form.trip ) } · { String( form.cabin ) }</strong>
     <p>{ String( form.itinerary ) }</p>
     <p>Adults { String( form.adults ) } · Children { String( form.children ) } · Lap infants { String( form.infants ) } · Seated infants { String( form.infant_seats ) }</p>
-    <a href={ form.searchUrl } target="_blank" rel="noreferrer">Check live flights</a>
   </div>;
 }
