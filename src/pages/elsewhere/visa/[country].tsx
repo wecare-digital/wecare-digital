@@ -1,6 +1,6 @@
 import { palette } from '../../../lib/visaPresentation';
 import Head from 'next/head';
-import Link from 'next/link';
+import Breadcrumbs from '../../../components/Breadcrumbs';
 import React, {useState} from 'react';
 import Tabs from '../../../components/ui/Tabs';
 import BrandLockup from '../../../components/BrandLockup';
@@ -49,7 +49,9 @@ function Guide({product:p}:Props) {
       ],
     }]} />
 
-    <nav aria-label="Breadcrumb" className={styles.trail}><Link href="/elsewhere/visa/">← All destinations</Link></nav>
+    <Breadcrumbs backLabel="All destinations" items={[
+      {label:'Home',href:'/'},{label:'Visa',href:'/elsewhere/visa/'},{label:p.name}
+    ]}/>
     <div><h1>{p.name} <mark style={{background:PUBLIC_SHELF_CARD_PALETTE[3].fill}}>Visa</mark></h1>
       <p className={styles.route}>India → {p.name}</p></div>
     <div className={styles.columns}>
