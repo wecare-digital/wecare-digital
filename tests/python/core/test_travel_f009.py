@@ -343,3 +343,20 @@ def test_airports_use_private_lookup_and_limit_results():
     assert [x["id"] for x in journey._places(client, "a"*64, "London")] == ["LHR", "LGW"]
     assert json.loads(client.invoke.call_args.kwargs["Payload"])["queryStringParameters"] == {
         "keyword": "London", "subType": "AIRPORT"}
+
+
+def test_draft_launch_is_scoped_and_expires(monkeypatch):
+    db = Mock()
+    sender = "15550101234"
+    table = db.Table.return_value
+    grant = dict(flowId=flight.FLOW_ID, mode="draft", expiresAt=11000)
+    key = flight._key("draft", sender)
+    table.get_item.side_effect = lambda Key, **kw: {"Item": grant} if Key["id"] == key else {}
+    monkeypatch.setattr(flight.time, "time", lambda: 10000)
+    assert flight.session_reply(db, "test", sender="15550101235") is None
+    reply = flight.session_reply(db, "test", sender=sender)
+    assert reply["interactive"]["action"]["parameters"]["mode"] == "draft"
+    assert table.put_item.call_args.kwargs["Item"]["expiresAt"] == grant["expiresAt"]
+    grant["expiresAt"] = 10000
+    assert flight.session_reply(db, "test", sender=sender) is None
+    assert table.put_item.call_count == 1

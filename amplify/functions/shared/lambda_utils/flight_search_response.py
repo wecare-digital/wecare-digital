@@ -282,31 +282,19 @@ def _results(form, sender, client, db=None):
 
 
 def session_reply(db, message_id, form=None, invalid=False, *, sender="", client=None, action=""):
-    """Require explicit publication and operator opt-in even for same-chat results."""
-    if canonical_flows.canonical_flow_status(CAPABILITY) != "PUBLISHED":
-        return None
-    row = flow_launch.read_registry_row(db.Table(flow_launch.registry_table_name()), FLOW_ID)
-    if not row or row.get("metaStatus") != "PUBLISHED" or row.get("wabaId") != CONTRACT["wabaId"]:
-        return None
-    table = db.Table(subscribe_messages.system_config_table_name())
-    config = table.get_item(Key={"id": "flow_triggers_config"}, ConsistentRead=True).get("Item", {})
-    value = config.get("configValue") or {}
-    if isinstance(value, str):
-        value = json.loads(value)
-    entry = value.get(CAPABILITY)
-    if not isinstance(entry, dict) or entry.get("delivery") != "whatsapp_results":
-        return None
-    # Only the verified webhook sender can qualify for a restricted rollout.
-    if entry.get("audience") == "test":
+    """Public traffic requires publication. A draft needs a per-sender test grant."""
+    status = canonical_flows.canonical_flow_status(CAPABILITY)
+    draft = status == "DRAFT"
+    expiry = int(time.time()) + 3600
+    if draft:
         if not re.fullmatch(r"[1-9][0-9]{6,14}", sender):
             return None
-        if hashlib.sha256(sender.encode("ascii")).hexdigest() != entry.get("testSenderSha256"):
+        grant = _table(db).get_item(Key={"id": _key("draft", sender)}, ConsistentRead=True).get("Item") or {}
+        if (grant.get("flowId") != FLOW_ID or grant.get("mode") != "draft"
+                or not time.time() < int(grant.get("expiresAt", 0)) <= time.time() + 86400):
             return None
-    elif entry.get("audience") != "all":
-        return None
-    trigger = flow_launch.runtime_trigger(CAPABILITY, entry)
-    if "flight" not in trigger["keywords"] or not flow_launch.keyword_launch_decision(
-            capability=CAPABILITY, registry_row=row, trigger=trigger).allowed:
+        expiry = min(expiry, int(grant["expiresAt"]))
+    elif status != "PUBLISHED" or not _published_enabled(db, sender):
         return None
     if action and action != "f009_search_again":
         match = PAGE.fullmatch(action)
@@ -318,11 +306,39 @@ def session_reply(db, message_id, form=None, invalid=False, *, sender="", client
     token = "flight_search:" + secrets.token_hex(16)
     _table(db).put_item(Item={"id": _key("launch", token),
                               "digest": hashlib.sha256(("f009:" + sender).encode()).hexdigest(),
-                              "expiresAt": int(time.time()) + 3600})
+                              "expiresAt": expiry})
     return {"type": "interactive", "interactive": {
         "type": "flow", "body": {"text": "Where would you like to fly? Choose your route and dates to see fares here in WhatsApp."},
         "footer": {"text": "WECARE.DIGITAL"},
         "action": {"name": "flow", "parameters": {
+            **({"mode": "draft"} if draft else {}),
             "flow_message_version": "3", "flow_id": FLOW_ID, "flow_token": token,
             "flow_cta": "Search flights", "flow_action": "navigate",
             "flow_action_payload": {"screen": "TRIP"}}}}}
+
+
+def _published_enabled(db, sender):
+    row = flow_launch.read_registry_row(db.Table(flow_launch.registry_table_name()), FLOW_ID)
+    if not row or row.get("metaStatus") != "PUBLISHED" or row.get("wabaId") != CONTRACT["wabaId"]:
+        return False
+    table = db.Table(subscribe_messages.system_config_table_name())
+    config = table.get_item(Key={"id": "flow_triggers_config"}, ConsistentRead=True).get("Item", {})
+    value = config.get("configValue") or {}
+    if isinstance(value, str):
+        value = json.loads(value)
+    entry = value.get(CAPABILITY)
+    if not isinstance(entry, dict) or entry.get("delivery") != "whatsapp_results":
+        return False
+    # Only the verified webhook sender can qualify for a restricted rollout.
+    if entry.get("audience") == "test":
+        if not re.fullmatch(r"[1-9][0-9]{6,14}", sender):
+            return False
+        if hashlib.sha256(sender.encode("ascii")).hexdigest() != entry.get("testSenderSha256"):
+            return False
+    elif entry.get("audience") != "all":
+        return False
+    trigger = flow_launch.runtime_trigger(CAPABILITY, entry)
+    if "flight" not in trigger["keywords"] or not flow_launch.keyword_launch_decision(
+            capability=CAPABILITY, registry_row=row, trigger=trigger).allowed:
+        return False
+    return True
