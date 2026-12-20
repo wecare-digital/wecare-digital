@@ -51,4 +51,11 @@ assert invoice['totalPaise'] == (30000 + invoice['supplyGstPaise'] - invoice['di
     + invoice['deliveryPaise'] + invoice['convenienceFeePaise'] + invoice['convenienceGstPaise']) == 41307
 record['variants'][0]['priceMinor'] = 20645
 assert not namespace['_staff_contribution_readiness']('local')['sendEnabled']
+# Checkout readiness, editor preview and the final payment guard must agree.
+config = (ROOT / 'src/config/contribution.ts').read_text()
+cart = (ROOT / 'src/components/cart/CartPage.tsx').read_text()
+assert f"CONTRIBUTION_PAYABLE_PAISE = {invoice['totalPaise']};" in config
+assert 'CONTRIBUTION_CHOICES[0]?.paise' not in cart
+for guard in ('quote.charges.totalPaise !==', 'previewQuote.quote.charges.totalPaise ===', 'expectedTotalPaise !=='):
+    assert f'{guard} CONTRIBUTION_PAYABLE_PAISE' in cart
 print('PASS Contribute INR 300.00 base and INR 413.07 total match shop, checkout, staff and invoice')
