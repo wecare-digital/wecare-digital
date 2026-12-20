@@ -34,7 +34,7 @@ for(const p of data){
   checkLandmark(html,p.path);
   assert.equal((html.match(/<meta[^>]*name="robots"/g)||[]).length,1,p.path);
   assert.ok(html.includes('rel="canonical" href="https://wecare.digital'+p.path+'"'),p.path);
-  for(const copy of ['Get your reviewed guide in Vault via a WhatsApp link.','Document checklist','Filing instructions','Taxes and charges appear at checkout.','Documents to prepare','Fees and processing time','Where to submit','Does the kit include filing?','How do I get my guide?','Assisted filing costs extra.']) assert.ok(html.includes(copy),p.path+' '+copy);
+  for(const copy of ['Requirements for ','are pending verification. No reviewer or review date is available for this guide.', 'The guide price excludes official fees.', 'Get your reviewed guide in Vault via a WhatsApp link.','Document checklist','Filing instructions','Taxes and charges appear at checkout.','Documents to prepare','Fees and processing time','Where to submit','Does the kit include filing?','How do I get my guide?','Assisted filing costs extra.']) assert.ok(html.includes(copy),p.path+' '+copy);
   // React separates adjacent text nodes with invisible comment markers.
   const content = html.replaceAll('<!-- -->','');
   assert.ok(p.question?.trim(),p.path);
@@ -76,7 +76,7 @@ for (const [slug,entry] of Object.entries(officialSources)) {
   const product = data.find(p=>p.slug===slug);
   const html = read('out'+product.path+'index.html');
   assert.match(html,/<section[^>]*aria-label="Official sources"/,slug);
-  assert.ok(html.includes('Reference links checked '+entry.lastReviewed) && html.includes('Check the official source for current rules.'),slug);
+  assert.ok(html.includes('Last reviewed '+entry.lastReviewed) && html.includes('Check the official source for current rules.'),slug);
   for (const {label,url} of entry.sources) {
     assert.ok(label,slug);
     assert.ok(new URL(url).protocol==='https:' && url.startsWith('https://'),'Official source must be https: '+url);
