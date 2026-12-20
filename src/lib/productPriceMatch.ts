@@ -13,7 +13,7 @@ export function matchProductPrice (
   const paise = row.breakdown.itemSubtotalPaise;
   if (!Number.isSafeInteger(paise) || paise <= 0 || row.paise !== paise) return {state:'unavailable'};
   if (contribution && (paise !== 30000 || row.breakdown.totalPayablePaise !== 41307)) return {state:'unavailable'};
-  return {state:'ready',paise,...(contribution ? {singleTotalPaise:row.breakdown.totalPayablePaise} : {}),formattedPrice:'₹'+(paise/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})};
+  return {state:'ready',paise,singleTotalPaise:row.breakdown.totalPayablePaise,formattedPrice:'₹'+(paise/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})};
 }
 
 /** Resolve the public price by current slug, or by a unique exact variant SKU

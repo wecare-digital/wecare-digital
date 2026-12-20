@@ -97,6 +97,21 @@ def reconcile(menu, registered, drafts, rows, discovery=()):
         report.append({"slug": slug, "status": "discovery paid item", "issues": errors})
         issues.extend(f"{slug}: {error}" for error in errors)
     expected_ids = {item["productId"] for item in [*registered, *drafts]} | discovery_ids
+    guides = load("src/content/visaProducts.json")
+    if len(guides) != 250 or len({g["sku"] for g in guides}) != 250:
+        issues.append("Visa manifest count or SKU conflict")
+    for g in guides:
+        expected_ids.add(g["productId"])
+        row = by_id.get(g["productId"], {})
+        variants = row.get("variants", [])
+        v = variants[0] if len(variants) == 1 else {}
+        if (row.get("slug") != g["slug"] or row.get("canonicalPath") != g["path"]
+                or row.get("status") != "active" or row.get("websiteEnabled") is not True
+                or row.get("metaEnabled") is not False or row.get("currency") != "INR"
+                or v.get("sku") != g["sku"] or v.get("id") != g["sku"]
+                or row.get("priceMinor") != 89900 or v.get("priceMinor") != 89900
+                or v.get("expressPaise") != 4900):
+            issues.append(g["slug"] + ": visa identity, availability or price mismatch")
     qa_ids = {"native:commerce-test-1", "native:commerce-test-2"}
     for row in rows:
         if row["id"] in qa_ids:
@@ -111,7 +126,7 @@ def reconcile(menu, registered, drafts, rows, discovery=()):
         issues.append("approved menu/register/draft counts differ")
     if any(item["status"] != "free" or item["totalPayablePaise"] != 0 for item in nonpayment):
         issues.append("unregistered menu action is not free")
-    return {"menuEntries": len(menu), "registeredRows": len(registered),
+    return {"visaGuides": len(guides), "menuEntries": len(menu), "registeredRows": len(registered),
             "draftRows": len(drafts), "freeMenuOnlyActions": len(nonpayment),
             "discoveryRows": len(discovery_ids), "totalMenuEntries": len(menu) + len(discovery_ids),
             "observedTableRows": len(rows), "rows": report, "issues": issues,
