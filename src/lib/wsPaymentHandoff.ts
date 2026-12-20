@@ -13,3 +13,10 @@ export function wsPaymentHandoff(query: Query, hash: string) {
   }
   return null;
 }
+
+/** Changing an invoice preset must not discard the recipient or repeated filters. */
+export function wsPaymentItemLocation(query: Query, item: string, hash: string) {
+  const context = {...query};
+  for (const key of ['panel', 'ledger', 'section']) delete context[key];
+  return {pathname:'/ws/operations/payments', query:{...context, view:'collect', tab:'create', item}, hash};
+}

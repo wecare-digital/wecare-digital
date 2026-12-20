@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { wsPaymentHandoff } from '../src/lib/wsPaymentHandoff.ts';
+import { wsPaymentHandoff, wsPaymentItemLocation } from '../src/lib/wsPaymentHandoff.ts';
 import { getWsRouteAccess } from '../src/lib/wsStaffAccess.ts';
 import { wsFlightSubmissionPath, recordPath, recordKey, rawRecordId } from '../src/lib/recordIdentity.ts';
 
@@ -209,4 +209,13 @@ test('staff search leads to live Settings MFA and excludes retired destinations'
   assert.equal(mfa[0].path, '/ws/settings/#ws-settings-mfa-title');
   const settings = readFileSync('src/pages/ws/settings/index.tsx', 'utf8');
   assert.ok(settings.includes('id="ws-settings-mfa-title"') && settings.includes('<TotpSetup />'));
+});
+
+test('changing a payment item retains exact recipient, repeated filters and fragment', () => {
+  const query = {view:'vault', tab:'display', item:'fixed-27', contactId:'a+b', tag:['a','b']};
+  const target = wsPaymentItemLocation(query, 'fixed-03', '#draft');
+  assert.deepEqual(target, {pathname:'/ws/operations/payments',
+    query:{...query, view:'collect', tab:'create', item:'fixed-03'}, hash:'#draft'});
+  assert.equal(wsPaymentHandoff(target.query, target.hash), null);
+  assert.equal(paymentCustomerId(wsPaymentItemLocation({customer:['A','B']}, 'fixed-03', '').query), null);
 });
