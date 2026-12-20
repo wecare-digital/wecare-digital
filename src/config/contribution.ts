@@ -15,6 +15,9 @@ export const CONTRIBUTION_CHOICES: readonly ContributionChoice[] = [
   { variantId:'CNT5Q2M8', rupees:300, paise:30000 },
 ];
 
+// Expected single-item checkout total after taxes, discount and charges.
+// The server quote remains authoritative. Never send this constant as the charge.
+export const CONTRIBUTION_PAYABLE_PAISE = 41307;
 export const CONTRIBUTION_AMOUNT_LABEL = '₹300';
 export const PAISE_PER_RUPEE = 100;
 

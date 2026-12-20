@@ -48,7 +48,7 @@ import {
   basketTokenFromUrl, claimBasket, claimMessage, rememberBasketToken, stripBasketParam,
   CLAIM_NOT_SHOWN_MESSAGE,
 } from '../../lib/whatsappBasket';
-import { CONTRIBUTION_CHOICES, CONTRIBUTION_PRODUCT_ID } from '../../config/contribution';
+import { CONTRIBUTION_CHOICES, CONTRIBUTION_PAYABLE_PAISE, CONTRIBUTION_PRODUCT_ID } from '../../config/contribution';
 import { SUBSCRIBE_PRODUCT_ID, SUBSCRIBE_SKU, SUBSCRIBE_VERSION, SUBSCRIBE_APPROVED_TOTAL_PAISE } from '../../config/subscribe';
 import { isOrderNumber } from '../../lib/paymentVocabulary';
 import { colors } from '../../lib/design-tokens';
@@ -1743,7 +1743,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       return;
     }
     const expectedTotalPaise = quote.charges.totalPaise;
-    if ( currentItems.length === 1 && isContributionItem( currentItems[0] ) && expectedTotalPaise !== CONTRIBUTION_CHOICES[0]?.paise ) {
+    if ( currentItems.length === 1 && isContributionItem( currentItems[0] ) && expectedTotalPaise !== CONTRIBUTION_PAYABLE_PAISE ) {
       setNotice( { kind: 'error', message: CONTRIBUTION_NOT_PAYABLE_MESSAGE } );
       return;
     }
@@ -1957,7 +1957,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   const contributionOnly = items.length === 1 && hasContribution;
   const contributionNeedsReview = hasContribution && ( !contributionOnly || items[0].quantity !== 1 );
   const needsSingleItem = items.length > 0 && !isSingleCartItem( items );
-  const contributionQuoteMismatch = Boolean( contributionOnly && quote && quote.charges.totalPaise !== CONTRIBUTION_CHOICES[0]?.paise );
+  const contributionQuoteMismatch = Boolean( contributionOnly && quote && quote.charges.totalPaise !== CONTRIBUTION_PAYABLE_PAISE );
   const reviewedBasketFingerprint = ( (): string => {
     try { return basketFingerprint( toLineItems( items ) ); }
     catch { return ''; }
@@ -1982,7 +1982,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     || !WEBSITE_FULL_CART_QUOTE_ENABLED || Boolean( pendingAttempt ) || cartResetOffered;
   const editorQuote = editorActive && !editorBlocked
     && previewQuote?.basket === reviewedBasketFingerprint && previewQuote.token === checkoutAccessToken
-    && ( !contributionOnly || previewQuote.quote.charges.totalPaise === CONTRIBUTION_CHOICES[0]?.paise )
+    && ( !contributionOnly || previewQuote.quote.charges.totalPaise === CONTRIBUTION_PAYABLE_PAISE )
     ? previewQuote.quote : editorActive && !editorBlocked && quoteFor === reviewedBasketFingerprint && quoteToken === checkoutAccessToken ? quote : null;
 
   // Consume consent from the actual Checkout click, not from a profile-save
