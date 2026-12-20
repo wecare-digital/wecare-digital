@@ -131,22 +131,46 @@
       "description": "Medical travel planning and appointments with qualified professionals."
     },
     {
-      "path": "/dastavez/drafting",
-      "group": "services",
-      "name": "Drafting",
-      "description": "Structured business document preparation from the facts you provide."
-    },
-    {
       "path": "/dastavez/registration",
       "group": "services",
       "name": "Registration",
       "description": "Registration paperwork and filing steps organised end to end."
     },
     {
-      "path": "/dastavez/legal-reference",
+      "path": "/dastavez/legal/drafting",
       "group": "services",
-      "name": "Legal Reference",
-      "description": "Laws, judgments, rules and public source material organised around a question."
+      "name": "Drafting",
+      "description": "Prepare sample drafts, summaries and replies."
+    },
+    {
+      "path": "/dastavez/legal/case-status",
+      "group": "services",
+      "name": "Case Status",
+      "description": "Check a CNR and learn how to verify it on the court portal."
+    },
+    {
+      "path": "/dastavez/legal/case-law",
+      "group": "services",
+      "name": "Case Law",
+      "description": "Explore judgment search and case repository examples."
+    },
+    {
+      "path": "/dastavez/legal/sections",
+      "group": "services",
+      "name": "Sections",
+      "description": "Compare selected provisions of Indian criminal laws."
+    },
+    {
+      "path": "/dastavez/legal/legal-dictionary",
+      "group": "services",
+      "name": "Legal Dictionary",
+      "description": "Look up legal terms in plain English."
+    },
+    {
+      "path": "/dastavez/legal/templates",
+      "group": "services",
+      "name": "Template",
+      "description": "Browse individual legal templates for ₹49 each."
     },
     {
       "path": "/aastha/panchang",

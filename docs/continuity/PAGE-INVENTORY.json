@@ -80,18 +80,38 @@
       "group": "services"
     },
     {
-      "path": "/dastavez/drafting",
-      "name": "Drafting",
-      "group": "services"
-    },
-    {
       "path": "/dastavez/registration",
       "name": "Registration",
       "group": "services"
     },
     {
-      "path": "/dastavez/legal-reference",
-      "name": "Legal Reference",
+      "path": "/dastavez/legal/drafting",
+      "name": "Drafting",
+      "group": "services"
+    },
+    {
+      "path": "/dastavez/legal/case-status",
+      "name": "Case Status",
+      "group": "services"
+    },
+    {
+      "path": "/dastavez/legal/case-law",
+      "name": "Case Law",
+      "group": "services"
+    },
+    {
+      "path": "/dastavez/legal/sections",
+      "name": "Sections",
+      "group": "services"
+    },
+    {
+      "path": "/dastavez/legal/legal-dictionary",
+      "name": "Legal Dictionary",
+      "group": "services"
+    },
+    {
+      "path": "/dastavez/legal/templates",
+      "name": "Template",
       "group": "services"
     },
     {
@@ -312,13 +332,33 @@
       "scope": "public-or-customer-flow"
     },
     {
-      "source": "src/pages/dastavez/drafting.tsx",
-      "route": "/dastavez/drafting",
+      "source": "src/pages/dastavez/legal/drafting.tsx",
+      "route": "/dastavez/legal/drafting",
       "scope": "public-or-customer-flow"
     },
     {
-      "source": "src/pages/dastavez/legal-reference.tsx",
-      "route": "/dastavez/legal-reference",
+      "source": "src/pages/dastavez/legal/case-status.tsx",
+      "route": "/dastavez/legal/case-status",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/dastavez/legal/case-law.tsx",
+      "route": "/dastavez/legal/case-law",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/dastavez/legal/sections.tsx",
+      "route": "/dastavez/legal/sections",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/dastavez/legal/legal-dictionary.tsx",
+      "route": "/dastavez/legal/legal-dictionary",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/dastavez/legal/templates.tsx",
+      "route": "/dastavez/legal/templates",
       "scope": "public-or-customer-flow"
     },
     {

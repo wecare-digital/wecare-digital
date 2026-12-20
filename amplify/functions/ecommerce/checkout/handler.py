@@ -1705,6 +1705,9 @@ def _native_quote(identity: customer_auth.CustomerIdentity, line_items: list, no
         options = options if isinstance(options, dict) else {}
         product_id = str(ref.get("catalogItemId") or li.get("productId") or "").strip()
         variant_id = str(options.get("variantId") or li.get("variantId") or "").strip()
+        # Refuse new quotes only. Existing orders still need the original product mappings.
+        if product_id.lower() in {"94af52d3-d91f-5a84-aab5-2033237aba46", "7d7eda2f-943a-5131-852e-32483dda0259"} or variant_id.upper() in {"DDF8K5P2", "DLR5P8K3"}:
+            raise ValueError("retired product")
         if not product_id or not variant_id:
             raise ValueError("native cart line needs a product and variant identifier")
         qty = li.get("quantity")

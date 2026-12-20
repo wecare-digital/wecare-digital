@@ -65,7 +65,7 @@ SHELF_ORDER: tuple[str, ...] = (
     "hilos", "atmos-nano-climate", "elsewhere-arogya-yatra",
     "elsewhere-visa", "elsewhere-trip", "elsewhere-activities",
     "expo-week",
-    "dastavez-drafting", "dastavez-registration", "dastavez-legal-reference",
+    "dastavez-registration",
     "guided-resolution", "case-submission", "paperwork",
     "aastha-vidhi", "aastha-samagri", "aastha-panchang",
     "anew", "hunar-kaushal", "hunar-prastuti",
@@ -100,7 +100,7 @@ OFF_SHELF_SLUGS: frozenset[str] = frozenset({
 
 # Retired website product pages are excluded from publication, without deleting their
 # underlying product IDs or existing customer orders.
-RETIRED_PUBLIC_SLUGS: frozenset[str] = frozenset({"niji-setu"})
+RETIRED_PUBLIC_SLUGS: frozenset[str] = frozenset({"niji-setu", "dastavez-drafting", "dastavez-legal-reference"})
 
 # These remain active paid-service identities for Orders, not standalone pages.
 # Re-enabling websiteEnabled alone must fail publication rather than recreate
@@ -377,6 +377,8 @@ def render_display(rows: list[dict[str, Any]]) -> str:
     """Display-only metadata for registered public and draft identities, never checkout."""
     items = []
     for row in sorted(rows, key=lambda r: str(r.get("slug") or "")):
+        if row.get("slug") in {"dastavez-drafting", "dastavez-legal-reference"}:
+            continue
         if row.get("id") in {"native:commerce-test-1", "native:commerce-test-2"} or row.get("status") not in {"active", "draft"}:
             continue
         price = row.get("priceMinor")

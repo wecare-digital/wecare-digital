@@ -307,15 +307,6 @@
       "qa": "functional acceptance pending"
     },
     {
-      "path": "/dastavez/drafting",
-      "name": "Drafting",
-      "group": "services",
-      "sourceRegistered": true,
-      "sourceMenuCovered": true,
-      "launchState": "not-certified",
-      "qa": "functional acceptance pending"
-    },
-    {
       "path": "/dastavez/registration",
       "name": "Registration",
       "group": "services",
@@ -325,8 +316,53 @@
       "qa": "functional acceptance pending"
     },
     {
-      "path": "/dastavez/legal-reference",
-      "name": "Legal Reference",
+      "path": "/dastavez/legal/drafting",
+      "name": "Drafting",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/dastavez/legal/case-status",
+      "name": "Case Status",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/dastavez/legal/case-law",
+      "name": "Case Law",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/dastavez/legal/sections",
+      "name": "Sections",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/dastavez/legal/legal-dictionary",
+      "name": "Legal Dictionary",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/dastavez/legal/templates",
+      "name": "Template",
       "group": "services",
       "sourceRegistered": true,
       "sourceMenuCovered": true,

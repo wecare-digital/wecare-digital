@@ -1,0 +1,13 @@
+{
+  "edition": "2026-12-20",
+  "mappings": [
+    {"old":"IPC","previous":"420","new":"BNS","current":"318(4)","topic":"Cheating involving dishonest inducement to deliver property","note":"This comparison is limited to subsection (4). Other parts of section 318 address other forms of cheating.","source":"https://www.ncrb.mha.gov.in/uploads/SankalanPortal/SectionTableBNS.html"},
+    {"old":"CrPC","previous":"154","new":"BNSS","current":"173","topic":"Reporting a cognizable offence","note":"The newer provision changes reporting procedures. Check the current wording before relying on an older procedure.","source":"https://www.ncrb.mha.gov.in/uploads/SankalanPortal/SectionTableBNSS.html"},
+    {"old":"Evidence Act","previous":"65B","new":"BSA","current":"63","topic":"Electronic records as evidence","note":"The requirements changed. A previous certificate or process may need review.","source":"https://www.ncrb.mha.gov.in/uploads/SankalanPortal/SectionTableBSA.html"}
+  ],
+  "terms": [
+    {"term":"Res judicata","alias":"resjudicata","meaning":"A court generally cannot try an issue already finally decided by a competent court between the same parties in the same legal capacity, subject to statutory conditions.","example":"Two neighbours dispute a boundary that a court already decided. The court examines whether the earlier decision prevents the issue being tried again.","citation":"Code of Civil Procedure, 1908 · Section 11"},
+    {"term":"Decree","alias":"civil decree","meaning":"A formal expression of a court’s decision that conclusively determines rights in dispute in a civil suit. It may be preliminary or final.","example":"In a partition suit, a preliminary decree can establish each person’s share before the property is divided.","citation":"Code of Civil Procedure, 1908 · Section 2(2)"},
+    {"term":"Bailable offence","alias":"bailable offense","meaning":"An offence classified as bailable by the statutory schedule or another applicable law.","example":"A person checks the relevant schedule to see how the alleged offence is classified.","citation":"Bharatiya Nagarik Suraksha Sanhita, 2023 · Section 2(1)(c)"}
+  ]
+}

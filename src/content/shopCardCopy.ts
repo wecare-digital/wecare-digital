@@ -14,8 +14,6 @@ const SHOP_CARD_COPY: ReadonlyMap<string,string> = new Map(Object.entries({
   "bharat-search-statistics": "Official statistics and survey data",
   "bharat-search-yojana": "Government schemes and eligibility information",
   "contribute": "Support WECARE.DIGITAL",
-  "dastavez-drafting": "Business document drafting and review",
-  "dastavez-legal-reference": "Legal research and official references",
   "dastavez-registration": "Registration paperwork and filing support",
   "drop-docs": "Upload documents for an existing request",
   "elsewhere-activities": "Personalised activity planning",

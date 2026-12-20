@@ -51,7 +51,7 @@ assert.ok(!policies['/404'] && policies['/'].rows.some(row => row.label === 'App
 // Dedicated pages retain their specific policies. Canonical Shop-only pages use
 // the dynamic commerce policy; no alternate URL mapping survives.
 for (const route of ['/hilos','/elsewhere/visa','/elsewhere/trip','/expo-week',
-  '/dastavez/drafting','/dastavez/registration','/dastavez/legal-reference',
+  '/dastavez/registration',
   '/aastha/vidhi','/aastha/samagri','/anew','/hunar/kaushal','/hunar/prastuti',
   '/elsewhere/flight','/elsewhere/rail','/elsewhere/cruise','/niji-setu/parichay','/niji-setu/khata','/get-kosh','/udyam-bids']) {
   assert.ok(policies[route]?.commerce, route + ': canonical paid product policy');

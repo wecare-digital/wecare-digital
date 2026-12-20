@@ -484,31 +484,6 @@
       }
     ]
   },
-  "/dastavez/drafting": {
-    "commerce": true,
-    "delivery": "Documents are prepared from the facts and instructions you provide, within the agreed scope.",
-    "rows": [
-      {
-        "label": "Document review",
-        "text": "You are responsible for reviewing names, dates, commercial terms and other material information before using the draft."
-      }
-    ],
-    "footer": "Document preparation does not constitute legal advice or representation."
-  },
-  "/dastavez/legal-reference": {
-    "commerce": true,
-    "rows": [
-      {
-        "label": "Reference material",
-        "text": "Research may include legislation, rules, judgments, notifications and official publications."
-      },
-      {
-        "label": "Legal information",
-        "text": "Legal information is subject to amendments and subsequent decisions."
-      }
-    ],
-    "footer": "Research support is not legal advice, representation or a prediction of legal outcomes."
-  },
   "/dastavez/registration": {
     "commerce": true,
     "delivery": "Assistance covers the agreed registration paperwork, filing preparation and tracking.",
@@ -921,6 +896,60 @@
       {
         "label": "Service charges and cancellations",
         "text": "Access and service charges follow the conditions of the selected offering. Any applicable charges are disclosed before you authorise a purchase. Any separately purchased Vault service follows its disclosed cancellation conditions. Monetary refunds are provided where required by law. Statutory remedies for deficient services remain available."
+      }
+    ]
+  },
+  "/dastavez/legal/case-status": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "CNR format",
+        "text": "This tool checks format on your device. It does not retrieve court records. Enter the CNR separately on the official court website to check a case."
+      }
+    ]
+  },
+  "/dastavez/legal/sections": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Selected provisions",
+        "text": "Filters run in your browser. The comparisons cover selected provisions only. Check the source text, dates and transitional rules."
+      }
+    ]
+  },
+  "/dastavez/legal/legal-dictionary": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Legal terms",
+        "text": "Search runs in your browser. Definitions and examples provide general information. Verify the relevant statute for your circumstances."
+      }
+    ]
+  },
+  "/dastavez/legal/templates": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Template previews",
+        "text": "Each ₹49 price is for one template. Illustrations cannot be purchased or downloaded. Applicable charges are disclosed before you authorise a purchase."
+      }
+    ]
+  },
+  "/dastavez/legal/drafting": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Draft outlines",
+        "text": "The examples are starting points for your own document. No facts or attachments are required. Check deadlines and seek professional advice before use."
+      }
+    ]
+  },
+  "/dastavez/legal/case-law": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Case notes",
+        "text": "Search runs in your browser over selected summaries. External judgment links open the court website under its own policies. Check the original decision."
       }
     ]
   }
