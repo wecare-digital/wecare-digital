@@ -414,9 +414,12 @@ def _do_me(event: dict, origin: str):
         return cors_response(200, {'tenant': None, 'isAdmin': True}, origin)
     if not ctx['wabaId']:
         return cors_response(200, {'tenant': None, 'linked': False}, origin)
-    for t in _list_tenants():
-        if t.get('wabaId') == ctx['wabaId']:
-            return cors_response(200, {'tenant': t, 'linked': True}, origin)
+    try:
+        tenant = _existing_tenant(ctx['wabaId'])
+    except Exception:
+        return cors_response(500, {'error': 'Partner profile unavailable'}, origin)
+    if isinstance(tenant, dict) and tenant.get('wabaId') == ctx['wabaId']:
+        return cors_response(200, {'tenant': tenant, 'linked': True}, origin)
     return cors_response(200, {'tenant': None, 'linked': False}, origin)
 
 
@@ -559,6 +562,15 @@ def _tenant_phone(waba_id: str) -> str:
 UNIFIED_MESSAGES_TABLE = os.environ.get('UNIFIED_MESSAGES_TABLE', 'stack-wecare-digital-MessagesTable')
 
 
+def _owns_partner_message(item: dict, waba_id: str) -> bool:
+    # The scalar owner wins. Legacy metadata is usable only when unambiguous.
+    # DynamoDB contains() alone also matches substrings in string attributes.
+    if 'partnerWabaId' in item:
+        return item['partnerWabaId'] == waba_id
+    legacy = item.get('metaWabaIds')
+    return isinstance(legacy, (list, set)) and len(legacy) == 1 and waba_id in legacy
+
+
 def _do_messages(event: dict, origin: str):
     """Tenant-scoped message list. Customer → own WABA only; admin → ?wabaId=.
     Bounded scan filtered by metaWabaIds (add a GSI for scale)."""
@@ -579,13 +591,15 @@ def _do_messages(event: dict, origin: str):
         items = resp.get('Items', [])
     except Exception:  # noqa: BLE001 — index may not exist yet
         try:
-            resp = table.scan(FilterExpression='partnerWabaId = :w OR contains(metaWabaIds, :w)',
+            resp = table.scan(FilterExpression='partnerWabaId = :w OR (attribute_not_exists(partnerWabaId) AND contains(metaWabaIds, :w))',
                               ExpressionAttributeValues={':w': waba_id}, Limit=400)
             items = resp.get('Items', [])
-        except Exception as e:  # noqa: BLE001
-            return cors_response(500, {'error': str(e)}, origin)
+        except Exception:
+            return cors_response(500, {'error': 'Partner messages unavailable'}, origin)
     msgs = []
     for it in items:
+        if not _owns_partner_message(it, waba_id):
+            continue
         msgs.append({
             'id': it.get('id'), 'direction': it.get('direction'), 'content': it.get('content', ''),
             'status': it.get('status'), 'timestamp': int(it.get('timestamp', 0) or 0),
