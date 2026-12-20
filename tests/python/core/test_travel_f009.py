@@ -18,14 +18,14 @@ BASE = dict(flow_key="wd_f009_flight", schema_version="1", trip="One-way",
             infants="0", infant_seats="0", cabin="Economy")
 
 
-def test_published_contract():
+def test_draft_contract():
     doc = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())
     assert doc["screens"][0]["id"] == "TRIP"
     action = doc["screens"][-1]["layout"]["children"][-1]["on-click-action"]
-    assert action["name"] == "complete" and set(BASE) <= action["payload"].keys()
+    assert action["name"] == "data_exchange" and set(BASE) <= action["payload"].keys()
     assert action["payload"]["flow_key"] == BASE["flow_key"]
-    assert flight.FLOW_ID == "2283776075514691"
-    assert flight.canonical_flows.canonical_flow_status(flight.CAPABILITY) == "PUBLISHED"
+    assert flight.FLOW_ID == "2684704509047883"
+    assert flight.canonical_flows.canonical_flow_status(flight.CAPABILITY) == "DRAFT"
     assert flight.payload({"type": "interactive", "interactive": {
         "type": "nfm_reply", "nfm_reply": {"response_json": json.dumps(BASE)}}}) == BASE
     assert flight.payload({"type": "text"}) is None
@@ -76,7 +76,13 @@ def test_persistence(monkeypatch):
     assert flight.save(*args) == card
 
 
-def test_launch_controls():
+@pytest.fixture
+def published_flight(monkeypatch):
+    monkeypatch.setitem(flight.canonical_flows.CANONICAL_FLOWS, flight.CAPABILITY,
+                        (flight.FLOW_ID, "PUBLISHED", "WD-F009a-Flight"))
+
+
+def test_launch_controls(published_flight):
     db = Mock()
     row = dict(flight.CONTRACT, flowId=flight.FLOW_ID, status="PUBLISHED", metaStatus="PUBLISHED")
     config = {"enabled": True}
@@ -214,7 +220,7 @@ def _buttons(response):
     return {b["reply"]["title"]: b["reply"]["id"] for b in response["interactive"]["action"]["buttons"]}
 
 
-def test_pagination_is_bound_to_sender_search_and_expiry(monkeypatch):
+def test_pagination_is_bound_to_sender_search_and_expiry(monkeypatch, published_flight):
     sender = "15550101234"
     db = Mock()
     store = {}
@@ -281,3 +287,19 @@ def test_f009_pattern_inputs_include_meta_required_helper_text():
 
     for screen in flow["screens"]:
         check(screen["layout"])
+
+
+def test_endpoint_to_signed_inbound_payload():
+    token = "flight_search:wamid.test"
+    today = flight.datetime.now(flight.timezone.utc).date().isoformat()
+    form = dict(BASE, leg_count=1, date_1=today, phone="ignore", flow_token="ignore")
+    reply = flight.exchange("data_exchange", "CONFIRMATION", form, token)
+    assert reply["screen"] == "SUCCESS"
+    params = reply["data"]["extension_message_response"]["params"]
+    assert params["flow_token"] == token and "phone" not in params
+    assert flight.clean(params)["legs"] == [["DEL", "BOM", today]]
+    assert flight.session_reply(Mock(), "test") is None
+    invalid = flight.exchange("data_exchange", "CONFIRMATION", dict(form, to_1="DEL"), token)
+    assert invalid["screen"] == "CONFIRMATION" and invalid["data"]["error_message"]
+    assert flight.exchange("INIT", "", {}, token)["screen"] == "TRIP"
+    assert flight.exchange("data_exchange", "REVIEW", form, token)["screen"] == "TRIP"

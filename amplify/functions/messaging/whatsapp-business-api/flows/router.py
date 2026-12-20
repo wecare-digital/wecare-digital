@@ -44,6 +44,10 @@ def route_flow(action: str, screen: str, data: Dict, flow_token: str,
     """Route a flow action to the correct flow module.
     Returns the response_payload dict to be encrypted and returned to Meta.
     """
+    if flow_token and flow_token.startswith('flight_search:') and action != 'ping':
+        from lambda_utils.flight_search_response import exchange
+        return exchange(action, screen, data, flow_token)
+
     if flow_token and flow_token.startswith('orders:'):
         from flows import customer_orders
         return customer_orders.route(action, screen, data, flow_token)

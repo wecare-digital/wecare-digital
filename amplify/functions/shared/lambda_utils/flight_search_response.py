@@ -1,4 +1,4 @@
-"""F009 endpointless search. Sender-bound WhatsApp results with short-lived pagination."""
+"""F009 endpoint-assisted search. Sender-bound WhatsApp results with short-lived pagination."""
 import hashlib
 import json
 import logging
@@ -75,6 +75,35 @@ def clean(data, today=None):
     return {"trip": trip, "itinerary": itinerary, "cabin": cabin, **dict(zip(keys, pax)),
             "subject": f"Flight search · {trip}", "description": itinerary,
             "legs": [list(leg) for leg in legs]}
+
+
+def exchange(action, screen, data, token):
+    """Validate without side effects. Only the signed inbound reply can request fares."""
+    if action == "INIT":
+        return {"screen": "TRIP", "data": {}}
+    if not isinstance(data, dict) or "error" in data:
+        return {"data": {"acknowledged": True}}
+    if (action != "data_exchange" or screen != "CONFIRMATION"
+            or data.get("flow_key") != "wd_f009_flight"):
+        return {"screen": "TRIP", "data": {}}
+    keys = ["trip", "return_date", "adults", "children", "infants",
+            "infant_seats", "cabin"]
+    keys.extend(f"{field}_{i}" for i in range(1, 7) for field in ("from", "to", "date"))
+    fields = {k: data[k] if data.get(k) is not None else "" for k in keys}
+    count = data.get("leg_count") if fields["trip"] == "Multi-city" else 1
+    if isinstance(count, str) and re.fullmatch("[2-6]", count):
+        count = int(count)
+    if any(not isinstance(v, str) for v in fields.values()) or type(count) is not int or count not in range(1, 7):
+        return {"screen": "TRIP", "data": {}}
+    fields["leg_count"] = count
+    params = dict(fields, flow_key=data["flow_key"], schema_version=data.get("schema_version"))
+    try:
+        clean(params)
+    except ValueError:
+        return {"screen": "CONFIRMATION", "data": dict(
+            fields, error_message="Go back and check your airports, dates and travellers.")}
+    return {"screen": "SUCCESS", "data": {"extension_message_response": {
+        "params": dict(params, flow_token=token)}}}
 
 
 def save(form, contact, phone, sender_name, message_id, request_id):

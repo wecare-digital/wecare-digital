@@ -1012,7 +1012,8 @@
                     "children": "${data.children}",
                     "infants": "${data.infants}",
                     "infant_seats": "${data.infant_seats}",
-                    "cabin": "${data.cabin}"
+                    "cabin": "${data.cabin}",
+                    "error_message": ""
                   }
                 }
               }
@@ -1128,6 +1129,10 @@
         "cabin": {
           "type": "string",
           "__example__": "Economy"
+        },
+        "error_message": {
+          "type": "string",
+          "__example__": ""
         }
       },
       "layout": {
@@ -1158,10 +1163,21 @@
             "text": "We’ll send flight times and fares here in WhatsApp."
           },
           {
+            "type": "If",
+            "condition": "${data.error_message} != ''",
+            "then": [
+              {
+                "type": "TextBody",
+                "text": "${data.error_message}",
+                "font-weight": "bold"
+              }
+            ]
+          },
+          {
             "type": "Footer",
             "label": "Search flights",
             "on-click-action": {
-              "name": "complete",
+              "name": "data_exchange",
               "payload": {
                 "flow_key": "wd_f009_flight",
                 "schema_version": "1",
