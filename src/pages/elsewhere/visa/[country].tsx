@@ -36,7 +36,7 @@ function Guide({product:p}:Props) {
   const official=(officialSources as Record<string,{sources:{label:string;url:string}[];lastReviewed:string}>)[p.slug];
   return <main className={styles.page}>
     <div className={`${styles.flow} ${styles.country}`}>
-    <Head><meta name="robots" content="noindex, follow" /></Head>
+    <Head><meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" /></Head>
     <PageMeta title={p.title} description={description} path={p.path} jsonLd={[{
       '@context':'https://schema.org','@type':'Service',name,description,
       url:'https://wecare.digital'+p.path,identifier:p.sku,provider:{'@type':'Organization',name:'WECARE.DIGITAL'},
