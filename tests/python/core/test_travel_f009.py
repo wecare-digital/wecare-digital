@@ -23,7 +23,7 @@ def test_draft_contract():
     assert doc["screens"][0]["id"] == "TRIP"
     action = doc["screens"][-1]["layout"]["children"][-1]["on-click-action"]
     assert action["name"] == "complete" and "request" in action["payload"]
-    assert doc["screens"][-2]["layout"]["children"][-1]["children"][-1]["label"] == "Search flights"
+    assert doc["screens"][-2]["data"]["button"]["__example__"] == "Search flights"
     assert action["payload"]["flow_key"] == BASE["flow_key"]
     assert flight.FLOW_ID == "2684704509047883"
     assert flight.canonical_flows.canonical_flow_status(flight.CAPABILITY) == "DRAFT"
@@ -196,7 +196,7 @@ def test_in_chat_only():
     assert "Flight 1" not in doc and "Open the link" not in doc and "here in WhatsApp" not in doc
     assert "Search airports" in doc and "＋ Add another flight" in doc and "Flight planning, excluding fares" not in doc
     assert json.loads(doc)["screens"][0]["title"] == "Trips"
-    assert all(s["title"] == "Itinerary" for s in json.loads(doc)["screens"][1:] if s["id"] != "REVIEW")
+    assert all(s["title"] == "Itinerary" for s in json.loads(doc)["screens"][1:] if s["id"] not in ("REVIEW", "CHECK"))
     assert "Search reference" not in doc and "WD-FLT-" not in doc
 
 
@@ -302,6 +302,7 @@ def test_journey_to_inbound(monkeypatch, trip, count):
     db.Table.return_value.get_item.return_value = {"Item": {"expiresAt": flight.time.time() + 500,
         "digest": flight.hashlib.sha256(b"f009:123").hexdigest()}}
     monkeypatch.setattr(journey.boto3, "resource", lambda name: db)
+    monkeypatch.setattr(journey.boto3, "client", Mock())
     journey.verify_launch(token, db, "123")
     with pytest.raises(ValueError):
         journey.verify_launch(token, db, "456")
@@ -323,8 +324,8 @@ def test_journey_to_inbound(monkeypatch, trip, count):
             assert result["screen"] == journey.LEGS[i+1] and result["data"]["origin"] == dst
     assert result["screen"] == "TRAVELLERS"
     review = flight.exchange("data_exchange", "TRAVELLERS", dict(result["data"], **journey.DEFAULTS), token)
-    assert review["screen"] == "REVIEW"
-    confirmation = flight.exchange("data_exchange", "REVIEW", review["data"], token)
+    assert review["screen"] == "CHECK"
+    confirmation = flight.exchange("data_exchange", "CHECK", review["data"], token)
     assert confirmation["screen"] == "CONFIRMATION"
     assert set(confirmation["data"]) == {"request"}
     params = dict(flow_token=token, flow_key="wd_f009_flight", schema_version="2",
@@ -444,5 +445,63 @@ def test_first_screen_through_editable_itinerary(monkeypatch, returning):
     assert filled["data"]["back" if returning else "date2"] == filled["data"]["date1"]
     edited = dict(filled["data"], adults="2")
     result = j.route("data_exchange", "PREFILL", edited, "test")
-    assert result["screen"] == "REVIEW"
+    assert result["screen"] == "CHECK"
     assert j.unpack(result["data"]["request"])["adults"] == "2"
+
+
+@pytest.mark.parametrize("trip,count", [("One-way", 1), ("Return", 2), ("Multi-city", 2), ("Multi-city", 6)])
+def test_review_repeat_edits_preserve_other_section(monkeypatch, trip, count):
+    from lambda_utils import flight_journey as j
+    monkeypatch.setattr(j, "_AIRPORT_NAMES", {"DEL": "Delhi", "BOM": "Mumbai", "CCU": "Kolkata"})
+    day = flight.datetime.now(flight.timezone.utc).date()
+    legs = [[*(("DEL", "BOM") if i % 2 == 0 else ("BOM", "DEL")), day.isoformat()] for i in range(count)]
+    form = j._form(trip, legs, dict(j.DEFAULTS, adults="2", children="1", infants="1", infant_seats="1"))
+    review = j._review(form, trip, legs)["data"]
+    assert "Delhi → Mumbai" in review["journey"] and day.strftime("%A") in review["journey"]
+    assert review["summary"] and not review["editing"] and not review["passengers"]
+    editing = j._check(dict(op="journey", request=review["request"]), None)["data"]
+    assert editing["editing"] and editing["returning"] == (trip == "Return")
+    assert editing["show6"] == (count == 6)
+    invalid = j._check(dict(editing, from1="BOM"), None)["data"]
+    assert invalid["warning"] and invalid["editing"] and invalid["request"] == editing["request"]
+    changed = j._check(dict(invalid, from1="CCU", adults="9", cabin="First"), None)["data"]
+    assert changed["summary"] and changed["adults"] == "2" and changed["cabin"] == "Economy"
+    people = j._check(dict(op="people", request=changed["request"]), None)["data"]
+    assert people["passengers"] and not people["editing"]
+    bad = j._check(dict(people, adults="9"), None)["data"]
+    assert bad["warning"] and bad["passengers"] and bad["adults"] == "9"
+    final = j._check(dict(bad, adults="3", cabin="Business", from1="DEL"), None)["data"]
+    assert final["summary"] and final["from1"] == "CCU" and final["adults"] == "3"
+    confirmation = j._check(final, None)
+    assert confirmation["screen"] == "CONFIRMATION"
+    request = json.loads(confirmation["data"]["request"])
+    assert request["cabin"] == "Business" and request["infant_seats"] == "1"
+    legs[0][0] = "CCU"
+    if trip == "Return":
+        legs[1][1] = "CCU"
+    assert request["legs"] == legs
+
+
+def test_edit_links_and_footer_contract():
+    doc = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())
+    screen = next(s for s in doc["screens"] if s["id"] == "CHECK")
+    fields = screen["layout"]["children"][-1]["children"]
+    assert {x["text"]: x["on-click-action"]["payload"]["op"] for x in fields
+            if x["type"] == "EmbeddedLink"} == {"Edit journey": "journey", "Edit travellers & cabin": "people"}
+    assert fields[-1]["on-click-action"]["payload"]["mode"] == "${data.mode}"
+    assert doc["screens"][-1]["layout"]["children"][-1]["label"] == "Confirm"
+
+
+def test_tags_across_pages_and_currency_safety():
+    form = flight.clean(BASE, TODAY)
+    db = Mock()
+    flight._results(form, "test", _client([_offer(x) for x in (6000, 4500, 5000, 4000)]), db)
+    first, second = db.Table.return_value.put_item.call_args.kwargs["Item"]["pages"]
+    assert first.startswith("*Cheapest · One-way*")
+    assert first.index("4,000") < first.index("4,500") < first.index("5,000")
+    assert "_Cheapest · One-way · Economy_" in first and "_Cheapest" not in second
+    assert "6,000" in second and "http" not in first + second
+    usd = _offer(50)
+    usd["fare"]["currency"] = "USD"
+    mixed = flight._results(form, "test", _client([_offer(), usd]), db)
+    assert "Cheapest" not in mixed["interactive"]["body"]["text"]
