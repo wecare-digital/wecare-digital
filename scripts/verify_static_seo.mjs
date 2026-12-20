@@ -37,7 +37,7 @@ for(const route of registered){
 }
 function tags(html,name){return [...html.matchAll(new RegExp('<'+name+'\\b[^>]*>','gi'))].map(m=>m[0]);}
 function attr(tag,name){return new RegExp('\\b'+name+'=["\\x27]([^"\\x27]*)["\\x27]','i').exec(tag)?.[1]||'';}
-function check(html,url,indexable){
+function check(html,url,indexable,requireMetadata=indexable){
   const errors=[];
   const titles=[...html.matchAll(/<title(?:\s[^>]*)?>([\s\S]*?)<\/title>/gi)];
   const desc=tags(html,'meta').filter(tag=>attr(tag,'name').toLowerCase()==='description');
@@ -50,8 +50,8 @@ function check(html,url,indexable){
   // Metadata must never contain broken encodings or template tokens. General
   // grammar/translation quality still needs human review; do not guess names.
   if(editorial.some(value=>/\uFFFD|\b(?:undefined|null)\b|\[object Object\]|\{\{[^}]+\}\}/i.test(value))) errors.push('editorial metadata');
-  if(indexable&&(desc.length!==1||!attr(desc[0],'content').trim())) errors.push('description');
-  if(indexable&&(canon.length!==1||attr(canon[0],'href')!==url)) errors.push('canonical');
+  if(requireMetadata&&(desc.length!==1||!attr(desc[0],'content').trim())) errors.push('description');
+  if(requireMetadata&&(canon.length!==1||attr(canon[0],'href')!==url)) errors.push('canonical');
   if(indexable===/\b(?:noindex|none)\b/i.test(robot)) errors.push('robots');
   if((html.match(/<h1\b/gi)||[]).length!==1) errors.push('h1');
   for(const m of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){
@@ -78,18 +78,26 @@ for(const route of registered){
   const url=origin+(route==='/'?'/':route+'/');
   if(!seen.has(url)) failures.push({url,errors:['registered public page missing from sitemap']});
 }
-// The generator silently omits noindex pages. Check the catalogue independently
-// so a missing or de-indexed country guide fails the standard production build.
+// The catalogue has no guide-level verification record. All destination
+// pages remain accessible, self-canonical and excluded until verified.
 const guides=JSON.parse(await readFile(new URL('../src/content/visaProducts.json',import.meta.url),'utf8'));
-assert.equal(new Set(guides.map(g=>g.path)).size,250,'Expected 250 distinct Visa guides');
+const pending=new Set(guides.map(g=>origin+g.path));
+assert.equal(guides.length,250);
+assert.equal(pending.size,250,'Expected 250 distinct Visa guides');
 for(const {path} of guides){
-  if(!seen.has(origin+path)) failures.push({url:origin+path,errors:['public Visa guide missing from sitemap']});
+  assert.match(path,/^\/elsewhere\/visa\/[a-z0-9][a-z0-9-]*\/$/);
+  const url=origin+path;
+  if(seen.has(url)) failures.push({url,errors:['unverified Visa guide in sitemap']});
+  const html=await readFile(join(dir,path.slice(1),'index.html'),'utf8');
+  check(html,url,false,true);
+  const directives=tags(html,'meta').filter(tag=>attr(tag,'name').toLowerCase()==='robots').map(tag=>attr(tag,'content'));
+  if(directives.length!==1||directives[0]!=='noindex, follow') failures.push({url,errors:['expected one noindex, follow directive']});
 }
 for(const file of await readdir(dir,{recursive:true})){
   if(!file.endsWith('/index.html')) continue;
   const route='/'+file.slice(0,-'/index.html'.length);
   const url=origin+route+'/';
-  if(isPublicRoute(route,registered)&&!seen.has(url)) failures.push({url,errors:['public export omitted from sitemap']});
+  if(isPublicRoute(route,registered)&&!pending.has(url)&&!seen.has(url)) failures.push({url,errors:['public export omitted from sitemap']});
   if(/^\/(?:ws|vault)(?:\/|$)/.test(route)){
     const html=await readFile(join(dir,file),'utf8');
     if(!tags(html,'meta').some(tag=>attr(tag,'name').toLowerCase()==='robots'&&/\bnoindex\b/i.test(attr(tag,'content')))){
