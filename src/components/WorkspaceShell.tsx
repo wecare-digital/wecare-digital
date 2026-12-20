@@ -1,5 +1,5 @@
 /**
- * Canonical authenticated Workspace shell.
+ * Legacy authenticated Workspace shell (not mounted by current /ws pages).
  *
  * Authentication stays in AuthShell/_app. This component owns authenticated chrome only:
  * Header -> Workspace actions -> operational content -> PublicShare -> Footer.
@@ -69,7 +69,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
 
   useEffect( () => {
     if ( !roleLoading && isPartner && !isPartnerAllowed( router.pathname ) ) {
-      void router.replace( '/workspace/engage/whatsapp/my-account' );
+      void router.replace( '/ws/account/' );
     }
   }, [ roleLoading, isPartner, router ] );
 
@@ -99,16 +99,16 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
 
         <div className="workspace-action-band">
           <nav className="workspace-action-inner" aria-label="Workspace actions">
-            <Link href="/workspace" prefetch={ false } className="workspace-action"
-              aria-current={ currentPath === '/workspace' ? 'page' : undefined } aria-label="Workspace home">
+            <Link href="/ws" prefetch={ false } className="workspace-action"
+              aria-current={ currentPath === '/ws' ? 'page' : undefined } aria-label="Workspace home">
               <HomeGlyph /><span>Workspace</span>
             </Link>
             <Button data-wcs="components-workspaceshell" variant="ghost" glyph={ false } className="workspace-action workspace-search"
               onClick={ openSearch } aria-label="Search workspace">
               <SearchGlyph /><span>Search</span><kbd>⌘K</kbd>
             </Button>
-            <Link href="/workspace/task" prefetch={ false } className="workspace-action"
-              aria-current={ currentPath === '/workspace/task' ? 'page' : undefined }>
+            <Link href="/ws/operations/task" prefetch={ false } className="workspace-action"
+              aria-current={ currentPath === '/ws/operations/task' ? 'page' : undefined }>
               <TasksGlyph /><span>Tasks</span>
             </Link>
             <div className="workspace-profile-wrap">

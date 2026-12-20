@@ -353,7 +353,7 @@ const CODE_MAP: CodeFolder[] = [
   { path: 'src/panels/workspace/engage/', purpose: 'Active channels, inbox, logs and partner account pages', files: 'active routes', linkedTo: '/ws/operations/engage-channels?tab=sms' },
   { path: 'src/components/', purpose: 'Reusable UI components', files: '~25 components', linkedTo: 'All pages' },
   { path: 'src/components/ui/', purpose: 'Base UI primitives (Button, Modal, Tabs, Table)', files: '~10 components', linkedTo: 'All pages' },
-  { path: 'src/components/dashboard/', purpose: 'Shared workspace widgets', files: '~5 components', linkedTo: '/workspace/*' },
+  { path: 'src/components/dashboard/', purpose: 'Shared workspace widgets', files: '~5 components', linkedTo: '/ws/*' },
   { path: 'src/api/client.ts', purpose: 'API service layer with retry logic', files: '1 file', linkedTo: 'API Gateway → Lambda' },
   { path: 'src/config/constants.ts', purpose: 'App constants (AWS, payment, WhatsApp config)', files: '1 file', linkedTo: 'All services' },
   { path: 'src/config/navigation.ts', purpose: 'Sidebar navigation configuration', files: '1 file', linkedTo: 'Layout' },

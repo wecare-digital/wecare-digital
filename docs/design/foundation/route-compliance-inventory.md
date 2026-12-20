@@ -1,6 +1,6 @@
 # Route-level compliance inventory
 
-Scope: every public route under `src/pages` (Workspace `/ws` and `/workspace` routes are covered by the Workspace section at the end). Status here is source-level only. Browser, device, authenticated and live checks are tracked in [../../audit/2026-12-public-page-compliance.md](../../audit/2026-12-public-page-compliance.md).
+Scope: every public route under `src/pages` (Workspace `/ws` routes are covered by the Workspace section at the end). Status here is source-level only. Browser, device, authenticated and live checks are tracked in [../../audit/2026-12-public-page-compliance.md](../../audit/2026-12-public-page-compliance.md).
 
 ## Rules every public route follows
 
@@ -23,8 +23,8 @@ Scope: every public route under `src/pages` (Workspace `/ws` and `/workspace` ro
 | `/404` | None (redirect only) | Not a content page |
 | `/contact` | Shared tail | Map iframe is cross-origin; Get directions is `ActionLink` |
 | `/privacy`, `/terms` | Shared tail (privacy uses its own fourth label) | Legal reading layout (`LegalDocument`). The Policy details action measures 18px at 390px and 17px at 1280px, which is the CTA role (measured 2026-12 in Chromium) |
-| `/shop`, `/shop/page/[page]` | Shared tail | None |
-| `/shop/[slug]`, `/relay-os`, `/anew`, `/expo-week` | Embedded in the product block | Product CTAs are `ActionLink`; checkout slot owned by `ProductBuyBox` |
+| `/shop` | Shared tail | None |
+| `/shop/[slug]`, `/hilos`, `/anew`, `/expo-week` | Embedded in the product block | Product CTAs are `ActionLink`; checkout slot owned by `ProductBuyBox` |
 | `/aastha/panchang`, `/aastha/samagri`, `/aastha/vidhi` | Samagri and Vidhi embedded, Panchang shared tail | None |
 | `/dastavez/drafting`, `/dastavez/registration`, `/dastavez/legal-reference` | Embedded | None |
 | `/hunar/kaushal`, `/hunar/prastuti` | Embedded | None |
@@ -32,9 +32,9 @@ Scope: every public route under `src/pages` (Workspace `/ws` and `/workspace` ro
 | `/udyam-bids`, `/get-kosh` | Shared tail | None |
 | `/elsewhere/arogya-yatra`, `/elsewhere/visa`, `/elsewhere/trip` | Embedded | Appointment form and policy column share the 720px measure, including the parent grid; existing knowledge rail remains. Travel conversation uses the wider shared unboxed surface. Map/time widgets retain their roles |
 | `/elsewhere/activities`, `/elsewhere/flight`, `/elsewhere/cruise`, `/elsewhere/rail` | Shared tail | None |
-| `/atmos/mattercount`, `/atmos/mattercount/*` (four Green Ledger tools) | Shared tail | Green Ledger forms use `ActionDisclosure` for help and the shared unboxed outer surface at their existing full-content measure |
+| `/atmos/mattercount` (Green Ledger tools are on-page tabs) | Shared tail | Green Ledger forms use `ActionDisclosure` for help and the shared unboxed outer surface at their existing full-content measure |
 | `/atmos/nano-climate` | Shared tail | Inputs follow the form role (18px phones); data-dense measure typography is local. Approved: the first two V6 actions are icon-only Swap buttons (`data-wc-action="icon"`) that inherit the 22px body size (20px at 1280px) but render no text, so the CTA role does not apply; the first text action (Policy details) measures 18px at 390px and 17px at 1280px |
-| `/blog`, `/blog/page/[page]`, `/blog/topic/[topic]`, `/blog/topic/[topic]/page/[page]`, `/post/[slug]` | Shared tail (blog policy copy) | Search field uses public search skin |
+| `/blog`, `/blog/topic/[topic]`, `/post/[slug]` | Shared tail (blog policy copy) | Search field uses public search skin |
 | `/orders`, `/orders/request` | `/orders` embedded once; `/orders/request` uses the checkout copy | Authenticated surface: pending authenticated review |
 | `/checkout`, `/checkout/status`, `/checkout/success` | `/checkout` shared tail | Status, recovery, invoice and ordinary checkout share the unboxed task measure. Payment widget and legal gate are retained |
 | `/vault` | Shared tail inside `CustomerVaultChrome` | Authenticated file view: pending authenticated review |
@@ -46,7 +46,7 @@ The CTA role applies to actions with visible text. When measuring the first acti
 
 ## Workspace
 
-`/ws/*` and `/workspace/*` use `WorkspaceShell` and `workspace-shell.css`, which reads the same enlarged roles on phones. Each kept raw `<button>`, checkbox and toggle is recorded with its reason in [component-inventory.md](component-inventory.md).
+`/ws` and `/ws/*` use `WsAuthShell` and `WsShell`; the former `/workspace` URL namespace is retired. Shared operational components under `src/panels/workspace` and `src/components/workspace` are not page routes. Each kept raw `<button>`, checkbox and toggle is recorded with its reason in [component-inventory.md](component-inventory.md).
 
 ## Container coverage
 
@@ -98,7 +98,7 @@ Mapped from `docs/continuity/PRODUCT-STATUS.json` (as of 2026-12-14). The prior 
 | WEC-19 | Anew | pending | Source and journey inventory; no certification |
 | WEC-20 | Udyam Bids | pending | Authorized bid search and coverage; preserve unlaunched state |
 | WEC-21 | Get Kosh | pending | Authorized records and payment/service acceptance; preserve launch state |
-| WEC-22 | Relay OS | pending | Public content and integration permission boundaries |
+| WEC-22 | Relay OS (historical project) | pending | Public route retired; no current page-design target. Preserve historical evidence. |
 | WEC-23 | Expo Week | pending | Content and event-data freshness/coverage |
 | WEC-24 | CRM customers and commerce | deferred | Customer records, metrics, pagination and owner/role denial |
 | WEC-25 | WhatsApp, RCS and communications | partial | Message states, attachments, provider callbacks and no unintended sends |
