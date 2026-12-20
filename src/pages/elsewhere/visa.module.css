@@ -12,3 +12,26 @@
 .panel{margin:28px 0;background:#f6f9f7}
 .panel p,.panel h2{margin:0}
 .page h2{font-size:24px;line-height:1.25}
+
+.page{padding-top:28px;font-size:16px}
+.page mark{color:inherit;background:#e0f7c8;border-radius:8px;padding:0 4px;box-decoration-break:clone}
+.page .blue{background:#dceaff}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cards article,.panel{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border:1px solid #d5ddd9;border-radius:20px;min-width:0}
+.cards article{width:100%;height:auto;box-sizing:border-box}
+.logo,.logo img{width:36px;height:auto}
+.cards h2{font-size:20px;margin:0;line-height:1.2;hyphens:auto}
+.cards h2:after{content:'';display:block;width:36px;height:3px;background:var(--shop-card-accent);margin-top:6px}
+.cards small{font-size:13px}
+.cards a,.pager button{background:var(--public-brand-green,#123e32);color:white;border-radius:24px;text-decoration:none;display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;border:none;cursor:pointer}
+.cards a{margin-top:auto;width:100%}
+.pager{display:flex;align-items:center;gap:12px;margin-top:18px}
+.pager button{font-size:22px}
+.pager button:disabled{opacity:.4;cursor:default}
+.pager input{min-width:0;padding:0;accent-color:var(--public-brand-green)}
+.page details{width:100%;border-bottom:1px solid #d5ddd9;padding-bottom:8px}
+.page summary{cursor:pointer;padding:12px 0;font-weight:600}
+.page .panel{background:#ebf8e4;margin:24px 0}
+.panel p,.panel h2{margin:0}
+@media(min-width:800px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:350px){.cards article{padding:9px}.cards h2{font-size:17px}}
