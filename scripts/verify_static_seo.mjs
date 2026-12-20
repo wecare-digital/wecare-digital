@@ -78,6 +78,25 @@ for(const route of registered){
   const url=origin+(route==='/'?'/':route+'/');
   if(!seen.has(url)) failures.push({url,errors:['registered public page missing from sitemap']});
 }
+// The generator silently omits noindex pages. Check the catalogue independently
+// so a missing or de-indexed country guide fails the standard production build.
+const guides=JSON.parse(await readFile(new URL('../src/content/visaProducts.json',import.meta.url),'utf8'));
+assert.equal(new Set(guides.map(g=>g.path)).size,250,'Expected 250 distinct Visa guides');
+for(const {path} of guides){
+  if(!seen.has(origin+path)) failures.push({url:origin+path,errors:['public Visa guide missing from sitemap']});
+}
+for(const file of await readdir(dir,{recursive:true})){
+  if(!file.endsWith('/index.html')) continue;
+  const route='/'+file.slice(0,-'/index.html'.length);
+  const url=origin+route+'/';
+  if(isPublicRoute(route,registered)&&!seen.has(url)) failures.push({url,errors:['public export omitted from sitemap']});
+  if(/^\/(?:ws|vault)(?:\/|$)/.test(route)){
+    const html=await readFile(join(dir,file),'utf8');
+    if(!tags(html,'meta').some(tag=>attr(tag,'name').toLowerCase()==='robots'&&/\bnoindex\b/i.test(attr(tag,'content')))){
+      failures.push({url,errors:['protected export missing noindex']});
+    }
+  }
+}
 // Verify the whole Shop export, even HTML excluded from the sitemap. A
 // duplicate with a canonical tag to another page used to pass the sitemap
 // check; now every emitted Shop detail must be self-canonical and listed.
