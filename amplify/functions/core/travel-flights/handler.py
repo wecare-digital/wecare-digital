@@ -811,6 +811,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             _route["name"] = "flights"
             if not _cap_enforced():
                 return _response(event, 503, {"error": "cap_unavailable"})
+            params = event["queryStringParameters"]
+            if set(params) == {"keyword", "subType"} and params["subType"] == "AIRPORT":
+                _route["name"] = "places"
+                _enforce_ip_rate_limit(event, "wa-places", "TRAVEL_WA_PLACES_PER_MINUTE", 24)
+                return _places(event)
             return _flights(event)
         if method == "POST" and path.endswith("/travel/click"):
             if not _origin_allowed(event):

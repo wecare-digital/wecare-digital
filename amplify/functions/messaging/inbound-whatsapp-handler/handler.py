@@ -1491,6 +1491,10 @@ def _process_message(
         if not _flight_origin:
             return
         try:
+            _launch = _flight_data.get("_launch")
+            if _launch:
+                from lambda_utils.flight_journey import verify_launch
+                verify_launch(_launch, dynamodb, sender_phone)
             _flight_form = flight_search_response.clean(_flight_data)
         except ValueError:
             pass  # Store a safe failure summary and offer a correction after dedup.
@@ -1500,7 +1504,7 @@ def _process_message(
                 contact_book_name=sender_contact_book_name, parent_bsuid=msg_parent_bsuid,
                 waba_id=source_waba_id)
             _flight_inbox = flight_search_response.save(
-                _flight_form, _flight_contact, sender_phone, sender_name, whatsapp_message_id, request_id)
+                _flight_form, _flight_contact, sender_phone, sender_name, whatsapp_message_id, request_id, launch=_launch)
 
     _referral_data = referral_response.referral_payload(message)
     _referral_contact = None

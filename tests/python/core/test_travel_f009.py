@@ -22,7 +22,8 @@ def test_draft_contract():
     doc = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())
     assert doc["screens"][0]["id"] == "TRIP"
     action = doc["screens"][-1]["layout"]["children"][-1]["on-click-action"]
-    assert action["name"] == "data_exchange" and set(BASE) <= action["payload"].keys()
+    assert action["name"] == "complete" and "request" in action["payload"]
+    assert doc["screens"][-2]["layout"]["children"][-1]["children"][-1]["label"] == "Search flights"
     assert action["payload"]["flow_key"] == BASE["flow_key"]
     assert flight.FLOW_ID == "2684704509047883"
     assert flight.canonical_flows.canonical_flow_status(flight.CAPABILITY) == "DRAFT"
@@ -192,7 +193,10 @@ def test_in_chat_only():
     assert flight.is_launch({"type": "interactive", "interactive": {"type": "button_reply",
                                                                     "button_reply": button}})
     doc = (ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text()
-    assert "Flight 1" not in doc and "Open the link" not in doc and "here in WhatsApp" in doc
+    assert "Flight 1" not in doc and "Open the link" not in doc and "here in WhatsApp" not in doc
+    assert "Find airports" in doc and "+ Add flight" in doc and "Flight planning, excluding fares" not in doc
+    assert json.loads(doc)["screens"][0]["title"] == "Trips"
+    assert "Search reference" not in doc and "WD-FLT-" not in doc
 
 
 @pytest.mark.parametrize("n", [2, 6])
@@ -289,17 +293,53 @@ def test_f009_pattern_inputs_include_meta_required_helper_text():
         check(screen["layout"])
 
 
-def test_endpoint_to_signed_inbound_payload():
-    token = "flight_search:wamid.test"
-    today = flight.datetime.now(flight.timezone.utc).date().isoformat()
-    form = dict(BASE, leg_count=1, date_1=today, phone="ignore", flow_token="ignore")
-    reply = flight.exchange("data_exchange", "CONFIRMATION", form, token)
-    assert reply["screen"] == "SUCCESS"
-    params = reply["data"]["extension_message_response"]["params"]
-    assert params["flow_token"] == token and "phone" not in params
-    assert flight.clean(params)["legs"] == [["DEL", "BOM", today]]
+@pytest.mark.parametrize("trip,count", [("One-way", 1), ("Return", 1), ("Multi-city", 2), ("Multi-city", 6)])
+def test_journey_to_inbound(monkeypatch, trip, count):
+    from lambda_utils import flight_journey as journey
+    token = "flight_search:" + "a" * 32
+    db = Mock()
+    db.Table.return_value.get_item.return_value = {"Item": {"expiresAt": flight.time.time() + 500,
+        "digest": flight.hashlib.sha256(b"f009:123").hexdigest()}}
+    monkeypatch.setattr(journey.boto3, "resource", lambda name: db)
+    journey.verify_launch(token, db, "123")
+    with pytest.raises(ValueError):
+        journey.verify_launch(token, db, "456")
+    day = flight.datetime.now(flight.timezone.utc).date().isoformat()
+    history = "[]"
+    for i in range(count):
+        src, dst = ("DEL", "CCU") if i % 2 else ("CCU", "DEL")
+        data = dict(trip=trip, history=history, q_from=src, q_to=dst, op="find")
+        lookup = Mock(return_value=([{"id": src, "title": src}], [{"id": dst, "title": dst}]))
+        monkeypatch.setattr(journey, "airports", lookup)
+        screen = journey.LEGS[i]
+        options = flight.exchange("data_exchange", screen, data, token)
+        assert options["data"]["ready"]
+        data.update(src=src, dst=dst, departure=day, return_date=day,
+                    op="add" if i < count - 1 else "next")
+        result = flight.exchange("data_exchange", screen, data, token)
+        history = result["data"]["history"]
+        if i < count - 1:
+            assert result["screen"] == journey.LEGS[i+1] and result["data"]["origin"] == dst
+    assert result["screen"] == "TRAVELLERS"
+    review = flight.exchange("data_exchange", "TRAVELLERS", dict(result["data"], **journey.DEFAULTS), token)
+    assert review["screen"] == "REVIEW"
+    confirmation = flight.exchange("data_exchange", "REVIEW", review["data"], token)
+    assert confirmation["screen"] == "CONFIRMATION"
+    assert set(confirmation["data"]) == {"request"}
+    params = dict(flow_token=token, flow_key="wd_f009_flight", schema_version="2",
+                  request=confirmation["data"]["request"])
+    parsed = flight.payload({"type":"interactive", "interactive":{"type":"nfm_reply",
+                             "nfm_reply":{"response_json":json.dumps(params)}}})
+    assert len(flight.clean(parsed)["legs"]) == (2 if trip == "Return" else count)
     assert flight.session_reply(Mock(), "test") is None
-    invalid = flight.exchange("data_exchange", "CONFIRMATION", dict(form, to_1="DEL"), token)
-    assert invalid["screen"] == "CONFIRMATION" and invalid["data"]["error_message"]
-    assert flight.exchange("INIT", "", {}, token)["screen"] == "TRIP"
-    assert flight.exchange("data_exchange", "REVIEW", form, token)["screen"] == "TRIP"
+
+
+def test_airports_use_private_lookup_and_limit_results():
+    from lambda_utils import flight_journey as journey
+    client = Mock()
+    body = {"places": [{"iataCode": "LHR", "name": "Heathrow"}, {"iataCode": "LGW", "name": "Gatwick"}]}
+    client.invoke.return_value = {"Payload": io.BytesIO(json.dumps(
+        {"statusCode": 200, "body": json.dumps(body)}).encode())}
+    assert [x["id"] for x in journey._places(client, "a"*64, "London")] == ["LHR", "LGW"]
+    assert json.loads(client.invoke.call_args.kwargs["Payload"])["queryStringParameters"] == {
+        "keyword": "London", "subType": "AIRPORT"}

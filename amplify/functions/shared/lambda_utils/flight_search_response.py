@@ -33,6 +33,17 @@ def payload(message):
     except ValueError:
         return None
     if isinstance(data, dict) and data.get("flow_key") == "wd_f009_flight":
+        if data.get("schema_version") == "2":
+            from lambda_utils.flight_journey import unpack
+            try:
+                form = unpack(data["request"])
+                token = data["flow_token"]
+                if isinstance(token, str) and re.fullmatch(r"flight_search:[a-f0-9]{32}", token):
+                    form["_launch"] = token
+                    return form
+            except (ValueError, TypeError, KeyError):
+                pass
+            return {}
         return data
     return None
 
@@ -78,44 +89,20 @@ def clean(data, today=None):
 
 
 def exchange(action, screen, data, token):
-    """Validate without side effects. Only the signed inbound reply can request fares."""
-    if action == "INIT":
-        return {"screen": "TRIP", "data": {}}
-    if not isinstance(data, dict) or "error" in data:
-        return {"data": {"acknowledged": True}}
-    if (action != "data_exchange" or screen != "CONFIRMATION"
-            or data.get("flow_key") != "wd_f009_flight"):
-        return {"screen": "TRIP", "data": {}}
-    keys = ["trip", "return_date", "adults", "children", "infants",
-            "infant_seats", "cabin"]
-    keys.extend(f"{field}_{i}" for i in range(1, 7) for field in ("from", "to", "date"))
-    fields = {k: data[k] if data.get(k) is not None else "" for k in keys}
-    count = data.get("leg_count") if fields["trip"] == "Multi-city" else 1
-    if isinstance(count, str) and re.fullmatch("[2-6]", count):
-        count = int(count)
-    if any(not isinstance(v, str) for v in fields.values()) or type(count) is not int or count not in range(1, 7):
-        return {"screen": "TRIP", "data": {}}
-    fields["leg_count"] = count
-    params = dict(fields, flow_key=data["flow_key"], schema_version=data.get("schema_version"))
-    try:
-        clean(params)
-    except ValueError:
-        return {"screen": "CONFIRMATION", "data": dict(
-            fields, error_message="Go back and check your airports, dates and travellers.")}
-    return {"screen": "SUCCESS", "data": {"extension_message_response": {
-        "params": dict(params, flow_token=token)}}}
+    from lambda_utils.flight_journey import route
+    return route(action, screen, data, token)
 
 
-def save(form, contact, phone, sender_name, message_id, request_id):
+def save(form, contact, phone, sender_name, message_id, request_id, launch=None):
     contact_id = contact.get("contactId") or contact.get("id")
     if not contact_id or not phone or not message_id:
         raise ValueError("Missing WhatsApp identity")
     result = flow_completion.claim_completion(
-        flow_token=message_id, screen="CONFIRMATION", flow_code=FLOW_CODE,
+        flow_token=launch or message_id, screen="CONFIRMATION", flow_code=FLOW_CODE,
         flow_type=CAPABILITY, phone=phone, contact_id=contact_id, sender_name=sender_name,
         form_data=form, reference_prefix=CONTRACT["submissionPrefix"], requires_payment=False,
         status="open", request_id=request_id, channel=flow_completion.CHANNEL_WHATSAPP,
-        extra={"flowId": FLOW_ID, "flowName": "WD-F009-Flight", "flowVersion": "7.3",
+        extra={"flowId": FLOW_ID, "flowName": "WD-F009a-Flight", "flowVersion": "7.3",
                "schemaVersion": "1", "whatsappMessageId": message_id, "source": "whatsapp",
                "subject": form["subject"], "description": form["description"],
                "customerName": sender_name, "whatsappDisplayName": sender_name,
@@ -328,10 +315,14 @@ def session_reply(db, message_id, form=None, invalid=False, *, sender="", client
         if invalid:
             return _button("Please check the airport codes, travel dates and number of travellers.")
         return _results(form, sender, client, db)
+    token = "flight_search:" + secrets.token_hex(16)
+    _table(db).put_item(Item={"id": _key("launch", token),
+                              "digest": hashlib.sha256(("f009:" + sender).encode()).hexdigest(),
+                              "expiresAt": int(time.time()) + 3600})
     return {"type": "interactive", "interactive": {
         "type": "flow", "body": {"text": "Where would you like to fly? Choose your route and dates to see fares here in WhatsApp."},
         "footer": {"text": "WECARE.DIGITAL"},
         "action": {"name": "flow", "parameters": {
-            "flow_message_version": "3", "flow_id": FLOW_ID, "flow_token": "flight_search:" + message_id,
+            "flow_message_version": "3", "flow_id": FLOW_ID, "flow_token": token,
             "flow_cta": "Search flights", "flow_action": "navigate",
             "flow_action_payload": {"screen": "TRIP"}}}}}
