@@ -1,3 +1,5 @@
+import { paletteTokens as palette } from './design-tokens.generated.ts';
+
 /** Shared interval for all continuous public headline rotations. */
 export const HERO_ROTATION_INTERVAL_MS = 2400;
 
@@ -22,12 +24,12 @@ export function createHeroRotationClock (
   };
 }
 
-// Home is the sole palette authority for every rotating public headline.
+// Keep the published Home sequence stable for Visa, editorial and commerce cards.
 export const HOME_HERO_PALETTE = [
-  { tint: '#fef3c7', dot: '#f0a818' },
-  { tint: '#ede9fe', dot: '#9849e8' },
-  { tint: '#e0f7c8', dot: '#3da35a' },
-  { tint: '#dbeafe', dot: '#2563eb' },
+  { tint: palette.amberFill, dot: palette.amberDot },
+  { tint: palette.purpleFill, dot: palette.purpleDot },
+  { tint: palette.greenFill, dot: palette.greenDot },
+  { tint: palette.blueFill, dot: palette.blueDot },
 ] as const;
 
 type PaintedWord = { word: string; tint: string; dot: string };
@@ -46,7 +48,7 @@ export function heroWordAt( words: readonly PaintedWord[], index: number ): Pain
 }
 
 /** The shop and blog share the same five card fills and matching accents. */
-const SHELF_CARD_ACCENTS = [ '#f8d477', '#d8b8f7', '#acdf9e', '#93c5fd' ] as const;
+const SHELF_CARD_ACCENTS = [ palette.amberEdge, palette.purpleEdge, palette.greenEdge, palette.blueEdge ] as const;
 export const PUBLIC_SHELF_CARD_PALETTE = [
   ...homeHeroWords( ['amber', 'purple', 'green', 'royal blue'] ).map( ( { tint }, index ) => ( { fill: tint, accent: SHELF_CARD_ACCENTS[index] } ) ),
   { fill: 'var(--public-home-surface)', accent: 'var(--public-brand-lime)' },

@@ -135,6 +135,21 @@
   --wc-toast-mobile-type-size: 16px;
   --public-lift-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 
+  /* Visa, product and editorial tone pairs. Decoration never denotes status. */
+  --public-amber-edge: #f8d477;
+  --public-purple-edge: #d8b8f7;
+  --public-green-edge: #acdf9e;
+  --public-blue-edge: #93c5fd;
+  --public-title-stroke-width: 36px;
+  --public-title-stroke-height: 3px;
+  --public-chip-padding: 5px 10px;
+  --public-chip-radius: 9999px;
+  --public-chip-weight: 650;
+  --public-chip-size: 17px;
+  --public-chip-wide-size: 18px;
+  --public-workspace-title: clamp(26px,2.8vw,34px);
+  --public-focus-outline: var(--public-focus-ring) solid var(--public-forest-ink);
+  --public-focus-gap: 3px;
   --public-accent-blue: #2563eb;
   --public-accent-blue-tint: #dbeafe;
   --public-accent-amber: #f0a818;

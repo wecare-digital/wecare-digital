@@ -14,6 +14,15 @@ export default function WorkspaceSearchField({ label, value, onChange, className
   return <div className={className} style={style} data-wc-workspace-search="" data-public-search-field="standard">
     <PublicSearchLabel>{label}</PublicSearchLabel>
     <input {...inputProps} ref={inputRef} type="search" aria-label={inputProps['aria-label'] || label} data-public-ui="" value={value}
+      onKeyDown={event => {
+        // Give route-specific shortcuts and IME composition precedence.
+        inputProps.onKeyDown?.(event);
+        if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== 'Escape' ||
+            disabled || readOnly || !value) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onChange('');
+      }}
       disabled={disabled} readOnly={readOnly} onChange={event => onChange(event.target.value)} />
     {!disabled && !readOnly && <PublicSearchAccessories query={value} onClear={() => onChange('')} inline />}
   </div>;

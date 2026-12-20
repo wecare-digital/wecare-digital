@@ -3,6 +3,20 @@
  * tokens.css is the one canonical token source; change a value there and regenerate.
  * `npm run` does not do this for you: scripts/check_design_token_source.mjs fails CI when stale.
  */
+export const paletteTokens = {
+  amberFill: "#fef3c7",
+  amberDot: "#f0a818",
+  amberEdge: "#f8d477",
+  purpleFill: "#ede9fe",
+  purpleDot: "#9849e8",
+  purpleEdge: "#d8b8f7",
+  greenFill: "#e0f7c8",
+  greenDot: "#3da35a",
+  greenEdge: "#acdf9e",
+  blueFill: "#dbeafe",
+  blueDot: "#2563eb",
+  blueEdge: "#93c5fd",
+} as const;
 export const colorsTokens = {
   primary: "#1a3a2a",
   primaryHover: "#1a3a2a",

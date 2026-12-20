@@ -25,9 +25,9 @@ const BrandBadge: React.FC<BrandBadgeProps> = ( { label, publisher = false } ) =
           --brand-mark-height:1.2em;
           display:inline-flex;align-items:center;justify-content:center;gap:6px;
           vertical-align:middle;box-sizing:border-box;width:fit-content;min-width:0;max-width:100%;
-          padding:5px 10px;border-radius:9999px;
+          padding:var(--public-chip-padding);border-radius:var(--public-chip-radius);
           background:var(--public-brand-lime,#d1f470);color:var(--public-brand-green,#1a1a1a);
-          font-size:17px;font-weight:650;letter-spacing:-.125px;line-height:1.2;
+          font-size:var(--public-chip-size);font-weight:var(--public-chip-weight);letter-spacing:var(--public-body-tracking);line-height:1.2;
           text-align:center;white-space:normal;
         }
         .brand-badge-label{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 6px;min-width:0;margin:0;padding:0;font:inherit;letter-spacing:inherit;text-align:center;overflow-wrap:anywhere}
@@ -35,7 +35,7 @@ const BrandBadge: React.FC<BrandBadgeProps> = ( { label, publisher = false } ) =
         .brand-badge-maker{display:inline-flex;position:relative;isolation:isolate;min-width:0;max-width:100%;align-items:center;justify-content:center;padding:3px 7px;border-radius:9999px;font-size:.75em;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
         .brand-badge-maker::before{content:'';position:absolute;inset:0;border-radius:inherit;z-index:-1;background:var(--public-eyebrow-attribution-surface,var(--public-field-label-surface));pointer-events:none}
         .brand-badge-maker>span{min-width:0;overflow-wrap:anywhere}
-        @media(min-width:768px){.brand-badge{font-size:18px}}
+        @media(min-width:768px){.brand-badge{font-size:var(--public-chip-wide-size)}}
         @media(prefers-reduced-motion:no-preference) and (forced-colors:none){
           .brand-badge > :global(.brand-mark){
             transform-box:fill-box;transform-origin:center;

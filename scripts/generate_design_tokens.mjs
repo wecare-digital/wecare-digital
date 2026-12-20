@@ -37,6 +37,13 @@ const raw = value => value;
 
 // TypeScript key -> [CSS custom property, converter]. Adding a token means adding one line here.
 export const GROUPS = {
+  // Keep rendered palette values available for static markup and editorial exports.
+  palette: {
+    amberFill: ['--public-accent-amber-tint', raw], amberDot: ['--public-accent-amber', raw], amberEdge: ['--public-amber-edge', raw],
+    purpleFill: ['--public-accent-purple-tint', raw], purpleDot: ['--public-accent-purple', raw], purpleEdge: ['--public-purple-edge', raw],
+    greenFill: ['--public-accent-green-tint', raw], greenDot: ['--public-accent-green', raw], greenEdge: ['--public-green-edge', raw],
+    blueFill: ['--public-accent-blue-tint', raw], blueDot: ['--public-accent-blue', raw], blueEdge: ['--public-blue-edge', raw],
+  },
   colors: {
     primary: ['--text', raw], primaryHover: ['--text', raw], lime: ['--lime', raw], limeHover: ['--lime-hover', raw],
     white: ['--bg', raw], bg: ['--bg', raw], bgSecondary: ['--bg-secondary', raw], bgHover: ['--bg-hover', raw],

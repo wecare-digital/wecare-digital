@@ -114,7 +114,7 @@ const WsNotionTheme: React.FC = () => (
   ) {
     color:var(--public-heading,var(--ws-ink));
     font-family:var(--font-sans,Inter,system-ui,sans-serif);
-    font-size:clamp(26px,2.8vw,34px);
+    font-size:var(--public-workspace-title);
     font-weight:var(--public-card-weight,700);
     line-height:var(--public-card-leading,1.27);
     letter-spacing:var(--public-card-tracking,-.25px);
@@ -122,7 +122,14 @@ const WsNotionTheme: React.FC = () => (
   .ws-shell.ws-notion :is(
     .ws-home-eyebrow,.wsc-eyebrow,.wsx-eyebrow,.ws-page-eyebrow,.ib-eyebrow,.cl-eyebrow
   ) {
-    color:var(--public-muted,var(--ws-muted));
+    box-sizing:border-box;
+    width:fit-content;
+    max-width:100%;
+    overflow-wrap:anywhere;
+    padding:var(--public-chip-padding);
+    border-radius:var(--public-chip-radius);
+    background:var(--public-accent-green-tint);
+    color:var(--ws-ink);
     font-size:var(--public-meta-size,14px);
     letter-spacing:var(--public-body-tracking,-.125px);
     font-weight:600;
@@ -135,20 +142,24 @@ const WsNotionTheme: React.FC = () => (
     letter-spacing:var(--public-body-tracking,-.125px);
   }
 
-  /* The home launchpad should read like a Notion page index, not marketing tiles. */
+  /* Keep action labels and status colours independent from decorative accents. */
+  .ws-shell.ws-notion .ws-home-card:focus-visible {
+    outline:var(--public-focus-outline);
+    outline-offset:var(--public-focus-gap);
+  }
   .ws-shell.ws-notion .ws-home-grid {
     gap:10px;
   }
   .ws-shell.ws-notion .ws-home-card {
     background:var(--ws-paper);
     border-color:var(--ws-hairline);
-    border-radius:9px;
+    border-radius:var(--public-card-radius);
     box-shadow:none;
     min-height:92px;
   }
   .ws-shell.ws-notion .ws-home-card:hover {
-    background:#fafbf9;
-    border-color:#d2d9d1;
+    background:var(--public-search-field-surface);
+    border-color:var(--public-control-boundary);
     box-shadow:var(--shadow-sm);
   }
   .ws-shell.ws-notion .ws-home-card-icon {

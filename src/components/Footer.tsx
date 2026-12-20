@@ -341,7 +341,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
          already looking for it and to nobody else. Opaque on white is 12.48:1.
          The alpha was presumably there to soften the ring; outline-offset already does that
          job by holding it off the lockup, and it does it without spending contrast. */
-      .ft-home:focus-visible{outline:3px solid var(--public-control-focus);outline-offset:3px}
+      .ft-home:focus-visible{outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
 
       /* THE TAGLINE'S COLOUR WAS OFF-PALETTE. It was #9ca3af, a legacy Tailwind grey, which
          rendered the one brand statement on the page as the lightest text in the footer -
@@ -369,7 +369,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
          Keep the desktop rhythm and enlarge it to 18px on narrow screens,
          allowing translations and small devices to wrap within the footer. */
       .ft-tagline{
-        font-size:16px;line-height:1.6;color:var(--public-muted);
+        font-size:var(--public-supporting-size);line-height:1.6;color:var(--public-muted);
         margin:0;max-width:min(340px,100%);overflow-wrap:anywhere;text-wrap:balance;
         /* AN ENTRANCE, NOT A HOVER - and that distinction is the whole point.
            The default below is the FINAL state, per the .is-armed pattern this file already

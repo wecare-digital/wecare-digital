@@ -968,3 +968,12 @@
 .wc-custom-checkout__actions>*{min-inline-size:0;inline-size:100%}
 .wc-custom-checkout__alert{margin:0;font-size:var(--public-outlined-label-size);color:var(--status-failed-fg)}
 .wc-custom-checkout__select{inline-size:100%;min-block-size:var(--public-form-control-height)}
+
+/* Match the kit's grouped offer and preserve the neutral surface for form entry. */
+:root:has([data-public-auth-button-theme="active"]) .cart-order-summary {
+  background:var(--public-accent-amber-tint);
+  border-color:var(--public-amber-edge);
+}
+:root:has([data-public-auth-button-theme="active"]) .cart-order-summary .cart-panel-heading::after {
+  background:var(--public-amber-edge);
+}
