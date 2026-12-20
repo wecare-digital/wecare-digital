@@ -35,7 +35,7 @@ function Guide({product:p}:Props) {
   const released=guideReleased(p.sku);
   const tone=palette.get(p.code) ?? PUBLIC_SHELF_CARD_PALETTE[0];
   const official=(officialSources as Record<string,{sources:{label:string;url:string}[];lastReviewed:string}>)[p.slug];
-  return <main className={styles.page}>
+  return <main data-visa-hero="" className={styles.page}>
     <div className={`${styles.flow} ${styles.country}`}>
     <Head><meta name="robots" content="noindex, follow" /></Head>
     <PageMeta title={p.title} description={description} path={p.path} jsonLd={[{
@@ -54,7 +54,7 @@ function Guide({product:p}:Props) {
       {label:'Home',href:'/'},{label:'Visa',href:'/elsewhere/visa/'},{label:p.name}
     ]}/>
     <div><h1>{p.name} <mark style={{background:PUBLIC_SHELF_CARD_PALETTE[3].fill}}>Visa</mark></h1>
-      <p className={styles.route}>India → {p.name}</p></div>
+      <p data-hero-description="" className={styles.route}>India → {p.name}</p></div>
     <div className={styles.columns}>
     <div className={styles.overview}>
       <section className={styles.offer} style={{'--visa-kit-fill':tone.fill,background:tone.fill,borderColor:tone.accent,'--wc-action-fill':tone.accent} as React.CSSProperties}>

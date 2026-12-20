@@ -1,3 +1,4 @@
+import { observeHeroReturn } from './observeHeroReturn';
 import { useEffect, type RefObject } from 'react';
 
 /** Home only: each visible entrance plays once per complete downward pass.
@@ -19,10 +20,6 @@ export function useHomeMotionReplay ( ref: RefObject<HTMLElement | null> ): void
     const targets = tagline && dash ? [ ...items, tagline ] : items;
     const played = new Set<HTMLElement>();
     let observer: IntersectionObserver | undefined;
-    let alternate = false;
-    let depth = 0;
-    let descended = false;
-    let lastY = Math.max( 0, window.scrollY );
     let movingUp = false;
     let suspended = Boolean( media?.matches );
     const clearFooter = () => {
@@ -88,26 +85,6 @@ export function useHomeMotionReplay ( ref: RefObject<HTMLElement | null> ): void
       armFooter();
       observe();
     };
-    const measureDepth = () => {
-      const available = Math.max( 0, document.documentElement.scrollHeight - window.innerHeight );
-      depth = Math.min( window.innerHeight * .75, Math.max( 160, available * .5 ) );
-    };
-    const onScroll = () => {
-      if ( suspended || media?.matches ) return;
-      const y = Math.max( 0, window.scrollY );
-      if ( y !== lastY ) movingUp = y < lastY;
-      lastY = y;
-      if ( y >= depth && y > 8 ) descended = true;
-      if ( !descended || y > 4 ) return;
-      descended = false;
-      movingUp = false;
-      settle();
-      alternate = !alternate;
-      if ( alternate ) root.setAttribute( 'data-home-motion-replay', 'alternate' );
-      else root.removeAttribute( 'data-home-motion-replay' );
-      arm();
-    };
-    const onResize = () => { measureDepth(); observe(); };
     const onFocus = ( event: FocusEvent ) => {
       const node = event.target as Node | null;
       if ( !node ) return;
@@ -119,30 +96,18 @@ export function useHomeMotionReplay ( ref: RefObject<HTMLElement | null> ): void
         }
       }
     };
-    const motionChanged = () => {
-      if ( !media?.matches ) return;
-      suspended = true;
-      settle();
-      root.setAttribute( 'data-home-motion-static', '' );
-    };
-    if ( suspended ) root.setAttribute( 'data-home-motion-static', '' );
-    measureDepth();
-    descended = lastY >= depth && lastY > 8;
+    const stop = observeHeroReturn( root, {
+      direction: up => { movingUp = up; },
+      replay: () => { settle(); arm(); },
+      resize: observe,
+      settle: () => { suspended = true; settle(); },
+    } );
     arm();
-    window.addEventListener( 'scroll', onScroll, { passive: true } );
-    window.addEventListener( 'resize', onResize, { passive: true } );
     document.addEventListener( 'focusin', onFocus );
-    if ( media?.addEventListener ) media.addEventListener( 'change', motionChanged );
-    else media?.addListener?.( motionChanged );
     return () => {
+      stop();
       settle();
-      window.removeEventListener( 'scroll', onScroll );
-      window.removeEventListener( 'resize', onResize );
       document.removeEventListener( 'focusin', onFocus );
-      if ( media?.removeEventListener ) media.removeEventListener( 'change', motionChanged );
-      else media?.removeListener?.( motionChanged );
-      root.removeAttribute( 'data-home-motion-replay' );
-      root.removeAttribute( 'data-home-motion-static' );
     };
   }, [ ref ] );
 }

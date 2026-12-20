@@ -142,7 +142,7 @@ test('Home and standard heroes consume the same top, bottom and section spacing'
     assert.match(source,/margin:var\(--public-hero-description-gap\) 0 0/);
   }
   for(const value of ['--public-shell-header-height: 108px;','--public-shell-header-height: 96px;',
-    '--public-hero-top: 80px;','--public-hero-top: var(--public-mobile-hero-top);',
+    '--public-hero-top: 80px;','--public-hero-top: 48px;','--public-hero-next-gap: 64px;','--public-hero-top: var(--public-mobile-hero-top);',
     '--public-page-bottom: 48px;','--public-page-bottom: 40px;',
     '--public-hero-description-gap: 24px;']) assert.ok(has(tokens, value),value);
 });

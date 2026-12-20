@@ -75,7 +75,7 @@ export default function VisaDirectory() {
   const current = matches.slice(start,start+4);
   const closed = products.every(p=>!guideReleased(p.sku));
   return <PageShell title="DIY visa guides by destination" description="Find a tourist or work visa guide by destination or continent." canonical="/elsewhere/visa/">
-    <main className={`${styles.page} ${styles.catalogue}`}>
+    <main data-visa-hero="" className={`${styles.page} ${styles.catalogue}`}>
       <div className={styles.badge}><BrandLockup compact iconOnly /> Visa services</div>
       <h1>Where are you <mark style={{background:PUBLIC_SHELF_CARD_PALETTE[2].fill}}>travelling?</mark></h1>
       <div className={styles.flow} onClickCapture={event=>{
