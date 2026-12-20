@@ -644,7 +644,7 @@ const HomePage: React.FC = () => {
         }
         /* Only tighten the first gap. The flow-to-closing gap stays shared. */
         @media(min-width:1025px) and (pointer:fine){
-          .home-layout{padding-top:48px}
+          .home-shell .home-layout{padding-top:48px}
           .home-hero{margin-bottom:calc(64px - var(--public-hero-section-gap))}
         }
         /* align-items:flex-start replaces the align-self the eyebrow used to carry.
