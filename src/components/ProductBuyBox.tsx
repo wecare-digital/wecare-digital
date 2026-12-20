@@ -34,6 +34,7 @@ interface ProductBuyBoxProps {
 
 const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
   slug,
+  displayPrice,
   visaType,
   offerNote = 'One-time purchase',
 } ) => {
@@ -94,7 +95,7 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
         disabled={ busy || !ready || visaType === '' }
         busy={ busy }
       >
-        { busy ? 'One moment…' : visaType === undefined ? 'Checkout' : ready ? 'Pay '+formattedPrice.replace(/\.00$/, '') : livePrice.state==='loading'?'Checking price…':'Price unavailable' }
+        { busy ? 'One moment…' : visaType === undefined ? 'Checkout' : ready ? 'Pay '+formattedPrice.replace(/\.00$/, '') : livePrice.state==='loading' && displayPrice ? 'Pay '+displayPrice : 'Checkout unavailable' }
       </CheckoutAction>
 
       {visaType===undefined && <>

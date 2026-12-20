@@ -192,7 +192,10 @@
 .page .country .group{gap:18px}
 .page .country .payment{gap:18px;margin-top:4px}
 .page .country .payment>small{font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-muted)}
-.page .country .payment :global(.pbb) button{font-size:var(--public-responsive-cta-size)!important;font-weight:var(--public-cta-font-weight)!important}
+.page .country .payment :global(.pbb) button{font-size:var(--public-card-size)!important;font-weight:var(--public-card-weight)!important;padding-inline:20px 12px!important}
+.page .payment :global(.checkout-action)>span:first-child{font:inherit!important}
+.page .payment :global(.checkout-action)>[data-wc-action-glyph]{width:40px!important;height:40px!important;flex:none}
+.page .payment :global(.checkout-action)>[data-wc-action-glyph] svg{width:24px;height:24px}
 .page .country .apply{margin-top:4px;gap:0}
 .page .country .apply h2{margin-bottom:var(--space-4)}
 .apply .fold{padding:0}

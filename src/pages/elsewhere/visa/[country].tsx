@@ -71,7 +71,7 @@ function Guide({product:p}:Props) {
           onChange={id=>{if(id==='Tourist'||id==='Work')setType(id)}} />
         <div className={styles.payment} id="visa-order" role="tabpanel" aria-labelledby={type?'visa-'+type:undefined} aria-label={type?undefined:'Choose visa type'}>
         <small>Checkout shows taxes and charges before you pay. Official fees and filing help are separate.</small>
-        <ProductBuyBox slug={p.slug} visaType={type} />
+        <ProductBuyBox slug={p.slug} visaType={type} displayPrice="₹899" />
         </div></> : <p>Ordering is temporarily unavailable.</p>}
       </section>
     </div>
@@ -96,10 +96,10 @@ function Guide({product:p}:Props) {
           <small>{`Last reviewed ${official.lastReviewed}. Check the official source for current rules.`}</small>
         </section>}
       </details>
-      {!transit && <details className={styles.fold}>
-        <summary>{p.name} travel question</summary>
-        <p>{p.question}</p>
-      </details>}
+      <details className={styles.fold}>
+        <summary>{p.question}</summary>
+        <p>{transit ? "If you plan to leave the transit area, check Singapore’s entry requirements. Use the Changi link below for official transit guidance." : "Include these details when you share your travel plans so your checklist reflects your trip."}</p>
+      </details>
     </section>
     <p className={styles.notice}>Confirm current entry requirements with the official immigration authority for {p.name} before you pay.</p>
     {transit && <a className={styles.transit} href="https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/transit-through-singapore">
