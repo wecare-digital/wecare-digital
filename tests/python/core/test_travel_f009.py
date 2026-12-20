@@ -861,3 +861,17 @@ def test_family_prefill_validation_and_fares(monkeypatch, description, lap, seat
         fallback = flight._results(form, "test", _client([offer]))["interactive"]["body"]["text"]
         assert f"INR {total:,}" in fallback and "Adult ₹" not in fallback
         assert "unavailable" not in fallback and "breakdown" not in fallback
+
+
+def test_whatsapp_fare_conditions_by_direction():
+    form = flight.clean(BASE, TODAY)
+    item = _offer()
+    item["bounds"][0]["terms"] = "Checked baggage: 15 kg · No refund before departure"
+    item["bounds"].append(dict(item["bounds"][0]))
+    text = flight._option(item, 2, form)[1]
+    assert text.count("Checked baggage") == text.count("No refund before departure") == 1
+    item["bounds"][1]["terms"] = "Checked baggage: 23 kg"
+    text = flight._option(item, 2, form)[1]
+    assert text.index("15 kg") < text.rindex("AI 101") < text.index("23 kg")
+    item["bounds"] *= 3
+    assert len(flight._option(item, 6, form)[1]) < 750

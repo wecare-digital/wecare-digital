@@ -267,6 +267,8 @@ def _option(offer, count, form):
             or amount <= 0 or not re.fullmatch("[A-Z]{3}", fare.get("currency") or "")):
         return None
     lines = []
+    terms = [b.get("terms") or "" for b in bounds]
+    common = terms[0] if len(set(terms)) == 1 else ""
     for bound in bounds:
         flights = bound.get("flights") or []
         if not flights:
@@ -287,10 +289,19 @@ def _option(offer, count, form):
         number = str(first.get("flight_number") or "")
         label = code + (" " + number if re.fullmatch("[0-9]{1,5}[A-Z]?", number) else "")
         lines.append(f"*{label}* · {dep:%d %b} · {start} {dep:%H:%M} → {end} {arrival} · _{_period(dep.hour)}_ · _{via}_")
+    times = lines.copy()
+    if common:
+        lines.append(f"_{common}_")
+    else:
+        lines = [line + (f"\n_{term}_" if term else "") for line, term in zip(lines, terms)]
     if any(int(form[key]) for key, _ in PASSENGERS[1:]):
         split = _breakdown(fare, form, amount)
         if split:
             lines.insert(0, split)
+            times.insert(0, split)
+    # Leave space for the header, overview and page controls on long multi-city trips.
+    if len("\n".join(lines)) > 660:
+        lines = times
     return outbound, f"{fare['currency']} {_price(amount)}*\n" + "\n".join(lines)
 
 

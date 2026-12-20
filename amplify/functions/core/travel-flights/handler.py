@@ -394,7 +394,7 @@ def _airline_names(results: List[Dict[str, Any]], errors: Optional[Dict[str, Any
 
 # ---- response projection --------------------------------------------------------------
 # Only the fields FlightSearch renders and filters on leave the Lambda. Everything else in an
-# Amadeus offer (fare families, itemised taxes, baggage, debug info) stays upstream.
+# Amadeus offer (fare families, itemised taxes, debug info) stays upstream.
 
 def _project_flight(flight: Dict[str, Any]) -> Dict[str, Any]:
     out: Dict[str, Any] = {}
@@ -412,6 +412,64 @@ def _project_flight(flight: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+def _checked_bags(bound):
+    """Use a single allowance only when it covers every connecting flight."""
+    count = len(bound.get("flights") or [])
+    legs = {}
+    for bag in bound.get("included_checked_bags") or []:
+        if not isinstance(bag, dict) or not isinstance(bag.get("applicable_legs"), list):
+            return None
+        if bag.get("type") == "piece":
+            value = bag.get("quantity")
+            unit = "bag" if value == 1 else "bags"
+        elif bag.get("type") == "weight" and bag.get("weight_unit") in ("KG", "LB"):
+            value, unit = bag.get("weight_amount"), bag["weight_unit"].lower()
+        else:
+            return None
+        if type(value) is not int or not 0 <= value <= 999:
+            return None
+        text = f"Checked baggage: {value} {unit}" if value else "No checked baggage included"
+        for leg in bag["applicable_legs"]:
+            if type(leg) is not int or not 1 <= leg <= count or legs.get(leg, text) != text:
+                return None
+            legs[leg] = text
+    if count and len(legs) == count and len(set(legs.values())) == 1:
+        return legs[1]
+    return None
+
+
+def _refund(conditions, index):
+    labels = set()
+    for rule in conditions:
+        if not isinstance(rule, dict) or rule.get("type") != "refund":
+            continue
+        applies = rule.get("applicable_bounds")
+        if not isinstance(applies, list) or any(type(i) is not int for i in applies):
+            return None
+        if index not in applies:
+            continue
+        if rule.get("is_data_available") is False or rule.get("information_guaranteed") is False:
+            return None
+        penalties = rule.get("penalties")
+        if not isinstance(penalties, list) or not penalties:
+            return None
+        for penalty in penalties:
+            allowed = penalty.get("allowed_before_departure") if isinstance(penalty, dict) else None
+            if type(allowed) is not bool:
+                return None
+            label = "No refund before departure"
+            if allowed:
+                label = "Refundable before departure"
+                amount, currency = penalty.get("amount_per_passenger"), penalty.get("currency")
+                if (type(amount) in (float, int) and 0 < amount <= 1e9
+                        and isinstance(currency, str) and re.fullmatch("[A-Z]{3}", currency)):
+                    label += f" · Fee up to {currency} {amount:,} per person"
+                elif type(amount) not in (float, int) or amount != 0:
+                    label += " · Fees may apply"
+            labels.add(label)
+    return labels.pop() if len(labels) == 1 else None
+
+
 def _project_offer(offer: Dict[str, Any], *, whatsapp=False) -> Dict[str, Any]:
     fare = offer.get("fare") or {}
     price = fare.get("itinerary_price") or {}
@@ -426,6 +484,13 @@ def _project_offer(offer: Dict[str, Any], *, whatsapp=False) -> Dict[str, Any]:
             "itinerary_price": {k: price[k] for k in ("total_fare", "tax") if price.get(k) is not None},
         },
     }
+    restrictions = fare.get("restrictions")
+    rules = restrictions.get("conditions") if isinstance(restrictions, dict) else None
+    for index, (raw, bound) in enumerate(zip(offer.get("bounds", []), out["bounds"]), 1):
+        bags = _checked_bags(raw)
+        refund = _refund(rules, index) if isinstance(rules, list) else None
+        if bags or refund:
+            bound["terms"] = " · ".join(x for x in (bags, refund) if x)
     if whatsapp:
         # Only pass numeric per-person totals, never raw provider fare objects.
         ptc = fare.get("price_per_ptc")
@@ -454,7 +519,23 @@ def _trim_results(results: List[Dict[str, Any]], limit: int = MAX_OFFERS, *, wha
     """Project every offer, keep the cheapest `limit`, return them with the total found."""
     offers = [_project_offer(r, whatsapp=whatsapp) for r in results if isinstance(r, dict)]
     offers.sort(key=_price_of)  # stable: offers without a price sort last
-    return offers[:limit], len(offers)
+    # One lowest quote per visible itinerary and terms. Keep distinct sellers,
+    # connecting flights, cabin classes, currencies and direction-specific benefits.
+    unique = []
+    seen = set()
+    for offer in offers:
+        bounds = offer["bounds"]
+        currency = offer["fare"].get("currency")
+        if (bounds and currency and 0 < _price_of(offer) < math.inf
+                and all(b["flights"] and all(f.get("flight_number") and f.get("marketing_airline")
+                        and f.get("departs_at") and f.get("arrives_at") and f["origin"].get("airport")
+                        and f["destination"].get("airport") for f in b["flights"]) for b in bounds)):
+            key = json.dumps([offer["merchant"], currency, bounds], sort_keys=True)
+            if key in seen:
+                continue
+            seen.add(key)
+        unique.append(offer)
+    return unique[:limit], len(unique)
 
 
 # ---- daily request cap on the billed /travel/flights route (fail closed) -------------
