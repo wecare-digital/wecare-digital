@@ -96,7 +96,6 @@ assert.ok((read('src/components/TemplateSender.tsx').match(/<WorkspaceSearchFiel
 // Keep the remaining staff callers on the same native search control. Behaviour,
 // prop forwarding and protected values are exercised by the shared browser fixture.
 for (const [file, count] of [
-  ['src/components/SettingsGear.tsx', 1],
   ['src/components/workspace/pay/PaymentCustomerPicker.tsx', 1],
   ['src/components/workspace/pay/InvoiceRecords.tsx', 1],
   ['src/components/workspace/pay/VaultWorkbench.tsx', 1],

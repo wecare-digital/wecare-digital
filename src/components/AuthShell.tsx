@@ -185,9 +185,7 @@ const authTheme: Theme = {
  * telling them they cannot get in. It is mounted below, outside .ag-shell, because the
  * widget is position:fixed and does not belong in a flex column.
  *
- * Once authenticated this returns children directly. WorkspaceShell supplies
- * its own shared Header, actions, PublicShare and Footer, so AuthGate must not
- * mount a second copy when the session becomes authenticated.
+ * Once authenticated this returns children directly. The active shell owns its chrome.
  */
 const AuthGate: React.FC<{ children: React.ReactNode }> = ( { children } ) => {
   const { authStatus } = useAuthenticator( ( ctx ) => [ ctx.authStatus ] );

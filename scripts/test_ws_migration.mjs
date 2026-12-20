@@ -149,3 +149,64 @@ test('both inboxes keep flight submission identity in the WS response viewer', (
     assert.ok(!source.includes("'/workspace/communications?"), path);
   }
 });
+
+import {isRetiredDestination, retiredDestinations} from './retired_destinations.mjs';
+
+test('retirement is exact for public pages and covers the complete former staff namespace', () => {
+  for (const path of retiredDestinations) assert.ok(isRetiredDestination(path + '/?tag=x#old'));
+  assert.ok(isRetiredDestination('https://wecare.digital/workspace/anything/'));
+  for (const path of ['/workspace/new/unlisted.html', '/%77orkspace/new/index.html',
+                      '/shop/file-assist.html?old=1', '/relay%2Dos/index.html', '/growth.html']) {
+    assert.ok(isRetiredDestination(path), path);
+  }
+  for (const path of ['https://example.org/workspace/', '/growth%ZZ/', '/ws/', '/vault/', '/shop/', '/niji-setu/khata/', '/niji-setu/parichay/',
+                      '/elsewhere/flight/', '/bharat-search/ip/', '/hilos/', '/growth-plan/']) {
+    assert.ok(!isRetiredDestination(path), path);
+  }
+});
+
+if (process.argv.includes('--export')) test('no retired export, sitemap entry or page link', () => {
+  for (const path of retiredDestinations) {
+    for (const suffix of ['/index.html', '.html']) assert.ok(!existsSync('out' + path + suffix), path);
+  }
+  const urls = readFileSync('out/sitemap.xml','utf8').matchAll(/<loc>([^<]+)<\/loc>/g);
+  for (const [, url] of urls) assert.ok(!isRetiredDestination(url), url);
+  for (const file of readdirSync('out', {recursive:true}).filter(name => name.endsWith('.html'))) {
+    const base = new URL(file, 'https://wecare.digital/');
+    assert.ok(!isRetiredDestination(base), 'retired export: ' + file);
+    const html = readFileSync('out/' + file, 'utf8');
+    for (const [,link] of html.matchAll(/\s(?:href|src|action)\s*=\s*["']([^"']+)["']/gi)) {
+      assert.ok(!isRetiredDestination(link, base), file + ' links to ' + link);
+    }
+  }
+});
+
+test('current route and product inventories match active templates and registrations', () => {
+  const load = path => JSON.parse(readFileSync(path,'utf8'));
+  const inventory = load('docs/continuity/PAGE-INVENTORY.json');
+  const pages = load('config/public-pages.json').pages;
+  const products = load('docs/continuity/PRODUCT-STATUS.json').publicPages;
+  const list = rows => rows.map(({path}) => path.replace(/\/+$/, '') || '/').sort();
+  assert.deepEqual(list(inventory.publicRegistration), list(pages));
+  assert.deepEqual(list(products), list(pages));
+  for (const {path} of pages) assert.ok(!isRetiredDestination(path), path);
+  const files = readdirSync('src/pages',{recursive:true})
+    .filter(name => name.endsWith('.tsx') && !name.startsWith('_'))
+    .map(name => 'src/pages/' + name.replaceAll('\\', '/')).sort();
+  assert.deepEqual(inventory.routeTemplates.map(row => row.source).sort(), files);
+  for (const {route,source} of inventory.routeTemplates) {
+    assert.ok(!isRetiredDestination(route), route);
+    assert.equal(route, source.slice('src/pages'.length,-4).replace(/\/index$/, '') || '/');
+  }
+});
+
+test('staff search leads to live Settings MFA and excludes retired destinations', async () => {
+  const {getAllNavItems} = await import('../src/config/navigation.ts');
+  const entries = getAllNavItems();
+  for (const {path} of entries) assert.ok(!isRetiredDestination(path), path);
+  const mfa = entries.filter(entry => entry.label === 'Sign-in & MFA');
+  assert.equal(mfa.length, 1);
+  assert.equal(mfa[0].path, '/ws/settings/#ws-settings-mfa-title');
+  const settings = readFileSync('src/pages/ws/settings/index.tsx', 'utf8');
+  assert.ok(settings.includes('id="ws-settings-mfa-title"') && settings.includes('<TotpSetup />'));
+});

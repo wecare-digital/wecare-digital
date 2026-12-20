@@ -56,22 +56,6 @@ export function useUserRole (): UserRole {
     return state;
 }
 
-/** Routes a limited-access partner customer is allowed to open.
- *  The shared WhatsApp inbox is intentionally excluded until it is tenant-scoped,
- *  otherwise a customer would see platform-wide data. */
-export const PARTNER_ALLOWED_PATHS = [
-    '/ws/account/',
-    '/',
-];
-
-export function isPartnerAllowed ( pathname: string ): boolean {
-    const p = pathname.replace( /\/$/, '' );
-    return PARTNER_ALLOWED_PATHS.some( a => {
-        const ap = a.replace( /\/$/, '' );
-        return p === ap || p === ap + '/index';
-    } );
-}
-
 /** The only /ws route a Partner may open: their own tenant-scoped account.
  *  Every other /ws route is staff-wide and is denied client-side AND by the server. */
 export { PARTNER_WS_HOME } from '../lib/wsStaffAccess';

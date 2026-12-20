@@ -9,8 +9,7 @@
  * router.push('/'). The one extra surface is PushOptIn — a self-contained control that registers a
  * device push token through an existing authenticated endpoint and renders NOTHING on web /
  * unsupported platforms, so it never shows an empty or dead section in a browser.
- * Sign-in & MFA (TotpSetup) lives here too: it was only reachable from SettingsGear, which is
- * mounted nowhere, so staff could not enrol or change an authenticator app.
+ * Sign-in & MFA is a direct search destination within Settings.
  * Fresh start (Admin only) deletes customer/chat/order data while keeping every paid customer;
  * see components/ws/settings/FreshStartPanel.tsx and operations/system-cleanup mode=fresh-start.
  */

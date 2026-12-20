@@ -13,6 +13,8 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const deadModules = [
+  'src/components/WorkspaceShell.tsx',
+  'src/components/SettingsGear.tsx',
   'src/content/customerservice.ts',
   'src/content/shipments.ts',
   'src/components/ServiceBuyBox.tsx',
@@ -194,7 +196,7 @@ for (const file of listFiles('public').filter(file => /\.html?$/i.test(file))) {
 const RETIRED_SHOP_SLUGS = new Set([
   'bharat-rx', 'submit-request', 'request-amendment', 'drop-docs', 'vault',
   'shipments-track', 'request-pickup', 'leave-review', 'subscribe', 'get',
-  'request-services', 'niji-setu',
+  'request-services', 'niji-setu', 'file-assist',
 ]);
 const ACTIVE_ORDER_SERVICE_SLUGS = new Set([
   'submit-request', 'request-amendment', 'drop-docs', 'vault',
