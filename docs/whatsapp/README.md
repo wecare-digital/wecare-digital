@@ -29,6 +29,8 @@ The live registry read returned ten rows. Nine have published Meta status, match
 
 Both flight rows use WD-F009-FLIGHT. Keep the historical draft separate. Never route by code alone. The [master prompt](WDF-STANDARD.md#integration-and-isolation) defines the shared Lambda and table responsibilities, per-Flow contract and isolation tests. No additional Lambda or table is allocated by this plan.
 
+[WDF-1 Flight release and acceptance evidence](WDF-1.md)
+
 ## Scope and status
 
 This is a planning register. WDF-1 is the published reference. Later numbers are proposed in travel-first order. Each represents a separate future Flow. No proposed keyword is reserved or activated here. Check aliases and collisions across live triggers, legacy routes and natural-language intents before assigning keywords. An existing entry keyword can already open another journey.
