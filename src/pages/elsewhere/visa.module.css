@@ -86,6 +86,7 @@
 .page .offer .row{justify-content:flex-start;align-items:flex-start;gap:16px}
 .page .offer{font-size:var(--public-body-size);gap:16px}
 .benefits{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.benefits li{display:flex;align-items:baseline}
 .benefits li:before{content:"✓";font-weight:800;color:var(--public-brand-green);margin-inline-end:10px}
 .page .country,.country .group{gap:20px}
 .country .payment>small{border-top:1px solid var(--public-hairline);padding-top:20px;font-size:var(--public-supporting-size);line-height:1.45}
@@ -175,15 +176,15 @@
  background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;overflow:visible!important;width:100%;
 }
 .page .country .visaTabs button[role=tab]{
- display:flex!important;align-items:center;justify-content:center!important;gap:12px;
- min-width:0!important;width:100%;min-height:68px!important;margin:0!important;padding:8px!important;
+ display:flex!important;align-items:center;justify-content:flex-start!important;text-align:left;gap:12px;
+ min-width:0!important;width:100%;min-height:68px!important;margin:0!important;padding:8px clamp(10px,4vw,24px)!important;
  background:white!important;color:var(--public-brand-green)!important;border:1.5px solid currentColor!important;
  border-radius:var(--public-card-radius)!important;box-shadow:none!important;
  font-size:var(--public-body-size)!important;font-weight:var(--public-card-weight)!important;
 }
 .page .country .visaTabs button[aria-selected=true]{background:color-mix(in srgb,var(--public-brand-lime) 70%,white)!important}
 .page .country .visaTabs button[aria-selected=true]::after{
- content:"✓";display:inline-grid;place-items:center;position:static;flex:none;width:1.75rem;height:1.75rem;
+ content:"✓";margin-inline-start:auto;display:inline-grid;place-items:center;position:static;flex:none;width:1.75rem;height:1.75rem;
  border-radius:50%;background:var(--public-brand-green);color:white;font-size:1.15rem;line-height:1;
 }
 .page .country .visaTabs button:focus-visible,.page .transit:focus-visible{outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
@@ -245,6 +246,5 @@
 }
 @media(max-width:399px){
  .page h1{font-size:var(--public-narrow-hero-size)}
- .page h2{font-size:28px}
 }
-@media(max-width:279px){.page h2{font-size:26px}}
+
