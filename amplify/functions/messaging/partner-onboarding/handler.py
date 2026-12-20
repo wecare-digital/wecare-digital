@@ -530,6 +530,7 @@ def _do_billing_get(event: dict, origin: str):
     if not ctx['wabaId']:
         return cors_response(200, {'wallet': None, 'ledger': []}, origin)
     return cors_response(200, {
+        'wabaId': ctx['wabaId'],
         'wallet': billing.get_wallet(ctx['wabaId']) or None,
         'ledger': billing.recent_ledger(ctx['wabaId'], limit=20),
     }, origin)
@@ -545,7 +546,7 @@ def _do_analytics(event: dict, origin: str):
         days = 30
     if not waba_id:
         return cors_response(200, {'analytics': None}, origin)
-    return cors_response(200, {'analytics': billing.analytics(waba_id, days=days)}, origin)
+    return cors_response(200, {'wabaId': waba_id, 'analytics': billing.analytics(waba_id, days=days)}, origin)
 
 
 def _do_settings(event: dict, body: dict, origin: str):

@@ -114,3 +114,18 @@ with foreign selectors, reversed assignments, missing assignments and disconnect
 tenants. Confirm no foreign data, staff directory, send or funding controls.
 Revert the Partner change as a unit to restore the previous denial policy. Do not
 delete tenant records or change staff roles for rollback.
+
+#### Account response consistency and rollout
+
+Deploy and verify the scoped read API before releasing its UI consumer. For a
+linked self-view, billing, analytics and messages must each return the same
+top-level `wabaId` as the account profile. The client fails closed if the
+identifier is absent or different. A final 401 or 403 clears the entire private
+view and cancels pending reads. This browser check supplements server enforcement.
+It does not detect revocation until a request receives a denial.
+
+In two controlled sessions, verify each balance and inbox, revoke one test
+assignment, and refresh messages. The revoked session must clear the profile,
+wallet, ledger, analytics and inbox and show an access warning. The other
+session must remain scoped to its own data. Roll back the UI before reverting
+the additive response fields. Do not delete business records.

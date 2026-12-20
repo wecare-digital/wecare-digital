@@ -167,6 +167,8 @@ class AuthenticatedReads(PartnerFixture):
                             self.assertEqual(status, 200)
                             scoped = group in ('Viewer', 'Partner')
                             expected = tenant if scoped else foreign
+                            if scoped and route != 'me':
+                                self.assertEqual(data['wabaId'], tenant)
                             if route == 'billing':
                                 if scoped:
                                     billing.get_wallet.assert_called_once_with(tenant)

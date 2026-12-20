@@ -8,7 +8,7 @@
  * Customers get no admin controls — no tenant list, no onboarding of others,
  * no disconnect. Those remain in the staff Connected Accounts panel.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -41,17 +41,8 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
     const [ messages, setMessages ] = useState<any[]>( [] );
     const [ analytics, setAnalytics ] = useState<any>( null );
 
-    const loadMessages = async () => {
-        try
-        {
-            const res = await authFetch( `${API_BASE}/partners/messages` );
-            if ( res.ok )
-            {
-                const d = await res.json();
-                setMessages( Array.isArray( d.messages ) ? d.messages : [] );
-            }
-        } catch { /* ignore */ }
-    };
+    const refresh = useRef<() => void>( () => {} );
+    const loadMessages = () => refresh.current();
 
     const addFunds = async () => {
         const amount = parseFloat( addAmt );
@@ -93,10 +84,32 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
     };
 
     useEffect( () => {
+        const controller = new AbortController();
+        const { signal } = controller;
+        const read = ( path: string ) => authFetch( API_BASE + '/partners/' + path, { signal, cache: 'no-store' } );
+
+        // A revoked session or a changed assignment invalidates the whole view.
+        // Ignore late responses from this session, even after a new login.
+        const invalidate = () => {
+            if ( signal.aborted ) return;
+            controller.abort();
+            refresh.current = () => {};
+            setTenant( null );
+            setLinked( null );
+            setReadOnly( true );
+            setWallet( null );
+            setLedger( [] );
+            setAnalytics( null );
+            setMessages( [] );
+            setProfileError( 'Account access could not be verified. Sign in again or contact your administrator.' );
+            setLoading( false );
+        };
+
         ( async () => {
             try
             {
-                const meRes = await authFetch( `${API_BASE}/partners/me` );
+                const meRes = await read( 'me' );
+                if ( signal.aborted ) return;
                 if ( !meRes.ok ) {
                     setProfileError( meRes.status === 401 || meRes.status === 403
                         ? 'Account access could not be verified. Sign in again or contact your administrator.'
@@ -104,6 +117,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                     return;
                 }
                 const data = await meRes.json();
+                if ( signal.aborted ) return;
                 if ( data?.isAdmin !== true && data?.linked !== false && !data?.tenant?.wabaId ) {
                     setProfileError( 'Account details could not be verified. Reload to try again.' );
                     return;
@@ -114,29 +128,51 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                 const hasAccount = data.linked !== false && !!data.tenant?.wabaId;
                 setLinked( hasAccount );
                 if ( data.isAdmin || !hasAccount ) return;
-                const billRes = await authFetch( `${API_BASE}/partners/billing` );
-                if ( billRes.ok )
-                {
-                    const bd = await billRes.json();
-                    setWallet( bd.wallet || null );
-                    setLedger( Array.isArray( bd.ledger ) ? bd.ledger : [] );
-                }
-                loadMessages();
-                try
-                {
-                    const aRes = await authFetch( `${API_BASE}/partners/billing/analytics?days=30` );
-                    if ( aRes.ok ) setAnalytics( ( await aRes.json() ).analytics || null );
+                const accountId = data.tenant.wabaId;
+                if ( typeof accountId !== 'string' || !accountId.trim() ) return invalidate();
+                const scopedRead = async ( path: string ) => {
+                    const response = await read( path );
+                    if ( signal.aborted ) return;
+                    if ( response.status === 401 || response.status === 403 ) return invalidate();
+                    if ( !response.ok ) throw new Error( 'Account data unavailable' );
+                    const result = await response.json();
+                    if ( signal.aborted ) return;
+                    if ( result?.wabaId !== accountId ) return invalidate();
+                    return result;
+                };
+                const bill = await scopedRead( 'billing' );
+                if ( signal.aborted ) return;
+                setWallet( bill.wallet || null );
+                setLedger( Array.isArray( bill.ledger ) ? bill.ledger : [] );
+
+                refresh.current = async () => {
+                    try {
+                        const result = await scopedRead( 'messages' );
+                        if ( !signal.aborted ) setMessages( Array.isArray( result.messages ) ? result.messages : [] );
+                    } catch {
+                        if ( !signal.aborted ) {
+                            setMessages( [] );
+                            toast.error( 'Messages are unavailable. Try refreshing again.' );
+                        }
+                    }
+                };
+                refresh.current();
+                try {
+                    const result = await scopedRead( 'billing/analytics?days=30' );
+                    if ( !signal.aborted ) setAnalytics( result.analytics || null );
                 } catch { /* optional analytics */ }
             } catch
             {
+                if ( signal.aborted ) return;
                 setProfileError( 'Account details are unavailable. Reload to try again.' );
                 setLinked( null );
             } finally
             {
-                setLoading( false );
+                if ( !signal.aborted ) setLoading( false );
             }
         } )();
-    }, [] );
+        return () => { controller.abort(); refresh.current = () => {}; };
+    }, [ toast ] );
 
     const p = tenant?.details?.phone || {};
     const w = tenant?.details?.waba || {};
