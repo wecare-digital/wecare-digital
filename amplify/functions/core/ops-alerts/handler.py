@@ -10,8 +10,14 @@ through the existing sender wecare-whatsapp-business-api:live, the way travel-sh
 credentials stay inside the sender. The recipient comes from OPS_ALERT_TO (E.164) in the function
 environment. Only handler.py is packaged: stdlib plus boto3.
 
-A failed send raises, so Lambda's asynchronous retries (SNS) run and the failure shows as a Lambda
-error. Phone numbers are never logged. A message that is not a CloudWatch alarm is still forwarded
+The sender phone id comes from OPS_ALERT_PHONE_ID (default WABA1). The recipient must not be the
+sender's own number: Meta refuses that with (#100).
+A transient failure (5xx, 408, 429, a sender exception or timeout) raises, so Lambda's asynchronous
+retries (SNS) run and it shows as a Lambda error. A permanent provider refusal (other 4xx) on an
+SNS-delivered alert is logged as a structured error and does NOT raise: retrying cannot fix it, and
+the resulting Lambda error would feed alarm wecare-lambda-errors-any, whose action is the same SNS
+topic (a loop). The heartbeat still raises on any failure, so a broken path is visible there.
+Phone numbers are never logged. A message that is not a CloudWatch alarm is still forwarded
 (subject and first characters of the message), so a security finding is never silently dropped.
 """
 import datetime as dt
@@ -27,6 +33,11 @@ LOG = logging.getLogger()
 LOG.setLevel(logging.INFO)
 
 WABA1_PHONE_NUMBER_ID = "1016149501586345"  # same sender id travel-share and customer auth use
+PHONE_ID = re.compile(r"^[0-9]{10,20}$")
+TRANSIENT_STATUS = {408, 425, 429}
+# Meta error codes that are temporary (server trouble, throttling). The sender turns EVERY Graph
+# error into HTTP 400 with Meta's envelope in the body, so the body decides, not the status.
+TRANSIENT_META_CODES = {1, 2, 4, 17, 32, 341, 613, 80007, 130429, 131016, 131056, 133004}
 SENDER_FUNCTION = os.environ.get("OPS_ALERT_SENDER_FUNCTION", "wecare-whatsapp-business-api:live")
 TEMPLATE = os.environ.get("OPS_ALERT_TEMPLATE", "wecare_ops_alert_v1")
 LANGUAGE = "en"
@@ -38,6 +49,46 @@ _lambda = None
 
 class SendFailed(Exception):
     pass
+class SendRefused(SendFailed):
+    """Permanent provider refusal (4xx): retrying the same message cannot succeed."""
+def _meta_error(result: Any) -> Any:
+    body = result.get("body") if isinstance(result, dict) else None
+    if isinstance(body, str):
+        try:
+            body = json.loads(body)
+        except ValueError:
+            return None
+    return body.get("error") if isinstance(body, dict) else None
+def is_permanent(status: int, result: Any) -> bool:
+    """True only when the refusal is positively known to be final. Unknown shapes retry."""
+    if status in TRANSIENT_STATUS or status >= 500 or status < 400:
+        return False
+    error = _meta_error(result)
+    if isinstance(error, str):  # the sender's own validation error (missing field, bad sender)
+        return True
+    if not isinstance(error, dict):
+        return False
+    nested = error.get("error")
+    if isinstance(nested, dict):  # _graph_api wraps Meta's envelope: {"error": {"error": {...}}}
+        error = nested
+    elif "type" not in error:  # non-JSON Graph reply: code is the HTTP status
+        try:
+            return 400 <= int(error.get("code")) < 500 and int(error.get("code")) not in TRANSIENT_STATUS
+        except (TypeError, ValueError):
+            return False
+    try:
+        code = int(error.get("code"))
+    except (TypeError, ValueError):
+        return False
+    return not (error.get("is_transient") is True or code in TRANSIENT_META_CODES)
+def sender_phone_id() -> str:
+    value = os.environ.get("OPS_ALERT_PHONE_ID", "").strip()
+    if not value:
+        return WABA1_PHONE_NUMBER_ID
+    if not PHONE_ID.match(value):
+        LOG.error(json.dumps({"event": "ops_alert_bad_phone_id"}))
+        raise SendFailed()
+    return value
 
 
 def _client():
@@ -83,7 +134,7 @@ def heartbeat_fields() -> List[str]:
 
 def build_send_event(to: str, fields: List[str]) -> Dict[str, Any]:
     params = [{"type": "text", "text": _clean(v, n)} for v, n in zip(fields, LIMITS)]
-    body = {"to": to, "phoneId": WABA1_PHONE_NUMBER_ID, "templateName": TEMPLATE, "language": LANGUAGE,
+    body = {"to": to, "phoneId": sender_phone_id(), "templateName": TEMPLATE, "language": LANGUAGE,
             "components": [{"type": "body", "parameters": params}]}
     return {"httpMethod": "POST", "path": "/wa-business/messages/send/template", "body": json.dumps(body)}
 
@@ -99,8 +150,11 @@ def send(to: str, fields: List[str]) -> None:
         raise SendFailed() from exc
     status = int(result.get("statusCode") or 500) if isinstance(result, dict) else 500
     if reply.get("FunctionError") or status >= 300:
-        LOG.error("ops_alert_send_refused sender_status=%s function_error=%s", status, bool(reply.get("FunctionError")))
-        raise SendFailed()
+        function_error = bool(reply.get("FunctionError"))
+        permanent = (not function_error) and is_permanent(status, result)
+        LOG.error(json.dumps({"event": "ops_alert_send_refused", "sender_status": status,
+                              "function_error": function_error, "permanent": permanent}))
+        raise (SendRefused if permanent else SendFailed)()
 
 
 def handler(event: Dict[str, Any], _context: Any = None) -> Dict[str, Any]:
@@ -115,13 +169,16 @@ def handler(event: Dict[str, Any], _context: Any = None) -> Dict[str, Any]:
         batches = [fields_from_sns(r) for r in records if isinstance(r, dict) and r.get("Sns")]
     else:
         batches = []
-    failures = 0
+    heartbeat_run = bool(isinstance(event, dict) and event.get("heartbeat"))
+    failures = refused = 0
     for fields in batches:
         try:
             send(to, fields)
+        except SendRefused:
+            refused += 1
         except SendFailed:
             failures += 1
-    LOG.info("ops_alert_done sent=%s failed=%s", len(batches) - failures, failures)
-    if failures:
+    LOG.info("ops_alert_done sent=%s failed=%s refused=%s", len(batches) - failures - refused, failures, refused)
+    if failures or (refused and heartbeat_run):
         raise SendFailed()
-    return {"sent": len(batches)}
+    return {"sent": len(batches) - refused, "refused": refused}
