@@ -29,7 +29,7 @@ export default function VisaDirectory() {
       <label htmlFor="visa-search">Search by destination or SKU</label>
       <input id="visa-search" type="search" placeholder="Try UAE, Japan or France" value={term} onChange={e=>{setTerm(e.target.value);setPage(0); }} />
       <p role="status">{matches.length ? matches.length+(matches.length===1?' destination':' destinations') : 'No matches. Try another name or clear the search.'}</p>
-      <div className={styles.grid}>{matches.slice(page*4,page*4+4).map((p,i)=>{
+      <div className={styles.cards}>{matches.slice(page*4,page*4+4).map((p,i)=>{
         const palette=PUBLIC_SHELF_CARD_PALETTE[i];
         return <article key={p.sku} className="shop-card" data-public-shelf-card="" data-public-shelf-palette="commerce"
           style={{background:palette.fill,'--shop-card-fill':palette.fill,'--shop-card-accent':palette.accent} as React.CSSProperties}>
