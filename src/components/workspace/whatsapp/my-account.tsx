@@ -19,6 +19,26 @@ import { API_BASE } from '../../../config/constants';
 import Button from '../../../components/ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
+type Message = {
+    id?: string | null;
+    direction?: string | null;
+    content?: string | null;
+    status?: string | null;
+    timestamp?: number | null;
+    senderPhone?: string | null;
+    messageType?: string | null;
+};
+
+function isMessage( value: unknown ): value is Message {
+    if ( !value || typeof value !== 'object' || Array.isArray( value ) ) return false;
+    const row = value as Record<string, unknown>;
+    if ( !row.id && !row.content && !row.messageType ) return false;
+    return ( row.timestamp == null || Number.isFinite( row.timestamp ) )
+        && [ 'id', 'direction', 'content', 'status', 'senderPhone', 'messageType' ].every(
+            field => row[ field ] == null || typeof row[ field ] === 'string'
+        );
+}
+
 const card: React.CSSProperties = { background: '#fff', border: '1px solid #e5e5e5', borderRadius: 8, padding: 20, marginBottom: 16 };
 const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #f0f0f0', fontSize: 'var(--text-md)' };
 const key: React.CSSProperties = { color: 'var(--public-muted)' };
@@ -38,7 +58,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
     const [ sending, setSending ] = useState( false );
     const [ addAmt, setAddAmt ] = useState( '' );
     const [ adding, setAdding ] = useState( false );
-    const [ messages, setMessages ] = useState<any[] | 'loading' | 'error'>( 'loading' );
+    const [ messages, setMessages ] = useState<Message[] | 'loading' | 'error'>( 'loading' );
     const [ analytics, setAnalytics ] = useState<any>( null );
 
     const refresh = useRef<() => void>( () => {} );
@@ -153,7 +173,8 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                         const result = await scopedRead( 'messages' );
                         // Always let scopedRead invalidate revoked or mismatched sessions.
                         if ( signal.aborted || request !== latestRequest ) return;
-                        setMessages( Array.isArray( result.messages ) ? result.messages : 'error' );
+                        setMessages( Array.isArray( result.messages ) && result.messages.every( isMessage )
+                            ? result.messages : 'error' );
                     } catch {
                         if ( !signal.aborted && request === latestRequest ) setMessages( 'error' );
                     }

@@ -39,10 +39,12 @@ try {
   const page = await browser.newPage();
   page.setDefaultTimeout(6000);
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', e => { errors.push(e.message); console.error(e.message); });
   const wabaId = 'one';
-  const messages = [{id:'local', content:'Local message'}];
-  const replies = [[503, {}], [200, {wabaId}], [200, {wabaId, messages:[]}],
+  const messages = [{id:'local', content:'Local message', timestamp:0, direction:null, status:null}];
+  const malformed = [{wabaId}, {wabaId, messages:[null]}, {wabaId, messages:[{}]}, {wabaId, messages:[{content:{}}]},
+    {wabaId, messages:[{id:'example',status:{}}]}, {wabaId, messages:[{id:'example',timestamp:{}}]}];
+  const replies = [[503, {}], ...malformed.map(body => [200, body]), [200, {wabaId, messages:[]}],
     [200, {wabaId, messages}], [403, {}]];
   await page.route('**/*', route => route.abort());
   await page.evaluate(values => { window.replies = values; }, replies);
@@ -57,9 +59,12 @@ try {
   await page.evaluate(() => window.resumeMessages());
   await unavailable.waitFor();
   assert.equal(await empty.count(), 0);
-  await refresh.click();
-  await unavailable.waitFor();
-  assert.equal(await empty.count(), 0);
+  for (let i = 0; i < malformed.length; i++) {
+    await refresh.click();
+    await unavailable.waitFor();
+    assert.equal(await empty.count(), 0);
+    assert.deepEqual(errors, []);
+  }
   await refresh.click();
   await empty.waitFor();
   await refresh.click();
