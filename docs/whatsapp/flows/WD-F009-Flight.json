@@ -96,7 +96,7 @@
               },
               {
                 "type": "Footer",
-                "label": "Continue",
+                "label": "Next",
                 "on-click-action": {
                   "name": "data_exchange",
                   "payload": {
@@ -426,7 +426,7 @@
                 "else": [
                   {
                     "type": "Footer",
-                    "label": "Continue",
+                    "label": "Next",
                     "on-click-action": {
                       "name": "data_exchange",
                       "payload": {
@@ -717,7 +717,7 @@
               },
               {
                 "type": "Footer",
-                "label": "Continue",
+                "label": "Next",
                 "on-click-action": {
                   "name": "data_exchange",
                   "payload": {
@@ -1006,7 +1006,7 @@
                 "data-source": [
                   {
                     "id": "next",
-                    "title": "Continue to travellers"
+                    "title": "Travellers"
                   },
                   {
                     "id": "add",
@@ -1016,7 +1016,7 @@
               },
               {
                 "type": "Footer",
-                "label": "Continue",
+                "label": "Next",
                 "on-click-action": {
                   "name": "data_exchange",
                   "payload": {
@@ -1305,7 +1305,7 @@
                 "data-source": [
                   {
                     "id": "next",
-                    "title": "Continue to travellers"
+                    "title": "Travellers"
                   },
                   {
                     "id": "add",
@@ -1315,7 +1315,7 @@
               },
               {
                 "type": "Footer",
-                "label": "Continue",
+                "label": "Next",
                 "on-click-action": {
                   "name": "data_exchange",
                   "payload": {
@@ -1604,7 +1604,7 @@
                 "data-source": [
                   {
                     "id": "next",
-                    "title": "Continue to travellers"
+                    "title": "Travellers"
                   },
                   {
                     "id": "add",
@@ -1614,7 +1614,7 @@
               },
               {
                 "type": "Footer",
-                "label": "Continue",
+                "label": "Next",
                 "on-click-action": {
                   "name": "data_exchange",
                   "payload": {
@@ -1897,7 +1897,7 @@
               },
               {
                 "type": "Footer",
-                "label": "Continue",
+                "label": "Next",
                 "on-click-action": {
                   "name": "data_exchange",
                   "payload": {
@@ -2217,7 +2217,7 @@
               },
               {
                 "type": "Footer",
-                "label": "Continue",
+                "label": "Next",
                 "on-click-action": {
                   "name": "data_exchange",
                   "payload": {
@@ -2394,7 +2394,7 @@
         },
         "button": {
           "type": "string",
-          "__example__": "Continue"
+          "__example__": "Next"
         },
         "heading": {
           "type": "string",
@@ -2488,7 +2488,7 @@
           "__example__": [
             {
               "id": "search",
-              "title": "Continue"
+              "title": "Next"
             }
           ]
         },
@@ -3070,7 +3070,7 @@
                 "then": [
                   {
                     "type": "Footer",
-                    "label": "Continue",
+                    "label": "Next",
                     "on-click-action": {
                       "name": "navigate",
                       "next": {

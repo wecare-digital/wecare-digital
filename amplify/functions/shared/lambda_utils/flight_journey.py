@@ -252,7 +252,7 @@ def _single_review(result):
     outward, _, inward = fields["journey"].partition("\n\n")
     fields["outward"] = outward if fields["trip"] == "Return" else fields["journey"]
     fields["inward"] = inward if fields["trip"] == "Return" else ""
-    fields["actions"][0]["title"] = "Continue"
+    fields["actions"][0]["title"] = "Next"
     return {"screen": "REVIEW", "data": fields}
 
 
@@ -346,7 +346,7 @@ def _review(form, trip, legs, digest=None, mode="review", notice="", memory=""):
                   picking=mode == "pick", description="", matches=[], prompt="", place="", choices="{}")
     fields.update(request=request, people=people, mode=mode, heading=heading, notice=notice,
                   journey=_summary(clean["legs"], digest if mode == "review" else None),
-                  button="Continue" if mode == "review" else "Save changes")
+                  button="Next" if mode == "review" else "Save changes")
     return {"screen": "CHECK", "data": fields}
 
 

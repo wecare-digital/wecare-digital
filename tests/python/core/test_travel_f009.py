@@ -489,7 +489,7 @@ def test_single_continue_for_description_and_manual_entry():
     assert next(x["text"] for x in screen["layout"]["children"][-1]["children"] if x["type"] == "TextBody") == (
         "Example: DEL to BOM 28 Jan, back 4 Feb, 2 adults.")
     items = screen["layout"]["children"][-1]["children"]
-    assert [x.get("label") for x in items if "on-click-action" in x] == ["Continue"]
+    assert [x.get("label") for x in items if "on-click-action" in x] == ["Next"]
     assert not any(x.get("required") for x in items)
     assert items[-1]["on-click-action"]["payload"] == {
         "entry": "itinerary", "query": "${form.query}"}
@@ -502,8 +502,9 @@ def test_single_continue_for_description_and_manual_entry():
 def test_edit_links_and_footer_contract():
     doc = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())
     assert "CHECK" not in {s["id"] for s in doc["screens"]}
+    assert "Continue" not in json.dumps(doc)
     assert doc["routing_model"]["REVIEW"] == ["CONFIRMATION"]
-    assert doc["screens"][-2]["data"]["actions"]["__example__"][0]["title"] == "Continue"
+    assert doc["screens"][-2]["data"]["actions"]["__example__"][0]["title"] == "Next"
     screen, = [s for s in doc["screens"] if s["id"] == "REVIEW"]
     fields = screen["layout"]["children"][-1]["children"]
     conditional = [x for x in fields if "visible" in x and "name" in x]
@@ -515,7 +516,7 @@ def test_edit_links_and_footer_contract():
     footer = fields[-1]
     assert footer["condition"] == "${data.summary} && (${form.next_step} == 'search')"
     assert footer["else"][0]["on-click-action"]["name"] == "data_exchange"
-    assert footer["then"][0]["label"] == "Continue"
+    assert footer["then"][0]["label"] == "Next"
     assert footer["then"][0]["on-click-action"]["next"]["name"] == "CONFIRMATION"
     assert doc["screens"][-1]["layout"]["children"][-1]["label"] == "Search flights"
 
@@ -698,7 +699,7 @@ def test_continue_and_terminal_review_keep_edits(monkeypatch):
         assert edit["screen"] == "REVIEW" and not edit["data"]["summary"]
         review = send("REVIEW", **dict(edit["data"], **changes))
         assert review["screen"] == "REVIEW" and review["data"]["summary"]
-        assert review["data"]["actions"][0] == {"id": "search", "title": "Continue"}
+        assert review["data"]["actions"][0] == {"id": "search", "title": "Next"}
     add = send("REVIEW", **dict(review["data"], next_step="Return"))
     assert add["screen"] == "REVIEW" and add["data"]["returning"]
     saved = send("REVIEW", **dict(add["data"], back=day))
