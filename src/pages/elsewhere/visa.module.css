@@ -1,37 +1,52 @@
-.page{width:min(100% - 40px,960px);margin:0 auto;padding:64px 0 96px;color:var(--public-ink,#162a24);font:400 18px/1.55 var(--font-sans,system-ui);overflow-wrap:anywhere}
-.page h1{font-size:clamp(34px,5vw,58px);letter-spacing:-.045em;line-height:1.1;margin:24px 0}
-.page p,.page li{max-width:68ch;margin:14px 0}
+.page {
+  width:100%;max-width:var(--public-content-max);margin:auto;box-sizing:border-box;
+  padding:calc(var(--public-shell-header-height) + var(--public-hero-top)) var(--public-safe-gutter-right) var(--public-page-bottom) var(--public-safe-gutter-left);
+  font-family:var(--font-sans);font-size:var(--public-body-size);line-height:var(--public-body-leading);
+  font-weight:var(--public-body-weight);letter-spacing:var(--public-body-tracking);color:var(--public-brand-green);overflow-wrap:anywhere;
+}
+.page h1,.page h2{font-weight:var(--public-hero-weight);letter-spacing:var(--public-hero-tracking);line-height:var(--public-hero-leading);margin:0;color:var(--public-heading)}
+.page h1{font-size:var(--public-hero-size);margin:0 0 12px}
+.page>h1{max-width:14ch;margin:16px 0 24px}
+.page mark{color:inherit;border-radius:8px;padding:0 .1em;box-decoration-break:clone}
+.page p{margin:0}
 .page a{color:inherit;text-underline-offset:4px}
-.page input{width:100%;display:block;font:inherit;color:inherit;background:white;border:1px solid #70847c;border-radius:16px;padding:14px;margin:8px 0}
-.page label,.page strong{display:block;font-weight:600;margin-top:20px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
-.grid a,.panel{padding:22px;border:1px solid #d5ddd9;border-radius:20px;text-decoration:none;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
-.grid a:hover,.grid a:focus-visible{background:#f0f7f4;border-color:currentColor}
-.grid strong{font-size:22px;line-height:1.2;margin:0 0 auto}
-.grid span,.page small{font-size:15px}
-.panel{margin:28px 0;background:#f6f9f7}
-.panel p,.panel h2{margin:0}
-.page h2{font-size:24px;line-height:1.25}
-
-.page{padding-top:28px;font-size:16px}
-.page mark{color:inherit;background:#e0f7c8;border-radius:8px;padding:0 4px;box-decoration-break:clone}
-.page .blue{background:#dceaff}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.cards article,.panel{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border:1px solid #d5ddd9;border-radius:20px;min-width:0}
-.cards article{width:100%;height:auto;box-sizing:border-box}
-.logo,.logo img{width:36px;height:auto}
-.cards h2{font-size:20px;margin:0;line-height:1.2;hyphens:auto}
-.cards h2:after{content:'';display:block;width:36px;height:3px;background:var(--shop-card-accent);margin-top:6px}
-.cards small{font-size:13px}
-.cards a,.pager button{background:var(--public-brand-green,#123e32);color:white;border-radius:24px;text-decoration:none;display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;border:none;cursor:pointer}
-.cards a{margin-top:auto;width:100%}
-.pager{display:flex;align-items:center;gap:12px;margin-top:18px}
-.pager button{font-size:22px}
-.pager button:disabled{opacity:.4;cursor:default}
-.pager input{min-width:0;padding:0;accent-color:var(--public-brand-green)}
-.page details{width:100%;border-bottom:1px solid #d5ddd9;padding-bottom:8px}
-.page summary{cursor:pointer;padding:12px 0;font-weight:600}
-.page .panel{background:#ebf8e4;margin:24px 0}
-.panel p,.panel h2{margin:0}
-@media(min-width:800px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:350px){.cards article{padding:9px}.cards h2{font-size:17px}}
+.page small{font-size:var(--public-meta-size)}
+.badge,.row,.tools,.pager{display:flex;align-items:center;gap:10px}
+.badge{background:var(--public-brand-lime);border-radius:40px;padding:5px 10px;width:fit-content;font-weight:600;font-size:var(--public-supporting-size)}
+.badge img,.badge :global(.brand-lockup){width:20px;height:20px}
+.flow,.group,.offer{display:flex;flex-direction:column;min-width:0;gap:20px}
+.flow :global(.bs){margin:0}
+.tools,.row{justify-content:space-between}
+.tools>strong{flex:1 0 auto}
+.tools>:last-child{max-width:48%}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.grid>article[data-public-shelf-card]{display:flex;width:100%;max-width:100%;min-width:0;height:auto;min-height:0;box-sizing:border-box;overflow-wrap:anywhere}
+.grid :global(.shop-card-actions){width:100%}
+.pager{justify-content:center;gap:20px;white-space:nowrap}
+.pager button{border-radius:50%;width:44px;min-width:44px;padding:0}
+.group,.offer{gap:12px;scroll-margin-top:120px}
+.group h2,.row strong,.row h2{font-size:var(--public-section-size,1.4em)}
+.row strong{white-space:nowrap;margin-left:auto}
+.row h2{font-size:var(--public-supporting-size)}
+.row img,.row :global(.brand-lockup){width:34px;height:34px}
+.offer{border:1px solid;border-radius:16px;padding:16px}
+.offer a,.group a{overflow-wrap:anywhere;white-space:normal}
+.fold{border-bottom:1px solid var(--public-hairline);padding-bottom:6px}
+.fold summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:44px;list-style:none;font-weight:600}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary:after{content:'+';font-size:1.4em}
+.fold[open] summary:after{content:'−'}
+.fold ul,.fold ol{padding-inline-start:22px}
+.fold input[type=date]{display:block;box-sizing:border-box;width:100%;min-height:var(--public-form-control-height);font:inherit;color:inherit;border:1px solid var(--public-hairline);border-radius:12px;padding:8px}
+@media(max-width:799px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .page h1{font-size:var(--public-mobile-hero-size);line-height:1.1}
+ :global(body):has(.page) :global(.wc-langbar:not(:has(.wc-panel))){position:relative;inset:auto!important;margin:12px 16px 24px auto}
+}
+@media(max-width:375px){
+ .grid{gap:10px}
+ .grid>article[data-public-shelf-card]{padding:9px}
+ .grid :global(.shop-card-name),.row strong{font-size:var(--public-supporting-size)}
+ .row{flex-wrap:wrap}
+ .page h1{font-size:var(--public-narrow-hero-size)}
+}
