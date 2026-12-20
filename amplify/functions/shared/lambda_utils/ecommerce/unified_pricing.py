@@ -1,11 +1,10 @@
 """Unified WECARE Shop checkout pricing: GST-exclusive catalog bases.
 
-This module is the one money policy for all customer shop SKUs except Contribute:
+This module is the one money policy for all customer shop SKUs:
     ProductsTable base -> 18% supply GST -> Delight (0.5%, max Rs50)
     -> Rs49 Express ONCE per basket -> 2.5% convenience -> 18% GST on fee.
 
-Contribute retains its exact Rs300 gross-target policy, including Rs49 Express,
-in contribute_taxable.py. Internal Rs2 commerce QA bypasses this customer policy.
+Contribute validates its Rs300 base and resulting total in contribute_taxable.py. Internal Rs2 commerce QA bypasses this customer policy.
 
 All computation uses integer paise. The browser never supplies monetary terms.
 The immutable quote is shared across Razorpay, Meta native ORDER_DETAILS,

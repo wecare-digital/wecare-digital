@@ -70,7 +70,7 @@ def _collect_breakdown(kind: str, item_subtotal_paise: int) -> Optional[Dict[str
     """Public preview from the SAME unified checkout calculator, for all five services.
 
     ProductsTable remains the base-price authority; no price is hard-coded.
-    Contribute has its own exact Rs300 gross contract and is not a request service.
+    Contribute has its own Rs300 base contract and is not a request service.
     """
     if kind not in service_requests.SERVICE_KIND_BY_VARIANT.values():
         return None
@@ -79,15 +79,9 @@ def _collect_breakdown(kind: str, item_subtotal_paise: int) -> Optional[Dict[str
 
 
 
-def _contribution_breakdown(catalog_gross_paise: int) -> Dict[str, int]:
-    """Exact 30000-paise Contribute quote under its own taxable policy.
-
-    This preserves Contribute's exact gross target with the common Rs49 Express.
-    Product catalog stores the gross 30000 paise while the mandatory
-    native payment lines transparently reconcile back to that same total.
-    A missing/drifting price fails closed instead of silently repricing.
-    """
-    return contribute_taxable.breakdown(catalog_gross_paise)
+def _contribution_breakdown(catalog_base_paise: int) -> Dict[str, int]:
+    """Compute taxes and charges on the catalog base."""
+    return contribute_taxable.breakdown(catalog_base_paise)
 
 
 def _payment_templates(kind: str) -> Optional[Dict[str, Any]]:

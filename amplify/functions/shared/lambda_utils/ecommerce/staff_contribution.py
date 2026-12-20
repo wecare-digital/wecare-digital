@@ -1,4 +1,4 @@
-"""Staff-native Contribute guard: EXACT six-part taxable ₹300 checkout.
+"""Staff-native Contribute guard: EXACT six-part taxable ₹300 base checkout.
 
 This is a pure validation module. It has no network, IAM or payment-side effects.
 Both the preclaim check and _create's last-before-write gate MUST call the same
@@ -11,16 +11,17 @@ from decimal import Decimal
 
 from lambda_utils.ecommerce import contribute_taxable
 
-STAFF_CONTRIBUTION_TOTAL_PAISE = contribute_taxable.CATALOG_TOTAL_PAISE
+STAFF_CONTRIBUTION_BASE_PAISE = contribute_taxable.ITEM_BASE_PAISE
+STAFF_CONTRIBUTION_TOTAL_PAISE = contribute_taxable.TOTAL_PAYABLE_PAISE
 STAFF_CONTRIBUTION_POLICY = contribute_taxable.POLICY
 
 
 def valid_staff_contribution_snapshot(
     snapshot: Any, *, product_id: str, variant_id: str
 ) -> bool:
-    """True only for one frozen ₹300 Contribute order with every amount reconciled."""
+    """True only for one frozen ₹300 base Contribute order with every amount reconciled."""
     try:
-        terms = contribute_taxable.breakdown(STAFF_CONTRIBUTION_TOTAL_PAISE)
+        terms = contribute_taxable.breakdown(STAFF_CONTRIBUTION_BASE_PAISE)
         quote = snapshot.quote
         if (
             type(quote.total_payable_paise) is not int
@@ -53,7 +54,7 @@ def valid_staff_contribution_snapshot(
         metadata = frozen.get("pricingMetadata")
         if not isinstance(metadata, Mapping) or (
             metadata.get("policy") != STAFF_CONTRIBUTION_POLICY
-            or metadata.get("catalogGrossPaise") != terms["catalogGrossPaise"]
+            or metadata.get("catalogBasePaise") != terms["catalogBasePaise"]
             or metadata.get("discountPaise") != terms["delightPaise"]
             or metadata.get("supplyGstPaise") != terms["supplyGstPaise"]
         ):
@@ -95,9 +96,9 @@ def valid_staff_contribution_catalog_record(
     row = candidates[0]
     price = row.get("priceMinor")
     if type(price) is int:
-        return price == STAFF_CONTRIBUTION_TOTAL_PAISE
+        return price == STAFF_CONTRIBUTION_BASE_PAISE
     if type(price) is Decimal and price.is_finite():
-        return price == Decimal(STAFF_CONTRIBUTION_TOTAL_PAISE)
+        return price == Decimal(STAFF_CONTRIBUTION_BASE_PAISE)
     return False
 
 

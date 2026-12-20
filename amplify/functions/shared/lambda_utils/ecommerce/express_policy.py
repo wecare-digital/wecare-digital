@@ -2,7 +2,7 @@
 
 A customer basket pays ONE Express amount, not one amount per line:
 * Every paid customer checkout: ₹49, including Contribute, Vault and Submit Request.
-* Contribute retains its exact ₹300 gross contract.
+* Contribute retains its ₹300 base contract.
 * Shipment Track: free nonpayment action; never enters paid checkout.
 * Checkout isolation remains tied to identity, not fee tiers.
 The unlisted commerce verification SKUs are internal QA, not customer items.

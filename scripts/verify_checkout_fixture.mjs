@@ -52,8 +52,8 @@ async function withIsolatedBrowser(run) {
 }
 const failures=[], evidence=[];
 const profile = {status:'PROFILE_READY', contactId:'qa-contact', name:'Synthetic Customer', firstName:'Synthetic', lastName:'Customer', profileComplete:true, companyName:'Synthetic organisation', designation:'Tester', addressComplete:true, address:{addressLine1:'Synthetic street',addressLine2:'Synthetic unit',locality:'Synthetic area',city:'Kolkata',state:'West Bengal',postalCode:'700001',country:'India',countryCode:'IN',fullAddress:'Synthetic street, Synthetic unit, Synthetic area, Kolkata'}, phone:'', email:''};
-const amount=30000, productId='24fa0f39-330b-5365-b7eb-9caf27ad37f1', variantId='CNT5Q2M8';
-const quote = delta => ({status:'QUOTE_READY',quote:{currency:'INR',items:[{name:'Contribution',quantity:1,unitPricePaise:20645,totalPaise:20645}],charges:{merchandisePaise:20645,supplyGstPaise:3716,discountPaise:121,deliveryPaise:4900,convenienceFeePaise:729+delta,convenienceGstPaise:131,totalPaise:amount+delta}}});
+const amount=41307, productId='24fa0f39-330b-5365-b7eb-9caf27ad37f1', variantId='CNT5Q2M8';
+const quote = delta => ({status:'QUOTE_READY',quote:{currency:'INR',items:[{name:'Contribution',quantity:1,unitPricePaise:30000,totalPaise:30000}],charges:{merchandisePaise:30000,supplyGstPaise:5400,discountPaise:177,deliveryPaise:4900,convenienceFeePaise:1003+delta,convenienceGstPaise:181,totalPaise:amount+delta}}});
 const attempt='qa-attempt', order='WD-ORD-QA0001';
 
 const allowedStatic = url => allowedCheckoutStatic(url, origin);
@@ -390,7 +390,7 @@ async function runScenario(browser,width,mode) {
     assert.equal(prepare,0,'Review cannot initiate a payment');
     assert.equal(reviewedReceipt.receiptCount,1,'One authoritative receipt in the payment panel');
     assert.deepEqual(reviewedReceipt.labels,['Items Subtotal','Delight','Express','Convenience Fee','GST','Amount payable']);
-    assert.match(reviewedReceipt.total,/300(?:\\.00)?/);
+    assert.match(reviewedReceipt.total,/413\.07/);
     assert.equal(await page.locator('.cart-payment-panel .receipt-items').count(),0,'Cart already lists items');
     assert.equal(await page.getByRole('button',{name:'Refresh prices',exact:true}).count(),0);
     assert.equal(await page.getByRole('link',{name:'Check existing payment',exact:true}).count(),0);
@@ -401,7 +401,7 @@ async function runScenario(browser,width,mode) {
       return !!total&&!!pay&&total.getBoundingClientRect().bottom<=pay.getBoundingClientRect().top+1;
     }),'Verified total is directly above Pay');
     await captureSnapshot('quoted');
-    assert.match(await page.locator('.receipt-total').innerText(),/300(?:\.00)?/);
+    assert.match(await page.locator('.receipt-total').innerText(),/413\.07/);
     assert.equal(await page.getByRole('button',{name:'Pay on WhatsApp',exact:true}).count(),0);
     await pay.click();
     if (['prepared-race','malformed-options','prepared-amount-change'].includes(mode)) {
@@ -414,7 +414,7 @@ async function runScenario(browser,width,mode) {
     }
     await page.waitForFunction(()=>window.__qaRazorpayOpen===1);
     assert.equal(await page.evaluate(()=>sessionStorage.getItem('qa-checkout-sdk-open-count')),'1','Exactly one initial SDK opening');
-    assert.deepEqual(await page.evaluate(()=>window.__qaRazorpayOptions),{amount:30000,currency:'INR'});
+    assert.deepEqual(await page.evaluate(()=>window.__qaRazorpayOptions),{amount:41307,currency:'INR'});
     assert.ok(await pay.isDisabled());
     assert.equal(prepare,1);
     if (mode==='failed-window') {
@@ -433,14 +433,14 @@ async function runScenario(browser,width,mode) {
     // Shallow navigation can retain window counters; full navigation resets
     // them. The tab-local count must prove exactly one additional SDK opening.
     await page.waitForFunction(()=>sessionStorage.getItem('qa-checkout-sdk-open-count')==='2'&&typeof window.__qaCapture==='function');
-    assert.deepEqual(await page.evaluate(()=>window.__qaRazorpayOptions),{amount:30000,currency:'INR'});
+    assert.deepEqual(await page.evaluate(()=>window.__qaRazorpayOptions),{amount:41307,currency:'INR'});
     assert.equal(resumed,1);assert.equal(prepare,1);
     await page.evaluate(()=>window.__qaCapture());
     await page.waitForURL(url=>url.pathname==='/checkout/'&&url.searchParams.has('a'),{timeout:30000});
     await page.getByText(order,{exact:true}).waitFor({state:'visible'});
     await page.getByRole('heading',{name:'Price breakdown'}).waitFor();
     assert.ok(statusRejected&&statusRefreshed,'A rejected status token must renew before displaying the receipt');
-    assert.match(await page.locator('.receipt-total').innerText(),/300(?:\.00)?/);
+    assert.match(await page.locator('.receipt-total').innerText(),/413\.07/);
     await captureSnapshot('inline-receipt');
     assert.equal(await page.evaluate(()=>sessionStorage.getItem('qa-checkout-sdk-open-count')),'2','No extra SDK opening after capture');
     assert.equal(resumed,1);assert.equal(prepare,1);assert.equal(verify,1);
@@ -1354,7 +1354,7 @@ async function verifyAccountRecovery() {
       await retry.waitFor({state:'visible'});
       assert.equal(await b.evaluate(()=>window.__recoveryOpen||0),0);
       assert.equal(await b.getByRole('button',{name:'Download invoice',exact:true}).count(),0);
-      assert.match(await b.locator('.receipt-total').innerText(),/300(?:\.00)?/);
+      assert.match(await b.locator('.receipt-total').innerText(),/413\.07/);
       await retry.click();
       await b.getByText('Your payment is still being checked. Please check the status again.',{exact:true}).waitFor();
       assert.equal(await b.evaluate(()=>window.__recoveryOpen||0),0);
@@ -1493,11 +1493,11 @@ async function verifyProductCataloguePrice() {
       const path=new URL('/elsewhere/trip/',origin).href;
       await page.goto(path,{waitUntil:'domcontentloaded'});
       const action=page.getByRole('button',{name:'Checkout',exact:true});
-      await page.waitForFunction(()=>document.querySelector('.pbb-price')?.textContent==='₹123.00');
+      await page.waitForFunction(()=>document.querySelector('.pbb-price')?.textContent==='Base price · ₹123.00');
       assert.equal(await action.isEnabled(),true);
       base=45600;
       await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-      await page.waitForFunction(()=>document.querySelector('.pbb-price')?.textContent==='₹456.00');
+      await page.waitForFunction(()=>document.querySelector('.pbb-price')?.textContent==='Base price · ₹456.00');
       assert.equal(await action.isEnabled(),true);
       sku='Z17MZGIL';
       await page.evaluate(()=>window.dispatchEvent(new Event('focus')));

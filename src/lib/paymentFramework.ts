@@ -34,13 +34,13 @@ export const FRAMEWORK_INPUTS: Record<FrameworkSection, FrameworkInput[]> = {
   contribute: [
     {field: 'Saved customer', source: 'Contacts selector', control: 'Staff selects; backend re-verifies identity and phone.'},
     {field: 'Reference (3–60 characters), note (up to 240)', source: 'Create review draft', control: 'Local staff review only. Neither value is submitted to the payment sender or WhatsApp body.'},
-    {field: '₹300.00 exact total, including ₹15 Express', source: 'Catalog product and canonical taxable quote', control: 'Not editable. Every fee/tax line must match the frozen server contract.'},
+    {field: '₹300 base plus taxes and charges, including ₹49 Express', source: 'Catalog product and canonical taxable quote', control: 'Not editable. Every fee/tax line must match the frozen server contract.'},
     {field: 'Admin/MFA, template approval and backend readiness', source: 'Staff authorization and provider/backend reads', control: 'All required again at send time; a successful preview cannot authorize payment.'},
   ],
 };
 export function frameworkStages(section: FrameworkSection): FrameworkStage[] {
   const stages: FrameworkStage[] = [{name: 'Prepare and review', direction: 'Staff → backend', type: 'Workspace form / read APIs',
-    gate: section === 'vault' ? 'Private upload is confirmed; exact file and owner reviewed.' : section === 'contribute' ? 'Saved recipient, exact ₹300 quote, Admin/MFA and payment readiness.' : 'New or saved invoice, customer, address and server totals reviewed.',
+    gate: section === 'vault' ? 'Private upload is confirmed; exact file and owner reviewed.' : section === 'contribute' ? 'Saved recipient, verified Contribute quote, Admin/MFA and payment readiness.' : 'New or saved invoice, customer, address and server totals reviewed.',
     timing: 'Staff-controlled. No automatic customer send from Display.', response: 'Saved/verified record or explicit validation failure.'},
   {name: 'Review & Pay', direction: 'Outgoing → customer', type: 'template', role: 'payment',
     gate: 'Explicit staff confirmation and backend payment/template validation.', timing: 'No configured wait; API/provider latency varies.',
@@ -72,6 +72,6 @@ export const FRAMEWORK_GAPS = [
   {title: 'Template references and approval', detail: 'Stored IDs are source registry references. Current approval and required components must be verified by the sender; framework lookup status does not enable sending.'},
   {title: 'Uncertain sends and reloads', detail: 'Browser attempt locks are scoped to mounted components. Durable backend send claims govern replay, navigation, reloads and other staff clients. Unknown outcomes require reconciliation.'},
   {title: 'Collect reference ownership', detail: 'Architecture says references are server-owned, while Collect currently supplies a browser reference for invoice deduplication. Coordinate a backend idempotency migration before changing that existing contract.'},
-  {title: 'Contribute evidence is spread across records', detail: 'Catalog orders, payment activity and invoice references must be correlated. A matching name or ₹300 amount alone is insufficient evidence of a contribution.'},
+  {title: 'Contribute evidence is spread across records', detail: 'Catalog orders, payment activity and invoice references must be correlated. A matching name or payment amount alone is insufficient evidence of a contribution.'},
   {title: 'Release verification', detail: 'Authenticated live QA and provider readiness require per-release verification. The locked TypeScript version is compatible with the lint parser; source checks do not prove customer delivery.'},
 ];

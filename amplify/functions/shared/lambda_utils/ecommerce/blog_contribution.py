@@ -212,7 +212,9 @@ def prepare_contribution(*,
         raise ContributionRejected("MISSING_POST")
     if not request_key:
         raise ContributionRejected("MISSING_REQUEST_KEY")
-    amount_paise = validate_contribution_amount(requested_amount_paise, currency=currency)
+    from lambda_utils.ecommerce import contribute_taxable
+    base_paise = validate_contribution_amount(requested_amount_paise, currency=currency)
+    amount_paise = contribute_taxable.breakdown(base_paise)["totalPayablePaise"]
 
     # The request-key owner: the customer when signed in, else a stable anonymous marker so the
     # key namespace is never empty (which reserve_checkout_request_key refuses).

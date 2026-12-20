@@ -1249,7 +1249,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                       if(!preset){setInvForm(current=>({...current,shipping:String(config.default_shipping),items:[NEW_ITEM()]}));return;}
                       if(preset.workflow!=='collect'){const service=SERVICE_CHOICES.find(s=>s.slug===preset.workflow);void router.push(preset.workflow==='contribute'||preset.workflow==='vault'?{pathname:'/ws/operations/payments',query:{view:preset.workflow,tab:'create'}}:service?.path||'/ws/operations/service?view=requests');return;}
                       setInvForm(current=>({...current,shipping:(preset.expressPaise/100).toFixed(2),items:[{presetId:preset.id,name:preset.name,unitPrice:(preset.basePaise/100).toFixed(2),quantity:'1',gstRate:'18',hsnSac:''}]}));
-                    }} options={[{value:'',label:'Custom item'},...FIXED_ITEMS.filter(p=>p.id!=='fixed-28').map(p=>({value:p.id,label:`${p.name} · ₹${(p.totalPayablePaise/100).toFixed(2)} final`}))]} /><small>28 paid items. Track is a free order action. Target-bound services open their existing workflow; Contribute opens its ₹300 payment form. The server verifies preset prices.</small></div>
+                    }} options={[{value:'',label:'Custom item'},...FIXED_ITEMS.filter(p=>p.id!=='fixed-28').map(p=>({value:p.id,label:`${p.name} · ₹${(p.totalPayablePaise/100).toFixed(2)} final`}))]} /><small>28 paid items. Track is a free order action. Target-bound services open their existing workflow; Contribute opens its ₹300 base-price form. The server verifies preset prices.</small></div>
                     <div className="pf-item-card-list">
                       { invForm.items.map( ( it, i ) => (
                         <div className="pf-item-card" key={ i }>

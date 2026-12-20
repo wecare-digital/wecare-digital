@@ -172,7 +172,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, selecti
   const close = <Button type="button" className="osf-action" variant="ghost" onClick={ onClose }>Cancel</Button>;
   if ( action === 'subscribe' || action === 'customer-information' ) return <SubscribeForm token={ token } onExpired={ onExpired } orderNumber={ linked || undefined } onClose={ onClose } editing paidSubscribe={action === 'subscribe'} />;
   if ( action === 'contribute' ) return <OrderServiceFrame title="Contribute" orderNumber={ linked || undefined } heading="Give back" description="Review your contribution before continuing to website checkout.">
-    <div className="osf-price"><span>Contribution</span><strong>{ CONTRIBUTION_AMOUNT_LABEL }</strong></div>
+    <div className="osf-price"><span>Contribution before taxes and charges</span><strong>{ CONTRIBUTION_AMOUNT_LABEL }</strong></div>
     <p className="osf-notice">Final amount and applicable charges are confirmed at checkout.</p>
     <div className="osf-actions"><a className="osf-action" data-wc-action="primary" data-wc-action-arrow="" href={ CONTRIBUTE_CTA_HREF + ( linked ? '&requestOrder=' + encodeURIComponent( linked ) : '' ) }>Review &amp; Pay</a>{ close }</div>
   </OrderServiceFrame>;

@@ -42,7 +42,7 @@ assert report["ok"], report["issues"]
 assert report["productCount"]==report["variantCount"]==len(report["priceCards"])==38
 cards={c["slug"]:c for c in report["priceCards"]}
 assert cards["elsewhere-trip"]["totalPayablePaise"]==113710
-assert cards["contribute"]["totalPayablePaise"]==30000
+assert cards["contribute"]["totalPayablePaise"]==41307
 assert cards["subscribe"]["totalPayablePaise"]==8067
 assert cards["subscribe"]["availability"]=="guarded"
 sub=next(r for r in rows if r["slug"]=="subscribe")
