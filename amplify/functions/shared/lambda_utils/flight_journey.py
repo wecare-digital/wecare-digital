@@ -131,7 +131,9 @@ def route(action, screen, data, token):
         return start
     try:
         digest = verify_launch(token, boto3.resource("dynamodb"))
-        if screen == "DESCRIBE":
+        if screen == "PREFILL":
+            return _edited(data)
+        if screen == "TRIP":
             return _describe(data.get("query"), digest)
         if screen == "REVIEW":
             unpack(data["request"])
@@ -168,13 +170,13 @@ def _describe(query, digest):
     from lambda_utils.flight_description import parse
 
     def retry(message):
-        return {"screen": "DESCRIBE", "data": {"notice": message}}
+        return {"screen": "TRIP", "data": {"notice": message}}
 
     try:
         trip, legs, pax = parse(query, flight.datetime.now(flight.timezone.utc).date())
         places = list(dict.fromkeys(p for leg in legs for p in leg[:2]))
         if len(places) > 7:
-            return retry("Go back and choose trip details for this route.")
+            return retry("Choose trip details for this route.")
         client = boto3.client("lambda", config=Config(connect_timeout=1, read_timeout=5,
                                                        retries={"total_max_attempts": 1}))
         codes = {}
@@ -184,11 +186,37 @@ def _describe(query, digest):
                 found = job.result()
                 exact = [x for x in found if x["id"] == p.upper()]
                 if len(exact or found) != 1:
-                    return retry("Use a three-letter airport code for each city or go back to choose airports.")
+                    return retry("Use a three-letter airport code for each city or choose airports.")
                 codes[p] = (exact or found)[0]["id"]
         legs = [[codes[a], codes[b], day] for a, b, day in legs]
-        return _review(_form(trip, legs, {**DEFAULTS, **pax}), trip, legs)
+        values = {**DEFAULTS, **pax}
+        _form(trip, legs, values)
+        count = 1 if trip == "Return" else len(legs)
+        fields = dict(trip=trip, count=str(count), notice="", **values)
+        fields["back"] = legs[-1][2] if trip == "Return" else ""
+        for i in range(1, 7):
+            if i > 1:
+                fields[f"show{i}"] = i <= count
+            origin, dest, day = legs[i-1] if i <= count else ("", "", "")
+            fields.update({f"from{i}": origin, f"to{i}": dest, f"date{i}": day})
+        return {"screen": "PREFILL", "data": fields}
     except (ValueError, KeyError, TypeError):
-        return retry("Check cities, dates and travellers. Follow the example or go back to choose details.")
+        return retry("Check cities, dates and travellers. Follow the example or choose details.")
     except Exception:
         return retry("Airport lookup is unavailable. Please try again shortly.")
+
+
+def _edited(data):
+    try:
+        count = int(data["count"])
+        trip = data["trip"]
+        if not 1 <= count <= 6 or (trip != "Multi-city" and count != 1):
+            raise ValueError
+        legs = [[data[f"from{i}"].strip().upper(), data[f"to{i}"].strip().upper(), data[f"date{i}"]]
+                for i in range(1, count + 1)]
+        if trip == "Return":
+            legs.append([legs[0][1], legs[0][0], data["back"]])
+        form = _form(trip, legs, data)
+        return _review(form, trip, legs)
+    except (KeyError, ValueError, TypeError, AttributeError):
+        return {"screen": "TRIP", "data": {"notice": "Check airport codes, dates and traveller counts."}}

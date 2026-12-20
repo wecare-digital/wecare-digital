@@ -378,7 +378,7 @@ def test_optional_flight_removal_preserves_only_completed_legs():
             assert action["next"]["name"] == "TRAVELLERS"
             assert action["payload"] == {"trip": "${data.trip}", "history": "${data.history}", "notice": ""}
         assert ("＋ Add another flight" in json.dumps(fields, ensure_ascii=False)) == (count < 5)
-    assert flow["screens"][-1]["layout"]["children"][2]["text"] == "Ready to explore?"
+    assert flow["screens"][-1]["layout"]["children"][2]["text"] == "Trip ready"
 
 
 @pytest.mark.parametrize("query", [
@@ -411,12 +411,15 @@ def test_describe_review_and_ambiguity(monkeypatch):
     day = flight.datetime.now(flight.timezone.utc).strftime("%d %b %Y")
     query = f"CCU to DEL {day}, 2 adults, business"
     result = j._describe(query, "digest")
-    assert result["screen"] == "REVIEW"
+    assert result["screen"] == "PREFILL"
+    assert result["data"]["from1"] == "CCU" and result["data"]["adults"] == "2"
+    result = j._edited({**result["data"], "to1": "BOM"})
+    assert j.unpack(result["data"]["request"])["to_1"] == "BOM"
     assert j.unpack(result["data"]["request"])["cabin"] == "Business"
     monkeypatch.setattr(j, "_places", lambda *args: [{"id":"LHR"}, {"id":"LGW"}])
-    assert j._describe("London to Delhi 28 Jan", "digest")["screen"] == "DESCRIBE"
+    assert j._describe("London to Delhi 28 Jan", "digest")["screen"] == "TRIP"
     for bad in ["", "x"*201, "DEL to BOM 31 Feb", "DEL to BOM 10 Jan, 20 adults"]:
-        assert j._describe(bad, "digest")["screen"] == "DESCRIBE"
+        assert j._describe(bad, "digest")["screen"] == "TRIP"
 
 
 def test_description_year_boundary():
@@ -424,3 +427,22 @@ def test_description_year_boundary():
     _, legs, people = parse("CCU to DEL 29 Dec, back 2 Jan, 2 children, 1 infant", date(2026, 1, 15))
     assert legs[-1][-1] == "2027-01-02"
     assert people == {"children": "2", "infants": "1"}
+
+
+@pytest.mark.parametrize("returning", [True, False])
+def test_first_screen_through_editable_itinerary(monkeypatch, returning):
+    from lambda_utils import flight_journey as j
+    monkeypatch.setattr(j.boto3, "client", Mock())
+    monkeypatch.setattr(j.boto3, "resource", Mock())
+    monkeypatch.setattr(j, "verify_launch", lambda *args: "approved")
+    monkeypatch.setattr(j, "_places", lambda c, d, p: [{"id": p.upper()}])
+    day = flight.datetime.now(flight.timezone.utc).strftime("%d %b %Y")
+    query = f"DEL to BOM {day}, " + ("back " if returning else "then CCU ") + day
+    filled = j.route("data_exchange", "TRIP", {"query": query}, "test")
+    assert filled["screen"] == "PREFILL"
+    assert filled["data"]["show2"] is not returning
+    assert filled["data"]["back" if returning else "date2"] == filled["data"]["date1"]
+    edited = dict(filled["data"], adults="2")
+    result = j.route("data_exchange", "PREFILL", edited, "test")
+    assert result["screen"] == "REVIEW"
+    assert j.unpack(result["data"]["request"])["adults"] == "2"

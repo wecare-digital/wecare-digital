@@ -4,7 +4,7 @@
   "routing_model": {
     "TRIP": [
       "ITINERARY",
-      "DESCRIBE"
+      "PREFILL"
     ],
     "ITINERARY": [
       "SECOND",
@@ -36,7 +36,7 @@
       "CONFIRMATION"
     ],
     "CONFIRMATION": [],
-    "DESCRIBE": [
+    "PREFILL": [
       "REVIEW"
     ]
   },
@@ -44,7 +44,12 @@
     {
       "id": "TRIP",
       "title": "Trips",
-      "data": {},
+      "data": {
+        "notice": {
+          "type": "string",
+          "__example__": ""
+        }
+      },
       "layout": {
         "type": "SingleColumnLayout",
         "children": [
@@ -66,29 +71,46 @@
           },
           {
             "type": "TextHeading",
-            "text": "Where would you like to go?"
+            "text": "Describe your trip"
           },
           {
             "type": "TextBody",
-            "text": "Describe your trip or choose a trip type below."
+            "text": "Delhi to Mumbai 28 Jan, back 4 Feb, 2 adults"
           },
           {
             "type": "Form",
             "name": "trip_form",
             "children": [
               {
+                "type": "TextArea",
+                "name": "query",
+                "label": "Your trip",
+                "required": false,
+                "max-length": 200
+              },
+              {
                 "type": "EmbeddedLink",
-                "text": "Describe your trip",
+                "text": "Fill in my itinerary",
                 "on-click-action": {
-                  "name": "navigate",
-                  "next": {
-                    "type": "screen",
-                    "name": "DESCRIBE"
-                  },
+                  "name": "data_exchange",
                   "payload": {
-                    "notice": ""
+                    "query": "${form.query}"
                   }
                 }
+              },
+              {
+                "type": "If",
+                "condition": "${data.notice} != ''",
+                "then": [
+                  {
+                    "type": "TextBody",
+                    "text": "${data.notice}"
+                  }
+                ]
+              },
+              {
+                "type": "TextSubheading",
+                "text": "Or choose your trip manually"
               },
               {
                 "type": "RadioButtonsGroup",
@@ -1873,12 +1895,136 @@
       }
     },
     {
-      "id": "DESCRIBE",
+      "id": "PREFILL",
       "title": "Itinerary",
       "data": {
         "notice": {
           "type": "string",
           "__example__": ""
+        },
+        "trip": {
+          "type": "string",
+          "__example__": "Return"
+        },
+        "count": {
+          "type": "string",
+          "__example__": "2"
+        },
+        "from1": {
+          "type": "string",
+          "__example__": "DEL"
+        },
+        "to1": {
+          "type": "string",
+          "__example__": "BOM"
+        },
+        "date1": {
+          "type": "string",
+          "__example__": "2027-01-28"
+        },
+        "from2": {
+          "type": "string",
+          "__example__": "DEL"
+        },
+        "to2": {
+          "type": "string",
+          "__example__": "BOM"
+        },
+        "date2": {
+          "type": "string",
+          "__example__": "2027-01-28"
+        },
+        "show2": {
+          "type": "boolean",
+          "__example__": false
+        },
+        "from3": {
+          "type": "string",
+          "__example__": "DEL"
+        },
+        "to3": {
+          "type": "string",
+          "__example__": "BOM"
+        },
+        "date3": {
+          "type": "string",
+          "__example__": "2027-01-28"
+        },
+        "show3": {
+          "type": "boolean",
+          "__example__": false
+        },
+        "from4": {
+          "type": "string",
+          "__example__": "DEL"
+        },
+        "to4": {
+          "type": "string",
+          "__example__": "BOM"
+        },
+        "date4": {
+          "type": "string",
+          "__example__": "2027-01-28"
+        },
+        "show4": {
+          "type": "boolean",
+          "__example__": false
+        },
+        "from5": {
+          "type": "string",
+          "__example__": "DEL"
+        },
+        "to5": {
+          "type": "string",
+          "__example__": "BOM"
+        },
+        "date5": {
+          "type": "string",
+          "__example__": "2027-01-28"
+        },
+        "show5": {
+          "type": "boolean",
+          "__example__": false
+        },
+        "from6": {
+          "type": "string",
+          "__example__": "DEL"
+        },
+        "to6": {
+          "type": "string",
+          "__example__": "BOM"
+        },
+        "date6": {
+          "type": "string",
+          "__example__": "2027-01-28"
+        },
+        "show6": {
+          "type": "boolean",
+          "__example__": false
+        },
+        "back": {
+          "type": "string",
+          "__example__": "2027-02-04"
+        },
+        "adults": {
+          "type": "string",
+          "__example__": "1"
+        },
+        "children": {
+          "type": "string",
+          "__example__": "0"
+        },
+        "infants": {
+          "type": "string",
+          "__example__": "0"
+        },
+        "infant_seats": {
+          "type": "string",
+          "__example__": "0"
+        },
+        "cabin": {
+          "type": "string",
+          "__example__": "Economy"
         }
       },
       "layout": {
@@ -1902,27 +2048,16 @@
           },
           {
             "type": "TextHeading",
-            "text": "Describe your trip"
+            "text": "${data.trip}"
           },
           {
             "type": "TextBody",
-            "text": "Delhi to Mumbai 28 Jan, back 4 Feb, 2 adults, economy"
-          },
-          {
-            "type": "TextCaption",
-            "text": "For multiple cities, try Delhi to Mumbai 28 Jan then Goa 2 Feb. Include only travel details."
+            "text": "Check your airports, dates and travellers."
           },
           {
             "type": "Form",
-            "name": "description",
+            "name": "details",
             "children": [
-              {
-                "type": "TextArea",
-                "name": "query",
-                "label": "Your trip",
-                "required": true,
-                "max-length": 200
-              },
               {
                 "type": "If",
                 "condition": "${data.notice} != ''",
@@ -1934,16 +2069,485 @@
                 ]
               },
               {
+                "type": "TextInput",
+                "name": "from1",
+                "label": "From",
+                "required": true,
+                "min-chars": 3,
+                "max-chars": 3,
+                "helper-text": "Airport code"
+              },
+              {
+                "type": "TextInput",
+                "name": "to1",
+                "label": "To",
+                "required": true,
+                "min-chars": 3,
+                "max-chars": 3,
+                "helper-text": "Airport code"
+              },
+              {
+                "type": "DatePicker",
+                "name": "date1",
+                "label": "Departure",
+                "required": true
+              },
+              {
+                "type": "If",
+                "condition": "${data.show2}",
+                "then": [
+                  {
+                    "type": "TextSubheading",
+                    "text": "Next flight"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "from2",
+                    "label": "From",
+                    "required": true,
+                    "min-chars": 3,
+                    "max-chars": 3,
+                    "helper-text": "Airport code"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "to2",
+                    "label": "To",
+                    "required": true,
+                    "min-chars": 3,
+                    "max-chars": 3,
+                    "helper-text": "Airport code"
+                  },
+                  {
+                    "type": "DatePicker",
+                    "name": "date2",
+                    "label": "Departure",
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "type": "If",
+                "condition": "${data.show3}",
+                "then": [
+                  {
+                    "type": "TextSubheading",
+                    "text": "Next flight"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "from3",
+                    "label": "From",
+                    "required": true,
+                    "min-chars": 3,
+                    "max-chars": 3,
+                    "helper-text": "Airport code"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "to3",
+                    "label": "To",
+                    "required": true,
+                    "min-chars": 3,
+                    "max-chars": 3,
+                    "helper-text": "Airport code"
+                  },
+                  {
+                    "type": "DatePicker",
+                    "name": "date3",
+                    "label": "Departure",
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "type": "If",
+                "condition": "${data.show4}",
+                "then": [
+                  {
+                    "type": "TextSubheading",
+                    "text": "Next flight"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "from4",
+                    "label": "From",
+                    "required": true,
+                    "min-chars": 3,
+                    "max-chars": 3,
+                    "helper-text": "Airport code"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "to4",
+                    "label": "To",
+                    "required": true,
+                    "min-chars": 3,
+                    "max-chars": 3,
+                    "helper-text": "Airport code"
+                  },
+                  {
+                    "type": "DatePicker",
+                    "name": "date4",
+                    "label": "Departure",
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "type": "If",
+                "condition": "${data.show5}",
+                "then": [
+                  {
+                    "type": "TextSubheading",
+                    "text": "Next flight"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "from5",
+                    "label": "From",
+                    "required": true,
+                    "min-chars": 3,
+                    "max-chars": 3,
+                    "helper-text": "Airport code"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "to5",
+                    "label": "To",
+                    "required": true,
+                    "min-chars": 3,
+                    "max-chars": 3,
+                    "helper-text": "Airport code"
+                  },
+                  {
+                    "type": "DatePicker",
+                    "name": "date5",
+                    "label": "Departure",
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "type": "If",
+                "condition": "${data.show6}",
+                "then": [
+                  {
+                    "type": "TextSubheading",
+                    "text": "Next flight"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "from6",
+                    "label": "From",
+                    "required": true,
+                    "min-chars": 3,
+                    "max-chars": 3,
+                    "helper-text": "Airport code"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "to6",
+                    "label": "To",
+                    "required": true,
+                    "min-chars": 3,
+                    "max-chars": 3,
+                    "helper-text": "Airport code"
+                  },
+                  {
+                    "type": "DatePicker",
+                    "name": "date6",
+                    "label": "Departure",
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "type": "If",
+                "condition": "${data.trip} == 'Return'",
+                "then": [
+                  {
+                    "type": "DatePicker",
+                    "name": "back",
+                    "label": "Return",
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "type": "Dropdown",
+                "name": "adults",
+                "label": "Adults",
+                "required": true,
+                "data-source": [
+                  {
+                    "id": "1",
+                    "title": "1"
+                  },
+                  {
+                    "id": "2",
+                    "title": "2"
+                  },
+                  {
+                    "id": "3",
+                    "title": "3"
+                  },
+                  {
+                    "id": "4",
+                    "title": "4"
+                  },
+                  {
+                    "id": "5",
+                    "title": "5"
+                  },
+                  {
+                    "id": "6",
+                    "title": "6"
+                  },
+                  {
+                    "id": "7",
+                    "title": "7"
+                  },
+                  {
+                    "id": "8",
+                    "title": "8"
+                  },
+                  {
+                    "id": "9",
+                    "title": "9"
+                  }
+                ]
+              },
+              {
+                "type": "Dropdown",
+                "name": "children",
+                "label": "Children",
+                "required": true,
+                "data-source": [
+                  {
+                    "id": "0",
+                    "title": "0"
+                  },
+                  {
+                    "id": "1",
+                    "title": "1"
+                  },
+                  {
+                    "id": "2",
+                    "title": "2"
+                  },
+                  {
+                    "id": "3",
+                    "title": "3"
+                  },
+                  {
+                    "id": "4",
+                    "title": "4"
+                  },
+                  {
+                    "id": "5",
+                    "title": "5"
+                  },
+                  {
+                    "id": "6",
+                    "title": "6"
+                  },
+                  {
+                    "id": "7",
+                    "title": "7"
+                  },
+                  {
+                    "id": "8",
+                    "title": "8"
+                  },
+                  {
+                    "id": "9",
+                    "title": "9"
+                  }
+                ]
+              },
+              {
+                "type": "Dropdown",
+                "name": "infants",
+                "label": "Infants on a lap",
+                "required": true,
+                "data-source": [
+                  {
+                    "id": "0",
+                    "title": "0"
+                  },
+                  {
+                    "id": "1",
+                    "title": "1"
+                  },
+                  {
+                    "id": "2",
+                    "title": "2"
+                  },
+                  {
+                    "id": "3",
+                    "title": "3"
+                  },
+                  {
+                    "id": "4",
+                    "title": "4"
+                  },
+                  {
+                    "id": "5",
+                    "title": "5"
+                  },
+                  {
+                    "id": "6",
+                    "title": "6"
+                  },
+                  {
+                    "id": "7",
+                    "title": "7"
+                  },
+                  {
+                    "id": "8",
+                    "title": "8"
+                  },
+                  {
+                    "id": "9",
+                    "title": "9"
+                  }
+                ]
+              },
+              {
+                "type": "Dropdown",
+                "name": "infant_seats",
+                "label": "Infants with a seat",
+                "required": true,
+                "data-source": [
+                  {
+                    "id": "0",
+                    "title": "0"
+                  },
+                  {
+                    "id": "1",
+                    "title": "1"
+                  },
+                  {
+                    "id": "2",
+                    "title": "2"
+                  },
+                  {
+                    "id": "3",
+                    "title": "3"
+                  },
+                  {
+                    "id": "4",
+                    "title": "4"
+                  },
+                  {
+                    "id": "5",
+                    "title": "5"
+                  },
+                  {
+                    "id": "6",
+                    "title": "6"
+                  },
+                  {
+                    "id": "7",
+                    "title": "7"
+                  },
+                  {
+                    "id": "8",
+                    "title": "8"
+                  },
+                  {
+                    "id": "9",
+                    "title": "9"
+                  }
+                ]
+              },
+              {
+                "type": "RadioButtonsGroup",
+                "name": "cabin",
+                "label": "Cabin class",
+                "required": true,
+                "data-source": [
+                  {
+                    "id": "Economy",
+                    "title": "Economy"
+                  },
+                  {
+                    "id": "Premium economy",
+                    "title": "Premium economy"
+                  },
+                  {
+                    "id": "Business",
+                    "title": "Business"
+                  },
+                  {
+                    "id": "First",
+                    "title": "First"
+                  }
+                ]
+              },
+              {
                 "type": "Footer",
                 "label": "Review trip",
                 "on-click-action": {
                   "name": "data_exchange",
                   "payload": {
-                    "query": "${form.query}"
+                    "trip": "${data.trip}",
+                    "count": "${data.count}",
+                    "from1": "${form.from1}",
+                    "to1": "${form.to1}",
+                    "date1": "${form.date1}",
+                    "from2": "${form.from2}",
+                    "to2": "${form.to2}",
+                    "date2": "${form.date2}",
+                    "from3": "${form.from3}",
+                    "to3": "${form.to3}",
+                    "date3": "${form.date3}",
+                    "from4": "${form.from4}",
+                    "to4": "${form.to4}",
+                    "date4": "${form.date4}",
+                    "from5": "${form.from5}",
+                    "to5": "${form.to5}",
+                    "date5": "${form.date5}",
+                    "from6": "${form.from6}",
+                    "to6": "${form.to6}",
+                    "date6": "${form.date6}",
+                    "back": "${form.back}",
+                    "adults": "${form.adults}",
+                    "children": "${form.children}",
+                    "infants": "${form.infants}",
+                    "infant_seats": "${form.infant_seats}",
+                    "cabin": "${form.cabin}"
                   }
                 }
               }
-            ]
+            ],
+            "init-values": {
+              "from1": "${data.from1}",
+              "to1": "${data.to1}",
+              "date1": "${data.date1}",
+              "from2": "${data.from2}",
+              "to2": "${data.to2}",
+              "date2": "${data.date2}",
+              "from3": "${data.from3}",
+              "to3": "${data.to3}",
+              "date3": "${data.date3}",
+              "from4": "${data.from4}",
+              "to4": "${data.to4}",
+              "date4": "${data.date4}",
+              "from5": "${data.from5}",
+              "to5": "${data.to5}",
+              "date5": "${data.date5}",
+              "from6": "${data.from6}",
+              "to6": "${data.to6}",
+              "date6": "${data.date6}",
+              "back": "${data.back}",
+              "adults": "${data.adults}",
+              "children": "${data.children}",
+              "infants": "${data.infants}",
+              "infant_seats": "${data.infant_seats}",
+              "cabin": "${data.cabin}"
+            }
           }
         ]
       }
@@ -2073,11 +2677,11 @@
           },
           {
             "type": "TextHeading",
-            "text": "Ready to explore?"
+            "text": "Trip ready"
           },
           {
             "type": "TextBody",
-            "text": "Discover available flights for your journey."
+            "text": "Tap Done to check available flights."
           },
           {
             "type": "Footer",
