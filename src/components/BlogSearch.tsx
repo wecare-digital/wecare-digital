@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
 import Button from './ui/Button';
+import React, { useRef, useState } from 'react';
 import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 
 interface BlogSearchProps {
@@ -39,6 +39,7 @@ interface BlogSearchProps {
   noun?: string;
   /** Replaces the voice mic with an icon-only submit button. Off by default so other listings are unchanged. */
   searchButton?: boolean;
+  onSearch?: () => void;
 }
 
 /**
@@ -80,7 +81,7 @@ interface BlogSearchProps {
 const BlogSearch: React.FC<BlogSearchProps> = ( {
   value, onChange, resultCount, totalCount,
   action = '/blog/', inputId = 'blog-q', label = 'Search the blog',
-  placeholder = 'Search posts', noun = 'posts', searchButton = false,
+  placeholder = 'Search posts', noun = 'posts', searchButton = false, onSearch,
 } ) => {
   const live = typeof value === 'string' && typeof onChange === 'function';
   // Announce only when a query is actually narrowing something.
@@ -111,7 +112,8 @@ const BlogSearch: React.FC<BlogSearchProps> = ( {
     <div className="bs">
       {/* action and method are set in BOTH modes on purpose: they are what the no-JS path
           falls back to, and what makes Enter meaningful before hydration. */}
-      <form ref={ formRef } className="bs-form" data-public-task-frame-exempt="Native search/navigation control; no transaction frame." role="search" action={ action } method="get">
+      <form ref={ formRef } className="bs-form" data-public-task-frame-exempt="Native search/navigation control; no transaction frame." role="search" action={ action } method="get"
+        onSubmit={live && onSearch ? event=>{event.preventDefault();onSearch();} : undefined}>
         <label className="bs-label" htmlFor={ inputId }>{ label }</label>
         <div className="bs-field" data-public-search-field="standard">
               <PublicSearchLabel>{ placeholder }</PublicSearchLabel>
@@ -177,8 +179,8 @@ const BlogSearch: React.FC<BlogSearchProps> = ( {
           border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);outline:none;
           transition:border-color .2s,box-shadow .2s;
         }
-        .bs-submit{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--public-brand-green);cursor:pointer}
-        .bs-submit:focus-visible{outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
+        :global(.bs-submit){position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--public-brand-green);cursor:pointer}
+        :global(.bs-submit:focus-visible){outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
         .bs-form input:not(:placeholder-shown){padding-inline-end:90px;padding-inline-end:var(--public-search-end-padding,90px)}
         .bs-form input::-webkit-search-cancel-button,.bs-form input::-webkit-search-decoration{display:none;-webkit-appearance:none}
         .bs-form input::-ms-clear{display:none}

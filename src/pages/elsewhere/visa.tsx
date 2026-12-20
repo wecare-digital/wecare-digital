@@ -44,6 +44,7 @@ const directory = Array.from(new Set(alphabet.map(p=>normalize(p.name)[0])),lett
 // Restore only this history entry on client-side Back. Never persist search text to storage.
 let previous: {key:string;term:string;page:number;region:string;sort:string;href:string;fromDirectory:boolean} | undefined;
 export default function VisaDirectory() {
+  const results = React.useRef<HTMLDivElement>(null);
   const [term,setTerm] = useState('');
   const [page,setPage] = useState(0);
   const [region,setRegion] = useState('');
@@ -60,6 +61,10 @@ export default function VisaDirectory() {
         const link = document.querySelector<HTMLAnchorElement>(scope+' a[href="'+saved.href+'"]');
         const group = link?.closest('details');
         if (group) group.open = true;
+        if (saved.fromDirectory) {
+          const index = document.querySelector<HTMLDetailsElement>('#guide-directory');
+          if (index) index.open = true;
+        }
         link?.focus();
       });
       return ()=>cancelAnimationFrame(frame);
@@ -67,7 +72,7 @@ export default function VisaDirectory() {
     setTerm((new URLSearchParams(window.location.search).get('q') || '').slice(0,120));
   } ),[]);
   const found = ordered.filter(p => (!region||byCode.get(p.code)===region) && normalize([p.name,p.sku,p.code,aliases[p.code]].join(' ')).includes(normalize(term)));
-  const matches = sort==='az' ? [...found].sort((a,b)=>a.name.localeCompare(b.name)) : found;
+  const matches = sort==='az' ? [...found].sort((a,b)=>a.name.localeCompare(b.name,'en')) : found;
   const last = Math.ceil(matches.length/4)-1;
   const start = page*4;
   const current = matches.slice(start,start+4);
@@ -84,7 +89,8 @@ export default function VisaDirectory() {
       }}>
         <BlogSearch value={term} onChange={value=>{setPage(0);setTerm(value.slice(0,120));}}
           resultCount={matches.length} totalCount={products.length} action="/elsewhere/visa/"
-          inputId="visa-search" label="Search destinations" placeholder="Search destination or SKU" noun="destinations" searchButton />
+          inputId="visa-search" label="Search destinations" placeholder="Search destination or SKU" noun="destinations" searchButton
+          onSearch={()=>results.current?.focus()} />
         <details className={styles.manual}>
           <summary>Enter manually</summary>
           <div data-public-search-field="standard">
@@ -106,8 +112,10 @@ export default function VisaDirectory() {
           </div>
         </div>
         {closed && <p>Enquiries only · Online orders are closed.</p>}
-        {last<0 && <p role="status">Try a shorter name or reset the filters.</p>}
-        {(term || region) && <Button type="button" variant="secondary" onClick={()=>{setTerm('');setRegion('');setPage(0);}}>Reset filters</Button>}
+
+        {(term || region || sort) && <Button type="button" variant="secondary" onClick={()=>{setTerm('');setRegion('');setSort('');setPage(0);document.getElementById('visa-search')?.focus();}}>Reset filters</Button>}
+        <div ref={results} className={styles.results} tabIndex={-1} role="region" aria-label="Destination results">
+        {last<0 && <p role="status">No destinations found. Try a shorter name or reset the filters.</p>}
         <div className={styles.grid}>{current.map(p=>
           <ShopCard key={p.sku} query={term} palette={palette.get(p.code)}
             listing={{name:p.name,slug:p.slug,sku:p.sku,href:p.path,source:'catalogue',blurb:'DIY Visa Kit'}}
@@ -122,8 +130,9 @@ export default function VisaDirectory() {
           </nav>
           <small>Taxes, official fees and filing help are extra.</small>
         </div>}
-        <noscript><section className={styles.index} id="guide-directory" aria-labelledby="destinations">
-          <h2 id="destinations">Browse destinations A–Z</h2>
+        </div>
+        <details className={styles.index} id="guide-directory">
+          <summary id="destinations">Browse destinations A–Z</summary>
           {directory.map(({letter,guides})=>
             <details className={styles.fold} key={letter}>
               <summary>{letter.toUpperCase()} ({guides.length})</summary>
@@ -132,7 +141,7 @@ export default function VisaDirectory() {
               )}</ul>
             </details>
           )}
-        </section></noscript>
+        </details>
         <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your reviewed guide is delivered as a personalised PDF via WhatsApp." />
       </div>
     </main>

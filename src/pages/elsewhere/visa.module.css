@@ -15,27 +15,25 @@
 .badge{background:var(--public-brand-lime);border-radius:var(--public-chip-radius);padding:var(--public-chip-padding);width:fit-content;font-weight:var(--public-chip-weight);font-size:var(--public-supporting-size)}
 .badge img,.badge :global(.brand-lockup){width:20px;height:20px}
 .flow,.group,.offer{display:flex;flex-direction:column;min-width:0;gap:20px}
-.page .flow> :global(.bs){margin:0}
+.page .flow> :global(.bs){margin:0;max-width:40rem}
 .overview{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:24px}
 @media(min-width:900px){
- .country{width:100%;max-width:40rem;margin-inline:0}
+ .country{width:100%;max-width:var(--public-content-max)}
  .page>h1{max-width:none}
  .group[id]{max-width:var(--public-compact-task-measure)}
 }
 .tools,.row{justify-content:space-between}
 .tools>strong{min-width:0;font-size:var(--public-supporting-size)}
 .tools{flex-wrap:wrap}
-.tools>:last-child{max-width:48%}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .grid>article[data-public-shelf-card]{display:flex;width:100%;max-width:100%;min-width:0;height:auto;min-height:0;box-sizing:border-box;overflow-wrap:anywhere}
 .grid :global(.shop-card-actions){width:100%}
 .pager{justify-content:center;gap:20px;white-space:nowrap}
-.pager button[data-wc-action]{border-radius:50%;width:44px;min-width:44px;max-width:44px;padding:0;justify-content:center;--wc-action-fill:var(--public-brand-green);--wc-action-hover:var(--public-brand-green);--wc-action-ink:var(--public-bg);color:var(--public-bg);font-size:var(--public-body-size)}
 .group,.offer{gap:12px;scroll-margin-top:120px}
 .group h2{font-size:var(--public-section-size,1.4em)}
 .row strong,.row h2{font-size:var(--public-body-size)}
 .row h2:after{content:'';display:block;width:var(--public-title-stroke-width);height:var(--public-title-stroke-height);border-radius:8px;background:var(--wc-action-fill);margin:5px 0}
-.row strong{white-space:nowrap;margin-left:auto}
+.row strong{white-space:nowrap;margin-inline-start:auto}
 
 .row img,.row :global(.brand-lockup){width:34px;height:34px}
 .offer,.group{font-size:var(--public-supporting-size)}
@@ -69,14 +67,13 @@
 .index ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));column-gap:var(--space-4);list-style:none;margin:0;padding:0}
 .index a{padding-inline:var(--space-2);border-radius:var(--public-search-field-radius)}
 .index a:hover,.index a:focus-visible{background:var(--public-search-field-surface)}
-.index h2{margin-bottom:var(--space-3);font-size:var(--public-card-size)}
 @media(max-width:359px){
- .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .grid{grid-template-columns:minmax(0,1fr)}
  .tools,.pager,.badge{flex-wrap:wrap;gap:8px}
  .tools>strong{flex-basis:100%}
  .tools>:last-child{max-width:100%}
  .pager{white-space:normal}
- .row strong{margin-left:0;white-space:normal}
+ .row strong{margin-inline-start:0;white-space:normal}
  .offer{padding:10px}
  .page{font-size:1rem;padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
 }
@@ -86,17 +83,14 @@
 
 .group :global(.checkout-action){width:100%!important;--wc-action-fill:var(--visa-accent);--wc-action-glyph-fill:var(--visa-fill)}
 .tools>:last-child{max-width:100%;min-width:0}
-@media(min-width:480px){.tools>:last-child{max-width:52%}}
 
-@media(max-width:319px){
- .grid{grid-template-columns:minmax(0,1fr)}
-}
+
 
 .page .offer .row{justify-content:flex-start;align-items:flex-start;gap:16px}
 .page .offer .row h2{font-size:var(--public-card-size,1.4rem)}
 .page .offer{font-size:1.125rem;gap:16px}
 .benefits{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.benefits li:before{content:"✓";font-weight:800;color:var(--public-brand-green);margin-right:10px}
+.benefits li:before{content:"✓";font-weight:800;color:var(--public-brand-green);margin-inline-end:10px}
 .trail a{font-weight:700;text-decoration:none}
 .page .country,.country .group{gap:20px}
 .country .payment>small{border-top:1px solid var(--public-hairline);padding-top:20px;font-size:var(--public-supporting-size);line-height:1.45}
@@ -104,13 +98,11 @@
 
 
 .page .group :global(.pbb) button{min-height:60px!important;font-size:var(--public-body-size)!important}
-.page .flow :global(.bs-field)>:first-child:not(input){display:none!important}
-.page .tools :global(.ui-select-trigger){background:transparent!important;font-weight:700!important}
 @media(max-width:799px){
  .page{padding-top:calc(var(--public-shell-header-height) + 4px)}
  .page .flow{gap:16px}
  .page .country{gap:12px}
- .page .grid{gap:6px}
+ .page .grid{gap:10px}
  .page .country h1,.page .flow h1{font-size:clamp(1.8rem,8.55vw,2.5rem)}
  .page .country .group h2{font-size:clamp(1.6rem,7.65vw,2.25rem)}
  .page .country h1{margin-bottom:6px}
@@ -135,10 +127,10 @@
 .pager button:disabled{opacity:.45;cursor:not-allowed}
 .pager button:focus-visible{outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
 .pager span{min-width:5.5rem;font-weight:600;text-align:center}
-.tools>.filters{max-width:100%;flex:1 1 16rem}
+.tools>.filters{width:min(100%,26rem);max-width:100%}
 
-.page .offer .row{align-items:flex-start}
-.page .offer .row strong{font-size:var(--public-card-size,1.4rem);white-space:nowrap;margin-left:auto}
+.page .offer .row{align-items:flex-start;flex-wrap:wrap}
+.page .offer .row strong{font-size:var(--public-card-size,1.4rem);margin-inline-start:auto}
 .page .offer .row>div{min-width:0}
 .status{font-size:var(--public-supporting-size)}
 .apply{display:flex;flex-direction:column;gap:4px;font-size:var(--public-supporting-size)}
@@ -148,6 +140,44 @@
 .sources ul{list-style:none;margin:0;padding:0}
 .sources li a{display:flex;align-items:center;min-height:44px}
 .hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* Keep the compact catalogue and all server-rendered guide links reachable. */
+.results,.guidance{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-4);min-width:0}
+.results,.index a,.grid a,.index summary{scroll-margin-block-start:calc(var(--public-shell-header-height) + 16px)}
+.results:focus-visible,.index summary:focus-visible{outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
+.index>summary,.transit{border-radius:var(--public-card-radius);padding:12px 16px;background:var(--public-home-surface)}
+.index>summary{cursor:pointer;font-weight:650;min-height:44px;box-sizing:border-box}
+.index>summary::marker{color:var(--public-forest-ink)}
+.page .pager button{background:var(--public-forest-ink);color:var(--public-bg)}
+.pager button:disabled{cursor:default}
+.pager:dir(rtl) button{transform:scaleX(-1)}
+.page .flow :global(.bs-submit){position:static;transform:none;flex:0 0 44px;background:var(--public-brand-lime);background-clip:content-box;padding:5px;box-sizing:border-box}
+.columns{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:24px}
+.guidance{align-content:start}
+
+.offer,.group,.guidance,.apply,.transit,.filters{min-width:0}
+.notice,.sources small{font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-muted)}
+
+@media(min-width:960px){
+  .columns{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(36px,5vw,72px)}
+  .guidance{gap:28px}
+  .page .offer{padding:24px}
+}
+@media(max-width:359px){
+  .filters{flex-direction:column;width:100%}
+  .filters>*{flex:auto}
+  .page .offer .row{gap:8px}
+  .page .offer .row strong{margin-inline-start:0}
+}
+@media(max-width:235px){
+  .pager span{order:-1;flex-basis:100%}
+  .page .row strong{white-space:normal}
+  .page .group :global(.pbb) button{font-size:1rem!important;white-space:normal;max-width:100%}
+  .page .country h1{font-size:1.45rem}
+}
+@media(scripting:none){
+  .flow> :global(.bs),.manual:has(input),.tools,.pagerWrap{display:none}
+}
 
 .page .country .visaTabs[role=tablist]{
  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;
@@ -179,3 +209,8 @@
 .page .transit{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 16px;background:var(--public-search-field-surface);border-radius:var(--public-card-radius);text-decoration:none;font-size:1.1rem;font-weight:600}
 .transit span{font-size:1.6rem}
 @media(max-width:359px){.page .country .visaTabs button[role=tab]{gap:6px;min-height:58px!important}}
+@media(max-width:319px){
+ .page .country .visaTabs[role=tablist]{grid-template-columns:minmax(0,1fr)}
+ .page .country .payment :global(.pbb) button{font-size:1rem!important;white-space:normal}
+}
+@media(min-width:960px){.page .country .apply{margin-top:0}}

@@ -51,6 +51,7 @@ function Guide({product:p}:Props) {
     <nav aria-label="Breadcrumb" className={styles.trail}><Link href="/elsewhere/visa/">← All destinations</Link></nav>
     <div><h1>{p.name} <mark style={{background:PUBLIC_SHELF_CARD_PALETTE[3].fill}}>Visa</mark></h1>
       <p>India → {p.name}</p></div>
+    <div className={styles.columns}>
     <div className={styles.overview}>
       <section className={styles.offer} style={{'--visa-kit-fill':amber.fill,background:amber.fill,borderColor:amber.accent,'--wc-action-fill':amber.accent} as React.CSSProperties}>
         <div className={styles.row}><BrandLockup compact iconOnly />
@@ -71,6 +72,7 @@ function Guide({product:p}:Props) {
         </div></> : <p>Ordering is temporarily unavailable.</p>}
       </section>
     </div>
+    <div className={styles.guidance}>
     <section className={styles.apply} aria-labelledby="before-you-apply">
       <h2 id="before-you-apply">Before you apply</h2>
       <details className={styles.fold}>
@@ -91,6 +93,7 @@ function Guide({product:p}:Props) {
         <p>{p.question}</p>
       </details>}
     </section>
+    <p className={styles.notice}>Confirm current entry requirements with the official immigration authority for {p.name} before you pay.</p>
     {official&&<section className={`${styles.group} ${styles.sources}`} aria-label="Official sources">
       <h2>Official sources</h2>
       <ul>{official.sources.map(s=><li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<span className={styles.hidden}> (opens in a new tab)</span></a></li>)}</ul>
@@ -99,6 +102,8 @@ function Guide({product:p}:Props) {
     {transit && <a className={styles.transit} href="https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/transit-through-singapore">
       Transiting through {transit.hub}?<span aria-hidden="true">›</span>
     </a>}
+    </div>
+    </div>
     </div>
   </main>;
 }
