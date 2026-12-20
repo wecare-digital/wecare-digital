@@ -40,3 +40,10 @@ assert.ok(has(header, '--public-nav-heading-size:17px'),'Only genuine category l
 assert.doesNotMatch(pilot,/header\.hdr \.nav-menu/,'Navigation must be shared, not Home route-local');
 assert.doesNotMatch(header,/const horizontalSegments = router\.pathname/,'Public navigation must use fold pane geometry on every route');
 console.log('Unified public menu source contracts passed');
+
+const verticalSegments=[{top:0,height:420},{top:450,height:450}];
+const upper=publicMenuGeometry({...base,verticalSegments});
+assert.ok(upper.top+upper.maxHeight<=420 && upper.maxHeight>0);
+const lower=publicMenuGeometry({...base,verticalSegments,anchor:{...base.anchor,top:480,bottom:526}});
+assert.ok(lower.top>=450 && lower.top+lower.maxHeight<=900);
+assert.deepEqual(publicMenuGeometry({...base,verticalSegments:[{top:NaN,height:0}]}),normal);

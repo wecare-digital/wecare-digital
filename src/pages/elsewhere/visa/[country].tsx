@@ -39,8 +39,19 @@ export default function VisaGuide({product:p}:Props) {
     <PageMeta title={p.title} description={p.meta} path={p.path} jsonLd={[{
       '@context':'https://schema.org','@type':'Service',name,description:p.description,
       url:'https://wecare.digital'+p.path,identifier:p.sku,provider:{'@type':'Organization',name:'WECARE.DIGITAL'},
+    },{
+      '@context':'https://schema.org','@type':'BreadcrumbList',
+      itemListElement:[
+        {'@type':'ListItem',position:1,name:'Home',item:'https://wecare.digital/'},
+        {'@type':'ListItem',position:2,name:'All destinations',item:'https://wecare.digital/elsewhere/visa/'},
+        {'@type':'ListItem',position:3,name:p.name,item:'https://wecare.digital'+p.path},
+      ],
     }]} />
-    <Link href="/elsewhere/visa/">← All destinations</Link>
+    <nav aria-label="Breadcrumb" className={styles.trail}>
+      <Link href="/">Home</Link><span aria-hidden="true">/</span>
+      <Link href="/elsewhere/visa/">All destinations</Link><span aria-hidden="true">/</span>
+      <span aria-current="page">{p.name}</span>
+    </nav>
     <div><h1>{p.name} <mark style={{background:PUBLIC_SHELF_CARD_PALETTE[3].fill}}>Visa</mark></h1>
       <p>{residence} → {p.name}</p></div>
     <div className={styles.overview}>
@@ -53,7 +64,7 @@ export default function VisaGuide({product:p}:Props) {
       <div>✓ Document checklist and filing steps<br/>✓ Official fee and timing guidance</div>
       <small>Base price excludes taxes, charges, official fees and filing help.</small>
       {released ? <a data-wc-action="primary" data-wc-action-arrow="" style={{'--wc-action-fill':amber.accent,'--wc-action-glyph-fill':amber.fill} as React.CSSProperties} href="#guide-order">Review total</a> : <strong>Enquiries only · Online orders are closed.</strong>}
-      <a data-wc-action={released?"secondary":"primary"} data-wc-action-arrow="" href={whatsappKeywordLink(message)}>Check availability</a>
+      <a data-wc-action={released?"secondary":"primary"} data-wc-action-arrow="" aria-label="Check availability on WhatsApp" href={whatsappKeywordLink(message)}>Check availability</a>
       <details className={styles.fold}><summary>Preview kit</summary><p>{p.description}</p></details>
     </section>
     <div className={styles.flow}>

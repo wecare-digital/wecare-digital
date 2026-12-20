@@ -216,6 +216,7 @@
   --public-nav-row-desktop: 46px;
   --public-nav-row-mobile: 52px;
   /* Interactive menu roles shared by Header and portaled Order actions. */
+  --public-menu-trigger: #f4f7ee;
   --public-menu-row-size: 19px;
   --public-menu-row-height: var(--public-nav-row-desktop);
   --public-menu-search-size: 16px;
