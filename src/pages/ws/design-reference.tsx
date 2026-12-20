@@ -1,7 +1,4 @@
-/**
- * Canonical WS reference. Reuse the existing provider-free gallery; never nest the
- * legacy WorkspaceShell here. Staff role resolution must finish before mounting it.
- */
+/** Resolve staff access before mounting the provider-free WS reference. */
 import React from 'react';
 import dynamic from 'next/dynamic';
 import SEO from '../../components/SEO';

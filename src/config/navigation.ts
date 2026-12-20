@@ -56,13 +56,6 @@ interface SettingsGroup {
   /** One line saying what lives here, so the group is scannable. */
   hint: string;
   items: NavSubItem[];
-  /**
-   * An in-panel surface the gear renders inline instead of navigating to a route.
-   * Used by the account group for Sign-in & MFA (FEAT-003): TotpSetup needs the
-   * signed-in user's own token, so it mounts inside the gear rather than at a URL.
-   * It is NOT a route and NOT part of getAllNavItems()/the command palette.
-   */
-  mfaPanel?: { id: string; label: string };
 }
 
 // ---------------------------------------------------------------------------
@@ -161,21 +154,8 @@ export const settingsConfig: SettingsGroup[] = [
     label: 'Your account',
     icon: 'access',
     hint: 'Sign-in and second factors',
-    // FEAT-003: Sign-in & MFA moved OUT of the routes tree. It was /workspace/access/security,
-    // a standalone route and the first row of this group; the TotpSetup surface now renders
-    // INSIDE the gear panel (SettingsGear) as an in-panel view, because the gear is the one
-    // surface that can mount TotpSetup with the SIGNED-IN user's own access token (Cognito's
-    // AssociateSoftwareToken does not evaluate IAM, so there is no admin path). It is declared
-    // on `mfaPanel` below rather than as a `items[]` route, so getAllNavItems() / the command
-    // palette (which index real URLs only) never point at a missing file, while the gear still
-    // leads with it.
-    mfaPanel: { id: 'mfa', label: 'Sign-in & MFA' },
     items: [
-      // '/ws' ("Access") was a second row here. It is the sign-in landing,
-      // and for a signed-in user - the only person who can open this gear - it does
-      // nothing but router.replace to /workspace/engage/inbox (access/index.tsx), which is
-      // the workspace landing. A row labelled Access that lands on the inbox is a promise
-      // the page does not keep. The PAGE stays: it is where "Sign in" links go.
+      { path: '/ws/settings/#ws-settings-mfa-title', label: 'Sign-in & MFA' },
     ],
   },
   {

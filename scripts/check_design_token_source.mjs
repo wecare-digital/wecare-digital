@@ -59,7 +59,7 @@ assert.doesNotMatch(pages, /^\s*--(?:transition|shadow)-[a-z-]+\s*:/m, 'Pages.cs
 // layer and safe-area tokens exist and are the ones the overlay surfaces read
 for (const name of ['--z-menu', '--z-menu-scrim', '--z-overlay-popover', '--safe-top', '--safe-right', '--safe-bottom', '--safe-left']) assert.ok(props.has(name), name);
 assert.ok(has(read('src/components/ui/Modal.tsx'), 'var(--safe-bottom,0px)'));
-assert.ok(has(read('src/components/WorkspaceShell.tsx'), 'var(--z-menu-scrim,1190)'));
+assert.ok(has(read('src/components/ui/Modal.tsx'), 'var(--z-modal-backdrop)'));
 assert.ok(has(read('src/styles/form-controls.css'), 'var(--ui-popover-z'), 'Popover z-index declaration is unchanged');
 
 // JavaScript reads reduced motion in one place
