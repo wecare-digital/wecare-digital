@@ -764,7 +764,7 @@ const HomePage: React.FC = () => {
           }
           :global(.cb.home-close .home-close-eyebrow){grid-area:label}
           :global(.cb.home-close .home-close-title){grid-area:title}
-          :global(.cb.home-close .home-close-lead){grid-area:lead}
+          :global(.cb.home-close .home-close-lead){grid-area:lead;text-wrap:balance}
           :global(.cb.home-close .home-close-cta){grid-area:action}
           :global(.cb.home-close .home-close-rule){grid-area:rule;align-self:stretch;height:auto;margin:0}
           :global(.cb.home-close .home-close-points){grid-area:points;align-self:center;gap:20px}
@@ -802,6 +802,12 @@ const HomePage: React.FC = () => {
         }
 
         @media(max-width:767px){
+          /* Leave room below the closing card for the fixed support pill. */
+          :global(.cb.home-close .home-close-panel){padding-block:18px}
+          /* Let the elapsed time wrap before it splits a command. */
+          .home-flow-panel :global(.wt-call-main){flex-basis:max-content}
+          .home-flow-panel :global(.wt-call-text),
+          .home-flow-panel :global(.wt-line-text){text-wrap:pretty}
           .home-shell{padding-top:var(--public-shell-header-height)}
           .home-layout{
             padding:var(--public-hero-top) var(--public-mobile-page-gutter) var(--public-page-bottom);
