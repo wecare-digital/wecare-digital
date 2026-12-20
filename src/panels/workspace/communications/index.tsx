@@ -316,7 +316,7 @@ const CommunicationsPage: React.FC<PageProps> = ( { signOut, user } ) => {
     <>
       <SEO title="Communications" description="Unified customer communications workspace." noindex />
 
-      <main className="comms-page">
+      <div className="comms-page">
         <header className="comms-head">
           <div>
             <p className="comms-eyebrow">Workspace</p>
@@ -380,7 +380,7 @@ const CommunicationsPage: React.FC<PageProps> = ( { signOut, user } ) => {
             </section>
           ) }
         </Suspense>
-      </main>
+      </div>
 
       <style jsx>{`
         .comms-page{width:min(100%,1240px);margin:0 auto;padding:clamp(16px,3vw,32px);box-sizing:border-box;min-width:0}

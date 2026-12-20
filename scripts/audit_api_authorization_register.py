@@ -321,6 +321,16 @@ def rule_for(fn: str, method: str, path: str, rk: str) -> dict:  # noqa: C901
                               "returns alreadyConnected and writes nothing",
                        notes="No caller identity: anyone holding a valid Meta code can onboard a WABA they "
                              "control. No staff or customer session is involved.")
+        if m == "GET" and path in ("/partners/me", "/partners/messages",
+                                    "/partners/billing", "/partners/billing/analytics"):
+            return res(STAFF, ["Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
+                               "staff group >= Viewer or Partner only with matching active tenant assignment"],
+                       [("messaging/partner-onboarding/handler.py", r"auth = require_auth\(event, partner_read=True\)"),
+                        ("messaging/partner-onboarding/handler.py", r"tenant.get\('partnerSubject'\) != subject"),
+                        ("shared/lambda_utils/middleware.py", r"groups == \['Partner'\]")],
+                       role="Viewer", also=[CUSTOMER],
+                       detail="Partner reads require CONNECTED tenant, matching Cognito sub and custom:partner_waba_id",
+                       notes="Partner is not a staff role. Viewer and Partner ignore foreign WABA selectors.")
         role = ("Admin" if (m == "DELETE" or path.endswith("/settings") or
                             (path.endswith("/topup") and m == "POST")) else
                 "Operator" if (m == "POST" and (path == "/partners/send" or path.endswith("/topup-order")))

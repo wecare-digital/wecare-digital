@@ -226,6 +226,7 @@ def path_is_exempt(path: str, stage: str = '', skips=None) -> bool:
 def require_auth(
     event: Dict[str, Any],
     required_role: Optional[str] = None,
+    *, partner_read: bool = False,
 ) -> Optional[Dict[str, Any]]:
     """
     Validate Cognito JWT token from the Authorization header.
@@ -364,6 +365,20 @@ def require_auth(
     for group in groups:
         if ROLE_HIERARCHY.get(group, 0) > ROLE_HIERARCHY.get(role or '', 0):
             role = group
+
+    # Only the partner handler may opt in, on its four self-service GETs.
+    # This does not put Partner in the staff hierarchy or satisfy a role check.
+    account_path = path.rstrip('/')
+    stage = rc.get('stage')
+    if stage and account_path.startswith(f'/{stage}/'):
+        account_path = account_path[len(stage) + 1:]
+    if (partner_read is True and required_role is None and role is None
+            and account_path in ('/partners/me', '/partners/messages', '/partners/billing',
+                                 '/partners/billing/analytics')
+            and groups == ['Partner'] and not groups_resp.get('NextToken')
+            and rc.get('http', {}).get('method') == 'GET'
+            and username and attributes.get('sub')):
+        role = 'Partner'
 
     if role is None:
         logger.warning(json.dumps({

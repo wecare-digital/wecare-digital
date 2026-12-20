@@ -16,6 +16,8 @@ try {
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin !== new URL(home).origin || request.method() !== 'GET') return route.abort();
+    // The exported handoff must work even when application JS cannot load.
+    if (request.resourceType() === 'script') return route.abort();
     const path = resolve(root, '.' + decodeURIComponent(url.pathname));
     if (path !== root && !path.startsWith(root + sep)) return route.abort();
     const file = existsSync(path) && statSync(path).isDirectory() ? resolve(path,'index.html') : path;
@@ -23,7 +25,8 @@ try {
     return route.fulfill({status:404, path:fallback});
   });
   const page = await context.newPage();
-  for (const path of [...Object.keys(map), '/workspace/missing/nested']) {
+  for (const path of [...Object.keys(map), '/workspace/missing/nested',
+    '/elsewhere/air', '/relay-os', '/sutra', '/shop/missing-qa-detail', '/missing-qa-page', '/ws/missing-qa']) {
     for (const suffix of ['', '/?search=INV%2B1&tag=a&tag=b#record']) {
       const url = new URL(path + suffix, home);
       const response = await page.goto(url.href, {waitUntil:'commit'});

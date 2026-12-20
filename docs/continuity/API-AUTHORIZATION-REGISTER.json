@@ -2694,30 +2694,32 @@
    "path": "/partners/billing",
    "class": "STAFF",
    "minStaffRole": "Viewer",
-   "roleDetail": "any staff group; non-Admin/Operator callers are scoped to custom:partner_waba_id",
+   "roleDetail": "Partner reads require CONNECTED tenant, matching Cognito sub and custom:partner_waba_id",
    "controls": [
     "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
-    "staff group >= Viewer"
+    "staff group >= Viewer or Partner only with matching active tenant assignment"
    ],
    "replayProtection": null,
-   "alsoServes": [],
-   "notes": "require_auth refuses a Partner-only principal (no staff group), so the tenant-scoped branch is reachable only by staff.",
+   "alsoServes": [
+    "CUSTOMER-OWNER"
+   ],
+   "notes": "Partner is not a staff role. Viewer and Partner ignore foreign WABA selectors.",
    "gap": false,
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 781,
-     "marker": "auth = require_auth\\(event\\)"
+     "line": 415,
+     "marker": "auth = require_auth\\(event, partner_read=True\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 797,
-     "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
+     "line": 433,
+     "marker": "tenant.get\\('partnerSubject'\\) != subject"
     },
     {
-     "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 814,
-     "marker": "auth = require_auth\\(event, required_role='Admin'\\)"
+     "file": "amplify/functions/shared/lambda_utils/middleware.py",
+     "line": 378,
+     "marker": "groups == \\['Partner'\\]"
     }
    ]
   },
@@ -2736,30 +2738,32 @@
    "path": "/partners/billing/analytics",
    "class": "STAFF",
    "minStaffRole": "Viewer",
-   "roleDetail": "any staff group; non-Admin/Operator callers are scoped to custom:partner_waba_id",
+   "roleDetail": "Partner reads require CONNECTED tenant, matching Cognito sub and custom:partner_waba_id",
    "controls": [
     "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
-    "staff group >= Viewer"
+    "staff group >= Viewer or Partner only with matching active tenant assignment"
    ],
    "replayProtection": null,
-   "alsoServes": [],
-   "notes": "require_auth refuses a Partner-only principal (no staff group), so the tenant-scoped branch is reachable only by staff.",
+   "alsoServes": [
+    "CUSTOMER-OWNER"
+   ],
+   "notes": "Partner is not a staff role. Viewer and Partner ignore foreign WABA selectors.",
    "gap": false,
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 781,
-     "marker": "auth = require_auth\\(event\\)"
+     "line": 415,
+     "marker": "auth = require_auth\\(event, partner_read=True\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 797,
-     "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
+     "line": 433,
+     "marker": "tenant.get\\('partnerSubject'\\) != subject"
     },
     {
-     "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 814,
-     "marker": "auth = require_auth\\(event, required_role='Admin'\\)"
+     "file": "amplify/functions/shared/lambda_utils/middleware.py",
+     "line": 378,
+     "marker": "groups == \\['Partner'\\]"
     }
    ]
   },
@@ -2778,30 +2782,32 @@
    "path": "/partners/me",
    "class": "STAFF",
    "minStaffRole": "Viewer",
-   "roleDetail": "any staff group; non-Admin/Operator callers are scoped to custom:partner_waba_id",
+   "roleDetail": "Partner reads require CONNECTED tenant, matching Cognito sub and custom:partner_waba_id",
    "controls": [
     "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
-    "staff group >= Viewer"
+    "staff group >= Viewer or Partner only with matching active tenant assignment"
    ],
    "replayProtection": null,
-   "alsoServes": [],
-   "notes": "require_auth refuses a Partner-only principal (no staff group), so the tenant-scoped branch is reachable only by staff.",
+   "alsoServes": [
+    "CUSTOMER-OWNER"
+   ],
+   "notes": "Partner is not a staff role. Viewer and Partner ignore foreign WABA selectors.",
    "gap": false,
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 781,
-     "marker": "auth = require_auth\\(event\\)"
+     "line": 415,
+     "marker": "auth = require_auth\\(event, partner_read=True\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 797,
-     "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
+     "line": 433,
+     "marker": "tenant.get\\('partnerSubject'\\) != subject"
     },
     {
-     "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 814,
-     "marker": "auth = require_auth\\(event, required_role='Admin'\\)"
+     "file": "amplify/functions/shared/lambda_utils/middleware.py",
+     "line": 378,
+     "marker": "groups == \\['Partner'\\]"
     }
    ]
   },
@@ -2820,30 +2826,32 @@
    "path": "/partners/messages",
    "class": "STAFF",
    "minStaffRole": "Viewer",
-   "roleDetail": "any staff group; non-Admin/Operator callers are scoped to custom:partner_waba_id",
+   "roleDetail": "Partner reads require CONNECTED tenant, matching Cognito sub and custom:partner_waba_id",
    "controls": [
     "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
-    "staff group >= Viewer"
+    "staff group >= Viewer or Partner only with matching active tenant assignment"
    ],
    "replayProtection": null,
-   "alsoServes": [],
-   "notes": "require_auth refuses a Partner-only principal (no staff group), so the tenant-scoped branch is reachable only by staff.",
+   "alsoServes": [
+    "CUSTOMER-OWNER"
+   ],
+   "notes": "Partner is not a staff role. Viewer and Partner ignore foreign WABA selectors.",
    "gap": false,
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 781,
-     "marker": "auth = require_auth\\(event\\)"
+     "line": 415,
+     "marker": "auth = require_auth\\(event, partner_read=True\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 797,
-     "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
+     "line": 433,
+     "marker": "tenant.get\\('partnerSubject'\\) != subject"
     },
     {
-     "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 814,
-     "marker": "auth = require_auth\\(event, required_role='Admin'\\)"
+     "file": "amplify/functions/shared/lambda_utils/middleware.py",
+     "line": 378,
+     "marker": "groups == \\['Partner'\\]"
     }
    ]
   },

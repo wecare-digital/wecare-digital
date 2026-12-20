@@ -78,7 +78,7 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
             <span className="ws-settings-id">{ loginId || 'Account' }</span>
           </div>
 
-          <nav aria-label="Staff operations">
+          <nav aria-label="Staff operations" className="ws-operations">
             <Link prefetch={false} href="/ws/operations/overview" className="ws-settings-card">Operations overview</Link>
             {!loading && role === 'Admin' && <Link prefetch={false} href="/ws/operations/request" className="ws-settings-card">Request workbench</Link>}
             <Link prefetch={false} href="/ws/operations/communications" className="ws-settings-card">Communications</Link>
@@ -141,6 +141,26 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
             letter-spacing:-0.5px;
             color:var(--text,#1a1a1a);
           }
+          .ws-operations{
+            display:grid;
+            grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));
+            gap:8px;
+            margin-bottom:16px;
+          }
+          .ws-page :global(a.ws-settings-card){
+            display:flex;
+            align-items:center;
+            min-height:44px;
+            padding:10px 14px;
+            border:1px solid var(--border);
+            border-radius:var(--radius-xl,14px);
+            background:var(--surface);
+            color:var(--text-primary);
+            overflow-wrap:anywhere;
+            text-decoration:none;
+          }
+          .ws-page :global(a.ws-settings-card:hover){background:var(--bg-secondary)}
+          .ws-page :global(a.ws-settings-card:focus-visible){outline:2px solid currentColor;outline-offset:2px}
           .ws-settings-card{
             display:flex;
             flex-direction:column;

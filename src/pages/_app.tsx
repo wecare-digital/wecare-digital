@@ -58,7 +58,7 @@ import { useState, useEffect } from 'react';
    the client it already imports. */
 const AuthShell = dynamic( () => import( '../components/AuthShell' ), { ssr: false } );
 /* WsAuthShell is the /ws-SCOPED sign-in skin. It is a SECOND authenticated shell, used BELOW
-   for /ws routes only; /workspace and every other authenticated route keep AuthShell above.
+   for /ws routes only; other authenticated routes keep AuthShell above.
    Same dynamic/ssr:false treatment and the same 450 kB Amplify chunk reason: it imports
    @aws-amplify/ui-react, so loading it lazily keeps that off every public page exactly as
    AuthShell does. It exposes the same `({ signOut, user }) => ReactNode` render contract, so
@@ -1033,7 +1033,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
 
   // Protected pages
   /* THE /ws WORKSPACE GETS ITS OWN SIGN-IN SKIN. WsAuthShell applies ONLY to routes under
-     /ws; everything else authenticated (notably /workspace) keeps the shared AuthShell and its
+     /ws; everything else authenticated keeps the shared AuthShell and its
      AuthGate chrome byte-unchanged. Both wrap the SAME Cognito Authenticator against the SAME
      user pool and expose the identical `({ signOut, user }) => ReactNode` contract, so the
      render function below does not change with the choice. Scoped on router.pathname so a
@@ -1098,7 +1098,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
           render function below is unchanged: the page, its signOut wiring and the two widget
           mounts stay here, because this file is where every other route decision is made. */}
       {/* /ws-SCOPED SIGN-IN SKIN. The new workspace gets WsAuthShell (fresh theme + chrome);
-          /workspace and every other authenticated route keep the shared AuthShell/AuthGate
+          other authenticated routes keep the shared AuthShell/AuthGate
           unchanged. Both shells authenticate against the SAME Cognito pool and expose the same
           render contract, so only the surrounding sign-in UI differs by route. */}
       <Shell>

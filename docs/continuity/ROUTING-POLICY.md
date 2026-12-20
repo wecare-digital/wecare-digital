@@ -4,7 +4,7 @@ Owner decision, 14 December 2026.
 
 - Canonical website: https://wecare.digital/. Current public pages resolve normally.
 - WWW: HTTP 302 to the apex Home, dropping path and query. Old subdomains (stack., ritual., hr. and every other name formerly caught by the *.wecare.digital wildcard) are removed from DNS and do not resolve. Existing explicit service hosts (mta-sts, sip, mail/DKIM and verification records) remain untouched.
-- Missing apex public paths: shared HTTP 404 document, then Home in the browser, except the explicitly retired Elsewhere flight-planning predecessor and missing Shop detail URLs, which remain on the 404 document without automatic navigation (18 December owner requirement). No individual old-page redirect registry.
+- All missing paths, including retired products, Shop details and /workspace, return HTTP 404 and noindex. The browser immediately replaces the URL with / before hydration, dropping the query and fragment. No error screen or per-path exceptions. Without JavaScript a Home link remains available.
 - Product catalogue rows with dedicated canonical product pages never generate a second Shop detail page. Only explicit canonical Shop destinations are exported; payment identities and the canonical destinations are unchanged.
 - Keep the six existing Amplify rules and canonical /r/ short links. Active configured codes retain their destinations; unknown, inactive or expired codes go Home. No link records or customer/payment data are deleted.
 - Do not publish the Git source revision as a website asset. Verify deployment through the successful Amplify job and matching private build evidence.
@@ -13,11 +13,13 @@ Owner decision, 14 December 2026.
 
 ## WS consolidation and retired URLs
 
-The PR #3738 candidate uses `/ws/` as the only staff entry. The previous census and acceptance reports are historical. The owner requested that old URLs receive the normal 404 response and return Home instead of forwarding to authenticated records. This supersedes the previous bookmark handoff proposal.
+PR #3738 established `/ws/` as the only staff entry. The previous census and acceptance reports are historical. The owner requested that old URLs receive the normal 404 response and return Home instead of forwarding to authenticated records. This supersedes the previous bookmark handoff proposal.
 
 Do not publish a page, rewrite, wildcard alias or prerendered redirect under `/workspace`. A request must receive HTTP 404 with the exported noindex document. The existing 404 page replaces the location with `/` and offers a Home link without JavaScript. Old query strings and fragments are intentionally discarded. Preserve record identifiers and filters in new WS links. Keep the installed manifest ID `/workspace/` as an identity value only. Start at `/ws/`.
 
 The [migration ledger](../../architecture/ws-migration.md) maps all 20 original entries. Full Vault, invoice creation and payment records are available from Settings at `/ws/operations/vault`, `/ws/operations/collect` and `/ws/operations/payments`. Keep the shared operational modules outside Next's pages tree. Partner sessions redirect to `/ws/account/`. Unknown sessions cannot mount staff panels. Resource authorization remains server-side.
+
+The bare Payments route must stay on the payment console. Only explicit Collect and Vault create shortcuts without a separate item workflow may hand off to a workbench. Preserve the fragment, repeated filters and record IDs. Keep ledger, framework, GST and timing views on Payments.
 
 Run the full export, `node scripts/test_ws_migration.mjs --export` and the separate Playwright check `node scripts/verify_ws_retirement.mjs`. Verify the actual CDN status separately after any approved deployment. Require signed-in role and tenant acceptance before release. Do not retire Google Workspace, provider callbacks or customer Vault.
 

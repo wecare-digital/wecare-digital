@@ -353,7 +353,7 @@ try {
         // Pin this short hosting check individually as well as the whole run.
         result.handoff.revision = await verifyQaRevision(origin);
         result.status = 'automated-pass';
-        result.notes.push(result.handoff.strictRetirement ? 'Real HTTP 404, noindex, no HTTP or browser redirect.' : 'Real HTTP 404, noindex and exact browser Home handoff; no server redirect.');
+        result.notes.push('Real HTTP 404, noindex and exact browser Home handoff; no server redirect.');
         continue;
       }
       // In the gated case hydration may replace the document before the
