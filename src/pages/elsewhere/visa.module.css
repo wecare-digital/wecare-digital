@@ -87,8 +87,14 @@
 .page .country,.country .group{gap:20px}
 .country .payment>small{border-top:1px solid var(--public-hairline);padding-top:20px;font-size:var(--public-supporting-size);line-height:1.45}
 
-@media(max-width:799px){
+@media(min-width:768px) and (max-width:799px){
  .page{padding-top:calc(var(--public-shell-header-height) + 4px)}
+}
+@media(max-width:767px){
+ /* The country stack contributes 16px of the shared first section gap. */
+ .country>.columns{margin-block-start:calc(var(--public-hero-next-gap) - 16px)}
+}
+@media(max-width:799px){
  .page .flow{gap:16px}
  .page .country{gap:16px}
  .page .grid{gap:10px}
