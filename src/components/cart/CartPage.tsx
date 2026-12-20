@@ -2178,7 +2178,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                 { items.map( item => (
                   <li className="cart-row" key={ item.ref }>
                     <div className="cart-row-main">
-                      <p className="cart-name">{ item.name }</p>
+                      <p className="cart-name">{ item.name }{item.visaType ? ` · ${item.visaType}` : null}</p>
                       {/* The selected catalogue SKU is display-only; the quote owns all prices. */}
                       { cartDisplaySku( item ) && <p className="cart-sku" data-wc-no-translate="true">SKU: { cartDisplaySku( item ) }</p> }
                       { needsVariantSelection( item ) && (

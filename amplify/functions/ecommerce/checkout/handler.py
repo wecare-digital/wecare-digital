@@ -2262,6 +2262,26 @@ WA_REQUEST_LIVE_SECONDS = 900
 PAYMENT_IN_PROGRESS_OTHER_RAIL = "PAYMENT_IN_PROGRESS_OTHER_RAIL"
 
 
+def _visa_guide_label(invoice, line_items):
+    """Attach only a fixed purpose to the exact server-priced visa line, never to pricing."""
+    if not invoice or not isinstance(line_items, list) or len(line_items) != 1:
+        return invoice
+    if not isinstance(line_items[0], dict):
+        return invoice
+    ref = line_items[0].get("catalogReference")
+    options = ref.get("options") if isinstance(ref, dict) else None
+    purpose = options.get("visaType") if isinstance(options, dict) else None
+    if purpose not in ("Tourist", "Work") or len(invoice.get("lines") or []) != 1:
+        return invoice
+    row = invoice["lines"][0]
+    sku = row.get("variantId", "")
+    if (not isinstance(sku, str) or not re.fullmatch(r"EV[0-9A-F]{6}", sku)
+            or sku != options.get("variantId") or row.get("productId") != ref.get("catalogItemId")
+            or row.get("quantity") != 1 or "visa" not in str(row.get("name")).lower()):
+        return invoice
+    return {**invoice, "lines": [{**row, "name": row["name"][:104] + " · " + purpose}]}
+
+
 def _website_invoice_lines(snapshot) -> Optional[Dict[str, Any]]:
     """`_native_invoice_lines` for the website attempt, guarded so it can NEVER refuse a checkout.
     The website snapshot and the WhatsApp-cart snapshot both come from `_native_quote`, so the
@@ -2780,7 +2800,7 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
         # here from the website snapshot (the SAME `_native_invoice_lines` the WhatsApp rail
         # records; both snapshots come from `_native_quote`, so the shape is identical). The
         # helper is guarded so this display data can never refuse a checkout.
-        website_invoice_lines = _website_invoice_lines(snapshot)
+        website_invoice_lines = _visa_guide_label(_website_invoice_lines(snapshot), line_items)
         # An unpaid order created under the retired Magic Checkout is not resumed: its slot is
         # released after a provider readback and a fresh Standard order is created below. A
         # request key that already names that order is answered INTENT_CHANGED, which
@@ -4438,7 +4458,7 @@ def _create(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
         # It drives the paid invoice, customer order detail and Workspace order record from
         # exactly the same frozen quote Meta showed in ORDER_DETAILS.
         try:
-            invoice_lines = _native_invoice_lines(snapshot)
+            invoice_lines = _visa_guide_label(_native_invoice_lines(snapshot), line_items)
         except Exception as error:  # noqa: BLE001 - display data must never refuse a checkout
             logger.warning(json.dumps({"event": "checkout_invoice_lines_unavailable",
                                        "error": type(error).__name__}))

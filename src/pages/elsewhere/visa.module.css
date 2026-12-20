@@ -82,3 +82,10 @@
  .offer{padding:10px}
  .page{font-size:1rem;padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
 }
+
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.choices button[aria-pressed]{min-width:0;min-height:80px;justify-content:center;--wc-action-fill:var(--public-bg);border:1px solid var(--public-hairline)}
+.choices button[aria-pressed=true]{--wc-action-fill:var(--public-control-surface);border:2px solid var(--public-brand-green)}
+.group :global(.checkout-action){width:100%!important;--wc-action-fill:var(--visa-accent);--wc-action-glyph-fill:var(--visa-fill)}
+.tools>:last-child{max-width:100%;min-width:0}
+@media(min-width:480px){.tools>:last-child{max-width:52%}}
