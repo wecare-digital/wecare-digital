@@ -18,15 +18,15 @@ BASE = dict(flow_key="wd_f009_flight", schema_version="1", trip="One-way",
             infants="0", infant_seats="0", cabin="Economy")
 
 
-def test_draft_contract():
+def test_published_wdf1_contract():
     doc = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())
     assert doc["screens"][0]["id"] == "TRIP"
     action = doc["screens"][-1]["layout"]["children"][-1]["on-click-action"]
     assert action["name"] == "complete" and "request" in action["payload"]
     assert doc["screens"][-1]["terminal"] and doc["screens"][-1]["success"]
     assert action["payload"]["flow_key"] == BASE["flow_key"]
-    assert flight.FLOW_ID == "2684704509047883"
-    assert flight.canonical_flows.canonical_flow_status(flight.CAPABILITY) == "DRAFT"
+    assert flight.FLOW_ID == "1701410018383986"
+    assert flight.canonical_flows.canonical_flow_status(flight.CAPABILITY) == "PUBLISHED"
     assert flight.payload({"type": "interactive", "interactive": {
         "type": "nfm_reply", "nfm_reply": {"response_json": json.dumps(BASE)}}}) == BASE
     assert flight.payload({"type": "text"}) is None
@@ -67,6 +67,7 @@ def test_persistence(monkeypatch):
     card = flight.save(*args)
     row = table.put_item.call_args.kwargs["Item"]
     assert row["phone"] == "sender" and row["contactId"] == "owner"
+    assert (row["flowId"], row["flowName"]) == ("1701410018383986", "WDF-1")
     assert "spoof" not in row["formData"] and "marketingOptIn" not in row["formData"]
     assert card["flowSubmissionId"] == row["submissionId"] and len(card["flowAnswers"]) == 7
     assert table.put_item.call_args.kwargs["ConditionExpression"]
@@ -80,7 +81,7 @@ def test_persistence(monkeypatch):
 @pytest.fixture
 def published_flight(monkeypatch):
     monkeypatch.setitem(flight.canonical_flows.CANONICAL_FLOWS, flight.CAPABILITY,
-                        (flight.FLOW_ID, "PUBLISHED", "WD-F009a-Flight"))
+                        (flight.FLOW_ID, "PUBLISHED", "WDF-1"))
 
 
 def test_launch_controls(published_flight):
@@ -102,6 +103,7 @@ def test_launch_controls(published_flight):
     config["audience"] = "all"
     reply = flight.session_reply(db, "wamid.test")
     assert reply["interactive"]["action"]["parameters"]["flow_id"] == flight.FLOW_ID
+    assert "mode" not in reply["interactive"]["action"]["parameters"]
     form = flight.clean(BASE, TODAY)
     result = flight.session_reply(db, "test", form, sender="15550101234", client=_client([_offer()]))
     assert result["interactive"]["type"] == "button"
@@ -348,6 +350,8 @@ def test_airports_use_private_lookup_and_limit_results():
 
 
 def test_draft_launch_is_scoped_and_expires(monkeypatch):
+    monkeypatch.setitem(flight.canonical_flows.CANONICAL_FLOWS, flight.CAPABILITY,
+                        (flight.FLOW_ID, "DRAFT", "Test draft"))
     db = Mock()
     sender = "15550101234"
     table = db.Table.return_value

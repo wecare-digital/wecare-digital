@@ -102,7 +102,7 @@ def save(form, contact, phone, sender_name, message_id, request_id, launch=None)
         flow_type=CAPABILITY, phone=phone, contact_id=contact_id, sender_name=sender_name,
         form_data=form, reference_prefix=CONTRACT["submissionPrefix"], requires_payment=False,
         status="open", request_id=request_id, channel=flow_completion.CHANNEL_WHATSAPP,
-        extra={"flowId": FLOW_ID, "flowName": "WD-F009a-Flight", "flowVersion": "7.3",
+        extra={"flowId": FLOW_ID, "flowName": "WDF-1", "flowVersion": "7.3",
                "schemaVersion": "1", "whatsappMessageId": message_id, "source": "whatsapp",
                "subject": form["subject"], "description": form["description"],
                "customerName": sender_name, "whatsappDisplayName": sender_name,
