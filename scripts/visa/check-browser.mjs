@@ -73,24 +73,27 @@ try{
     assert.ok(await p.getByRole('region',{name:'Destination results'}).evaluate(el=>el===document.activeElement));
     const sg=p.getByRole('link',{name:'Open Singapore',exact:true});
     await sg.click();await p.waitForURL(url+'singapore/');
-    for(const name of ['Tourist','Work']){
+    const tourist=p.getByRole('tab',{name:/^Tourist/});
+    await tourist.waitFor();
+    assert.equal(await tourist.getAttribute('aria-selected'),'true');
+    for(const name of ['Work','Tourist','Work']){
       const tab=p.getByRole('tab',{name:new RegExp('^'+name)});
       await tab.click();assert.equal(await tab.getAttribute('aria-selected'),'true');
     }
-    const transit=p.locator('details').filter({has:p.getByText('Transiting through Changi?',{exact:true})});
-    const guidance=transit.getByRole('link',{name:'Check official transit guidance',exact:true});
-    await transit.locator('summary').click();
-    assert.ok(await guidance.isVisible());
-    assert.equal(await guidance.getAttribute('href'),'https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/transit-through-singapore');
-    for(const name of ['Documents to prepare','Fees and processing time','Where to submit']){
+    for(const name of ['Documents to prepare','Fees and processing time','Where to submit','Does the kit include filing?','How do I get my guide?']){
       const summary=p.locator('summary').filter({hasText:name});
       await summary.click();assert.ok(await summary.evaluate(el=>el.parentElement.open));
     }
+    const sources=p.getByRole('region',{name:'Official sources'});
+    assert.ok(await sources.locator('a[href^="https://www.ica.gov.sg/"]').isVisible());
+    await p.getByText(/Singapore work guide in Vault/).waitFor();
+    await tourist.click();
+    await p.getByText(/Singapore tourist guide in Vault/).waitFor();
     await p.goBack();await p.waitForTimeout(800);
     assert.equal(await input.inputValue(),'EVD1F093');assert.ok(await sg.evaluate(el=>document.activeElement===el));
     await p.getByRole('button',{name:'Reset filters'}).click();
     assert.equal(await input.inputValue(),'');assert.match(await pager.innerText(),/250/);
-    console.log('Search, sorting, continent, reset, pagination, Back focus, tabs, transit and disclosures passed');
+    console.log('Search, sorting, continent, reset, pagination, Back focus, tabs, official source and disclosures passed');
     await p.close();
   }
   assert.deepEqual(findings,[]);

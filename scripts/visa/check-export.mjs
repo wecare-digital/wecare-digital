@@ -34,18 +34,19 @@ for(const p of data){
   checkLandmark(html,p.path);
   assert.equal((html.match(/<meta[^>]*name="robots"/g)||[]).length,1,p.path);
   assert.ok(html.includes('rel="canonical" href="https://wecare.digital'+p.path+'"'),p.path);
-  for(const copy of ['Get your reviewed guide in Vault via a WhatsApp link.','Document checklist','Filing instructions','Taxes and charges appear at checkout.','Documents to prepare','Fees and processing time','Where to submit','Confirm current entry requirements']) assert.ok(html.includes(copy),p.path+' '+copy);
+  for(const copy of ['Get your reviewed guide in Vault via a WhatsApp link.','Document checklist','Filing instructions','Taxes and charges appear at checkout.','Documents to prepare','Fees and processing time','Where to submit','Does the kit include filing?','How do I get my guide?','Assisted filing costs extra.']) assert.ok(html.includes(copy),p.path+' '+copy);
   // React separates adjacent text nodes with invisible comment markers.
   const content = html.replaceAll('<!-- -->','');
   assert.ok(p.question?.trim(),p.path);
   const question=p.question.replaceAll('&','&amp;').replaceAll("'",'&#x27;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const documents=content.split('<summary>Documents to prepare</summary>')[1]?.split('</details>')[0];
+  assert.ok(documents,p.path);
   if (p.code==='SG') {
-    const transit=content.split('<summary>Transiting through Changi?</summary>')[1]?.split('</details>')[0];
-    assert.ok(transit?.includes('<p>'+question+'</p>'),p.path);
-    assert.ok(transit.includes('href="https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/transit-through-singapore">Check official transit guidance'),p.path);
+    assert.ok(!content.includes('Transiting through Changi?')&&!documents.includes('<p>'+question+'</p>'),p.path);
   } else {
-    assert.ok(content.includes('<summary>'+question+'</summary>'),p.path);
+    assert.ok(documents.includes('<p>'+question+'</p>'),p.path);
   }
+  assert.ok(content.includes(' tourist guide in Vault.'),p.path);
   const graph=[...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)].map(m=>JSON.parse(m[1]));
   const trails=graph.filter(node=>node['@type']==='BreadcrumbList');
   assert.equal(trails.length,1,p.path);
