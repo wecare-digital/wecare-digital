@@ -112,3 +112,12 @@ test('Settings links every migrated operation and styles the rendered anchors', 
   assert.match(settings, /:global\(a\.ws-settings-card\)\s*\{[^}]*min-height:\s*44px/);
   assert.match(settings, /:global\(a\.ws-settings-card:focus-visible\)/);
 });
+
+test('Payments return navigation does not invoke Collect and Vault timing links respect role policy', () => {
+  const page = readFileSync('src/panels/workspace/payments/index.tsx', 'utf8');
+  const framework = readFileSync('src/components/workspace/pay/PaymentFramework.tsx', 'utf8');
+  const workspace = page.split('>Workspace</Link>')[0].split('<Link').pop();
+  assert.ok(workspace.includes('pathname:router.pathname') && workspace.includes('router.query.item'));
+  assert.doesNotMatch(workspace, /view:\s*['"]collect['"]/);
+  assert.match(framework, /section === 'vault' && canAccessWsCollectView\(role, roleLoading, 'timing'\) && <Link href=\{timingHref\}/);
+});

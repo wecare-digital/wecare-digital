@@ -108,7 +108,7 @@ const PaymentsPage: React.FC<PageProps> = ({signOut, user}) => {
             <header className="console-header"><div><p>WORKSPACE</p><h1>Payments</h1></div></header>
             <div className="console-layout"><div className="console-main">
             <nav className="console-tools" aria-label="Payment tools">
-              <Link className={!showGst && !showFramework && legacy!=='defaults' && tab!=='ledger'?'current':''} href={{pathname:router.pathname,query:{view:'collect',tab:'create',...(one(router.query.item)?{item:one(router.query.item)}:{})}}}>Workspace</Link>
+              <Link className={!showGst && !showFramework && legacy!=='defaults' && tab!=='ledger'?'current':''} href={{pathname:router.pathname,query:one(router.query.item)?{item:one(router.query.item)}:{}}}>Workspace</Link>
               <Link className={!showGst && !showFramework && tab==='ledger'?'current':''} href={{pathname:router.pathname,query:{view:section,tab:'ledger'}}}>Records</Link>
               <Link className={legacy==='defaults'?'current':''} href={{pathname:router.pathname,query:{view:'defaults'}}}>Invoice items (29)</Link>
               <Link className={showFramework?'current':''} href={{pathname:router.pathname,query:{view:section,tab:'display',panel:'framework',...(one(router.query.item)?{item:one(router.query.item)}:{})}}}>Messages &amp; timing</Link>
