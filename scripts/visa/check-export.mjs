@@ -29,22 +29,32 @@ assert.equal((directory.match(/data-shop-slug="visa-/g)||[]).length,4);
 for (const key of ['path','sku','slug','productId','title','meta']) {
   assert.equal(new Set(data.map(row=>row[key])).size,250,key);
 }
+for (const path of ['/elsewhere/visa/', ...data.map(p => p.path)]) {
+  const html = read('out' + path + 'index.html');
+  let previous = -1;
+  for (const marker of [/>Policy details</g, />Stay connected</g, /<footer class="[^"]*\bft-footer\b/g]) {
+    const matches = [...html.matchAll(marker)];
+    assert.equal(matches.length, 1, path + ' ' + marker);
+    assert.ok(matches[0].index > previous, path + ' misplaced ' + marker);
+    previous = matches[0].index;
+  }
+}
 for(const p of data){
   const html=read('out'+p.path+'index.html');
   checkLandmark(html,p.path);
   assert.equal((html.match(/<meta[^>]*name="robots"/g)||[]).length,1,p.path);
   assert.ok(html.includes('rel="canonical" href="https://wecare.digital'+p.path+'"'),p.path);
-  for(const copy of ['Requirements for ','are pending verification. No reviewer or review date is available for this guide.', 'The guide price excludes official fees.', 'Get your guide in Vault via a WhatsApp link after review.','Guide review pending. Buying the kit does not submit a visa application or guarantee approval.','Check requirements before ordering','Document checklist','Filing instructions','Taxes and charges appear at checkout.','Documents to prepare','Fees and processing time','Where to submit','Does the kit include filing?','How do I get my guide?','Assisted filing costs extra.']) assert.ok(html.includes(copy),p.path+' '+copy);
+  for(const copy of ['Requirements for ','are pending verification. No reviewer or review date is available for this guide.', 'The guide price excludes official fees.', 'Get your guide in Vault via a WhatsApp link after review.','Guide review pending. Buying the kit does not submit a visa application or guarantee approval.','Check requirements before ordering','Document checklist','Filing instructions','Taxes and charges appear at checkout.','Which documents may be required?','What are the fees and processing times?','Where can an application be submitted?','Is filing included in the kit?','How is the guide delivered?','Assisted filing costs extra.']) assert.ok(html.includes(copy),p.path+' '+copy);
   // React separates adjacent text nodes with invisible comment markers.
   const content = html.replaceAll('<!-- -->','');
   assert.ok(p.question?.trim(),p.path);
   const question=p.question.replaceAll('&','&amp;').replaceAll("'",'&#x27;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-  const documents=content.split('<summary>Documents to prepare</summary>')[1]?.split('</details>')[0];
+  const documents=content.split('<summary>Which documents may be required?</summary>')[1]?.split('</details>')[0];
   assert.ok(documents,p.path);
   if (p.code==='SG') {
-    assert.ok(!content.includes('Transiting through Changi?')&&!documents.includes('<p>'+question+'</p>'),p.path);
+    assert.ok(!content.includes('Transiting through Changi?')&&!documents.includes('<p><strong>Planning question</strong> '+question+'</p>'),p.path);
   } else {
-    assert.ok(documents.includes('<p>'+question+'</p>'),p.path);
+    assert.ok(documents.includes('<p><strong>Planning question</strong> '+question+'</p>'),p.path);
   }
   assert.ok(content.includes(' tourist guide in Vault.'),p.path);
   const graph=[...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)].map(m=>JSON.parse(m[1]));

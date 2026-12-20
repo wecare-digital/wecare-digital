@@ -633,7 +633,7 @@
   },
   "/elsewhere/visa": {
     "commerce": true,
-    "delivery": "The personalised PDF and separate assisted filing quote are sent via WhatsApp.",
+    "delivery": "After review, you receive a WhatsApp link to your personalised PDF in Vault.",
     "rows": [
       {
         "label": "Government charges",
@@ -644,7 +644,7 @@
   },
   "/elsewhere/visa/[country]": {
     "commerce": true,
-    "delivery": "The personalised PDF and separate assisted filing quote are sent via WhatsApp.",
+    "delivery": "After review, you receive a WhatsApp link to your personalised PDF in Vault.",
     "rows": [
       {
         "label": "Government charges",

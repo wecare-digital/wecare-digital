@@ -90,17 +90,17 @@ function Guide({product:p,tone,official}:Props) {
       <h2 id="before-you-apply">Before you apply</h2>
       <p>Requirements for {p.name} are pending verification. No reviewer or review date is available for this guide. Confirm eligibility with the immigration authority for your nationality, residence, travel purpose and itinerary.</p>
       <details className={styles.fold} style={questionTone(0)}>
-        <summary>Documents to prepare</summary>
+        <summary>Which documents may be required?</summary>
         <ul><li>Check which travel document you need and how long it must remain valid for {p.name}.</li><li>Check whether you need recent photographs and proof of travel dates.</li><li>Proof of funds and accommodation or an invitation, where requested.</li></ul>
-        {p.code!=='SG' && p.question && <p>{p.question}</p>}
-        <p>Confirm the full document list before you apply.</p>
+        {p.code!=='SG' && p.question && <p><strong>Planning question</strong> {p.question}</p>}
+        <p>Your itinerary and circumstances may affect the document list. Confirm it with the relevant authority before applying.</p>
       </details>
       <details className={styles.fold} style={questionTone(1)}>
-        <summary>Fees and processing time</summary>
+        <summary>What are the fees and processing times?</summary>
         <p>The guide price excludes official fees. Current fees and processing times for {p.name} are unverified. Check with the authority before paying or booking travel.</p>
       </details>
       <details className={styles.fold} style={questionTone(2)}>
-        <summary>Where to submit</summary>
+        <summary>Where can an application be submitted?</summary>
         <p>Confirm where to apply with the authority for {p.name} before sending documents. The correct submission channel for your circumstances is unverified.</p>
         {official&&<section className={`${styles.group} ${styles.sources}`} aria-label="Official sources">
           <h2>Official sources</h2>
@@ -112,12 +112,12 @@ function Guide({product:p,tone,official}:Props) {
         </section>}
       </details>
       <details className={styles.fold} style={questionTone(3)}>
-        <summary>Does the kit include filing?</summary>
-        <p>You file the application yourself. The kit includes a checklist and filing instructions. Assisted filing costs extra.</p>
+        <summary>Is filing included in the kit?</summary>
+        <p>The kit includes a checklist and instructions for self-filing. Assisted filing costs extra.</p>
       </details>
       <details className={styles.fold} style={questionTone(4)}>
-        <summary>How do I get my guide?</summary>
-        <p>After review, we’ll send you a WhatsApp link to open your {p.name} {type.toLowerCase()} guide in Vault.</p>
+        <summary>How is the guide delivered?</summary>
+        <p>After review, you receive a WhatsApp link to open your {p.name} {type.toLowerCase()} guide in Vault.</p>
       </details>
     </section>
     </div>

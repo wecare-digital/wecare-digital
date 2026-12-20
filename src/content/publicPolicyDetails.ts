@@ -5,6 +5,13 @@ export interface PublicPolicyCopy {
   disclaimer: string;
 }
 
+export const VISA_POLICY_DETAILS: PublicPolicyCopy = {
+  shipping: 'Application preparation, documentation and tracking are delivered according to the confirmed service scope. Physical document handling, if included, follows the agreed arrangements.',
+  returns: 'Change-of-mind returns may be limited once service work begins or a digital deliverable is supplied. Statutory remedies for deficient or misdescribed services remain available.',
+  refunds: 'Cancellation may depend on work performed and disclosed non-recoverable government or filing charges. Eligible voluntary cancellations and discretionary adjustments may be resolved through WECARE.DIGITAL store credit valid for 30 calendar days. Monetary refunds are provided where required by law.',
+  disclaimer: 'Visa decisions, entry permissions and processing times are controlled by the relevant authority. Application support does not guarantee approval.',
+};
+
 /**
  * Routes that already render PolicyDetails inside their own product transaction block.
  * The shared public tail must not add a second copy on those pages.
@@ -12,8 +19,6 @@ export interface PublicPolicyCopy {
 export const EMBEDDED_POLICY_ROUTES = new Set<string>( [
   '/hilos',
   '/elsewhere/arogya-yatra',
-  '/elsewhere/visa',
-  '/elsewhere/visa/[country]',
   '/elsewhere/trip',
   '/expo-week',
   '/dastavez/registration',
@@ -165,6 +170,7 @@ const BLOG_POST_POLICY: PublicPolicyCopy = {
 export function publicPolicyDetailsForRoute( pathname: string ): PublicPolicyCopy | null {
   // Home has no Policy details disclosure. The redirect-only 404 has no content policy.
   if ( pathname === '/' || pathname === '/404' ) return null;
+  if ( pathname === '/elsewhere/visa' || pathname === '/elsewhere/visa/[country]' ) return VISA_POLICY_DETAILS;
   if ( pathname === '/shop/[slug]' || EMBEDDED_POLICY_ROUTES.has( pathname ) ) return null;
 
   if (

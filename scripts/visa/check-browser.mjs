@@ -80,7 +80,7 @@ try{
       const tab=p.getByRole('tab',{name:new RegExp('^'+name)});
       await tab.click();assert.equal(await tab.getAttribute('aria-selected'),'true');
     }
-    for(const name of ['Documents to prepare','Fees and processing time','Where to submit','Does the kit include filing?','How do I get my guide?']){
+    for(const name of ['Which documents may be required?','What are the fees and processing times?','Where can an application be submitted?','Is filing included in the kit?','How is the guide delivered?']){
       const summary=p.locator('summary').filter({hasText:name});
       await summary.click();assert.ok(await summary.evaluate(el=>el.parentElement.open));
     }
@@ -97,7 +97,7 @@ try{
     await p.getByText(/Guide review pending/).waitFor();
     await p.getByRole('link',{name:'Check requirements before ordering'}).click();
     await p.waitForURL(url+'france/#before-you-apply');
-    await p.locator('summary').filter({hasText:'Where to submit'}).click();
+    await p.locator('summary').filter({hasText:'Where can an application be submitted?'}).click();
     assert.ok(await sources.locator('a[href^="https://www.mea.gov.in/"]').isVisible());
     assert.ok(await sources.locator('a[href^="https://idprotocolmea.gov.in/"]').first().isVisible());
     assert.match(await p.locator('meta[name="robots"]').getAttribute('content'),/noindex/);
