@@ -229,6 +229,8 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
 
         .pbp-empty{margin:0}
 
+        /* Keep all article links searchable while skipping layout for offscreen card contents. */
+        @media screen { .pbp-card{content-visibility:auto;contain-intrinsic-block-size:auto 300px} }
         .pbp-card{flex-direction:column;gap:12px;padding:var(--public-shelf-card-padding)}
         .pbp-nav{display:flex;flex-direction:column}
         .pbp-card :global(.pbp-link){display:flex;flex-direction:column;gap:12px;min-height:44px;padding:0;text-decoration:none;color:var(--public-brand-green)}
