@@ -6,6 +6,29 @@ Start a new chat with this instruction.
 
 Replace WDF-2 with any row. [Shared design and implementation prompt](WDF-STANDARD.md) applies to every product and service.
 
+## Coverage on 20 December 2026
+
+**52 customer journeys** in the target design. One WDF reference is published. The remaining 51 plans include 39 proposed journeys, four protected reviews and eight migrations. The migrations already have canonical Meta assets. That leaves 43 journeys without a published mapping in this snapshot. Reusing all eight would require up to 43 additional assets. Replacing all eight would require up to 51. Reconcile existing drafts, eligibility and owner decisions before creating anything.
+
+### Shared infrastructure and existing assets
+
+The live registry read returned ten rows. Nine have published Meta status, matching the nine published canonical mappings. The tenth is an older flight draft. Only WDF-1 has a published registry status. These fields describe different controls. A registry draft alone cannot establish whether a legacy route is reachable. This is a dated registry snapshot, not a fresh Meta read or a test of every launch path.
+
+| Plan | Canonical capability | Meta Flow ID | Registry metaStatus | Registry status |
+| --- | --- | --- | --- | --- |
+| WDF-1 | flight_search | 1701410018383986 | PUBLISHED | PUBLISHED |
+| WDF-30 | drop_docs | 39581903361452878 | PUBLISHED | DRAFT |
+| WDF-37 | leave_review | 993862443003108 | PUBLISHED | DRAFT |
+| WDF-44 | referral | 1933489271340286 | PUBLISHED | DRAFT |
+| WDF-45 | amend_request | 2408621596338289 | PUBLISHED | DRAFT |
+| WDF-46 | request_pickup | 2988393421499259 | PUBLISHED | DRAFT |
+| WDF-47 | shipments | 1804165164183485 | PUBLISHED | DRAFT |
+| WDF-48 | submit_request | 993516553092471 | PUBLISHED | DRAFT |
+| WDF-49 | subscribe | 2413873616105042 | PUBLISHED | DRAFT |
+| Historical draft | no new plan | 2684704509047883 | DRAFT | DRAFT |
+
+Both flight rows use WD-F009-FLIGHT. Keep the historical draft separate. Never route by code alone. The [master prompt](WDF-STANDARD.md#integration-and-isolation) defines the shared Lambda and table responsibilities, per-Flow contract and isolation tests. No additional Lambda or table is allocated by this plan.
+
 ## Scope and status
 
 This is a planning register. WDF-1 is the published reference. Later numbers are proposed in travel-first order. Each represents a separate future Flow. No proposed keyword is reserved or activated here. Check aliases and collisions across live triggers, legacy routes and natural-language intents before assigning keywords. An existing entry keyword can already open another journey.
