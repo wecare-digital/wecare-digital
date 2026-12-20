@@ -30,7 +30,7 @@
 .grid>article[data-public-shelf-card]{display:flex;width:100%;max-width:100%;min-width:0;height:auto;min-height:0;box-sizing:border-box;overflow-wrap:anywhere}
 .grid :global(.shop-card-actions){width:100%}
 .pager{justify-content:center;gap:20px;white-space:nowrap}
-.pager button[data-wc-action]{border-radius:50%;width:44px;min-width:44px;max-width:44px;padding:0;justify-content:center;--wc-action-fill:var(--public-brand-green);color:var(--public-bg);font-size:var(--public-body-size)}
+.pager button[data-wc-action]{border-radius:50%;width:44px;min-width:44px;max-width:44px;padding:0;justify-content:center;--wc-action-fill:var(--public-brand-green);--wc-action-hover:var(--public-brand-green);--wc-action-ink:var(--public-bg);color:var(--public-bg);font-size:var(--public-body-size)}
 .group,.offer{gap:12px;scroll-margin-top:120px}
 .group h2{font-size:var(--public-section-size,1.4em)}
 .row strong,.row h2{font-size:var(--public-body-size)}
