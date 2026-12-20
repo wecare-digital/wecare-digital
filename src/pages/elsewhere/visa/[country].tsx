@@ -1,3 +1,4 @@
+import DateField from '../../../components/ui/DateField';
 import PolicyDetails from '../../../components/public/PolicyDetails';
 import { productPolicyCopy } from '../../../content/productCommerce';
 import Link from 'next/link';
@@ -67,7 +68,7 @@ export default function VisaGuide({product:p}:Props) {
           <Select label="Passport country" options={countries} value={passport} onChange={setPassport}/>
           <Select label="Country of residence" options={countries} value={residence} onChange={setResidence}/>
           <Select label="Purpose" options={['Tourism','Business visit','Transit','Study','Work','Other'].map(value=>({label:value,value}))} value={purpose} onChange={setPurpose}/>
-          <label>Travel date (optional)<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
+          <DateField label="Travel date (optional)" value={date} onChange={setDate}/>
           <small>These trip details appear in your WhatsApp enquiry. Review them before sending.</small>
         </div>
       </details>
