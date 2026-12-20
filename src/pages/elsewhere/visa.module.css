@@ -37,7 +37,6 @@
 .fold summary:after{content:'+';font-size:1.4em}
 .fold[open] summary:after{content:'−'}
 .fold ul,.fold ol{padding-inline-start:22px}
-.fold input[type=date]{display:block;box-sizing:border-box;width:100%;min-height:var(--public-form-control-height);font:inherit;color:inherit;border:1px solid var(--public-hairline);border-radius:12px;padding:8px}
 @media(max-width:799px){
  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .page h1{font-size:var(--public-mobile-hero-size);line-height:1.1}
