@@ -2,7 +2,7 @@ name: Auto-merge
 # Squash-merge every same-repository PR into wecare.digital once its required
 # CI check ("Public release regression checks") has passed on the PR head.
 # - Draft PRs are marked ready and merged too (owner decision, 8 Dec 2026).
-# - QA-only branches/PRs never auto-merge, even if the required check passes.
+# - QA-only and previously held PRs need an owner approval tied to their head SHA.
 # - Hold: a PR labelled `do-not-merge` is never merged (owner decision,
 #   9 Dec 2026, reverting the same-day auto-removal). Remove the label to release.
 # - PRs that change CI/merge policy are merged manually (a PR must not
@@ -28,21 +28,58 @@ on:
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
+  issue_comment:
+    types: [created, edited, deleted]
 permissions: {}
 concurrency:
   group: verified-production-auto-merge
   cancel-in-progress: false
 jobs:
+  refresh-qa-check:
+    name: Refresh required CI after owner QA approval
+    if: >-
+      github.event_name == 'issue_comment' && github.event.issue.pull_request != null &&
+      github.event.comment.author_association == 'OWNER' &&
+      startsWith(github.event.comment.body, '/qa-passed ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
+      - name: Rerun the latest failed regression check for the approved head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+          COMMENT: ${{ github.event.comment.body }}
+        run: |
+          set -euo pipefail
+          [[ "$COMMENT" =~ ^/qa-passed[[:space:]]([0-9a-f]{40})$ ]] || exit 0
+          approved="${BASH_REMATCH[1]}"
+          head="$(gh pr view "$NUMBER" --repo "$GITHUB_REPOSITORY" --json state,headRefOid,baseRefName             --jq 'select(.state=="OPEN" and .baseRefName=="wecare.digital") | .headRefOid')"
+          [[ "$head" == "$approved" ]] || exit 0
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&head_sha=$head&per_page=20"             --jq '[.workflow_runs[] | select(any(.pull_requests[]?; .number == (env.NUMBER | tonumber)))] | first | select(.conclusion=="failure") | .id')"
+          [[ -z "$run" ]] || gh run rerun "$run" --repo "$GITHUB_REPOSITORY" --failed
   merge:
     name: Merge verified PRs
     if: >-
-      github.event_name != 'workflow_run' ||
+      (github.event_name != 'issue_comment' ||
+       (github.event.issue.pull_request != null && github.event.comment.author_association == 'OWNER' &&
+        (startsWith(github.event.comment.body, '/qa-passed ') ||
+         startsWith(github.event.comment.body, '/qa-revoke ')))) &&
+      (github.event_name != 'workflow_run' ||
       (github.event.workflow_run.event == 'pull_request' &&
        github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+       github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: wecare.digital
+          persist-credentials: false
       - name: Merge every verified PR
         env:
           GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
@@ -61,8 +98,6 @@ jobs:
           while read -r pr; do
             number="$(jq -r '.number' <<<"$pr")"
             if jq -e '[.labels[].name | ascii_downcase] | index("do-not-merge")' <<<"$pr" >/dev/null; then continue; fi
-            branch="$(jq -r '.headRefName' <<<"$pr")"
-            case "${branch,,}" in qa|qa/*|qa-*|qa_*) continue ;; esac
             gh pr update-branch "$number" --repo "$repo" && echo "#$number: branch updated to current base" \
               || echo "::warning::#$number could not be updated"
           done
@@ -72,15 +107,6 @@ jobs:
             if jq -e '.isCrossRepository' <<<"$pr" >/dev/null; then
               echo "#$number: fork PR; skipped"; continue
             fi
-            # Isolated QA is not a release, regardless of labels or draft state.
-            branch="$(jq -r '.headRefName' <<<"$pr")"
-            title="$(jq -r '.title' <<<"$pr")"
-            case "${branch,,}" in
-              qa|qa/*|qa-*|qa_*) echo "#$number: QA branch; skipped"; continue ;;
-            esac
-            case "${title,,}" in
-              'qa only'*|'qa-only'*|'[qa only]'*|'[qa-only]'*|qa/*) echo "#$number: QA-only PR; skipped"; continue ;;
-            esac
             # Required check must have succeeded on the exact current head.
             check="$(gh api "repos/$repo/commits/$head/check-runs?per_page=100" \
               --jq "[.check_runs[] | select(.name == env.REQUIRED_CHECK)] | sort_by(.id) | last // {}")"
@@ -113,11 +139,14 @@ jobs:
             fi
             gh api --paginate "repos/$repo/pulls/$number/files?per_page=100" \
               --jq '.[] | .filename, (.previous_filename // empty)' > /tmp/files.txt
-            if grep -Eq '^(\.github/workflows/|amplify/infra/|amplify\.yml$|(.*/)?buildspec[^/]*\.ya?ml$|scripts/(check_pr_contracts\.py|check_release_contracts\.py|check_ci_minimal\.cjs|auto_merge_repair\.py|test_auto_merge_repair\.py|auto_release\.py|require_release_ci\.py|checkout_release_check\.py|post_deploy_health\.py|check_deployed_source\.py|verify_deployed_headers\.py|deploy_[^/]*\.py|[^/]*release[^/]*\.(py|cjs|sh))$|\.kiro/steering/ci-minimal\.md$)' /tmp/files.txt; then
+            if grep -Eq '^(\.github/workflows/|amplify/infra/|amplify\.yml$|(.*/)?buildspec[^/]*\.ya?ml$|scripts/(check_pr_contracts\.py|check_release_contracts\.py|check_ci_minimal\.cjs|auto_merge_repair\.py|qa_release_gate\.py|test_qa_release_gate\.py|test_auto_merge_repair\.py|auto_release\.py|require_release_ci\.py|checkout_release_check\.py|post_deploy_health\.py|check_deployed_source\.py|verify_deployed_headers\.py|deploy_[^/]*\.py|[^/]*release[^/]*\.(py|cjs|sh))$|\.kiro/steering/ci-minimal\.md$)' /tmp/files.txt; then
               echo "::notice::#$number changes CI, release or infra policy; merge it manually."; continue
             fi
             if jq -e '[.labels[].name | ascii_downcase] | index("do-not-merge")' <<<"$pr" >/dev/null; then
               echo "#$number: do-not-merge label; held"; continue
+            fi
+            if ! WECARE_GITHUB_ACTIONS_READ_TOKEN="$GH_TOKEN" python3 scripts/qa_release_gate.py --pr "$number" --head "$head"; then
+              continue
             fi
             if jq -e '.isDraft' <<<"$pr" >/dev/null; then
               gh pr ready "$number" --repo "$repo"
@@ -137,7 +166,7 @@ jobs:
 
   repair:
     name: Repair merge conflicts
-    if: github.event_name != 'workflow_run'
+    if: github.event_name != 'workflow_run' && github.event_name != 'issue_comment'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

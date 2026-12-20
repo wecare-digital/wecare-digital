@@ -91,3 +91,9 @@ assert.ok(!/localStorage\.(setItem|getItem)|\bsignOut\s*\(/.test(renewal));
 for (const link of ['ws-brand-side','ws-nav-link','ws-bottom-link']) {
   assert.ok(ws.includes(':global(a.' + link + '){'), link + ' styles must reach the anchor rendered by Next Link');
 }
+
+// Both F009 cards must open the response through the one shared Workspace path helper.
+for (const path of ['src/components/ws/inbox/InboxView.tsx', 'src/panels/workspace/engage/inbox/index.tsx']) {
+  const inbox = readFileSync(path, 'utf8');
+  assert.ok(inbox.includes('wsFlightSubmissionPath( m.flowSubmissionId )'), path);
+}
