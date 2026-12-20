@@ -5,7 +5,6 @@
       {
         "appID": "TEAM_ID.wecare.digital",
         "paths": [
-          "/workspace/*",
           "/hilos",
           "/r/*",
           "/"
