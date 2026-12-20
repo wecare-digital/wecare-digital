@@ -859,12 +859,12 @@ const WorkflowTerminal: React.FC = () => {
            opt this control alone out of the V6 painted button and glyph disc. Keep its
            existing contrasting playback colours rather than the ordinary forest ink. */
         :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]){
-          top:3px;right:12px;width:44px;height:44px;
           --wc-action-glyph-fill:transparent;
           --wc-action-ink:currentColor;
           --wc-action-hover:transparent;
           background:transparent!important;
           color:#f0a818!important;
+          top:3px;right:12px;width:44px;height:44px;
         }
         :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"].is-paused){color:#3da35a!important}
         :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]:focus-visible){color:#d1f470!important}
