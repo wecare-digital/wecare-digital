@@ -1393,9 +1393,12 @@ async function verifyAccountRecovery() {
         const body=response.request().postDataJSON();
         return body.action==='status'&&body.paymentAttemptId===recoveryAttempt&&(await response.json()).attempt?.paymentState==='SUCCESS';
       });
-      await b.evaluate(()=>{void window.__recoveryCapture()});
-      await b.getByRole('heading',{name:'Payment successful',exact:true}).waitFor();
-      assert.equal((await (await paidStatus).json()).attempt.orderNumber,recoveryNumber);
+      const [verifiedStatus]=await Promise.all([
+        paidStatus,
+        b.getByRole('heading',{name:'Payment successful',exact:true}).waitFor(),
+        b.evaluate(()=>{void window.__recoveryCapture()}),
+      ]);
+      assert.equal((await verifiedStatus.json()).attempt.orderNumber,recoveryNumber);
       assert.equal(await b.locator('[data-payment-state="SUCCESS"]').count(),1);
       assert.equal(await retry.count(),0);
       assert.equal(await b.evaluate(()=>localStorage.getItem('wecare.cart.v1')),basket,'Another device must not clear its unrelated local basket');
