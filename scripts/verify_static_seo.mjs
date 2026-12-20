@@ -88,6 +88,11 @@ for(const {path} of guides){
   assert.match(path,/^\/elsewhere\/visa\/[a-z0-9][a-z0-9-]*\/$/);
   const url=origin+path;
   if(!seen.has(url)) failures.push({url,errors:['public Visa guide missing from sitemap']});
+  const html=await readFile(join(dir,path.slice(1),'index.html'),'utf8');
+  if(!seen.has(url)) check(html,url,true,true);
+  const directives=tags(html,'meta').filter(tag=>attr(tag,'name').toLowerCase()==='robots').map(tag=>attr(tag,'content'));
+  if(directives.length!==1||!/^index, follow(?:,|$)/.test(directives[0])) failures.push({url,errors:['expected one public robots directive']});
+  if(!html.includes('Guide review pending.')) failures.push({url,errors:['missing pending-review notice']});
 }
 for(const file of await readdir(dir,{recursive:true})){
   if(!file.endsWith('/index.html')) continue;
