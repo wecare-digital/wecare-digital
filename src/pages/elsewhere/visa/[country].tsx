@@ -2,7 +2,7 @@ import PolicyDetails from '../../../components/public/PolicyDetails';
 import { productPolicyCopy } from '../../../content/productCommerce';
 import Link from 'next/link';
 import React, {useState} from 'react';
-import Button from '../../../components/ui/Button';
+import Tabs from '../../../components/ui/Tabs';
 import BrandLockup from '../../../components/BrandLockup';
 import { PUBLIC_SHELF_CARD_PALETTE } from '../../../lib/publicHeroRotation';
 import type { GetStaticPaths, GetStaticProps } from 'next';
@@ -55,12 +55,13 @@ function Guide({product:p}:Props) {
       </section>
       <section style={{'--visa-accent':amber.accent,'--visa-fill':amber.fill} as React.CSSProperties} key={p.sku} className={styles.group} aria-label="Order your guide">
         <h2>Choose visa type</h2>
-        <div role="group" aria-label="Visa type" className={styles.choices}>
-          {(['Tourist','Work'] as const).map(value=><Button type="button" variant="secondary" glyph={false}
-            key={value} aria-pressed={type===value} onClick={()=>setType(value)}>{value}{type===value && <span className={styles.tick} aria-hidden="true">✓</span>}</Button>)}
-        </div>
+        <Tabs ariaLabel="Visa type" className={styles.visaTabs} activeTab={type}
+          items={['Tourist','Work'].map(id=>({id,label:id,tabId:'visa-'+id,panelId:'visa-order'}))}
+          onChange={id=>{if(id==='Tourist'||id==='Work')setType(id)}} />
+        <div className={styles.payment} id="visa-order" role="tabpanel" aria-labelledby={type?'visa-'+type:undefined} aria-label={type?undefined:'Choose visa type'}>
         <small>Base price only. Checkout shows the total with taxes and charges before payment. Official fees and filing help are separate.</small>
         {guideReleased(p.sku) ? <ProductBuyBox slug={p.slug} visaType={type} /> : <p>Online orders are closed.</p>}
+        </div>
       </section>
     </div>
     <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your reviewed guide is delivered digitally through Vault." />
