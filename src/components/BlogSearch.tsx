@@ -177,8 +177,8 @@ const BlogSearch: React.FC<BlogSearchProps> = ( {
           border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);outline:none;
           transition:border-color .2s,box-shadow .2s;
         }
-        .bs-submit{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--public-brand-green);cursor:pointer}
-        .bs-submit:focus-visible{outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
+        .bs-form :global(.bs-submit){position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--public-brand-green);cursor:pointer}
+        .bs-form :global(.bs-submit):focus-visible{outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
         .bs-form input:not(:placeholder-shown){padding-inline-end:90px;padding-inline-end:var(--public-search-end-padding,90px)}
         .bs-form input::-webkit-search-cancel-button,.bs-form input::-webkit-search-decoration{display:none;-webkit-appearance:none}
         .bs-form input::-ms-clear{display:none}
