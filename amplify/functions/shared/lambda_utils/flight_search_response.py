@@ -175,7 +175,7 @@ def _read_page(db, sender, match):
 
 
 def _paginate(db, sender, heading, options):
-    note = "Times are local. Fares can change. Reply here for help."
+    note = "_Local times · Fares may change_"
     pages, start = [], 0
     while start < len(options):
         lines = []
@@ -239,7 +239,7 @@ def _option(offer, count):
         via = "nonstop" if not stops else ("1 stop" if stops == 1 else f"{stops} stops")
         number = str(first.get("flight_number") or "")
         label = code + (" " + number if re.fullmatch("[0-9]{1,5}[A-Z]?", number) else "")
-        lines.append(f"{label} · {dep:%d %b} · {start} {dep:%H:%M} → {end} {arrival} · {via}")
+        lines.append(f"*{label}* · {dep:%d %b} · {start} {dep:%H:%M} → {end} {arrival} · _{via}_")
     price = f"{amount:,.2f}".removesuffix(".00")
     return f"{fare['currency']} {price}*\n" + "\n".join(lines)
 
@@ -283,7 +283,7 @@ def _results(form, sender, client, db=None):
         if comparable:
             options.sort(key=lambda item: item[1])
         title = "Cheapest" if comparable else "Flight options"
-        heading = f"*{title} · {trip}*\n{form['cabin']} · {people}"
+        heading = f"*{title} · {trip}*\n_{form['cabin']} · {people}_"
         lines = []
         for _, price, option in options:
             tags = [trip, form["cabin"]]
@@ -323,7 +323,7 @@ def session_reply(db, message_id, form=None, invalid=False, *, sender="", client
                               "digest": hashlib.sha256(("f009:" + sender).encode()).hexdigest(),
                               "expiresAt": expiry})
     return {"type": "interactive", "interactive": {
-        "type": "flow", "body": {"text": "Where would you like to fly? Choose your route and dates to see fares here in WhatsApp."},
+        "type": "flow", "body": {"text": "*Plan your trip*\nDescribe your journey or choose airports and dates."},
         "footer": {"text": "WECARE.DIGITAL"},
         "action": {"name": "flow", "parameters": {
             **({"mode": "draft"} if draft else {}),

@@ -505,3 +505,41 @@ def test_tags_across_pages_and_currency_safety():
     usd["fare"]["currency"] = "USD"
     mixed = flight._results(form, "test", _client([_offer(), usd]), db)
     assert "Cheapest" not in mixed["interactive"]["body"]["text"]
+
+
+def test_exact_airport_code_and_city_labels():
+    from lambda_utils import flight_journey as j
+    body = {"places": [{"iataCode": "SJD", "cityName": "San Jose del Cabo"},
+                       {"iataCode": "DEL", "cityName": "DELHI", "name": "INDIRA GANDHI INTL"}]}
+    client = Mock()
+    client.invoke.return_value = {"Payload": io.BytesIO(json.dumps(
+        {"statusCode": 200, "body": json.dumps(body)}).encode())}
+    assert j._places(client, "a"*64, "del") == [
+        {"id": "DEL", "title": "DEL · Delhi", "description": "Indira Gandhi Intl"}]
+
+
+def test_changed_city_cannot_keep_stale_airport(monkeypatch):
+    from lambda_utils import flight_journey as j
+    monkeypatch.setattr(j, "_SELECTIONS", {})
+    monkeypatch.setattr(j, "airports", lambda *args: ([{"id": "DEL"}], [{"id": "BOM"}]))
+    result = j._leg("ITINERARY", "One-way", [], dict(q_from="Delhi", q_to="Mumbai",
+                    src="CCU", dst="BOM", op="next"), "test")
+    assert result["screen"] == "ITINERARY" and "route changed" in result["data"]["notice"]
+    assert not j._matches("someone else", "Delhi", "DEL")
+
+
+def test_invalid_prefilled_code_keeps_other_inputs(monkeypatch):
+    from lambda_utils import flight_journey as j
+    monkeypatch.setattr(j, "_verify_codes", lambda *args: False)
+    monkeypatch.setattr(j, "_SELECTIONS", {})
+    data = dict(j.DEFAULTS, trip="One-way", count="1", from1="XXX", to1="DEL",
+                date1=flight.datetime.now(flight.timezone.utc).date().isoformat())
+    result = j._edited(data, "test")
+    assert result["screen"] == "PREFILL" and result["data"]["notice"]
+    assert result["data"]["to1"] == "DEL" and result["data"]["date1"] == data["date1"]
+
+
+def test_whatsapp_emphasis():
+    result = flight._results(flight.clean(BASE, TODAY), "test", _client([_offer()]), Mock())
+    message = result["interactive"]["body"]["text"]
+    assert "*AI 101*" in message and "_nonstop_" in message and "*1. INR 4,580*" in message

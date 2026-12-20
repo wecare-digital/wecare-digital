@@ -29,6 +29,23 @@ def verify_launch(token, db, sender=None):
 
 # Only public airport labels, never queries or passenger details.
 _AIRPORT_NAMES = {}
+# Short-lived selection evidence. Never cache raw queries or skip limits on new searches.
+_SELECTIONS = {}
+
+
+def _selection_key(digest, query):
+    return hashlib.sha256(f"{digest}:{query.strip().casefold()}".encode()).digest()
+
+
+def _remember(digest, query, rows):
+    if len(_SELECTIONS) >= 512:
+        _SELECTIONS.clear()
+    _SELECTIONS[_selection_key(digest, query)] = (time.monotonic() + 300, {r["id"] for r in rows})
+
+
+def _matches(digest, query, code):
+    expiry, codes = _SELECTIONS.get(_selection_key(digest, query), (0, set()))
+    return expiry > time.monotonic() and code in codes
 
 
 def _places(client, digest, query):
@@ -47,8 +64,12 @@ def _places(client, digest, query):
             label = " · ".join(dict.fromkeys(v.strip() for v in (city, name) if v and v != code))
             if label:
                 _AIRPORT_NAMES[code] = label[:85].title()
-            matches[code] = {"id": code, "title": f"{code} · {name}"[:30]}
-    return list(matches.values())
+            title = f"{code} · {str(city or name).title()}"[:30]
+            matches[code] = {"id": code, "title": title}
+            if city and name != city and name != code:
+                matches[code]["description"] = name.title()[:72]
+    exact = query.strip().upper()
+    return [matches[exact]] if exact in matches else list(matches.values())
 
 
 def airports(digest, origin, destination):
@@ -101,7 +122,12 @@ def _leg(screen, trip, legs, data, digest):
     if not all(2 <= len(q) <= 30 for q in queries):
         state["notice"] = "Enter at least two letters for each airport."
         return here
-    if data.get("op") == "find" or not data.get("src") or not data.get("dst"):
+    selected = [data.get("src"), data.get("dst")]
+    lookup = data.get("op") == "find" or not all(selected)
+    if not lookup and not all(isinstance(x, str) and re.fullmatch("[A-Z]{3}", x) for x in selected):
+        state["notice"] = "Choose both airports from the list."
+        return here
+    if lookup or not all(_matches(digest, q, code) for q, code in zip(queries, selected)):
         try:
             origins, destinations = airports(digest, *queries)
         except Exception:
@@ -109,9 +135,16 @@ def _leg(screen, trip, legs, data, digest):
             return here
         state.update(origin=queries[0], origins=origins, destinations=destinations,
                      ready=bool(origins and destinations))
+        for q, rows in zip(queries, (origins, destinations)):
+            _remember(digest, q, rows)
         if not state["ready"]:
             state["notice"] = "No airports found. Try another city or airport code."
-        return here
+            return here
+        if lookup:
+            return here
+        if not all(_matches(digest, q, code) for q, code in zip(queries, selected)):
+            state["notice"] = "Your route changed. Choose the matching airports again."
+            return here
     src, dst, day = data["src"], data["dst"], data.get("departure")
     updated = legs + [[src, dst, day]]
     if trip == "Return":
@@ -275,6 +308,7 @@ def _describe(query, digest):
                 if len(exact or found) != 1:
                     return retry("Use a three-letter airport code for each city or choose airports.")
                 codes[p] = (exact or found)[0]["id"]
+                _remember(digest, codes[p], [{"id": codes[p]}])
         legs = [[codes[a], codes[b], day] for a, b, day in legs]
         values = {**DEFAULTS, **pax}
         _form(trip, legs, values)
@@ -297,6 +331,28 @@ def _edited(data, digest=None):
         if trip == "Return":
             legs.append([legs[0][1], legs[0][0], data["back"]])
         form = _form(trip, legs, data)
+        if digest:
+            pending = list(dict.fromkeys(code for a, b, _ in legs for code in (a, b)
+                                         if not _matches(digest, code, code)))
+            if pending and not _verify_codes(pending, digest):
+                fields = _fields(trip, legs, {k: data[k] for k in PAX})
+                fields["notice"] = "Check each airport code or try again shortly."
+                return {"screen": "PREFILL", "data": fields}
         return _review(form, trip, legs, digest)
     except (KeyError, ValueError, TypeError, AttributeError):
         return {"screen": "TRIP", "data": {"notice": "Check airport codes, dates and traveller counts."}}
+
+
+def _verify_codes(codes, digest):
+    try:
+        client = boto3.client("lambda", config=Config(connect_timeout=1, read_timeout=3,
+                                                       retries={"total_max_attempts": 1}))
+        with ThreadPoolExecutor(max_workers=7) as pool:
+            jobs = {code: pool.submit(_places, client, digest, code) for code in codes}
+            for code, job in jobs.items():
+                if not any(row["id"] == code for row in job.result()):
+                    return False
+                _remember(digest, code, [{"id": code}])
+        return True
+    except Exception:
+        return False
