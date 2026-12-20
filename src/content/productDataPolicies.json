@@ -903,12 +903,8 @@
     "commerce": false,
     "rows": [
       {
-        "label": "Review edition",
-        "text": "Use sample inputs only. This local preview does not send requests to a court or save your entries."
-      },
-      {
-        "label": "Scope",
-        "text": "Limited reference material for review. Verify the applicable law and dates before relying on a result."
+        "label": "CNR format",
+        "text": "This tool checks format on your device. It does not retrieve court records. Enter the CNR separately on the official court website to check a case."
       }
     ]
   },
@@ -916,12 +912,8 @@
     "commerce": false,
     "rows": [
       {
-        "label": "Review edition",
-        "text": "Use sample inputs only. This local preview does not send requests to a court or save your entries."
-      },
-      {
-        "label": "Scope",
-        "text": "Limited reference material for review. Verify the applicable law and dates before relying on a result."
+        "label": "Selected provisions",
+        "text": "Filters run in your browser. The comparisons cover selected provisions only. Check the source text, dates and transitional rules."
       }
     ]
   },
@@ -929,12 +921,8 @@
     "commerce": false,
     "rows": [
       {
-        "label": "Review edition",
-        "text": "Use sample inputs only. This local preview does not send requests to a court or save your entries."
-      },
-      {
-        "label": "Scope",
-        "text": "Limited reference material for review. Verify the applicable law and dates before relying on a result."
+        "label": "Legal terms",
+        "text": "Search runs in your browser. Definitions and examples provide general information. Verify the relevant statute for your circumstances."
       }
     ]
   },
@@ -942,8 +930,26 @@
     "commerce": false,
     "rows": [
       {
-        "label": "Original outlines",
-        "text": "Editable review examples only. Confirm facts, deadlines, local law and professional advice before use."
+        "label": "Template previews",
+        "text": "Each ₹49 price is for one template. Illustrations cannot be purchased or downloaded. Applicable charges are disclosed before you authorise a purchase."
+      }
+    ]
+  },
+  "/dastavez/legal/drafting": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Draft outlines",
+        "text": "The examples are starting points for your own document. No facts or attachments are required. Check deadlines and seek professional advice before use."
+      }
+    ]
+  },
+  "/dastavez/legal/case-law": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Case notes",
+        "text": "Search runs in your browser over selected summaries. External judgment links open the court website under its own policies. Check the original decision."
       }
     ]
   }
