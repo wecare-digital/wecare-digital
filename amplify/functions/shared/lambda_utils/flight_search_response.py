@@ -182,7 +182,8 @@ def _paginate(db, sender, heading, options):
         for i in range(start, min(start + 3, len(options))):
             line = f"*{i+1}. {options[i]}"
             label = f"{start+1}–{i+1} of {len(options)}"
-            body = "\n\n".join([heading, *lines, line, label, note])
+            page_heading = heading.replace("*Cheapest ·", "*More options ·", 1) if start else heading
+            body = "\n\n".join([page_heading, *lines, line, label, note])
             if len(body) > 1024:
                 break
             lines.append(line)
@@ -263,7 +264,7 @@ def _results(form, sender, client, db=None):
             return unavailable if body.get("errors") else _button("No flights found. Try another date or route.")
         travellers = sum(int(form[k]) for k in ("adults", "children", "infants", "infant_seats"))
         people = "1 traveller" if travellers == 1 else f"{travellers} travellers"
-        heading = f"*{form['trip']} · {form['cabin']} · {people}*"
+        trip = "Round trip" if form["trip"] == "Return" else form["trip"]
 
         options, seen = [], set()
         for offer in body["results"][:150]:
@@ -274,8 +275,22 @@ def _results(form, sender, client, db=None):
             if not option or option in seen:
                 continue
             seen.add(option)
-            options.append(option)
-        return _paginate(db, sender, heading, options) if options else unavailable
+            fare = offer["fare"]
+            options.append((fare["currency"], fare["itinerary_price"]["total_fare"], option))
+        if not options:
+            return unavailable
+        comparable = len({item[0] for item in options}) == 1
+        if comparable:
+            options.sort(key=lambda item: item[1])
+        title = "Cheapest" if comparable else "Flight options"
+        heading = f"*{title} · {trip}*\n{form['cabin']} · {people}"
+        lines = []
+        for _, price, option in options:
+            tags = [trip, form["cabin"]]
+            if comparable and price == options[0][1]:
+                tags.insert(0, "Cheapest")
+            lines.append(option + "\n_" + " · ".join(tags) + "_")
+        return _paginate(db, sender, heading, lines)
     except Exception:
         logging.getLogger(__name__).warning('{"event":"f009_search_unavailable"}')
         return unavailable
