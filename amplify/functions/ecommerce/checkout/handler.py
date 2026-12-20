@@ -419,24 +419,24 @@ def _staff_contribution_readiness(origin: str) -> Dict[str, Any]:
         len(CONTRIBUTION_PRODUCT_IDS) == 1
         and CONTRIBUTION_PRODUCT_ID in CONTRIBUTION_PRODUCT_IDS
         and len(variants) == 1
-        and variants[0][1] == staff_contribution.STAFF_CONTRIBUTION_TOTAL_PAISE
+        and variants[0][1] == staff_contribution.STAFF_CONTRIBUTION_BASE_PAISE
         and _staff_contribution_catalog_is_current(
             CONTRIBUTION_PRODUCT_ID, variants[0][0])
     )
     if quote_matches:
         try:
             terms = service_pricing_native._contribution_breakdown(
-                staff_contribution.STAFF_CONTRIBUTION_TOTAL_PAISE)
+                staff_contribution.STAFF_CONTRIBUTION_BASE_PAISE)
             quote_matches = (
-                terms.get("itemSubtotalPaise") == 20645
-                and terms.get("catalogGrossPaise") == 30000
-                and terms.get("supplyGstPaise") == 3716
-                and terms.get("delightPaise") == 121
+                terms.get("itemSubtotalPaise") == 30000
+                and terms.get("catalogBasePaise") == 30000
+                and terms.get("supplyGstPaise") == 5400
+                and terms.get("delightPaise") == 177
                 and terms.get("expressPaise") == 4900
-                and terms.get("collectionBeforeConveniencePaise") == 29140
-                and terms.get("convenienceFeePaise") == 729
-                and terms.get("convenienceGstPaise") == 131
-                and terms.get("totalPayablePaise") == 30000
+                and terms.get("collectionBeforeConveniencePaise") == 40123
+                and terms.get("convenienceFeePaise") == 1003
+                and terms.get("convenienceGstPaise") == 181
+                and terms.get("totalPayablePaise") == staff_contribution.STAFF_CONTRIBUTION_TOTAL_PAISE
             )
         except ValueError:
             quote_matches = False
@@ -452,7 +452,7 @@ def _staff_contribution_readiness(origin: str) -> Dict[str, Any]:
 def _staff_contribution_send(
     body: Dict[str, Any], origin: str, *, staff_actor_hash: str,
 ) -> Dict[str, Any]:
-    """One exact ₹300 Meta ORDER_DETAILS request to a verified saved customer.
+    """One exact ₹413.07 Meta ORDER_DETAILS request to a verified saved customer.
 
     Staff never supply the price, SKU, WhatsApp number, media, payment
     configuration, line details or quote. This reuses _create so the
@@ -469,7 +469,7 @@ def _staff_contribution_send(
     variants = list(CONTRIBUTION_CHOICES_PAISE.items())
     if (len(variants) != 1 or len(CONTRIBUTION_PRODUCT_IDS) != 1
             or CONTRIBUTION_PRODUCT_ID not in CONTRIBUTION_PRODUCT_IDS
-            or variants[0][1] != staff_contribution.STAFF_CONTRIBUTION_TOTAL_PAISE):
+            or variants[0][1] != staff_contribution.STAFF_CONTRIBUTION_BASE_PAISE):
         return cors_response(409, {"error": "CONTRIBUTION_POLICY_UNAVAILABLE"}, origin)
     product_id, variant_id = CONTRIBUTION_PRODUCT_ID, variants[0][0]
 
@@ -525,7 +525,7 @@ def _staff_contribution_send(
             preview, product_id=product_id, variant_id=variant_id):
         return cors_response(409, {
             "error": "CONTRIBUTION_PRICE_MISMATCH",
-            "message": "The live ₹300 quote does not match the taxable Contribute policy. Nothing was sent.",
+            "message": "The live Contribute quote does not match the taxable Contribute policy. Nothing was sent.",
         }, origin)
 
     if not _staff_contribution_catalog_is_current(product_id, variant_id):
@@ -1617,10 +1617,8 @@ def _contribution_quote(identity: customer_auth.CustomerIdentity, ephemeral_cart
                         reader, now: int, canonical: list):
     """Single-item ₹300 Contribute: exact purpose-specific GST/Delight/Express quote.
 
-    The catalog still sells ONE ₹300 gross product; the server alone expands that
-    gross target into the approved 20645 + 3716 - 121 + 4900 + 729 + 131
-    native payment lines. Neither browser nor staff supplies any term. This
-    must remain isolated from the Vault/Drop Docs and ordinary cart policies.
+    Apply the common pricing rules to one verified ₹300 base. The server
+    freezes the resulting payment lines for website and staff checkout.
     """
     if len(canonical) != 1:
         raise ContributionRejected("CONTRIBUTION_REQUIRES_ONE_LINE")
@@ -1674,7 +1672,7 @@ def _contribution_quote(identity: customer_auth.CustomerIdentity, ephemeral_cart
         delivery={"paise": terms["expressPaise"], "optionId": "contribute-express"},
         pricing_metadata={
             "policy": contribute_taxable.POLICY,
-            "catalogGrossPaise": terms["catalogGrossPaise"],
+            "catalogBasePaise": terms["catalogBasePaise"],
             "supplyGstPaise": terms["supplyGstPaise"],
             "discountPaise": terms["delightPaise"],
         },
@@ -4147,14 +4145,14 @@ def _create(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
                                        "message": "Review the updated total before paying."}, origin)
 
     if required_staff_contribution:
-        # Last-before-write check: even if the staff preflight saw ₹300,
+        # Last-before-write check: even if the staff preflight saw ₹413.07,
         # refuse a concurrent catalog or fee-policy change before PAYREF/attempt.
         variants = list(CONTRIBUTION_CHOICES_PAISE)
         if (len(variants) != 1 or not staff_contribution.valid_staff_contribution_snapshot(
                 snapshot, product_id=CONTRIBUTION_PRODUCT_ID, variant_id=variants[0])):
             return cors_response(409, {
                 "error": "CONTRIBUTION_PRICE_MISMATCH",
-                "message": "The ₹300 contribution quote changed. Nothing was sent.",
+                "message": "The Contribute quote changed. Nothing was sent.",
             }, origin)
 
     if service_requests.has_service_line(line_items):

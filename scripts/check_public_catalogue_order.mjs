@@ -186,12 +186,12 @@ test('display prices match registered catalogue records; every registered Bharat
     assert.equal(shopCardPrice(r.slug,undefined),undefined,'No price for navigation-only reference');
   }
   for(const r of catalogue.bharatSearchDiscoveryListings()){
-    assert.equal(shopCardPrice(r.slug,registeredShopSku(r)),'Price: ₹49.00');
+    assert.equal(shopCardPrice(r.slug,registeredShopSku(r)),'Base price: ₹49.00');
     assert.equal(r.discoveryStatus,'Free tool');
     assert.equal(r.sku,undefined);
   }
-  assert.equal(shopCardPrice('elsewhere-trip','ETR6M3K8'),'Price: ₹899.00');
-  assert.equal(shopCardPrice('contribute','CNT5Q2M8'),'Total: ₹300.00');
+  assert.equal(shopCardPrice('elsewhere-trip','ETR6M3K8'),'Base price: ₹899.00');
+  assert.equal(shopCardPrice('contribute','CNT5Q2M8'),'Base price: ₹300.00');
   assert.equal(shopCardPrice('atmos-nano-climate','NCL8K4M2'),'Report price: ₹299.00');
   assert.equal(shopCardPrice('shipments-track','SHT8M5P3'),'Free');
   assert.equal(shopCardPrice('niji-setu','NJS5K8Q3'),undefined);

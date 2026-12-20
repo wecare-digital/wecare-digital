@@ -23,7 +23,7 @@ from lambda_utils.ecommerce import (
 
 # name, taxable base, supply GST, Delight, Express, convenience, GST on
 # convenience, final total. Values supplied by the WECARE.DIGITAL owner.
-# Contribute's base is a breakdown of its unchanged Rs300 catalog gross target.
+# Contribute is a Rs300 base with the common checkout charges.
 APPROVED_PAIRS = [
     ("Hilos", 89900, 16182, 530, 4900, 2761, 497, 113710),
     ("Nano Climate", 29900, 5382, 176, 4900, 1000, 180, 41186),
@@ -47,7 +47,7 @@ APPROVED_PAIRS = [
     ("Niji Setu", 29900, 5382, 176, 4900, 1000, 180, 41186),
     ("Partner · Merchandise", 199900, 35982, 1179, 4900, 5990, 1078, 246671),
     ("Partner · Kiosk", 2699900, 485982, 5000, 4900, 79645, 14336, 3279763),
-    ("Contribute", 20645, 3716, 121, 4900, 729, 131, 30000),
+    ("Contribute", 30000, 5400, 177, 4900, 1003, 181, 41307),
     ("Request · Submit Request", 4900, 882, 28, 4900, 266, 48, 10968),
     ("Request · Amendment", 19900, 3582, 117, 4900, 707, 127, 29099),
     ("Request · Drop Docs", 19900, 3582, 117, 4900, 707, 127, 29099),
@@ -197,10 +197,10 @@ class UnifiedShopPricingTests(unittest.TestCase):
             with self.assertRaises(checkout_pricing.PricingError):
                 unified_pricing.quote_from_base_snapshot(self.base_snapshot([invalid]))
 
-    def test_contribute_gross_contract_unchanged(self):
+    def test_contribute_base_plus_charges(self):
         terms = contribute_taxable.breakdown(30_000)
         self.assertEqual(terms["expressPaise"], express_policy.CONTRIBUTE_EXPRESS_PAISE)
-        self.assertEqual(terms["totalPayablePaise"], 30_000)
+        self.assertEqual(terms["totalPayablePaise"], 41_307)
 
     def test_vault_registry_rate_and_mixed_cart_fail_closed(self):
         vault = {

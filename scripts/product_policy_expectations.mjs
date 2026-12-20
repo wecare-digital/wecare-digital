@@ -8,6 +8,7 @@ export function policyForPublicPath(pathname) {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/') return undefined; // Home retains its registry entry, but renders no disclosure.
   if (Object.hasOwn(productDataPolicies, path)) return productDataPolicies[path];
+  if (/^\/elsewhere\/visa\/[^/]+$/.test(path)) return productDataPolicies['/elsewhere/visa/[country]'];
   const shop = path.match(/^\/shop\/([^/]+)$/);
   if (shop) return productDataPolicies['/shop/[slug]'];
   if (/^\/post\/[^/]+$/.test(path)) return productDataPolicies['/post/[slug]'];

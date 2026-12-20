@@ -1,3 +1,4 @@
+import { PRODUCT_CHECKOUT as checkoutLines } from '../config/productCheckout';
 import FIXED_ITEMS from './invoicePresets.json';
 import { buildPageTitle } from '../lib/page-title';
 /**
@@ -247,7 +248,7 @@ export const SHOP_DETAIL_PRODUCTS = SHOP_PRODUCTS.filter(
 export const KNOWN_CATALOGUE_PRODUCT_IDS: ReadonlySet<string> = new Set(
   ( ( catalog as { products?: RawProduct[] } ).products || [] )
     .map( raw => String( raw.id || '' ).trim().toLowerCase() )
-    .filter( Boolean ),
+    .filter( Boolean ).concat(Object.values(checkoutLines).filter(line=>line.slug.startsWith('visa-')).map(line=>line.productId)),
 );
 
 

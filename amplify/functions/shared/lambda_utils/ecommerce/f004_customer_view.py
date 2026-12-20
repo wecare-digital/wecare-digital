@@ -330,7 +330,9 @@ def linked_receipts(orders, attempts, owner, order_id, number):
                 elif (not attempt.get("subscriptionVersion") and not meta.get("subscriptionVersion")
                         and items[0].get("productId") == express_policy.CONTRIBUTE_PRODUCT_ID
                         and items[0].get("variantId") == express_policy.CONTRIBUTE_VARIANT_ID
-                        and amount == 30000):
+                        and (amount == 30000 or (amount == 41307
+                            and meta.get("policy") == "contribute-base-plus-charges-v2"
+                            and items[0].get("unitPricePaise") == 30000))):
                     service = "Contribute"
                 else:
                     continue

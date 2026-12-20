@@ -84,7 +84,7 @@ class ContactRetentionContracts(unittest.TestCase):
           cors_response=lambda code,data,origin:{'statusCode':code,'body':data},
           _STAFF_CONTRIBUTION_CONTACT_ID=re.compile(r'[A-Za-z0-9_-]+'),
           CONTRIBUTION_CHOICES_PAISE={'sku':30000},CONTRIBUTION_PRODUCT_IDS={'product'},CONTRIBUTION_PRODUCT_ID='product',
-          staff_contribution=SimpleNamespace(STAFF_CONTRIBUTION_TOTAL_PAISE=30000,valid_staff_contribution_snapshot=lambda *a,**k:False),
+          staff_contribution=SimpleNamespace(STAFF_CONTRIBUTION_BASE_PAISE=30000,STAFF_CONTRIBUTION_TOTAL_PAISE=41307,valid_staff_contribution_snapshot=lambda *a,**k:False),
           CONTACTS_TABLE='contacts',_table=lambda name:Table(contact),
           contact_key=SimpleNamespace(assert_consistent=lambda r:None,resolve=lambda r:r['id'],ContactKeyMismatch=Conflict),
           contact_store=SimpleNamespace(is_live=lambda r:not r.get('deletedAt')),

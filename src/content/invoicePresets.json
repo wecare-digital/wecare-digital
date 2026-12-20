@@ -266,13 +266,13 @@
   {
     "id": "fixed-23",
     "name": "Contribute",
-    "basePaise": 20645,
-    "supplyGstPaise": 3716,
-    "delightPaise": 121,
+    "basePaise": 30000,
+    "supplyGstPaise": 5400,
+    "delightPaise": 177,
     "expressPaise": 4900,
-    "convenienceFeePaise": 729,
-    "convenienceGstPaise": 131,
-    "totalPayablePaise": 30000,
+    "convenienceFeePaise": 1003,
+    "convenienceGstPaise": 181,
+    "totalPayablePaise": 41307,
     "workflow": "contribute"
   },
   {

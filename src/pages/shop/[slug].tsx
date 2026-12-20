@@ -175,7 +175,9 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
               Checkout
             </CheckoutAction>
 
-            <p className="shopd-price" role="status">{ formattedPrice ? <><span data-wc-no-translate="true">{ formattedPrice }</span> <span>{ contribution ? 'Total' : 'Price' }</span></> : ((product.variants?.length || 0) > 1 && !chosenVariant ? 'Select an option' : livePrice.state === 'loading' ? 'Checking price…' : 'Price unavailable') }</p>
+            <p className="shopd-price" role="status">{ formattedPrice ? <><span data-wc-no-translate="true">{ formattedPrice }</span> <span>Base price</span></> : ((product.variants?.length || 0) > 1 && !chosenVariant ? 'Select an option' : livePrice.state === 'loading' ? 'Checking price…' : 'Price unavailable') }</p>
+            { contribution && livePrice.state === 'ready' && livePrice.singleTotalPaise !== undefined &&
+              <p className="shopd-offer-note">Total with taxes and charges · ₹{(livePrice.singleTotalPaise / 100).toFixed(2)}</p> }
             { formattedPrice && !contribution && <p className="shopd-offer-note">One-time purchase</p> }
 
             <div className="shopd-policy-wrap">

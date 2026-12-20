@@ -209,7 +209,7 @@ export async function deleteInboxContactConversation ( contactId: string ) {
  * Caller supplies only a saved Contact id, NEVER an amount or template.
  */
 type StaffContributeSendResult =
-  | { state: 'ACCEPTED'; paymentAttemptId: string; amountPaise: 30000 }
+  | { state: 'ACCEPTED'; paymentAttemptId: string; amountPaise: 41307 }
   | { state: 'UNCONFIRMED'; code: string; message: string }
   | { state: 'REFUSED'; code: string; message: string };
 
@@ -235,9 +235,9 @@ export async function getStaffContributionSendReadiness (): Promise<StaffContrib
     const raw: unknown = await response.json().catch(() => null);
     const row = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
     if (response.ok && row.status === 'STAFF_CONTRIBUTE_READY'
-        && row.sendEnabled === true && row.amountPaise === 30000
+        && row.sendEnabled === true && row.amountPaise === 41307
         && row.currency === 'INR' && row.reason === 'READY') {
-      return { sendEnabled: true, amountPaise: 30000, reason: 'READY' };
+      return { sendEnabled: true, amountPaise: 41307, reason: 'READY' };
     }
     return blocked(typeof row.reason === 'string' ? row.reason : 'BACKEND_NOT_RELEASED');
   } catch {
@@ -277,10 +277,10 @@ export async function sendStaffContributionPaymentOnce (
     const raw: unknown = await response.json().catch(() => null);
     const data = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
     if (response.ok && data.status === 'PAYMENT_REQUEST_SENT'
-        && data.currency === 'INR' && data.amountPaise === 30000
+        && data.currency === 'INR' && data.amountPaise === 41307
         && typeof data.paymentAttemptId === 'string' && data.paymentAttemptId) {
       return {
-        state: 'ACCEPTED', amountPaise: 30000,
+        state: 'ACCEPTED', amountPaise: 41307,
         paymentAttemptId: data.paymentAttemptId,
       };
     }
