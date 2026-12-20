@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import unittest
 
-from qa_release_gate import check_qa
+from qa_release_gate import authorize_hold_removal, check_qa
 from require_release_ci import ReleaseGateError
 
 HEAD = "a" * 40
@@ -67,6 +67,31 @@ class QaReleaseGateTest(unittest.TestCase):
         with self.assertRaisesRegex(ReleaseGateError, "held when it merged"):
             check_qa(pr(merged_at=MERGED),
                      read=read_api(events, [comment(f"/qa-passed {HEAD}")]))
+
+    def test_release_command_counts_as_approval(self):
+        release = comment(f"/qa-release {HEAD}")
+        self.assertIn(HEAD, check_qa(pr("QA-only preview"), read=read_api(comments=[release])))
+        with self.assertRaisesRegex(ReleaseGateError, "held by"):
+            check_qa(pr(labels=["do-not-merge"]), read=read_api(comments=[release]))
+
+    def test_only_current_unedited_owner_release_authorizes_hold_removal(self):
+        release = comment(f"/qa-release {HEAD}")
+        held = pr(labels=["do-not-merge"])
+        self.assertIn(HEAD, authorize_hold_removal(held, 1, read=read_api(comments=[release])))
+        for comments in (
+            [comment(f"/qa-passed {HEAD}")],
+            [comment(f"/qa-release {HEAD}", edited=AFTER)],
+            [comment(f"/qa-release {OLD}")],
+            [release, comment(f"/qa-revoke {HEAD}", number=2)],
+        ):
+            with self.subTest(comments=comments), self.assertRaises(ReleaseGateError):
+                authorize_hold_removal(held, 1, read=read_api(comments=comments))
+
+    def test_release_command_cannot_clear_a_later_hold(self):
+        held = pr(labels=["do-not-merge"])
+        history = [{"event": "labeled", "label": {"name": "do-not-merge"}, "created_at": AFTER}]
+        with self.assertRaisesRegex(ReleaseGateError, "held after"):
+            authorize_hold_removal(held, 1, read=read_api(history, [comment(f"/qa-release {HEAD}")]))
 
     def test_removed_hold_still_needs_qa(self):
         events = [
