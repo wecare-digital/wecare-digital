@@ -491,17 +491,12 @@ const HomePage: React.FC = () => {
         .home-flow-list li:nth-child(3){border-inline-start-color:#9849e8}
         /* Approved readable motion; a fresh return to the top can replay the entrance without changing layout or rotation. */
         @media(prefers-reduced-motion:no-preference){
-          .home-head-line{animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) backwards}
-          .home-sub{animation:home-readable-rise .45s cubic-bezier(.16,1,.3,1) .12s backwards}
           .home-flow-title[data-home-motion-in],.home-flow-copy[data-public-motion-in] .home-flow-title{animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) backwards}
           .home-flow-lead[data-home-motion-in],.home-flow-copy[data-public-motion-in] .home-flow-lead{animation:home-readable-rise .45s cubic-bezier(.16,1,.3,1) .12s backwards}
           .home-flow-list li[data-home-motion-in],.home-flow-list[data-public-motion-in] li{animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) backwards}
           .home-flow-list li[data-home-motion-in]:nth-child(2),.home-flow-list[data-public-motion-in] li:nth-child(2){animation-delay:.12s}
           .home-flow-list li[data-home-motion-in]:nth-child(3),.home-flow-list[data-public-motion-in] li:nth-child(3){animation-delay:.24s}
-          .home-shell[data-home-motion-replay="alternate"] .home-head-line,.home-shell[data-home-motion-replay="alternate"] .home-sub{animation-name:home-readable-rise-replay}
-          .home-shell[data-home-motion-static] .home-head-line,.home-shell[data-home-motion-static] .home-sub{animation:none}
           @keyframes home-readable-rise{from{opacity:.75;transform:translateY(10px)}to{opacity:1;transform:none}}
-          @keyframes home-readable-rise-replay{from{opacity:.75;transform:translateY(10px)}to{opacity:1;transform:none}}
         }
         /* Card-heading rung at the small end: 17px/700, a step below .pp-strip-title's
            22px because these sit inside a sidebar rather than on the page. */
@@ -592,11 +587,6 @@ const HomePage: React.FC = () => {
           min-width:0;
           overflow-x:hidden;
           overflow-x:clip;
-        }
-        /* Only tighten the first gap. The flow-to-closing gap stays shared. */
-        @media(min-width:1025px) and (pointer:fine){
-          .home-shell .home-layout{padding-top:48px}
-          .home-hero{margin-bottom:calc(64px - var(--public-hero-section-gap))}
         }
         /* align-items:flex-start replaces the align-self the eyebrow used to carry.
            Without it the badge is stretched to the full 1300px measure by the flex

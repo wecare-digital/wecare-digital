@@ -894,6 +894,16 @@ textarea:focus {
  * MOBILE RESPONSIVE
  * ======================================== */
 
+/* Only the first section after a desktop hero moves. Later section gaps,
+   tablet, touch and phone layouts retain their existing spacing. */
+@media (min-width:1025px) and (pointer:fine) {
+  :root {
+    --public-hero-top: 48px;
+    --public-desktop-hero-top: var(--public-hero-top);
+    --public-hero-next-gap: 64px;
+  }
+}
+
 /* Shared public scale, including verified Vault chrome. */
 @media (max-width: 767px) {
   :root {

@@ -621,7 +621,8 @@ try {
         const first = layout?.firstElementChild;
         const second = first?.nextElementSibling;
         const firstBox = first?.getBoundingClientRect(), secondBox = second?.getBoundingClientRect();
-        return {size:h.fontSize,weight:h.fontWeight,leading:h.lineHeight,tracking:h.letterSpacing,font:h.fontFamily,
+        return {desktopHero:matchMedia('(min-width:1025px) and (pointer:fine)').matches,
+          size:h.fontSize,weight:h.fontWeight,leading:h.lineHeight,tracking:h.letterSpacing,font:h.fontFamily,
           headerHeight:hdr?.height,topClearance:box && hdr ? box.top+scrollY-hdr.bottom : null,
           descriptionGap:sub ? parseFloat(getComputedStyle(sub).marginTop) : null,
           sectionGap:l ? parseFloat(l.rowGap) : null,
@@ -637,17 +638,21 @@ try {
         const g=result.heroGeometry, mobile=profile.width<768;
         const close=(actual,expected)=>Number.isFinite(actual)&&Math.abs(actual-expected)<=1.5;
         if (!close(g.headerHeight,mobile?96:108)) result.failures.push('Home header height mismatch');
-        if (!close(g.topClearance,mobile?48:80)) result.failures.push('Home hero top clearance mismatch: '+g.topClearance);
+        if (!close(g.topClearance,mobile||g.desktopHero?48:80)) result.failures.push('Home hero top clearance mismatch: '+g.topClearance);
         if (g.descriptionGap!==null&&!close(g.descriptionGap,24)) result.failures.push('Home hero description gap mismatch');
         if (!g.embeddedClimate) {
-          if (!close(g.sectionGap,mobile?64:96)) result.failures.push('Home hero section gap mismatch');
-          if (g.actualNextGap!==null&&!close(g.actualNextGap,mobile?64:96)) result.failures.push('Home actual next section gap mismatch: '+g.actualNextGap);
+          if (!close(g.sectionGap,mobile||(g.desktopHero&&route.path==='/atmos/mattercount/')?64:96)) result.failures.push('Home hero section gap mismatch');
+          if (g.actualNextGap!==null&&!close(g.actualNextGap,mobile||g.desktopHero?64:96)) result.failures.push('Home actual next section gap mismatch: '+g.actualNextGap);
           // MatterCount embeds its heading above the workspace privacy notice.
           // The layout terminates at a section gap, not the page footer.
           if (route.path === '/atmos/mattercount/') {
             const gap=await page.locator('.mc-hero .rh-layout').evaluate(layout=>
               document.querySelector('.mc-privacy').getBoundingClientRect().top-layout.lastElementChild.getBoundingClientRect().bottom);
-            if (!close(g.pageBottom,mobile?64:96) || !close(gap,mobile?64:96)) result.failures.push('MatterCount workspace gap mismatch');
+            if (!close(g.pageBottom,mobile||g.desktopHero?64:96) || !close(gap,mobile||g.desktopHero?64:96)) result.failures.push('MatterCount workspace gap mismatch');
+          } else if (g.desktopHero && route.path==='/hilos/') {
+            const gap=await page.locator('.rh-split').evaluate(hero=>
+              document.querySelector('#touchpoint > :first-child').getBoundingClientRect().top-hero.getBoundingClientRect().bottom);
+            if (!close(gap,64)) result.failures.push('Hilos hero gap mismatch: '+gap);
           } else if (!close(g.pageBottom,mobile?40:48)) result.failures.push('Home bottom padding mismatch');
         }
         if (g.weight!=='600'||!g.font.toLowerCase().includes('inter')) result.failures.push('Home hero font role mismatch');

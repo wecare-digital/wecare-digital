@@ -1,9 +1,19 @@
 import React, { useEffect } from 'react';
+import { useRouter } from 'next/compat/router';
+import { observeHeroReturn } from '../../hooks/observeHeroReturn';
 import useMainContentShortcut from '../../hooks/useMainContentShortcut';
 
 /** Route-lifetime public-only design foundation. Also mounted by the owner-checked Vault. */
 export default function PublicPageFoundation(): React.ReactElement {
+  const route = useRouter()?.asPath.split( /[?#]/ )[ 0 ];
   useMainContentShortcut();
+  // Home already coordinates its return with the rest of its sections.
+  useEffect( () => {
+    if ( document.querySelector( '.home-shell' ) ) return;
+    const root = document.querySelector<HTMLElement>( '.rh-shell,[data-visa-hero]' );
+    if ( !root ) return;
+    return observeHeroReturn( root );
+  }, [ route ] );
   useEffect( () => {
     // Browser scrolling can otherwise leave keyboard focus behind the fixed
     // header or dock. Do not intervene inside a modal or move pointer focus.
@@ -33,6 +43,31 @@ export default function PublicPageFoundation(): React.ReactElement {
   }, [] );
   return <>
     <style jsx global>{`
+          /* The rotating word and badge keep their own independent clocks. */
+          @media(min-width:1025px) and (pointer:fine){
+            .home-layout > .home-hero,
+            .rh-layout > :first-child:not(:last-child){
+              margin-block-end:calc(var(--public-hero-next-gap) - var(--public-hero-section-gap))
+            }
+            .nc-v15-hero-frame,.mc-hero .rh-layout{--public-hero-section-gap:var(--public-hero-next-gap)}
+            /* Hilos splits the gap between its hero and the next section. */
+            .rh-shell:has(+ #touchpoint) .rh-layout:has(> .rh-split:only-child){
+              padding-bottom:calc(var(--public-hero-next-gap) - var(--public-hero-section-gap) / 2)
+            }
+            .nc-v13-hero-copy .rh-layout > :first-child{margin-block-end:0}
+          }
+          @media(prefers-reduced-motion:no-preference){
+            [data-home-motion-replay="alternate"]{--hero-rise:home-readable-rise-replay}
+            [data-home-motion-static]{--hero-rise:none}
+            .home-head-line,.rh-head-line:not(.rh-head-rotate),.rh-title,[data-visa-hero] h1{
+              animation:var(--hero-rise,home-readable-rise) .48s cubic-bezier(.16,1,.3,1) backwards
+            }
+            .home-sub,.rh-sub,[data-visa-hero] [data-hero-description]{
+              animation:var(--hero-rise,home-readable-rise) .45s cubic-bezier(.16,1,.3,1) .12s backwards
+            }
+            @keyframes home-readable-rise{from{opacity:.75;transform:translateY(10px)}to{opacity:1;transform:none}}
+            @keyframes home-readable-rise-replay{from{opacity:.75;transform:translateY(10px)}to{opacity:1;transform:none}}
+          }
           :where(main){min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;scroll-margin-block-start:0}
       #public-content-start{display:block;block-size:0}
       html:has(#public-content-start){scroll-padding-block-start:128px;scroll-padding-block-end:calc(92px + var(--safe-bottom,0px))}
