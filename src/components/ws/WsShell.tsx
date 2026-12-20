@@ -300,11 +300,19 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
         } ) }
       </nav>
 
+      {/* SupportWidget is a sibling of the shell. Share the rail height only while WS is mounted. */}
+      <style jsx global>{`
+        @media (max-width:767.98px){
+          body{ --ws-bottomnav-h:76px; }
+          body .wc-langbar[role="complementary"]{
+            bottom:calc(var(--ws-bottomnav-h) + env(safe-area-inset-bottom,0px) + 12px);
+          }
+        }
+      `}</style>
       <style jsx>{`
         .ws-shell{
           --ws-sidebar-w:274px;
           --ws-sidebar-mini-w:80px;
-          --ws-bottomnav-h:76px;
           min-height:100vh;
           min-height:100dvh;
           min-width:0;
@@ -406,7 +414,8 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           min-width:0;
           min-height:100vh;
           min-height:100dvh;
-          padding-bottom:calc(var(--ws-bottomnav-h) + env(safe-area-inset-bottom,0px));
+          /* Leave room to scroll the last control above the floating pill. */
+          padding-bottom:calc(var(--ws-bottomnav-h) + env(safe-area-inset-bottom,0px) + 52px);
           background:var(--surface,#fff);
           overflow-x:hidden;
           overflow-x:clip;
