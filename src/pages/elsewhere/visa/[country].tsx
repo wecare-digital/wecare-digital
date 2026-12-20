@@ -40,7 +40,7 @@ export default function VisaGuide(props:Props) {
 function Guide({product:p,tone,official}:Props) {
   const name=p.name+' DIY Visa Guide';
   const [type,setType]=useState<'Tourist'|'Work'>('Tourist');
-  const description='Choose a tourist or work guide for '+p.name+'. Get a WhatsApp link to your reviewed checklist and filing instructions in Vault.';
+  const description='Compare tourist and work guide options for '+p.name+'. Check official contacts before applying. Guide requirements are pending verification.';
   const released=guideReleased(p.sku);
   return <main data-visa-hero="" className={styles.page}>
     <div className={`${styles.flow} ${styles.country}`}>
@@ -68,8 +68,10 @@ function Guide({product:p,tone,official}:Props) {
         <div className={styles.row}><BrandLockup compact iconOnly />
           <div><h2>DIY Visa Kit</h2><small data-wc-no-translate="true">SKU {p.sku}</small></div>
         </div>
-        <p>Get your reviewed guide in Vault via a WhatsApp link.</p>
+        <p>Get your guide in Vault via a WhatsApp link after review.</p>
         <ul className={styles.benefits}><li>Document checklist</li><li>Filing instructions</li></ul>
+        <p>Guide review pending. Buying the kit does not submit a visa application or guarantee approval.</p>
+        <a href="#before-you-apply">Check requirements before ordering</a>
       </section>
       <section style={{'--visa-accent':tone.accent,'--visa-fill':tone.accent==='var(--public-brand-lime)'?'var(--public-action-primary-glyph-fill)':tone.fill} as React.CSSProperties} key={p.sku} className={styles.group} aria-label="Order your guide">
         {released ? <>
@@ -105,7 +107,8 @@ function Guide({product:p,tone,official}:Props) {
           <p>Confirm entry and work conditions for your passport, travel dates and route. A diplomatic contact can help identify the issuing authority. Territories may have separate rules.</p>
           {official.sources.some(s=>s.url.includes('/foreign-travel-advice/'))&&<p>UK travel advice is for British passport holders. It does not establish eligibility for Indian passport holders.</p>}
           <ul>{official.sources.map(s=><li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<span className={styles.hidden}> (opens in a new tab)</span></a></li>)}</ul>
-          <small>{`Official link only. Last reviewed ${official.lastReviewed}. Check the official source for current rules.`}</small>
+          {official.sources.some(s=>s.url.startsWith('https://idprotocolmea.gov.in/'))&&<p>If the directory asks for validation, use the separate Indian mission reference for contact help. Only the destination authority can confirm entry rules.</p>}
+          <small>{`Official links only. Last reviewed ${official.lastReviewed}. Check the official source for current rules.`}</small>
         </section>}
       </details>
       <details className={styles.fold} style={questionTone(3)}>

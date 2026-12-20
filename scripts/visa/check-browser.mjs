@@ -93,6 +93,14 @@ try{
     assert.equal(await input.inputValue(),'EVD1F093');assert.ok(await sg.evaluate(el=>document.activeElement===el));
     await p.getByRole('button',{name:'Reset filters'}).click();
     assert.equal(await input.inputValue(),'');assert.match(await pager.innerText(),/250/);
+    await p.goto(url+'france/');
+    await p.getByText(/Guide review pending/).waitFor();
+    await p.getByRole('link',{name:'Check requirements before ordering'}).click();
+    await p.waitForURL(url+'france/#before-you-apply');
+    await p.locator('summary').filter({hasText:'Where to submit'}).click();
+    assert.ok(await sources.locator('a[href^="https://www.mea.gov.in/"]').isVisible());
+    assert.ok(await sources.locator('a[href^="https://idprotocolmea.gov.in/"]').first().isVisible());
+    assert.match(await p.locator('meta[name="robots"]').getAttribute('content'),/noindex/);
     console.log('Search, sorting, continent, reset, pagination, Back focus, tabs, official source and disclosures passed');
     await p.close();
   }

@@ -34,7 +34,7 @@ for(const p of data){
   checkLandmark(html,p.path);
   assert.equal((html.match(/<meta[^>]*name="robots"/g)||[]).length,1,p.path);
   assert.ok(html.includes('rel="canonical" href="https://wecare.digital'+p.path+'"'),p.path);
-  for(const copy of ['Requirements for ','are pending verification. No reviewer or review date is available for this guide.', 'The guide price excludes official fees.', 'Get your reviewed guide in Vault via a WhatsApp link.','Document checklist','Filing instructions','Taxes and charges appear at checkout.','Documents to prepare','Fees and processing time','Where to submit','Does the kit include filing?','How do I get my guide?','Assisted filing costs extra.']) assert.ok(html.includes(copy),p.path+' '+copy);
+  for(const copy of ['Requirements for ','are pending verification. No reviewer or review date is available for this guide.', 'The guide price excludes official fees.', 'Get your guide in Vault via a WhatsApp link after review.','Guide review pending. Buying the kit does not submit a visa application or guarantee approval.','Check requirements before ordering','Document checklist','Filing instructions','Taxes and charges appear at checkout.','Documents to prepare','Fees and processing time','Where to submit','Does the kit include filing?','How do I get my guide?','Assisted filing costs extra.']) assert.ok(html.includes(copy),p.path+' '+copy);
   // React separates adjacent text nodes with invisible comment markers.
   const content = html.replaceAll('<!-- -->','');
   assert.ok(p.question?.trim(),p.path);
@@ -75,6 +75,15 @@ for (const [slug,entry] of Object.entries(officialSources)) {
   assert.ok(!Number.isNaN(reviewed.getTime()) && reviewed.toISOString().slice(0,10)===entry.lastReviewed,'Invalid lastReviewed for '+slug);
   const product = data.find(p=>p.slug===slug);
   const html = read('out'+product.path+'index.html');
+  assert.ok(!html.includes('your reviewed guide') && !html.includes('your reviewed checklist'),slug);
+  assert.ok(html.indexOf('Guide review pending.') < html.indexOf('aria-label="Order your guide"'),slug);
+  assert.ok(html.includes('href="#before-you-apply"') && html.includes('id="before-you-apply"'),slug);
+  const hosts = new Set(entry.sources.map(source=>new URL(source.url).hostname));
+  if (hosts.has('idprotocolmea.gov.in')) {
+    assert.ok(hosts.has('www.mea.gov.in'),slug+' needs a separate mission contact resource');
+    assert.ok(html.includes('If the directory asks for validation'),slug);
+  }
+  assert.equal(new Set(entry.sources.map(source=>source.url)).size,entry.sources.length,slug);
   assert.match(html,/<section[^>]*aria-label="Official sources"/,slug);
   assert.ok(html.includes('Last reviewed '+entry.lastReviewed) && html.includes('Check the official source for current rules.'),slug);
   for (const {label,url} of entry.sources) {
