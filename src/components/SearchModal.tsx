@@ -118,7 +118,7 @@ const SEARCH_SOURCES: SearchSource<SearchResult, StaffContinuation>[] = [
 const resultKey = ( result: SearchResult ) => recordKey( result.type, result.id );
 const NO_CONTACTS: NonNullable<SearchModalProps[ 'contacts' ]> = [];
 const NO_MESSAGES: NonNullable<SearchModalProps[ 'messages' ]> = [];
-const SearchModal: React.FC<SearchModalProps> = ( {
+const SearchSession: React.FC<SearchModalProps> = ( {
   isOpen, onClose, contacts = NO_CONTACTS, messages = NO_MESSAGES,
 } ) => {
   const router = useRouter();
@@ -155,10 +155,6 @@ const SearchModal: React.FC<SearchModalProps> = ( {
   useEffect( () => {
     if ( !isOpen ) return undefined;
     closingRef.current = false;
-    setDebouncing( false );
-    setLocalLimit( 40 );
-    setQuery( '' );
-    setSelectedKey( null );
     return () => {
       closingRef.current = true;
       coordinator.cancel();
@@ -190,7 +186,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
   }, [ trimmed, contacts, messages ] );
   // Remote sources start after a short debounce so Ctrl+K does not fire five API calls per keystroke.
   useEffect( () => {
-    if ( !isOpen || closingRef.current || !active ) { setDebouncing( false ); return undefined; }
+    if ( !isOpen || closingRef.current || !active ) return undefined;
     const timer = window.setTimeout( () => { setDebouncing( false ); coordinator.start( trimmed ); }, 250 );
     return () => window.clearTimeout( timer );
   }, [ isOpen, active, trimmed, coordinator ] );
@@ -390,5 +386,8 @@ const SearchModal: React.FC<SearchModalProps> = ( {
     </Modal>
   );
 };
+
+// Unmount on close so each opening starts with fresh query, selection and results.
+const SearchModal: React.FC<SearchModalProps> = props => props.isOpen ? <SearchSession { ...props } /> : null;
 
 export default SearchModal;
