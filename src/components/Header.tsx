@@ -86,7 +86,7 @@ const flattenMenuLinks = (): SearchableNavLink[] => {
 // Keep one immutable-by-convention cache; rendering the closed or unfiltered menu
 // continues to use COLUMNS, including the crawlable server-rendered links.
 let menuSearchLinks: SearchableNavLink[] | undefined;
-const getMenuSearchLinks = (): SearchableNavLink[] => ( menuSearchLinks ??= flattenMenuLinks() );
+export const getMenuSearchLinks = (): SearchableNavLink[] => ( menuSearchLinks ??= flattenMenuLinks() );
 const menuSearchKey = ( link: Pick<NavLink, 'label' | 'href'> ) => `${link.href || ''}\n${link.label}`;
 
 
