@@ -677,7 +677,7 @@ try {
           return {frame:head?.querySelector('.rh-head-line')?.textContent?.trim(),badge:document.querySelector('.rh-eyebrow .brand-badge-label')?.textContent?.trim(),description:document.querySelector('.rh-sub')?.textContent?.trim(),words:[...document.querySelectorAll('.rh-hero .rp-cyc-word')].map(el=>el.textContent.trim()),ink,h1Count:document.querySelectorAll('h1').length,articleHeading:document.querySelector('article.article-shell > header > h1.post-title')?.textContent?.trim(),authorInk:[...document.querySelectorAll('.post-card .meta,.article-shell .byline,.article-shell .tags a')].map(el=>getComputedStyle(el).color)};
         });
         result.editorialHero=editorial;
-        if(editorial.frame!=='Notes on'||editorial.badge!=='Blog'||Boolean(editorial.description)||JSON.stringify(editorial.words)!==JSON.stringify(['clarity','practice','meaning','change']))result.failures.push('Blog and post must use the identical common masthead');
+        if(editorial.frame!=='Notes on'||editorial.badge!=='Blog by WECARE.DIGITAL'||Boolean(editorial.description)||JSON.stringify(editorial.words)!==JSON.stringify(['clarity','practice','meaning','change']))result.failures.push('Blog and post must use the identical common masthead');
         if(editorial.h1Count!==1||(/^\/post\//.test(route.path)&&!editorial.articleHeading))result.failures.push('Article identity must be the single h1 inside the reading column');
         if([...editorial.ink,...editorial.authorInk].some(ink=>ink!=='rgb(26, 58, 42)'))result.failures.push('Blog editorial text must use forest green');
       }
