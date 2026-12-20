@@ -35,7 +35,13 @@ for(const p of data){
   assert.equal((html.match(/<meta[^>]*name="robots"/g)||[]).length,1,p.path);
   assert.ok(html.includes('rel="canonical" href="https://wecare.digital'+p.path+'"'),p.path);
   for(const copy of ['WhatsApp link to your reviewed PDF in Vault.','Documents to prepare','Fees and processing time','Where to submit','Confirm current entry requirements']) assert.ok(html.includes(copy),p.path+' '+copy);
-  assert.ok(html.includes(p.code==='SG'?'Transiting through Changi':' travel question'),p.path);
+  // React separates adjacent text nodes with invisible comment markers.
+  const content = html.replaceAll('<!-- -->','');
+  if (p.code==='SG') {
+    assert.match(content,/<a [^>]*href="https:\/\/www\.ica\.gov\.sg\/[^"]+transit-through-singapore"[^>]*>Transiting through Changi\?/,p.path);
+  } else {
+    assert.ok(content.includes('<summary>'+p.name.replaceAll('&','&amp;').replaceAll("'","&#x27;")+' travel question</summary>'),p.path);
+  }
   const graph=[...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)].map(m=>JSON.parse(m[1]));
   const trails=graph.filter(node=>node['@type']==='BreadcrumbList');
   assert.equal(trails.length,1,p.path);
