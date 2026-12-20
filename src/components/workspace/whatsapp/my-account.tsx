@@ -27,6 +27,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
     const { toast, feedback } = useInlineNotice();
     const [ tenant, setTenant ] = useState<any>( null );
     const [ isAdmin, setIsAdmin ] = useState( false );
+    const [ profileError, setProfileError ] = useState( '' );
     const [ linked, setLinked ] = useState<boolean | null>( null );
     const [ wallet, setWallet ] = useState<any>( null );
     const [ ledger, setLedger ] = useState<any[]>( [] );
@@ -94,39 +95,46 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
         ( async () => {
             try
             {
-                const [ meRes, billRes ] = await Promise.all( [
-                    authFetch( `${API_BASE}/partners/me` ),
-                    authFetch( `${API_BASE}/partners/billing` ),
-                ] );
+                const meRes = await authFetch( `${API_BASE}/partners/me` );
+                if ( !meRes.ok ) {
+                    setProfileError( meRes.status === 401 || meRes.status === 403
+                        ? 'Account access could not be verified. Sign in again or contact your administrator.'
+                        : 'Account details are unavailable. Reload to try again.' );
+                    return;
+                }
                 const data = await meRes.json();
-                if ( !meRes.ok ) throw new Error( data?.error || 'Failed to load' );
+                if ( data?.isAdmin !== true && data?.linked !== false && !data?.tenant?.wabaId ) {
+                    setProfileError( 'Account details could not be verified. Reload to try again.' );
+                    return;
+                }
                 setTenant( data.tenant || null );
-                setIsAdmin( !!data.isAdmin );
-                setLinked( data.linked ?? !!data.tenant );
+                setIsAdmin( data.isAdmin === true );
+                const hasAccount = data.linked !== false && !!data.tenant?.wabaId;
+                setLinked( hasAccount );
+                if ( data.isAdmin || !hasAccount ) return;
+                const billRes = await authFetch( `${API_BASE}/partners/billing` );
                 if ( billRes.ok )
                 {
                     const bd = await billRes.json();
                     setWallet( bd.wallet || null );
                     setLedger( Array.isArray( bd.ledger ) ? bd.ledger : [] );
                 }
-                if ( !data.isAdmin && ( data.linked ?? !!data.tenant ) )
+                loadMessages();
+                try
                 {
-                    loadMessages();
-                    try
-                    {
-                        const aRes = await authFetch( `${API_BASE}/partners/billing/analytics?days=30` );
-                        if ( aRes.ok ) setAnalytics( ( await aRes.json() ).analytics || null );
-                    } catch { /* ignore */ }
-                }
-            } catch ( e: any )
+                    const aRes = await authFetch( `${API_BASE}/partners/billing/analytics?days=30` );
+                    if ( aRes.ok ) setAnalytics( ( await aRes.json() ).analytics || null );
+                } catch { /* optional analytics */ }
+            } catch
             {
-                toast.error( e?.message || 'Failed to load your account' );
+                setProfileError( 'Account details are unavailable. Reload to try again.' );
+                setLinked( null );
             } finally
             {
                 setLoading( false );
             }
         } )();
-    }, [ toast ] );
+    }, [] );
 
     const p = tenant?.details?.phone || {};
     const w = tenant?.details?.waba || {};
@@ -139,6 +147,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
             <p style={ { color: 'var(--public-muted)', fontSize: 'var(--text-sm)', marginBottom: 16 } }>Your linked WhatsApp Business Account and its status.</p>
 
             { loading ? <div style={ { color: 'var(--public-muted)' } }>Loading…</div>
+                : profileError ? <p role="alert">{ profileError }</p>
                 : isAdmin ? (
                     <div style={ card }>
                         <p style={ { fontSize: 'var(--text-md)', margin: 0 } }>You’re signed in as an admin. Manage all connected accounts on the <strong>Connected Accounts</strong> page.</p>
