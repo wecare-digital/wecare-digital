@@ -24,7 +24,7 @@
     "lastReviewed": "2026-12-20"
   },
   "visa-united-states": {
-    "sources": [{"label": "US Department of State: visas", "url": "https://www.state.gov/visas/"}],
+    "sources": [{"label": "US Department of State: visas", "url": "https://travel.state.gov/content/travel/en/us-visas.html"}],
     "lastReviewed": "2026-12-20"
   },
   "visa-vietnam": {

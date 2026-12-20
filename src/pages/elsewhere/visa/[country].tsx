@@ -17,24 +17,30 @@ function questionTone(index:number) {
   const {fill,accent}=PUBLIC_SHELF_CARD_PALETTE[index % PUBLIC_SHELF_CARD_PALETTE.length];
   return {'--question-fill':fill,'--question-accent':accent} as React.CSSProperties;
 }
-type Props = { product: typeof products[number] };
+type SourceEntry = {sources:{label:string;url:string}[];lastReviewed:string};
+type Props = {
+  product: typeof products[number];
+  tone: typeof PUBLIC_SHELF_CARD_PALETTE[number];
+  official: SourceEntry | null;
+};
 export const getStaticPaths:GetStaticPaths = async () => ({
   paths: products.map(p=>({params:{country:p.slug.slice(5)}})), fallback:false,
 });
 export const getStaticProps:GetStaticProps<Props> = async ({params}) => {
   const product=products.find(p=>p.slug==='visa-'+params?.country);
-  return product ? {props:{product}} : {notFound:true};
+  if (!product) return {notFound:true};
+  const tone=palette.get(product.code) ?? PUBLIC_SHELF_CARD_PALETTE[0];
+  const official=(officialSources as Record<string,SourceEntry>)[product.slug] ?? null;
+  return {props:{product,tone,official}};
 };
-export default function VisaGuide({product}:Props) {
-  return <Guide key={product.sku} product={product}/>;
+export default function VisaGuide(props:Props) {
+  return <Guide key={props.product.sku} {...props}/>;
 }
-function Guide({product:p}:Props) {
+function Guide({product:p,tone,official}:Props) {
   const name=p.name+' DIY Visa Guide';
   const [type,setType]=useState<'Tourist'|'Work'>('Tourist');
   const description='Choose a tourist or work guide for '+p.name+'. Get a WhatsApp link to your reviewed checklist and filing instructions in Vault.';
   const released=guideReleased(p.sku);
-  const tone=palette.get(p.code) ?? PUBLIC_SHELF_CARD_PALETTE[0];
-  const official=(officialSources as Record<string,{sources:{label:string;url:string}[];lastReviewed:string}>)[p.slug];
   return <main data-visa-hero="" className={styles.page}>
     <div className={`${styles.flow} ${styles.country}`}>
     <Head><meta name="robots" content="noindex, follow" /></Head>
@@ -79,23 +85,24 @@ function Guide({product:p}:Props) {
     <div className={styles.guidance}>
     <section className={styles.apply} aria-labelledby="before-you-apply">
       <h2 id="before-you-apply">Before you apply</h2>
+      <p>Requirements for {p.name} are pending verification. No reviewer or review date is available for this guide. Confirm eligibility with the immigration authority for your nationality, residence, travel purpose and itinerary.</p>
       <details className={styles.fold} style={questionTone(0)}>
         <summary>Documents to prepare</summary>
-        <ul><li>A passport valid for your whole stay. Check the validity rule for {p.name}.</li><li>Recent photographs and proof of your travel dates.</li><li>Proof of funds and accommodation or an invitation, where requested.</li></ul>
+        <ul><li>Check which travel document you need and how long it must remain valid for {p.name}.</li><li>Check whether you need recent photographs and proof of travel dates.</li><li>Proof of funds and accommodation or an invitation, where requested.</li></ul>
         {p.code!=='SG' && p.question && <p>{p.question}</p>}
-        <p>Your guide lists exactly what applies to your passport and travel plans.</p>
+        <p>Confirm the full document list before you apply.</p>
       </details>
       <details className={styles.fold} style={questionTone(1)}>
         <summary>Fees and processing time</summary>
-        <p>Official fees and processing times for {p.name} vary by visa type, nationality and season. They are set by the authority and are not included in the guide price. Your guide confirms the current fee and timing guidance.</p>
+        <p>The guide price excludes official fees. Current fees and processing times for {p.name} are unverified. Check with the authority before paying or booking travel.</p>
       </details>
       <details className={styles.fold} style={questionTone(2)}>
         <summary>Where to submit</summary>
-        <p>Your guide names the official channel to apply for {p.name}, such as an online portal, an embassy or consulate, or a visa centre, and walks you through the filing steps.</p>
+        <p>Confirm where to apply with the authority for {p.name} before sending documents. The correct submission channel for your circumstances is unverified.</p>
         {official&&<section className={`${styles.group} ${styles.sources}`} aria-label="Official sources">
           <h2>Official sources</h2>
           <ul>{official.sources.map(s=><li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<span className={styles.hidden}> (opens in a new tab)</span></a></li>)}</ul>
-          <small>{`Last reviewed ${official.lastReviewed}. Check the official source for current rules.`}</small>
+          <small>{`Official link only. Last reviewed ${official.lastReviewed}. Check the official source for current rules.`}</small>
         </section>}
       </details>
       <details className={styles.fold} style={questionTone(3)}>
