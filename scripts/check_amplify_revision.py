@@ -17,7 +17,8 @@ def main() -> int:
         print(
             "Refusing unpinned Amplify source revision. "
             "Start a release for an exact 40-character Git commit; "
-            "do not retry a symbolic HEAD job.",
+            "do not retry a symbolic HEAD job. Use: "
+            "python3 scripts/release_exact_commit.py --commit <sha> --start --wait",
             file=sys.stderr,
         )
         return 1

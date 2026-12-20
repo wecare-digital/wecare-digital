@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Provider-free tests: releases use an exact SHA and need Amplify and CodeBuild success for it."""
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 import unittest
 
 import release_exact_commit as rel
@@ -109,6 +111,25 @@ class ExactCommitRelease(unittest.TestCase):
                 codebuild = FakeCodeBuild(builds=[old])
                 rel.release(FakeAmplify(), codebuild, SHA, **FAST)
                 self.assertEqual(len(codebuild.started), 1)
+
+
+    def test_verify_requires_current_deployment_and_exact_log_marker(self):
+        end = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        job = {"jobId": "5", "commitId": SHA, "status": "SUCCEED", "endTime": end}
+        amplify = FakeAmplify(jobs=[job])
+        amplify.get_job = lambda **kw: {"job": {"summary": job}}
+        build = {"id": "current", "buildStatus": "SUCCEEDED", "startTime": end,
+                 "logs": {"groupName": "test", "streamName": "current"},
+                 "environment": {"environmentVariables": [
+                     {"name": "RELEASE_SHA", "value": SHA},
+                     {"name": "RELEASE_CONTRACT", "value": rel.RELEASE_CONTRACT}]}}
+        codebuild = FakeCodeBuild(builds=[build])
+        logs = SimpleNamespace(filter_log_events=lambda **kw: {"events": [{"message": f"RELEASED_SHA={OTHER}"}]})
+        self.assertIsNone(rel.verify(amplify, codebuild, logs, SHA))
+        logs.filter_log_events = lambda **kw: {"events": [{"message": f"RELEASED_SHA={SHA}"}]}
+        self.assertEqual(rel.verify(amplify, codebuild, logs, SHA)["codebuild"], "current")
+        build["startTime"] = end - timedelta(minutes=5)
+        self.assertIsNone(rel.verify(amplify, codebuild, logs, SHA))
 
 
 if __name__ == "__main__":

@@ -151,6 +151,18 @@ def latest_successful_job():
     return next((j for j in jobs if j.get("status") == "SUCCEED"), {})
 
 
+def current_build(build, commit, job_end):
+    if build["buildStatus"] != "SUCCEEDED":
+        return False
+    env = {v["name"]: v["value"] for v in build.get("environment", {}).get("environmentVariables", [])}
+    started = build.get("startTime")
+    if isinstance(started, str):
+        started = datetime.datetime.fromisoformat(started)
+    return (env.get("RELEASE_SHA") == commit and env.get("RELEASE_CONTRACT") == "exact-sha-v1"
+            and not env.get("DRY_RUN") and job_end is not None and started is not None
+            and started >= job_end - datetime.timedelta(seconds=60))
+
+
 def reconcile():
     done = latest_successful_job()
     commit = str(done.get("commitId") or "")
@@ -163,12 +175,11 @@ def reconcile():
         return
     if circuit_open(builds, "reconcile"):
         return
-    # Legacy builds could report success for a different commit. Only the pinned
-    # buildspec makes a successful production run proof of RELEASE_SHA coverage.
-    environments = [{v["name"]: v["value"] for v in b.get("environment", {}).get("environmentVariables", [])}
-                    for b in builds if b["buildStatus"] == "SUCCEEDED"]
-    if any(env.get("RELEASE_SHA") == commit and env.get("RELEASE_CONTRACT") == "exact-sha-v1"
-           and not env.get("DRY_RUN") for env in environments):
+    # A prior deployment of the same SHA must not cover a subsequent redeploy.
+    job_end = done.get("endTime")
+    if isinstance(job_end, str):
+        job_end = datetime.datetime.fromisoformat(job_end)
+    if any(current_build(build, commit, job_end) for build in builds):
         print("newest successful Amplify job is already released", commit)
         return
     job_id = str(done.get("jobId"))
@@ -229,7 +240,8 @@ def maybe_retry(job_id):
         return
     commit = str(summary.get("commitId") or "").lower()
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
-        alert_amplify(commit or "missing", job_id, "Unpinned revision. Start a new release with a full Git SHA.")
+        alert_amplify(f"unpinned-job-{job_id}", job_id,
+                      "Start a pinned release: python3 scripts/release_exact_commit.py --commit <sha> --start --wait")
         return
     reasons = " ".join((step.get("statusReason") or "") for step in job.get("steps", [])).lower()
     eligible = any(word in reasons for word in TRANSIENT) and not any(word in reasons for word in DETERMINISTIC)
