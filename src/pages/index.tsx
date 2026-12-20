@@ -451,7 +451,7 @@ const HomePage: React.FC = () => {
            reconciling the two is an owner decision, and typecheck.js reports the gap. */
         .home-flow-title{
           font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
-          letter-spacing:var(--public-section-tracking);color:var(--public-heading);margin:0 0 14px;
+          letter-spacing:var(--public-section-tracking);color:var(--public-heading);margin:0 0 14px;text-wrap:balance;
         }
         /* The one body level: 20px/400/1.4/-.125px. */
         .home-flow-lead{
@@ -563,7 +563,7 @@ const HomePage: React.FC = () => {
            carried no letter-spacing while every other body rung uses -.125px.
            Both are now on their proper rungs. Everything here is Inter, as it already was -
            there was never a font-family mismatch, only a size one. */
-        .home-flow-list strong{display:block;margin:0 0 6px;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);letter-spacing:var(--public-card-tracking);line-height:var(--public-card-leading);color:var(--public-heading)}
+        .home-flow-list strong{display:block;margin:0 0 6px;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);letter-spacing:var(--public-card-tracking);line-height:var(--public-card-leading);color:var(--public-heading);text-wrap:balance}
         /* Body rung at the neutral colour rgba(0,0,0,.898), matching .home-flow-lead,
            .home-sub and .home-close-lead. It was rgba(0,0,0,.54) (muted grey), which made
            this the only body copy on the page at that colour and read as a different, lighter

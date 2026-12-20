@@ -7,10 +7,7 @@ Scope: AWS account in `ONCALL-RUNBOOK.md`, us-east-1 only. Branch `wecare.digita
 1. Open a PR against `wecare.digital`. Workflow `CI` (`.github/workflows/ci.yml`) must pass. CODEOWNERS (`@wecare-digital`) covers `.github/`, `amplify/infra/`, `scripts/` and `.kiro/steering/`.
 2. `Auto-merge` (`.github/workflows/auto-merge.yml`) merges when `CI` succeeds. QA-only branches and PRs never auto-merge.
 3. The merge triggers an Amplify build of app `d22dm4b0jn71jw`, branch `wecare.digital`.
-4. On Amplify job SUCCEED, EventBridge calls Lambda `wecare-release-automation-trigger`, which starts CodeBuild `wecare-release-automation` with `RELEASE_SHA` set to the job commit. That build deploys backend changes for exactly that commit and reports drift.
-   - Every build carries an exact 40-character `RELEASE_SHA`; the build fails with `RELEASE_SHA_REQUIRED` without one and never picks "the newest job" itself.
-   - Before deploying, the build checks that the newest SUCCEED Amplify job (what production serves) is the same commit. If a newer commit is live it logs `RELEASE_SUPERSEDED`, deploys nothing and exits 0; the newer commit gets its own build. A real release logs `RELEASED_SHA=<commit>`.
-   - `auto_release.py` checks the live Amplify commit again before publishing any backend.
+4. On Amplify job SUCCEED, EventBridge calls Lambda `wecare-release-automation-trigger`, which starts CodeBuild `wecare-release-automation` with `RELEASE_SHA` set to the job commit. Each backend build uses that one SHA, checks Amplify succeeded for it, and reports drift. The reconciliation schedule picks up newer commits that arrive during a release.
 5. Safety nets, all in the same Lambda:
    - Reconcile every 15 minutes: starts a release if the newest SUCCEED Amplify job commit has no SUCCEEDED build with the same `RELEASE_SHA`, nothing is running and the circuit is closed.
    - Daily run at 03:30 UTC.
@@ -18,21 +15,14 @@ Scope: AWS account in `ONCALL-RUNBOOK.md`, us-east-1 only. Branch `wecare.digita
 6. Circuit breaker: if the three newest release builds did not succeed, all automatic starts stop and one alert is sent. A release build that SUCCEEDS closes it. Start that build manually after fixing the cause.
 7. Amplify FAILED jobs: at most one automatic retry per commit, only for explicit transient service errors. Each failure fingerprint has a permanent budget of 3 automatic attempts. Clearing an exhausted budget is a reviewed manual delete of its RetryLedger item.
 
+For a manual Amplify release, use `aws amplify start-job --app-id d22dm4b0jn71jw --branch-name wecare.digital --job-type RELEASE --commit-id "$commit"`, where `commit` is the full protected-branch SHA. For an unpinned failure such as job 1755, start a new pinned job. Use `python3 scripts/release_exact_commit.py --commit "$commit" --start --wait` to launch and verify the release, or omit `--start` for read-only verification.
+
 Emergency stop: disable EventBridge rules `wecare-release-automation-amplify`, `-daily` and `-reconcile`. Re-enable after the fix.
-
-Manual releases: never run `aws amplify start-job --job-type RELEASE` without `--commit-id`, and never RETRY a job whose commit is `HEAD`. Amplify then builds a symbolic `HEAD`, and `scripts/check_amplify_revision.py` refuses it before deployment (job 1755, 20 Dec 2026). The trigger never retries such a job and sends one alert. Use:
-
-```
-python3 scripts/release_exact_commit.py --commit <40-char sha> --start --wait
-```
-
-It refuses anything other than a full SHA on `wecare.digital`, starts the Amplify RELEASE job with `commitId=<sha>` only when that commit has no running or successful job, and starts CodeBuild with `RELEASE_SHA=<sha>` only if the trigger event was lost.
 
 ## 2. Verify a release
 
-- One command, read-only: `python3 scripts/release_exact_commit.py --commit <sha>` exits 0 only when, for that same commit, the newest Amplify job is SUCCEED and is the live (newest SUCCEED) job, and a CodeBuild build with `RELEASE_SHA=<sha>` started after it SUCCEEDED and logged `RELEASED_SHA=<sha>`. Exit 2 means still running; 1 means failed or superseded.
 - Amplify: the job for the merged commit is SUCCEED.
-- CodeBuild `wecare-release-automation`: latest build SUCCEEDED and its `RELEASE_SHA` equals the commit.
+- CodeBuild `wecare-release-automation`: a production build SUCCEEDED with `RELEASE_SHA` equal to the Amplify commit and the log line `RELEASED_SHA=<sha>`. Dry runs and builds from before the current Amplify deployment do not count.
 - Live site: `curl -sI https://wecare.digital/` returns 200, and the changed pages render.
 - Local contracts: `python scripts/check_release_contracts.py` (the release build also runs it). Browser check: `node scripts/verify_public_browser.mjs`.
 - No new alarm email and `wecare-inbound-dlq-depth` is 0 (section 4).
@@ -49,7 +39,7 @@ It refuses anything other than a full SHA on `wecare.digital`, starts the Amplif
 1. Open the alarm email link, note the build or alarm name and the failed phase.
 2. `wecare-inbound-dlq-depth`: messages are parked on purpose. Inspect one message, review the contact mapping, replay once or discard. Never purge or bulk redrive. Retention is 14 days.
 3. Release build failure: read the CodeBuild log for the failed phase. Contract or source errors are deterministic, so fix them with a PR. Infrastructure errors (throttling, service unavailable) can wait for the next reconcile.
-4. Circuit open: find the cause of the last three builds, fix it, then start `wecare-release-automation` with `RELEASE_SHA=<live commit>` (`aws codebuild start-build --project-name wecare-release-automation --environment-variables-override name=RELEASE_SHA,value=<sha>,type=PLAINTEXT`).
+4. Circuit open: find the cause of the last three builds, fix it, start `wecare-release-automation` manually with `RELEASE_SHA` set to the full SHA of the latest successful production Amplify job.
 
 ## 5. Cloud QA daily
 
@@ -94,5 +84,5 @@ The release build checks the GitHub Actions Verify result. Without a token it ca
    ```
    The secret may be the plain token or JSON `{"token": "..."}`.
 3. The read permission is in `amplify/infra/release-automation.json` (statement `GithubGateTokenRead`, that one secret only). Merge the template PR, then apply it with a change set as in `ONCALL-RUNBOOK.md`.
-4. Start `wecare-release-automation` with `RELEASE_SHA=<live commit>` and confirm the log shows `GitHub gate token: configured`.
+4. Start `wecare-release-automation` with the full production `RELEASE_SHA` and confirm the log shows `GitHub gate token: configured`.
 5. Rotate before expiry: create a new token, run `aws secretsmanager put-secret-value --secret-id wecare/github/actions-read --secret-string file://...` the same way, then revoke the old token in GitHub.

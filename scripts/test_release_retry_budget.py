@@ -25,7 +25,7 @@ class FakeAWS:
         self.builds = []
         self.started = []
         self.start_error = None
-        self.done = None
+        self.done = {"jobId": "5", "status": "SUCCEED", "commitId": COMMIT}
         self.retries = []
         self.alerts = []
         self.latest = "1"
@@ -34,7 +34,7 @@ class FakeAWS:
         self.status = "FAILED"
 
     def list_jobs(self, **kw):
-        if self.done is not None:
+        if kw.get("maxResults") != 1 and self.done is not None:
             return {"jobSummaries": [self.done]}
         return {"jobSummaries": [{"jobId": self.latest, "status": "SUCCEED", "commitId": COMMIT}]}
     def update_item(self, **kw):
@@ -98,6 +98,8 @@ class RetryTests(unittest.TestCase):
         self.trigger.maybe_retry("2")
         self.trigger.maybe_retry("2")
         self.assertEqual(len(self.aws.retries), 1)
+        self.assertEqual(self.aws.retries[0]["jobType"], "RELEASE")
+        self.assertEqual(self.aws.retries[0]["commitId"], COMMIT)
         self.assertEqual(len(self.aws.alerts), 1)
 
     def test_deterministic_and_unknown_fail_closed(self):
@@ -173,7 +175,8 @@ class RetryTests(unittest.TestCase):
         self.trigger.refund("anything", "start")
     def test_reconcile_skips_released_running_and_open_circuit(self):
         self._reconcile([{"id": "p:a", "buildStatus": "SUCCEEDED", "startTime": "2026-01-01T02:30:00", "endTime": "2026-01-01T03:00:00",
-                          "environment": {"environmentVariables": [{"name": "RELEASE_SHA", "value": COMMIT}]}}])
+                          "environment": {"environmentVariables": [{"name": "RELEASE_SHA", "value": COMMIT},
+                                                                {"name": "RELEASE_CONTRACT", "value": "exact-sha-v1"}]}}])
         self._reconcile([{"id": "p:b", "buildStatus": "IN_PROGRESS"}])
         failed = [{"id": f"p:{i}", "buildStatus": "FAILED"} for i in range(3)]
         self._reconcile(failed)
@@ -208,10 +211,39 @@ class RetryTests(unittest.TestCase):
         env = {e["name"]: e["value"] for e in self.aws.started[0]["environmentVariablesOverride"]}
         self.assertEqual(env["RELEASE_SHA"], COMMIT)
     def test_amplify_success_start_records_exact_sha(self):
+        self.aws.status = "SUCCEED"
         self.trigger.handler({"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
                                                                   "jobStatus": "SUCCEED", "jobId": "5"}}, None)
         env = {e["name"]: e["value"] for e in self.aws.started[0]["environmentVariablesOverride"]}
         self.assertEqual(env, {"RELEASE_REASON": "amplify job 5", "RELEASE_SHA": COMMIT})
+    def test_symbolic_revision_cannot_launch_backend(self):
+        self.aws.commit = "HEAD"
+        self.aws.status = "SUCCEED"
+        self.aws.done["commitId"] = "HEAD"
+        self.trigger.handler({"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
+                                                                  "jobStatus": "SUCCEED", "jobId": "5"}}, None)
+        self.trigger.handler({"source": "schedule"}, None)
+        self.trigger.handler({"source": "reconcile"}, None)
+        self.assertEqual(self.aws.started, [])
+
+    def test_late_event_for_superseded_commit_does_not_start_release(self):
+        self.aws.status = "SUCCEED"
+        self.aws.done["commitId"] = "b" * 40
+        self.trigger.handler({"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
+                                                                  "jobStatus": "SUCCEED", "jobId": "5"}}, None)
+        self.assertEqual(self.aws.started, [])
+
+    def test_legacy_build_is_not_release_coverage(self):
+        self._reconcile([{"id": "p:legacy", "buildStatus": "SUCCEEDED", "environment": {"environmentVariables": [
+            {"name": "RELEASE_SHA", "value": COMMIT}]}}])
+        self.assertEqual(len(self.aws.started), 1)
+
+    def test_dry_run_is_not_release_coverage(self):
+        self._reconcile([{"id": "p:d", "buildStatus": "SUCCEEDED", "environment": {"environmentVariables": [
+            {"name": "RELEASE_SHA", "value": COMMIT}, {"name": "RELEASE_CONTRACT", "value": "exact-sha-v1"},
+            {"name": "DRY_RUN", "value": "1"}]}}])
+        self.assertEqual(len(self.aws.started), 1)
+
     def test_concurrent_invocations_claim_once(self):
         import threading
         barrier, lock = threading.Barrier(2), threading.Lock()
@@ -317,7 +349,7 @@ class RetryTests(unittest.TestCase):
         self.trigger.handler({"source": "schedule"}, None)
         env = {e["name"]: e["value"] for e in self.aws.started[0]["environmentVariablesOverride"]}
         self.assertEqual(env, {"RELEASE_REASON": "daily", "RELEASE_SHA": COMMIT})
-        self.aws.commit = "HEAD"  # unreadable/symbolic job commit falls back to the live commit
+        self.aws.status = "SUCCEED"
         self.trigger.handler({"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
                                                                   "jobStatus": "SUCCEED", "jobId": "5"}}, None)
         env = {e["name"]: e["value"] for e in self.aws.started[1]["environmentVariablesOverride"]}
@@ -334,7 +366,8 @@ class RetryTests(unittest.TestCase):
         self.assertEqual(len(self.aws.alerts), 1)
         self.assertIn("release_exact_commit.py", self.aws.alerts[0]["Message"])
     def test_old_build_for_same_sha_does_not_cover_a_later_redeploy(self):
-        env = {"environmentVariables": [{"name": "RELEASE_SHA", "value": COMMIT}]}
+        env = {"environmentVariables": [{"name": "RELEASE_SHA", "value": COMMIT},
+                                        {"name": "RELEASE_CONTRACT", "value": "exact-sha-v1"}]}
         self._reconcile([{"id": "p:a", "buildStatus": "SUCCEEDED", "startTime": "2026-01-01T01:00:00",
                           "endTime": "2026-01-01T01:10:00", "environment": env}])
         self.assertEqual(len(self.aws.started), 1)

@@ -1,3 +1,4 @@
+import CatalogueEstimate from '../../components/CatalogueEstimate';
 import React from 'react';
 import styles from './HospitalAssistanceKnowledge.module.css';
 
@@ -21,6 +22,7 @@ export default function HospitalAssistanceKnowledge (): React.ReactElement {
     <section><h3>Service fee and hospital charges</h3>
       <p>No payment is collected when you submit this form.</p>
       <p>The WECARE base service fee is ₹550 plus 18% GST (₹649). Paid assistance follows the existing Express and Delight rules, with a 2.5% convenience fee and GST on that fee. We explain the scope and applicable total before you agree to a paid service.</p>
+      <CatalogueEstimate slug="elsewhere-arogya-yatra" sku="BRX5N8Q3" label="Appointment assistance" />
       <p>Hospital consultation, registration, health checks, treatment and travel charges are separate.</p>
     </section>
     <section><h3>Details to have ready</h3>

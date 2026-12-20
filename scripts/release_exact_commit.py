@@ -1,172 +1,195 @@
 #!/usr/bin/env python3
-"""Start or verify a production release for one exact commit.
+"""Release one exact commit and prove Amplify and CodeBuild both succeeded for it.
 
-Verifies, for the same 40-character commit:
-  1. Amplify (app d22dm4b0jn71jw, branch wecare.digital): the newest job for the commit is SUCCEED
-     and it is the newest SUCCEED job on the branch (the commit is what production serves).
-  2. CodeBuild wecare-release-automation: a SUCCEEDED build with RELEASE_SHA=<commit>, started
-     after that Amplify job ended, whose log shows RELEASED_SHA=<commit> (not RELEASE_SUPERSEDED).
+The commit must be an explicit, full SHA on the protected production branch. Exit 0 only when an Amplify job AND a wecare-release-automation
+build, both for that same SHA, finished successfully.
 
---start never starts anything without the exact commit: an Amplify RELEASE job always carries
-commitId=<commit>, so a symbolic HEAD job (like job 1755) cannot be created by this script.
-
-Usage:
-  python3 scripts/release_exact_commit.py --commit <sha>                  # verify only, read-only
-  python3 scripts/release_exact_commit.py --commit <sha> --start --wait   # release and wait
-Exit codes: 0 verified, 1 failed or refused, 2 still pending (without --wait or after timeout).
+  python3 scripts/release_exact_commit.py --commit <sha>                  # read-only verification
+  python3 scripts/release_exact_commit.py --commit <sha> --start --wait   # launch and verify
 """
 import argparse
-import datetime
-import json
+from datetime import timedelta
+from pathlib import Path
 import re
-import subprocess
 import sys
 import time
-from pathlib import Path
 
-import boto3
+from require_release_ci import ReleaseGateError, check_protected_ancestry
 
-ROOT = Path(__file__).resolve().parents[1]
-REGION, APP, BRANCH = "us-east-1", "d22dm4b0jn71jw", "wecare.digital"
-PROJECT, REPO = "wecare-release-automation", "wecare-digital/wecare-digital"
-PENDING = {"PENDING", "PROVISIONING", "RUNNING", "CANCELLING"}
-SHA = re.compile(r"[0-9a-f]{40}")
-
-
-def on_protected_branch(commit: str) -> bool:
-    def git(*args):
-        return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, timeout=180)
-    if git("fetch", "--quiet", "--no-tags", f"https://github.com/{REPO}.git", f"refs/heads/{BRANCH}").returncode:
-        sys.exit("Could not fetch the protected branch to verify the commit")
-    return git("merge-base", "--is-ancestor", commit, "FETCH_HEAD").returncode == 0
+APP = "d22dm4b0jn71jw"
+BRANCH = "wecare.digital"
+PROJECT = "wecare-release-automation"
+RELEASE_CONTRACT = "exact-sha-v1"
+SHA_RE = re.compile(r"[0-9a-f]{40}")
+AMPLIFY_DONE = {"SUCCEED", "FAILED", "CANCELLED"}
+BUILD_DONE = {"SUCCEEDED", "FAILED", "FAULT", "STOPPED", "TIMED_OUT"}
 
 
-def utc(value):
-    if isinstance(value, str):
-        value = datetime.datetime.fromisoformat(value)
-    if isinstance(value, datetime.datetime) and value.tzinfo is None:
-        value = value.replace(tzinfo=datetime.timezone.utc)
+class ReleaseError(RuntimeError):
+    pass
+
+
+def require_sha(value: str) -> str:
+    if not SHA_RE.fullmatch(value or ""):
+        raise ReleaseError(f"refusing non-exact revision {value!r}; a full lowercase 40-character commit is required")
     return value
 
 
-class Release:
-    def __init__(self, commit: str):
-        self.commit = commit
-        self.amplify = boto3.client("amplify", region_name=REGION)
-        self.codebuild = boto3.client("codebuild", region_name=REGION)
-        self.logs = boto3.client("logs", region_name=REGION)
-        self.amplify_started = False
-
-    def jobs(self):
-        return self.amplify.list_jobs(appId=APP, branchName=BRANCH, maxResults=50).get("jobSummaries") or []
-
-    def amplify_state(self):
-        jobs = self.jobs()
-        exact = [j for j in jobs if j.get("commitId") == self.commit]
-        job = max(exact, key=lambda j: int(j["jobId"])) if exact else None
-        live = next((j.get("commitId") for j in jobs if j.get("status") == "SUCCEED"), None)
-        return job, live
-
-    def builds(self):
-        ids = self.codebuild.list_builds_for_project(projectName=PROJECT, sortOrder="DESCENDING")["ids"][:20]
-        return self.codebuild.batch_get_builds(ids=ids)["builds"] if ids else []
-
-    def release_build(self, job_end):
-        """Newest build started for this exact commit after the Amplify job ended."""
-        for build in self.builds():  # newest first
-            env = {v["name"]: v.get("value") for v in build.get("environment", {}).get("environmentVariables", [])}
-            if env.get("RELEASE_SHA") != self.commit:
-                continue
-            if job_end and utc(build["startTime"]) < utc(job_end) - datetime.timedelta(seconds=60):
-                continue
-            return build
-        return None
-
-    def build_outcome(self, build):
-        """RELEASED or SUPERSEDED, read from the build log markers."""
-        group, stream = build["logs"].get("groupName"), build["logs"].get("streamName")
-        if not group or not stream:
-            return "UNKNOWN"
-        events = self.logs.filter_log_events(logGroupName=group, logStreamNames=[stream],
-                                             filterPattern='?"RELEASED_SHA=" ?"RELEASE_SUPERSEDED" ?"releasing"').get("events", [])
-        text = "\n".join(e["message"] for e in events)
-        if re.search(rf"^RELEASED_SHA={self.commit}\s*$", text, re.M):
-            return "RELEASED"
-        # Builds before the single-commit buildspec released one round per commit.
-        rounds = re.findall(r"^== Round \d+: releasing ([0-9a-f]{40}) ==\s*$", text, re.M)
-        if rounds and set(rounds) == {self.commit}:
-            return "RELEASED"
-        if "RELEASE_SUPERSEDED" in text:
-            return "SUPERSEDED"
-        return "UNKNOWN"
-
-    def check(self, start: bool):
-        """One pass. Returns (state, report): state is ok, pending or failed."""
-        report = {"commit": self.commit}
-        job, live = self.amplify_state()
-        report["amplify"] = job and {"jobId": job["jobId"], "status": job["status"]}
-        report["liveCommit"] = live
-        if job is None or job["status"] in ("FAILED", "CANCELLED"):
-            if not start or self.amplify_started:
-                return ("failed" if job else "pending") if not self.amplify_started else "pending", report
-            self.amplify_started = True  # start the Amplify job at most once per run
-            new = self.amplify.start_job(appId=APP, branchName=BRANCH, jobType="RELEASE", commitId=self.commit,
-                                         jobReason=f"Pinned release {self.commit[:12]}")["jobSummary"]
-            if new.get("commitId") not in (None, self.commit):
-                report["error"] = f"Amplify started job {new.get('jobId')} for {new.get('commitId')}, not the commit"
-                return "failed", report
-            report["amplify"] = {"jobId": new["jobId"], "status": new.get("status", "PENDING"), "started": True}
-            return "pending", report
-        if job["status"] in PENDING:
-            return "pending", report
-        if job["status"] != "SUCCEED":
-            return "failed", report
-        if live != self.commit:
-            report["error"] = f"production serves {live}, a newer commit; this commit is superseded"
-            return "failed", report
-        detail = self.amplify.get_job(appId=APP, branchName=BRANCH, jobId=job["jobId"])["job"]["summary"]
-        build = self.release_build(detail.get("endTime"))
-        if build is None:
-            ended = utc(detail.get("endTime"))
-            waited = ended and datetime.datetime.now(datetime.timezone.utc) - ended > datetime.timedelta(minutes=3)
-            busy = any(b["buildStatus"] == "IN_PROGRESS" for b in self.builds())
-            if start and waited and not busy:
-                # The trigger normally starts this on Amplify SUCCEED; cover a lost event.
-                b = self.codebuild.start_build(projectName=PROJECT, environmentVariablesOverride=[
-                    {"name": "RELEASE_SHA", "value": self.commit, "type": "PLAINTEXT"},
-                    {"name": "RELEASE_REASON", "value": f"manual pinned release {self.commit[:12]}", "type": "PLAINTEXT"}])["build"]
-                report["codebuild"] = {"build": b["id"], "status": "IN_PROGRESS", "started": True}
-            return "pending", report
-        report["codebuild"] = {"build": build["id"], "buildNumber": build.get("buildNumber"), "status": build["buildStatus"]}
-        if build["buildStatus"] == "IN_PROGRESS":
-            return "pending", report
-        if build["buildStatus"] != "SUCCEEDED":
-            return "failed", report
-        outcome = self.build_outcome(build)
-        report["codebuild"]["outcome"] = outcome
-        return ("ok" if outcome == "RELEASED" else "failed"), report
+def amplify_job_for(amplify, sha: str):
+    jobs = amplify.list_jobs(appId=APP, branchName=BRANCH, maxResults=50).get("jobSummaries", [])
+    return next((j for j in jobs if str(j.get("commitId", "")).lower() == sha), None)
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--commit", required=True, help="exact 40-character lowercase commit on wecare.digital")
-    ap.add_argument("--start", action="store_true", help="start a pinned Amplify release (and CodeBuild if its event was lost)")
-    ap.add_argument("--wait", action="store_true", help="poll until verified or failed")
-    ap.add_argument("--timeout", type=int, default=3600, help="seconds to wait (default 3600)")
-    args = ap.parse_args()
-    commit = args.commit.strip()
-    if not SHA.fullmatch(commit):
-        sys.exit("Refusing: --commit must be the full 40-character lowercase SHA (never HEAD, a branch or a short SHA)")
-    if not on_protected_branch(commit):
-        sys.exit(f"Refusing: {commit} is not on the protected branch {BRANCH}")
-    release = Release(commit)
-    deadline = time.time() + args.timeout
+def ensure_amplify_job(amplify, sha: str) -> str:
+    job = amplify_job_for(amplify, sha)
+    if job and job.get("status") != "FAILED" and job.get("status") != "CANCELLED":
+        return str(job["jobId"])
+    started = amplify.start_job(appId=APP, branchName=BRANCH, jobType="RELEASE", commitId=sha,
+                                jobReason=f"pinned release {sha}")["jobSummary"]
+    return str(started["jobId"])
+
+
+def wait_amplify(amplify, job_id: str, sha: str, timeout=3600, interval=30, clock=time.monotonic, sleep=time.sleep) -> dict:
+    deadline = clock() + timeout
     while True:
-        state, report = release.check(args.start)
-        print(json.dumps({"state": state, **report}, default=str), flush=True)
-        if state != "pending" or not args.wait or time.time() > deadline:
-            return {"ok": 0, "failed": 1}.get(state, 2)
-        time.sleep(30)
+        summary = amplify.get_job(appId=APP, branchName=BRANCH, jobId=job_id)["job"]["summary"]
+        got = str(summary.get("commitId", "")).lower()
+        if got != sha:
+            raise ReleaseError(f"Amplify job {job_id} built {got or 'no commit'}, not {sha}")
+        status = summary.get("status")
+        if status == "SUCCEED":
+            return summary
+        if status in AMPLIFY_DONE:
+            raise ReleaseError(f"Amplify job {job_id} ended {status} for {sha}")
+        if clock() > deadline:
+            raise ReleaseError(f"Amplify job {job_id} did not finish within {timeout}s")
+        sleep(interval)
+
+
+def release_environment(record) -> dict:
+    return {variable["name"]: variable["value"]
+            for variable in record.get("environment", {}).get("environmentVariables", [])}
+
+
+def is_exact_build(build, sha: str) -> bool:
+    env = release_environment(build)
+    return (env.get("RELEASE_SHA") == sha and env.get("RELEASE_CONTRACT") == RELEASE_CONTRACT
+            and not env.get("DRY_RUN"))
+
+
+def recent_builds(codebuild):
+    ids = codebuild.list_builds_for_project(projectName=PROJECT, sortOrder="DESCENDING").get("ids", [])[:20]
+    builds = codebuild.batch_get_builds(ids=ids).get("builds", []) if ids else []
+    by_id = {build["id"]: build for build in builds}
+    return [by_id[build_id] for build_id in ids if build_id in by_id]
+
+
+def build_matches(build, sha, job_end):
+    return (is_exact_build(build, sha)
+            and (job_end is None or (build.get("startTime") is not None
+                                     and build["startTime"] >= job_end - timedelta(seconds=60))))
+
+
+def ensure_build(codebuild, sha: str, job_end=None) -> str:
+    match = next((b for b in recent_builds(codebuild) if build_matches(b, sha, job_end)
+                  and b["buildStatus"] in ("SUCCEEDED", "IN_PROGRESS")), None)
+    if match:
+        return match["id"]
+    return codebuild.start_build(
+        projectName=PROJECT,
+        environmentVariablesOverride=[
+            {"name": "RELEASE_REASON", "value": f"pinned release {sha}", "type": "PLAINTEXT"},
+            {"name": "RELEASE_SHA", "value": sha, "type": "PLAINTEXT"},
+        ])["build"]["id"]
+
+
+def wait_build(codebuild, build_id: str, sha: str, timeout=5400, interval=30, clock=time.monotonic, sleep=time.sleep) -> None:
+    deadline = clock() + timeout
+    while True:
+        builds = codebuild.batch_get_builds(ids=[build_id]).get("builds", [])
+        if not builds or not is_exact_build(builds[0], sha):
+            raise ReleaseError(f"CodeBuild {build_id} does not prove an exact production release for {sha}")
+        build = builds[0]
+        status = build["buildStatus"]
+        if status == "SUCCEEDED":
+            return
+        if status in BUILD_DONE:
+            raise ReleaseError(f"build {build_id} ended {status} for {sha}")
+        if clock() > deadline:
+            raise ReleaseError(f"build {build_id} did not finish within {timeout}s")
+        sleep(interval)
+
+
+def release(amplify, codebuild, sha: str, **wait) -> dict:
+    sha = require_sha(sha)
+    projects = codebuild.batch_get_projects(names=[PROJECT]).get("projects", [])
+    if not projects or release_environment(projects[0]).get("RELEASE_CONTRACT") != RELEASE_CONTRACT:
+        raise ReleaseError("The exact-SHA release stack must be applied before starting a production release")
+    job_id = ensure_amplify_job(amplify, sha)
+    job = wait_amplify(amplify, job_id, sha, **wait)
+    build_id = ensure_build(codebuild, sha, job.get("endTime"))
+    wait_build(codebuild, build_id, sha, **wait)
+    return {"commit": sha, "amplifyJob": job_id, "codebuild": build_id}
+
+
+def verify(amplify, codebuild, logs, sha: str):
+    jobs = amplify.list_jobs(appId=APP, branchName=BRANCH, maxResults=50).get("jobSummaries", [])
+    live = next((job for job in jobs if job.get("status") == "SUCCEED"), None)
+    latest = next((job for job in jobs if job.get("commitId") == sha), None)
+    if latest is None or latest.get("status") in {"PENDING", "RUNNING", "PROVISIONING", "CANCELLING"}:
+        return None
+    if latest.get("status") != "SUCCEED" or live is None or live["jobId"] != latest["jobId"]:
+        raise ReleaseError(f"Amplify has no current successful production job for {sha}")
+    job = amplify.get_job(appId=APP, branchName=BRANCH, jobId=str(live["jobId"]))["job"]["summary"]
+    if job.get("commitId") != sha or job.get("status") != "SUCCEED" or not job.get("endTime"):
+        return None
+    for build in recent_builds(codebuild):
+        if not build_matches(build, sha, job["endTime"]):
+            continue
+        if build["buildStatus"] == "IN_PROGRESS":
+            return None
+        if build["buildStatus"] != "SUCCEEDED":
+            raise ReleaseError(f"CodeBuild {build['id']} ended {build['buildStatus']} for {sha}")
+        location = build.get("logs", {})
+        if not location.get("groupName") or not location.get("streamName"):
+            return None
+        marker = f"RELEASED_SHA={sha}"
+        events = logs.filter_log_events(logGroupName=location["groupName"], logStreamNames=[location["streamName"]],
+                                        filterPattern=f'"{marker}"').get("events", [])
+        if any(event["message"].strip() == marker for event in events):
+            return {"commit": sha, "amplifyJob": str(job["jobId"]), "codebuild": build["id"]}
+        return None
+    return None
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--commit", required=True, help="full 40-character commit SHA on the protected branch")
+    parser.add_argument("--start", action="store_true", help="start an exact-commit release if needed")
+    parser.add_argument("--wait", action="store_true", help="wait for exact-commit release evidence")
+    parser.add_argument("--timeout", type=int, default=5400, help="maximum wait in seconds")
+    args = parser.parse_args(argv)
+    try:
+        import boto3
+        sha = require_sha(args.commit)
+        check_protected_ancestry(sha, Path(__file__).resolve().parents[1])
+        amplify, codebuild, logs = (boto3.client(service, region_name="us-east-1")
+                                    for service in ("amplify", "codebuild", "logs"))
+        deadline = time.monotonic() + args.timeout
+        if args.start:
+            release(amplify, codebuild, sha, timeout=args.timeout)
+        while True:
+            result = verify(amplify, codebuild, logs, sha)
+            if result:
+                print("RELEASE_VERIFIED commit={commit} amplify_job={amplifyJob} codebuild={codebuild}".format(**result))
+                return 0
+            if not args.wait or time.monotonic() >= deadline:
+                print(f"RELEASE_PENDING commit={sha}")
+                return 2
+            time.sleep(30)
+    except (ReleaseError, ReleaseGateError) as exc:
+        print(f"RELEASE_NOT_VERIFIED: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

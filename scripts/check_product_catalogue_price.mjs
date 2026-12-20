@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { matchProductPrice, matchShopProductPrice } from '../src/lib/productPriceMatch.ts';
 const live={available:true,sku:'ETR6M3K8',paise:12345,rupees:'123.45',breakdown:{itemSubtotalPaise:12345,totalPayablePaise:20000}};
 test('product price follows backend changes and matches the canonical variant',()=>{
-  assert.deepEqual(matchProductPrice(live,'ETR6M3K8'),{state:'ready',paise:12345,formattedPrice:'₹123.45'});
+  assert.deepEqual(matchProductPrice(live,'ETR6M3K8'),{state:'ready',paise:12345,singleTotalPaise:20000,formattedPrice:'₹123.45'});
   assert.equal(matchProductPrice({...live,paise:20000,breakdown:{...live.breakdown,itemSubtotalPaise:20000}},'ETR6M3K8').formattedPrice,'₹200.00');
   for(const row of [undefined,{available:false},{...live,sku:'Z17MZGIL'},{...live,paise:1},{...live,breakdown:undefined}]) assert.equal(matchProductPrice(row,'ETR6M3K8').state,'unavailable');
 });

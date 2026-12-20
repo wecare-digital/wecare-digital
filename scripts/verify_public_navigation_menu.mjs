@@ -99,8 +99,8 @@ async function verifyCartCount(page,cart){
 }
 
 try{
-  for(const width of [1440,900,844,768,720,430,390,360,344,320,280,160]){
-    const context=await browser.newContext({viewport:{width,height:900},hasTouch:width<=1024,reducedMotion:'reduce',ignoreHTTPSErrors:process.env.PUBLIC_QA_SNAPSHOT==='1',serviceWorkers:'block'});
+  for(const width of [1440,1397,900,844,768,720,430,390,360,344,320,280,160]){
+    const context=await browser.newContext({viewport:{width,height:width===1397?715:900},hasTouch:width<=1024,reducedMotion:'reduce',ignoreHTTPSErrors:process.env.PUBLIC_QA_SNAPSHOT==='1',serviceWorkers:'block'});
     await context.route('**/*',route=>{
       const req=route.request(), url=new URL(req.url());
       if(!['GET','HEAD'].includes(req.method())||url.origin!==origin.origin)return route.abort();
@@ -228,6 +228,10 @@ try{
         if(overflows){
           const cue=nav.locator('.nav-products-more');
           await cue.waitFor({state:'visible',timeout:5000});
+          if(width===1397){
+            assert.equal(await nav.locator('.nav-search-header').evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');
+            await page.waitForFunction(()=>{const cue=document.querySelector('.nav-products-more'),body=document.querySelector('.nav-content');if(!cue||!body)return false;const c=cue.getBoundingClientRect(),b=body.getBoundingClientRect();return c.top>=b.top-1&&c.bottom<=b.bottom+1;});
+          }
           // Scrolling the outer panel to reveal the cue must not move the inner list.
           await cue.scrollIntoViewIfNeeded();
           await page.mouse.move(0,0);

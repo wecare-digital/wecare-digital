@@ -353,7 +353,27 @@ const Header: React.FC = () => {
       return undefined;
     }
 
+    const content = menuContentRef.current;
+    const panel = menuRef.current;
     const update = () => {
+      // Fit the rail and its continuation into the visible menu budget, while
+      // keeping the existing seven-row ceiling. Use the panel's max-height,
+      // not its current content height, so shrinking the rail cannot feed back
+      // into the next measurement. At very short heights the outer body scrolls.
+      if ( content && panel ) {
+        const style = window.getComputedStyle( panel );
+        const limit = Number.parseFloat( style.maxHeight );
+        if ( Number.isFinite( limit ) ) {
+          const panelBox = panel.getBoundingClientRect();
+          const contentBox = content.getBoundingClientRect();
+          const railOffset = scroller.getBoundingClientRect().top - contentBox.top + content.scrollTop;
+          const chrome = contentBox.top - panelBox.top + panel.scrollTop + Number.parseFloat( style.paddingBottom ) + Number.parseFloat( style.borderBottomWidth );
+          const cue = panel.querySelector<HTMLElement>( '.nav-products-cue-row:not(.is-hidden)' );
+          const cueHeight = cue ? cue.getBoundingClientRect().height + Number.parseFloat( window.getComputedStyle( cue ).marginTop ) : 60;
+          const budget = Math.max( 0, Math.floor( limit - chrome - railOffset - Math.max( 60, cueHeight ) - 8 ) );
+          scroller.style.setProperty( '--nav-products-fit-height', `${budget}px` );
+        }
+      }
       const overflow = scroller.scrollHeight - scroller.clientHeight > 2;
       const remaining = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
       setProductsOverflowing( overflow );
@@ -361,9 +381,21 @@ const Header: React.FC = () => {
     };
 
     update();
+    // The existing active-row reveal must use the fitted rail, not the old ceiling.
+    const active = scroller.querySelector<HTMLElement>( '.nav-item.active' );
+    if ( active ) {
+      const box = scroller.getBoundingClientRect();
+      const row = active.getBoundingClientRect();
+      if ( row.top < box.top ) scroller.scrollTop -= box.top - row.top;
+      else if ( row.bottom > box.bottom ) scroller.scrollTop += row.bottom - box.bottom;
+    }
     scroller.addEventListener( 'scroll', update, { passive: true } );
     window.addEventListener( 'resize', update );
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver( update ) : null;
+    if ( content ) observer?.observe( content );
+    if ( panel ) observer?.observe( panel );
     return () => {
+      observer?.disconnect();
       scroller.removeEventListener( 'scroll', update );
       window.removeEventListener( 'resize', update );
     };
@@ -942,7 +974,7 @@ const Header: React.FC = () => {
            heights the outer panel can also scroll, so no control becomes trapped.
            The common data-public-search-field skin owns surface, perimeter,
            microphone, focus and clear states; do not add a local underline. */
-        .nav-search-header{flex:0 0 auto;min-width:0;padding-block-end:10px;margin-block-end:10px;border-block-end:1px solid var(--public-hairline)}
+        .nav-search-header{flex:0 0 auto;min-width:0;padding-block-end:10px;margin-block-end:10px;border-block-end:0}
         .nav-search-field{min-width:0;margin:0}
         .nav-search{width:0;flex:1 1 96px;min-width:0;margin:0;min-height:var(--public-search-compact-height);box-sizing:border-box;border:0;border-radius:var(--public-search-field-radius);background:transparent;padding-block:0;padding-inline:10px 2px;font-size:var(--public-menu-search-size);font-weight:400;line-height:1.3;color:var(--public-body);font-family:inherit}
         .nav-search::-webkit-search-cancel-button,.nav-search::-webkit-search-decoration{display:none;-webkit-appearance:none}
@@ -1007,7 +1039,7 @@ const Header: React.FC = () => {
         .nav-products-scroll{
           /* Seven desktop rows. Mobile overrides only the row-height-derived ceiling
              (7 x 52px = 364px); the same overflow rail and continuation cue stay active. */
-          max-height:322px;
+          max-height:min(322px,max(92px,var(--nav-products-fit-height,322px)));
           overflow-y:auto;
           -webkit-overflow-scrolling:touch;
           /* Contain the scroll chain so flicking the product list to its end does not
@@ -1040,7 +1072,7 @@ const Header: React.FC = () => {
         /* V6 shared secondary action. Only the rail placement and original
            downward navigation glyph belong here; the foundation owns geometry,
            typography, circular glyph surface, hover and focus. */
-        .nav-products-cue-row{display:flex;align-items:center;min-height:var(--public-form-control-height);margin-top:6px;box-sizing:border-box;min-width:0}
+        .nav-products-cue-row{display:flex;align-items:center;flex-shrink:0;min-height:var(--public-form-control-height);margin-top:6px;box-sizing:border-box;min-width:0;position:sticky;bottom:0;z-index:3;background:#fcfdfb}
         .nav-products-cue-row.is-hidden{display:none}
         .nav-products-more{width:100%} :global([data-wcs="components-header"].nav-products-more){width:100%}
         .nav-products-more-label{min-width:0;overflow-wrap:anywhere;text-align:start}
@@ -1146,7 +1178,7 @@ const Header: React.FC = () => {
            variable - symmetric, therefore direction-neutral, therefore no rtl override
            needed. It still has to beat the base rule's compiled :lang() selector, which the
            extra .hdr-in ancestor class does. */
-        @media(max-width:767px){.hdr-in{height:96px;padding:14px 16px}.logo-nav{gap:8px}.nav-cols{grid-template-columns:repeat(var(--nav-columns,1),minmax(0,1fr))}.nav-item,.nav-child{min-height:var(--public-menu-row-height)} :global([data-wcs="components-header"].nav-item){min-height:var(--public-menu-row-height)}.nav-products-scroll{max-height:364px;overflow-y:auto;overscroll-behavior:auto}.nav-products-cue-row{margin-top:4px}}
+        @media(max-width:767px){.hdr-in{height:96px;padding:14px 16px}.logo-nav{gap:8px}.nav-cols{grid-template-columns:repeat(var(--nav-columns,1),minmax(0,1fr))}.nav-item,.nav-child{min-height:var(--public-menu-row-height)} :global([data-wcs="components-header"].nav-item){min-height:var(--public-menu-row-height)}.nav-products-scroll{max-height:min(364px,max(104px,var(--nav-products-fit-height,364px)));overflow-y:auto;overscroll-behavior:auto}.nav-products-cue-row{margin-top:4px}}
 
         /* ROOM FOR THE SHOPPING BAG ON THE NARROWEST DEVICE THAT SHIPS, derived rather than
            nudged. Measured on the built header at 280px (Galaxy Fold, folded) before the bag
@@ -1210,7 +1242,7 @@ const Header: React.FC = () => {
         @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
           .nav-menu{--public-mobile-form-font-size:var(--public-menu-search-size);--public-nav-heading-size:17px}
           .nav-menu .nav-empty{font-size:var(--public-menu-description-size)}
-          .nav-menu .nav-products-scroll{max-height:364px;overscroll-behavior:auto}
+          .nav-menu .nav-products-scroll{max-height:min(364px,max(104px,var(--nav-products-fit-height,364px)));overscroll-behavior:auto}
         }
         @media(prefers-reduced-motion:reduce){
           .nav-menu{transition:none}

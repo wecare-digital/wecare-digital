@@ -100,7 +100,7 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
         <span className="pbb-price" data-wc-no-translate={ ready ? 'true' : undefined }>{ ready ? 'Base price · ' : '' }{ formattedPrice || ( livePrice.state === 'loading' ? 'Checking price…' : 'Price unavailable' ) }</span>
       </p>
       { livePrice.state === 'ready' && livePrice.singleTotalPaise !== undefined &&
-        <p className="pbb-offer-note">Total for one guide with tax and charges · ₹{(livePrice.singleTotalPaise / 100).toFixed(2)}</p> }
+        <p className="pbb-offer-note">Total with taxes and charges · ₹{(livePrice.singleTotalPaise / 100).toFixed(2)}</p> }
       { ready && <p className="pbb-offer-note">{ offerNote }</p> }
 
       { error && <PublicNotice mode="inline" tone="error" message={ error } /> }
