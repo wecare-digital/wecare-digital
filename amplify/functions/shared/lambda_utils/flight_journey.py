@@ -27,6 +27,10 @@ def verify_launch(token, db, sender=None):
     return digest
 
 
+# Only public airport labels, never queries or passenger details.
+_AIRPORT_NAMES = {}
+
+
 def _places(client, digest, query):
     event = {"f009SenderDigest": digest, "queryStringParameters": {"keyword": query, "subType": "AIRPORT"}}
     result = client.invoke(FunctionName="wecare-travel-flights:live", InvocationType="RequestResponse",
@@ -39,6 +43,10 @@ def _places(client, digest, query):
         code = place.get("iataCode") or ""
         if re.fullmatch("[A-Z]{3}", code):
             name = place.get("name") or place.get("cityName") or code
+            city = place.get("cityName") or ""
+            label = " · ".join(dict.fromkeys(v.strip() for v in (city, name) if v and v != code))
+            if label:
+                _AIRPORT_NAMES[code] = label[:85].title()
             matches[code] = {"id": code, "title": f"{code} · {name}"[:30]}
     return list(matches.values())
 
@@ -131,6 +139,12 @@ def route(action, screen, data, token):
         return start
     try:
         digest = verify_launch(token, boto3.resource("dynamodb"))
+        if screen == "PREFILL":
+            return _edited(data, digest)
+        if screen == "TRIP":
+            return _describe(data.get("query"), digest)
+        if screen == "CHECK":
+            return _check(data, digest)
         if screen == "REVIEW":
             unpack(data["request"])
             return {"screen": "CONFIRMATION", "data": dict(request=data["request"])}
@@ -146,13 +160,143 @@ def route(action, screen, data, token):
             except ValueError:
                 return {"screen": screen, "data": dict(trip=trip, history=data["history"],
                         notice="Choose up to 9 seats and at most one infant per adult.")}
-            labels = (("adult", "adults"), ("child", "children"),
-                      ("infant on lap", "infants on lap"), ("infant with seat", "infants with seats"))
-            people = ", ".join(f"{form[k]} {pair[int(form[k]) != 1]}"
-                               for k, pair in zip(PAX, labels) if int(form[k]))
-            request = json.dumps(dict(trip=trip, legs=legs, **{k: form[k] for k in PAX}))
-            return {"screen": "REVIEW", "data": dict(request=request, cabin=form["cabin"],
-                    journey=flight.clean(form)["itinerary"], people=people)}
+            return _review(form, trip, legs, digest)
     except (KeyError, ValueError, TypeError):
         return start
     return start
+
+
+def _review(form, trip, legs, digest=None, mode="review", notice=""):
+    labels = (("adult", "adults"), ("child", "children"),
+              ("infant on lap", "infants on lap"), ("infant with seat", "infants with seats"))
+    people = ", ".join(f"{form[k]} {pair[int(form[k]) != 1]}"
+                       for k, pair in zip(PAX, labels) if int(form[k]))
+    request = json.dumps(dict(trip=trip, legs=legs, **{k: form[k] for k in PAX}))
+    fields = _fields(trip, legs, {k: form[k] for k in PAX})
+    clean = flight.clean(form)
+    heading = {"review": "Check your travel details", "journey": "Edit journey",
+               "people": "Edit travellers & cabin"}[mode]
+    for i in range(2, 7):
+        fields[f"show{i}"] = mode == "journey" and fields[f"show{i}"]
+    fields.update(summary=mode == "review", warning=bool(notice), editing=mode == "journey",
+                  returning=mode == "journey" and trip == "Return", passengers=mode == "people")
+    fields.update(request=request, people=people, mode=mode, heading=heading, notice=notice,
+                  journey=_summary(clean["legs"], digest if mode == "review" else None),
+                  button="Search flights" if mode == "review" else "Save changes")
+    return {"screen": "CHECK", "data": fields}
+
+
+def _fields(trip, legs, values):
+    count = 1 if trip == "Return" else len(legs)
+    fields = dict(trip=trip, count=str(count), notice="", **values)
+    fields["back"] = legs[-1][2] if trip == "Return" else ""
+    for i in range(1, 7):
+        if i > 1:
+            fields[f"show{i}"] = i <= count
+        origin, dest, day = legs[i-1] if i <= count else ("", "", "")
+        fields.update({f"from{i}": origin, f"to{i}": dest, f"date{i}": day})
+    return fields
+
+
+def _summary(legs, digest):
+    missing = list(dict.fromkeys(code for a, b, _ in legs for code in (a, b)
+                                if code not in _AIRPORT_NAMES))
+    if missing and digest:
+        # Only fill cold-cache labels. An unavailable label must never block review.
+        try:
+            client = boto3.client("lambda", config=Config(connect_timeout=1, read_timeout=2,
+                                                           retries={"total_max_attempts": 1}))
+            with ThreadPoolExecutor(max_workers=7) as pool:
+                for code in missing[:7]:
+                    pool.submit(_places, client, digest, code)
+        except Exception:
+            pass
+    rows = []
+    for a, b, day in legs:
+        date = flight.date.fromisoformat(day)
+        names = f"{_AIRPORT_NAMES.get(a, a)} → {_AIRPORT_NAMES.get(b, b)}"
+        codes = f"{a} → {b}"
+        rows.append("\n".join(dict.fromkeys([names, codes, f"{date:%A}, {date.day} {date:%B %Y}"])))
+    return "\n\n".join(rows)
+
+
+def _check(data, digest):
+    # The validated snapshot is authoritative for every field outside the edited section.
+    form = unpack(data["request"])
+    clean = flight.clean(form)
+    trip, legs = clean["trip"], clean["legs"]
+    op = data.get("op", "save")
+    if op in ("journey", "people"):
+        return _review(form, trip, legs, mode=op)
+    mode = data.get("mode")
+    if op != "save" or mode not in ("journey", "people", "review"):
+        raise ValueError("Invalid edit")
+    if mode == "review":
+        return {"screen": "CONFIRMATION", "data": {"request": data["request"]}}
+    try:
+        if mode == "people":
+            updated = _form(trip, legs, data)
+            return _review(updated, trip, legs, digest)
+        count = 1 if trip == "Return" else len(legs)
+        edited = _edited({**data, "trip": trip, "count": count, **{k: form[k] for k in PAX}}, digest)
+        if edited["screen"] == "CHECK":
+            return edited
+    except (KeyError, ValueError, TypeError):
+        pass
+    message = ("Check airport codes and dates in travel order." if mode == "journey"
+               else "Choose up to 9 seats and at most one infant per adult.")
+    retry = _review(form, trip, legs, mode=mode, notice=message)
+    for key in retry["data"]:
+        if (key in PAX if mode == "people" else re.fullmatch(r"(?:from|to|date)[1-6]|back", key)):
+            if isinstance(data.get(key), str) and data[key]:
+                retry["data"][key] = data[key][:30]
+    return retry
+
+
+def _describe(query, digest):
+    from lambda_utils.flight_description import parse
+
+    def retry(message):
+        return {"screen": "TRIP", "data": {"notice": message}}
+
+    try:
+        trip, legs, pax = parse(query, flight.datetime.now(flight.timezone.utc).date())
+        places = list(dict.fromkeys(p for leg in legs for p in leg[:2]))
+        if len(places) > 7:
+            return retry("Choose trip details for this route.")
+        client = boto3.client("lambda", config=Config(connect_timeout=1, read_timeout=5,
+                                                       retries={"total_max_attempts": 1}))
+        codes = {}
+        with ThreadPoolExecutor(max_workers=7) as pool:
+            jobs = {p: pool.submit(_places, client, digest, p) for p in places}
+            for p, job in jobs.items():
+                found = job.result()
+                exact = [x for x in found if x["id"] == p.upper()]
+                if len(exact or found) != 1:
+                    return retry("Use a three-letter airport code for each city or choose airports.")
+                codes[p] = (exact or found)[0]["id"]
+        legs = [[codes[a], codes[b], day] for a, b, day in legs]
+        values = {**DEFAULTS, **pax}
+        _form(trip, legs, values)
+        fields = _fields(trip, legs, values)
+        return {"screen": "PREFILL", "data": fields}
+    except (ValueError, KeyError, TypeError):
+        return retry("Check cities, dates and travellers. Follow the example or choose details.")
+    except Exception:
+        return retry("Airport lookup is unavailable. Please try again shortly.")
+
+
+def _edited(data, digest=None):
+    try:
+        count = int(data["count"])
+        trip = data["trip"]
+        if not 1 <= count <= 6 or (trip != "Multi-city" and count != 1):
+            raise ValueError
+        legs = [[data[f"from{i}"].strip().upper(), data[f"to{i}"].strip().upper(), data[f"date{i}"]]
+                for i in range(1, count + 1)]
+        if trip == "Return":
+            legs.append([legs[0][1], legs[0][0], data["back"]])
+        form = _form(trip, legs, data)
+        return _review(form, trip, legs, digest)
+    except (KeyError, ValueError, TypeError, AttributeError):
+        return {"screen": "TRIP", "data": {"notice": "Check airport codes, dates and traveller counts."}}

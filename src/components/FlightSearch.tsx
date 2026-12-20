@@ -15,9 +15,12 @@ import { distanceText, geoIssue, issueText, nearbyLabel, nearestQuery, parseNear
 import PlanTripCard from './flight/PlanTripCard';
 import { parseSearchToken, datesStillValid } from './flight/link';
 import ShareToWhatsApp from './flight/ShareToWhatsApp';
+import AssistedBooking from './flight/AssistedBooking';
+import { tripLabel } from './flight/assistance';
+import { whatsappShareHref } from '../config/share';
 import AlertMe from './flight/AlertMe';
 import type { AlertSearch } from './flight/alerts';
-import { shareText, whatsappShareUrl, type ShareSearch } from './flight/share';
+import { shareText, type ShareSearch } from './flight/share';
 import { emptyMessage, summarizeMerchantErrors } from './flight/merchantErrors';
 import type { TripType, Place, Leg, Bound, Offer, SearchReply } from './flight/types';
 const MAX_LEGS = 6;
@@ -146,22 +149,10 @@ function PlaceField( { label, value, onPick }: { label: string; value: Place | n
   );
 }
 
-/** Same shape #3657's POST /travel/click validates; a missing or odd id means no beacon. */
-const TFL_ID = /^[A-Za-z0-9-]{8,64}$/;
-/** Fire-and-forget deep-link click log: search id and the offer clicked, nothing about the visitor. */
-function logClick( tflId: string | undefined, offer: Offer ) {
-  const price = offer.fare?.itinerary_price?.total_fare;
-  const currency = offer.fare?.currency;
-  if ( !tflId || !TFL_ID.test( tflId ) || !offer.merchant || !currency || typeof price !== 'number' || !Number.isFinite( price ) ) return;
-  const body = JSON.stringify( { tflId, merchant: offer.merchant, price, currency } );
-  const url = `${ API_BASE }/travel/click`;
-  try {
-    // text/plain keeps the beacon a simple request (no preflight); the Lambda parses the JSON body.
-    if ( navigator.sendBeacon?.( url, new Blob( [ body ], { type: 'text/plain;charset=UTF-8' } ) ) ) return;
-    void fetch( url, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' } } ).catch( () => undefined );
-  } catch { /* logging must never block the airline link */ }
-}
-function OfferCard( { offer, airlines, tflId }: { offer: Offer; airlines: Record<string, string>; tflId?: string } ) {
+function OfferCard( { offer, airlines, search, lowest }: {
+  offer: Offer; airlines: Record<string, string>; search: ShareSearch | null; lowest: boolean;
+} ) {
+  const [ open, setOpen ] = useState( false );
   const name = ( c?: string ) => ( c && airlines[ c.toUpperCase() ] ) || c || '';
   return (
     <li className="flight-offer">
@@ -191,9 +182,15 @@ function OfferCard( { offer, airlines, tflId }: { offer: Offer; airlines: Record
       <div className="flight-offer-price">
         <strong>{ money( offer.fare?.itinerary_price?.total_fare, offer.fare?.currency ) }</strong>
         <StatusBadge title="Total for all travellers">{ name( offer.merchant ) }</StatusBadge>
-        { offer.deep_link && /^https:\/\//i.test( offer.deep_link )
-          ? <a className="flight-book" href={ offer.deep_link } target="_blank" rel="noopener noreferrer" aria-label={ `Book on ${ name( offer.merchant ) || 'the airline site' }` } onClick={ () => logClick( tflId, offer ) }>Book <Icon d={ ICON.out } size={ 14 } /></a>
-          : <StatusBadge tone="failed">No link</StatusBadge> }
+        { search && <>
+          <Button type="button" variant="secondary" size="sm" onClick={ () => setOpen( true ) }>Assisted booking · ₹899</Button>
+          <div className="flight-tags">
+            { lowest && <StatusBadge tone="success">Cheapest</StatusBadge> }
+            <StatusBadge>{ tripLabel[ search.trip ] }</StatusBadge>
+            <StatusBadge>{ search.cabin.replace( /_/g, ' ' ) }</StatusBadge>
+          </div>
+          { open && <AssistedBooking offer={ offer } search={ search } fare={ money( total( offer ), offer.fare?.currency ) } close={ () => setOpen( false ) } /> }
+        </> }
       </div>
       <style jsx>{`
         .flight-offer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:16px;border:1px solid var(--public-hairline,rgba(26,26,26,.14));border-radius:var(--public-picker-radius,16px);list-style:none}
@@ -205,8 +202,6 @@ function OfferCard( { offer, airlines, tflId }: { offer: Offer; airlines: Record
         .flight-offer-price small{font-size:var(--public-meta-size,14px)}
         .flight-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
         .flight-day{font-size:var(--public-meta-size,14px)}
-        .flight-book{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:10px 16px;border-radius:999px;background:var(--public-brand-lime,#d1f470);color:var(--public-brand-green,#1a1a1a);font-weight:600;text-decoration:none}
-        .flight-book:focus-visible{outline:3px solid var(--public-brand-green,#1a1a1a);outline-offset:2px}
         @media(max-width:640px){.flight-offer{grid-template-columns:1fr}.flight-offer-price{align-items:flex-start;text-align:start}}
       `}</style>
     </li>
@@ -322,7 +317,7 @@ export default function FlightSearch() {
     if ( searchId ) params.set( 'tfl_id', searchId );
     abort.current?.abort();
     const controller = new AbortController(); abort.current = controller;
-    setState( 'loading' ); setMessage( '' ); setReply( null ); setSearched( null ); setVisible( PAGE_SIZE );
+    setState( 'loading' ); setMessage( '' ); setSort( 'price' ); setReply( null ); setSearched( null ); setVisible( PAGE_SIZE );
     try {
       const response = await fetch( `${ API_BASE }/travel/flights?${ params }`, { signal: controller.signal, headers: { 'X-Wecare-Client': 'flight-search' } } );
       const body = await response.json().catch( () => ( {} ) );
@@ -420,6 +415,7 @@ export default function FlightSearch() {
     const by = sort === 'duration' ? ( o: Offer ) => totalMinutes( o ) : sort === 'departure' ? ( o: Offer ) => Date.parse( ( ( o.bounds || [] )[ 0 ]?.flights?.[ 0 ]?.departs_at || '' ).slice( 0, 16 ) + 'Z' ) || Infinity : total;
     return [ ...applyFlightFilters( priced, filters ) ].sort( ( a, b ) => by( a ) - by( b ) );
   }, [ priced, sort, filters ] );
+  const lowest = offers.reduce( ( min, o ) => Math.min( min, total( o ) ), Infinity );
 
   return (
     <section className="flight-search" aria-labelledby="flight-search-title" data-wcs="components-flightsearch">
@@ -488,13 +484,13 @@ export default function FlightSearch() {
             { SORTS.map( option => <Button key={ option.key } type="button" variant={ sort === option.key ? 'primary' : 'secondary' } size="sm" glyph={ false } aria-pressed={ sort === option.key } onClick={ () => { setSort( option.key ); setVisible( PAGE_SIZE ); } }>{ option.label }</Button> ) }
           </div>
           { offers.length
-            ? <ul className="flight-results">{ offers.slice( 0, visible ).map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } tflId={ reply?.tflId } /> ) }</ul>
+            ? <ul className="flight-results">{ offers.slice( 0, visible ).map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } search={ searched } lowest={ total( offer ) === lowest } /> ) }</ul>
             : <p className="flight-empty">No flights match these filters.</p> }
           { offers.length > visible && <div className="flight-more"><Button type="button" variant="secondary" size="md" glyph={ false } onClick={ () => setVisible( v => v + PAGE_SIZE ) }>Show { Math.min( PAGE_SIZE, offers.length - visible ) } more</Button></div> }
-          <p className="flight-fine">Fares can change. Book on the airline&apos;s site. Times are local.{ fetchedClock( reply?.fetchedAt ) && <> Prices at { fetchedClock( reply?.fetchedAt ) }.</> }</p>
+          <p className="flight-fine">Fares can change. Times are local.{ fetchedClock( reply?.fetchedAt ) && <> Prices at { fetchedClock( reply?.fetchedAt ) }.</> }</p>
           <ShareToWhatsApp search={ searched } searchKey={ reply?.tflId || reply?.fetchedAt || 'search' } />
           <AlertMe search={ alertSearch } />
-          { offers.length > 0 && <div className="flight-share"><ActionLink variant="secondary" href={ whatsappShareUrl( shareText( offers, reply?.airlines || {}, 'https://wecare.digital/elsewhere/flight/', money ) ) } target="_blank" rel="noopener noreferrer">Share on WhatsApp</ActionLink></div> }
+          { offers.length > 0 && <div className="flight-share"><ActionLink variant="secondary" href={ whatsappShareHref( shareText( offers, reply?.airlines || {}, '', money ).trim(), 'https://wecare.digital/elsewhere/flight/' ) } target="_blank" rel="noopener noreferrer">Share on WhatsApp</ActionLink></div> }
           <PlanTripCard />
         </div>
       </div> }
