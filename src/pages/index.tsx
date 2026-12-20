@@ -226,7 +226,7 @@ const HomePage: React.FC = () => {
                   someone non-technical: it is the part you are not meant to have to look at. */}
               <h2 className="home-flow-title" id="home-flow-title">The part you don’t have to think about.</h2>
               <p className="home-flow-lead">
-                When you place an order, we keep your request, payment and updates together.
+                Every service runs on the same foundation. Nothing falls between them.
               </p>
               { /* THREE BEATS, EACH ONE SOMETHING A CUSTOMER CAN NOTICE HAPPENING TO THEM.
                    These have now been rewritten twice. First they named components ("Built
@@ -291,7 +291,7 @@ const HomePage: React.FC = () => {
                 </li>
                 <li>
                   <strong>Updates find you.</strong>
-                  <span>Check your order status online or ask for an update on WhatsApp.</span>
+                  <span>Updates reach you wherever you already are.</span>
                 </li>
                 <li>
                   <strong>Follow-ups happen automatically.</strong>
