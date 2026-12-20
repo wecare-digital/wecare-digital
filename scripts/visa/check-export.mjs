@@ -27,7 +27,7 @@ for(const p of data){
   const trails=graph.filter(node=>node['@type']==='BreadcrumbList');
   assert.equal(trails.length,1,p.path);
   assert.deepEqual(trails[0].itemListElement.map(item=>[item.position,item.name,item.item]),[
-    [1,'Home','https://wecare.digital/'],[2,'All destinations','https://wecare.digital/'],[3,p.name,'https://wecare.digital'+p.path],
+    [1,'Home','https://wecare.digital/'],[2,'All destinations','https://wecare.digital/elsewhere/visa/'],[3,p.name,'https://wecare.digital'+p.path],
   ],p.path);
   assert.ok(graph.some(node=>node['@type']==='Service' && node.identifier===p.sku && node.url==='https://wecare.digital'+p.path),p.path);
   assert.match(html,/aria-label="Breadcrumb"/);
