@@ -197,6 +197,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
   const [ smsTestSending, setSmsTestSending ] = useState<'idle' | 'aws'>( 'idle' );
   const [ smsTestResult, setSmsTestResult ] = useState<{ aws?: string } | null>( null );
   const [ activeCalls, setActiveCalls ] = useState<any[]>( [] );
+  const [ callLogError, setCallLogError ] = useState( false );
   const [ callLogs, setCallLogs ] = useState<any[]>( [] );
   const [ loadingCalls, setLoadingCalls ] = useState( false );
   const { toast, feedback } = useInlineNotice();
@@ -675,13 +676,13 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
     setLoadingCalls( true );
     try
     {
-      const res = await fetch( `${API_BASE}/whatsapp/logs` );
-      if ( res.ok )
-      {
-        const data = await res.json();
-        setCallLogs( data.logs || [] );
-      }
-    } catch ( e ) { console.error( 'Logs error:', e ); }
+      const res = await api.authFetch( `${API_BASE}/whatsapp/logs` );
+      if ( !res.ok ) throw new Error( 'Call logs unavailable' );
+      const data = await res.json();
+      if ( data.error || !Array.isArray( data.logs ) ) throw new Error( 'Invalid call logs' );
+      setCallLogs( data.logs );
+      setCallLogError( false );
+    } catch { setCallLogError( true ); }
     setLoadingCalls( false );
   };
 
@@ -1445,13 +1446,16 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                   { loadingCalls ? 'Loading...' : 'Refresh' }
                 </Button>
               </div>
-              { callLogs.length === 0 ? (
+              { callLogError ? <p role="alert">Could not load call logs. Select Refresh to try again.</p> : callLogs.length === 0 ? (
                 <p style={ { margin: 0, fontSize: 'var(--text-sm)', color: '#9ca3af', textAlign: 'center', padding: '16px' } }>No call logs yet</p>
               ) : (
                 <div style={ { overflowX: 'auto' } }>
                   <Table<any> ariaLabel="Call logs" keyField="_k" data={ callLogs.slice( 0, 20 ).map( ( log: any, i: number ) => ( { ...log, _k: log.id || i } ) ) } columns={ [
                     { key: 'createdAt', header: 'Time', render: ( log: any ) => <span style={ { whiteSpace: 'nowrap' } }>{ log.createdAt ? new Date( parseFloat( log.createdAt ) * 1000 ).toLocaleString() : '-' }</span> },
                     { key: 'from', header: 'From', render: ( log: any ) => <>{ log.callerName || log.fromNumber || '-' }{ log.callerUsername ? ` (${log.callerUsername})` : '' }</> },
+                    { key: 'phoneNumberId', header: 'Receiving line', render: ( log: any ) =>
+                      PHONE_NUMBERS.find( p => p.metaId === log.phoneNumberId && p.wabaId === log.wabaId )?.display
+                        || ( log.attribution === 'unconfirmed' ? 'Unconfirmed' : '-' ) },
                     { key: 'fromBsuid', header: 'BSUID', render: ( log: any ) => <span style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', display: 'inline-block' } } title={ log.fromBsuid || '' }>{ log.fromBsuid || '-' }</span> },
                     { key: 'eventType', header: 'Event', render: ( log: any ) => log.eventType || '-' },
                     { key: 'status', header: 'Status', render: ( log: any ) => <span style={ badge( log.status === 'connected' ? 'active' : log.status === 'ringing' ? 'planned' : 'default' ) }>{ log.status || '-' }</span> },
