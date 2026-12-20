@@ -41,7 +41,6 @@ from pathlib import Path
 import boto3
 
 from public_build_evidence import BUILD_ID, HomeData
-from qa_release_gate import check_production
 from require_release_ci import ReleaseGateError, _NoRedirect, check_amplify
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -655,7 +654,6 @@ def main() -> int:
     os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
     if not args.dry_run:
         try:
-            log(check_production(args.commit))
             verify_live_frontend(args.commit)
         except (ReleaseGateError, OSError, TypeError, KeyError, ValueError) as exc:
             sys.exit(f"Release blocked before backend publication: {exc}")

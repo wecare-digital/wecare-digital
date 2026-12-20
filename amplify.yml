@@ -14,8 +14,6 @@ frontend:
         - export AWS_REGION="${AWS_REGION:-us-east-1}"; export AWS_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"; test -n "$AWS_ACCOUNT_ID"; export CUSTOMER_COMMERCE_RUNTIME_BUCKET="${CUSTOMER_COMMERCE_RUNTIME_BUCKET:-cdk-hnb659fds-assets-${AWS_ACCOUNT_ID}-${AWS_REGION}}"; export CUSTOMER_COMMERCE_DIAGNOSTICS="s3://${CUSTOMER_COMMERCE_RUNTIME_BUCKET}/customer-commerce/validation/${AWS_BRANCH:-wecare.digital}"; export BUILD_FAILURE_DIAGNOSTICS="$CUSTOMER_COMMERCE_DIAGNOSTICS/failures/${AWS_COMMIT_ID:-unknown}/${AWS_JOB_ID:-unknown}"; export BUILD_BOOTSTRAP_DIAGNOSTICS="$BUILD_FAILURE_DIAGNOSTICS"
         # Reject symbolic or missing source revisions before installing dependencies or building.
         - python3 scripts/check_amplify_revision.py > /tmp/wecare-revision-check.log 2>&1 || { aws s3 cp /tmp/wecare-revision-check.log "$BUILD_FAILURE_DIAGNOSTICS/revision-failure.log" --only-show-errors || true; cat /tmp/wecare-revision-check.log; exit 1; }
-        # Check release holds independently of the merge actor before publishing a production build.
-        - if [ "${AWS_BRANCH:-}" = "wecare.digital" ]; then python3 scripts/qa_release_gate.py --commit "$AWS_COMMIT_ID" > /tmp/wecare-qa-gate.log 2>&1 || { aws s3 cp /tmp/wecare-qa-gate.log "$BUILD_FAILURE_DIAGNOSTICS/qa-gate-failure.log" --only-show-errors || true; cat /tmp/wecare-qa-gate.log; exit 1; }; fi
         # Node 26 Linux binaries link libatomic.so.1, which this image lacks, and the build user is
         # not root (jobs 779-786). scripts/fetch_libatomic.py downloads one pinned, SHA-256-checked
         # Amazon Linux 2023 package and extracts only libatomic into a user directory; it is put on

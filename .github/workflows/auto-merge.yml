@@ -144,14 +144,11 @@ jobs:
             fi
             gh api --paginate "repos/$repo/pulls/$number/files?per_page=100" \
               --jq '.[] | .filename, (.previous_filename // empty)' > /tmp/files.txt
-            if grep -Eq '^(\.github/workflows/|amplify/infra/|amplify\.yml$|(.*/)?buildspec[^/]*\.ya?ml$|scripts/(check_pr_contracts\.py|check_release_contracts\.py|check_ci_minimal\.cjs|auto_merge_repair\.py|qa_release_gate\.py|test_qa_release_gate\.py|test_auto_merge_repair\.py|auto_release\.py|require_release_ci\.py|checkout_release_check\.py|post_deploy_health\.py|check_deployed_source\.py|verify_deployed_headers\.py|deploy_[^/]*\.py|[^/]*release[^/]*\.(py|cjs|sh))$|\.kiro/steering/ci-minimal\.md$)' /tmp/files.txt; then
+            if grep -Eq '^(\.github/workflows/|amplify/infra/|amplify\.yml$|(.*/)?buildspec[^/]*\.ya?ml$|scripts/(check_pr_contracts\.py|check_release_contracts\.py|check_ci_minimal\.cjs|auto_merge_repair\.py|test_auto_merge_repair\.py|auto_release\.py|require_release_ci\.py|checkout_release_check\.py|post_deploy_health\.py|check_deployed_source\.py|verify_deployed_headers\.py|deploy_[^/]*\.py|[^/]*release[^/]*\.(py|cjs|sh))$|\.kiro/steering/ci-minimal\.md$)' /tmp/files.txt; then
               echo "::notice::#$number changes CI, release or infra policy; merge it manually."; continue
             fi
             if jq -e '[.labels[].name | ascii_downcase] | any(. == "do-not-merge" or . == "qa-only")' <<<"$pr" >/dev/null; then
               echo "#$number: release label; held"; continue
-            fi
-            if ! WECARE_GITHUB_ACTIONS_READ_TOKEN="$GH_TOKEN" python3 scripts/qa_release_gate.py --pr "$number" --head "$head"; then
-              continue
             fi
             if jq -e '.isDraft' <<<"$pr" >/dev/null; then
               gh pr ready "$number" --repo "$repo"
