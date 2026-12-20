@@ -168,3 +168,15 @@ def test_f009_direct_search_shares_limits_without_http_override(tf, monkeypatch)
     monkeypatch.setattr(tf, "_cap_enforced", lambda: False)
     assert tf.handler(event, None)["statusCode"] == 503
     assert calls["upstream"] == 1
+
+
+def test_f009_airport_lookup_is_private_and_limited(tf, monkeypatch):
+    calls = _wire(tf, monkeypatch)
+    monkeypatch.setattr(tf, "_get", lambda path: (200, {"data": [{"iataCode": "LHR", "name": "Heathrow"}]}))
+    event = {"f009SenderDigest": "a"*64, "queryStringParameters": {"keyword": "London", "subType": "AIRPORT"}}
+    response = tf.handler(event, None)
+    assert response["statusCode"] == 200 and "LHR" in response["body"]
+    assert any("wa-places" in key for key in calls["bumps"])
+    assert tf.handler(dict(event, requestContext={}), None)["statusCode"] == 404
+    monkeypatch.setattr(tf, "_cap_enforced", lambda: False)
+    assert tf.handler(event, None)["statusCode"] == 503

@@ -33,6 +33,17 @@ def payload(message):
     except ValueError:
         return None
     if isinstance(data, dict) and data.get("flow_key") == "wd_f009_flight":
+        if data.get("schema_version") == "2":
+            from lambda_utils.flight_journey import unpack
+            try:
+                form = unpack(data["request"])
+                token = data["flow_token"]
+                if isinstance(token, str) and re.fullmatch(r"flight_search:[a-f0-9]{32}", token):
+                    form["_launch"] = token
+                    return form
+            except (ValueError, TypeError, KeyError):
+                pass
+            return {}
         return data
     return None
 
@@ -78,44 +89,20 @@ def clean(data, today=None):
 
 
 def exchange(action, screen, data, token):
-    """Validate without side effects. Only the signed inbound reply can request fares."""
-    if action == "INIT":
-        return {"screen": "TRIP", "data": {}}
-    if not isinstance(data, dict) or "error" in data:
-        return {"data": {"acknowledged": True}}
-    if (action != "data_exchange" or screen != "CONFIRMATION"
-            or data.get("flow_key") != "wd_f009_flight"):
-        return {"screen": "TRIP", "data": {}}
-    keys = ["trip", "return_date", "adults", "children", "infants",
-            "infant_seats", "cabin"]
-    keys.extend(f"{field}_{i}" for i in range(1, 7) for field in ("from", "to", "date"))
-    fields = {k: data[k] if data.get(k) is not None else "" for k in keys}
-    count = data.get("leg_count") if fields["trip"] == "Multi-city" else 1
-    if isinstance(count, str) and re.fullmatch("[2-6]", count):
-        count = int(count)
-    if any(not isinstance(v, str) for v in fields.values()) or type(count) is not int or count not in range(1, 7):
-        return {"screen": "TRIP", "data": {}}
-    fields["leg_count"] = count
-    params = dict(fields, flow_key=data["flow_key"], schema_version=data.get("schema_version"))
-    try:
-        clean(params)
-    except ValueError:
-        return {"screen": "CONFIRMATION", "data": dict(
-            fields, error_message="Go back and check your airports, dates and travellers.")}
-    return {"screen": "SUCCESS", "data": {"extension_message_response": {
-        "params": dict(params, flow_token=token)}}}
+    from lambda_utils.flight_journey import route
+    return route(action, screen, data, token)
 
 
-def save(form, contact, phone, sender_name, message_id, request_id):
+def save(form, contact, phone, sender_name, message_id, request_id, launch=None):
     contact_id = contact.get("contactId") or contact.get("id")
     if not contact_id or not phone or not message_id:
         raise ValueError("Missing WhatsApp identity")
     result = flow_completion.claim_completion(
-        flow_token=message_id, screen="CONFIRMATION", flow_code=FLOW_CODE,
+        flow_token=launch or message_id, screen="CONFIRMATION", flow_code=FLOW_CODE,
         flow_type=CAPABILITY, phone=phone, contact_id=contact_id, sender_name=sender_name,
         form_data=form, reference_prefix=CONTRACT["submissionPrefix"], requires_payment=False,
         status="open", request_id=request_id, channel=flow_completion.CHANNEL_WHATSAPP,
-        extra={"flowId": FLOW_ID, "flowName": "WD-F009-Flight", "flowVersion": "7.3",
+        extra={"flowId": FLOW_ID, "flowName": "WD-F009a-Flight", "flowVersion": "7.3",
                "schemaVersion": "1", "whatsappMessageId": message_id, "source": "whatsapp",
                "subject": form["subject"], "description": form["description"],
                "customerName": sender_name, "whatsappDisplayName": sender_name,
@@ -295,31 +282,19 @@ def _results(form, sender, client, db=None):
 
 
 def session_reply(db, message_id, form=None, invalid=False, *, sender="", client=None, action=""):
-    """Require explicit publication and operator opt-in even for same-chat results."""
-    if canonical_flows.canonical_flow_status(CAPABILITY) != "PUBLISHED":
-        return None
-    row = flow_launch.read_registry_row(db.Table(flow_launch.registry_table_name()), FLOW_ID)
-    if not row or row.get("metaStatus") != "PUBLISHED" or row.get("wabaId") != CONTRACT["wabaId"]:
-        return None
-    table = db.Table(subscribe_messages.system_config_table_name())
-    config = table.get_item(Key={"id": "flow_triggers_config"}, ConsistentRead=True).get("Item", {})
-    value = config.get("configValue") or {}
-    if isinstance(value, str):
-        value = json.loads(value)
-    entry = value.get(CAPABILITY)
-    if not isinstance(entry, dict) or entry.get("delivery") != "whatsapp_results":
-        return None
-    # Only the verified webhook sender can qualify for a restricted rollout.
-    if entry.get("audience") == "test":
+    """Public traffic requires publication. A draft needs a per-sender test grant."""
+    status = canonical_flows.canonical_flow_status(CAPABILITY)
+    draft = status == "DRAFT"
+    expiry = int(time.time()) + 3600
+    if draft:
         if not re.fullmatch(r"[1-9][0-9]{6,14}", sender):
             return None
-        if hashlib.sha256(sender.encode("ascii")).hexdigest() != entry.get("testSenderSha256"):
+        grant = _table(db).get_item(Key={"id": _key("draft", sender)}, ConsistentRead=True).get("Item") or {}
+        if (grant.get("flowId") != FLOW_ID or grant.get("mode") != "draft"
+                or not time.time() < int(grant.get("expiresAt", 0)) <= time.time() + 86400):
             return None
-    elif entry.get("audience") != "all":
-        return None
-    trigger = flow_launch.runtime_trigger(CAPABILITY, entry)
-    if "flight" not in trigger["keywords"] or not flow_launch.keyword_launch_decision(
-            capability=CAPABILITY, registry_row=row, trigger=trigger).allowed:
+        expiry = min(expiry, int(grant["expiresAt"]))
+    elif status != "PUBLISHED" or not _published_enabled(db, sender):
         return None
     if action and action != "f009_search_again":
         match = PAGE.fullmatch(action)
@@ -328,10 +303,42 @@ def session_reply(db, message_id, form=None, invalid=False, *, sender="", client
         if invalid:
             return _button("Please check the airport codes, travel dates and number of travellers.")
         return _results(form, sender, client, db)
+    token = "flight_search:" + secrets.token_hex(16)
+    _table(db).put_item(Item={"id": _key("launch", token),
+                              "digest": hashlib.sha256(("f009:" + sender).encode()).hexdigest(),
+                              "expiresAt": expiry})
     return {"type": "interactive", "interactive": {
         "type": "flow", "body": {"text": "Where would you like to fly? Choose your route and dates to see fares here in WhatsApp."},
         "footer": {"text": "WECARE.DIGITAL"},
         "action": {"name": "flow", "parameters": {
-            "flow_message_version": "3", "flow_id": FLOW_ID, "flow_token": "flight_search:" + message_id,
+            **({"mode": "draft"} if draft else {}),
+            "flow_message_version": "3", "flow_id": FLOW_ID, "flow_token": token,
             "flow_cta": "Search flights", "flow_action": "navigate",
             "flow_action_payload": {"screen": "TRIP"}}}}}
+
+
+def _published_enabled(db, sender):
+    row = flow_launch.read_registry_row(db.Table(flow_launch.registry_table_name()), FLOW_ID)
+    if not row or row.get("metaStatus") != "PUBLISHED" or row.get("wabaId") != CONTRACT["wabaId"]:
+        return False
+    table = db.Table(subscribe_messages.system_config_table_name())
+    config = table.get_item(Key={"id": "flow_triggers_config"}, ConsistentRead=True).get("Item", {})
+    value = config.get("configValue") or {}
+    if isinstance(value, str):
+        value = json.loads(value)
+    entry = value.get(CAPABILITY)
+    if not isinstance(entry, dict) or entry.get("delivery") != "whatsapp_results":
+        return False
+    # Only the verified webhook sender can qualify for a restricted rollout.
+    if entry.get("audience") == "test":
+        if not re.fullmatch(r"[1-9][0-9]{6,14}", sender):
+            return False
+        if hashlib.sha256(sender.encode("ascii")).hexdigest() != entry.get("testSenderSha256"):
+            return False
+    elif entry.get("audience") != "all":
+        return False
+    trigger = flow_launch.runtime_trigger(CAPABILITY, entry)
+    if "flight" not in trigger["keywords"] or not flow_launch.keyword_launch_decision(
+            capability=CAPABILITY, registry_row=row, trigger=trigger).allowed:
+        return False
+    return True
