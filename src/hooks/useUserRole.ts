@@ -32,14 +32,19 @@ export function useUserRole (): UserRole {
             try
             {
                 const session = await fetchAuthSession();
-                const payload: any = session.tokens?.accessToken?.payload || {};
-                const idPayload: any = session.tokens?.idToken?.payload || {};
-                const claims: unknown = payload[ 'cognito:groups' ] || idPayload[ 'cognito:groups' ] || [];
-                const wabaId: string | null = idPayload[ 'custom:partner_waba_id' ] || null;
-
+                // Only the access token supplies roles. Never combine claims from different sessions.
+                const access = session.tokens?.accessToken?.payload;
+                const identity = session.tokens?.idToken;
+                if ( typeof access?.sub !== 'string' || !access.sub.trim()
+                    || ( identity && identity.payload.sub !== access.sub ) ) {
+                    throw new Error( 'Workspace session identity unavailable' );
+                }
+                const claims: unknown = access[ 'cognito:groups' ];
                 const groups: string[] = Array.isArray(claims) && claims.every(group => typeof group === 'string') ? claims : [];
                 const isAdmin = groups.includes( 'Admin' ) || groups.includes( 'Operator' );
                 const isPartner = !isAdmin && groups.includes( 'Partner' );
+                const account = identity?.payload[ 'custom:partner_waba_id' ];
+                const wabaId = isPartner && typeof account === 'string' ? account.trim() || null : null;
                 const role: AppRole = isAdmin
                     ? ( groups.includes( 'Admin' ) ? 'Admin' : 'Operator' )
                     : isPartner ? 'Partner' : ( groups.includes( 'Viewer' ) ? 'Viewer' : 'unknown' );
