@@ -86,7 +86,7 @@ jobs:
         run: python3 scripts/check_pr_contracts.py --base "$BASE_SHA"
 
       # Read the gate from the protected base. PR code cannot approve its own release.
-      - name: Check production QA approval
+      - name: Check production release holds
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -95,7 +95,7 @@ jobs:
         run: |
           set -euo pipefail
           if ! git cat-file -e "$BASE_SHA:scripts/qa_release_gate.py" 2>/dev/null; then
-            echo "The production base predates the QA gate."
+            echo "The production base predates the release hold check."
             exit 0
           fi
           gate="$(mktemp -d)"
