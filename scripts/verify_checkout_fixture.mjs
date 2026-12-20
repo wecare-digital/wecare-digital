@@ -685,18 +685,22 @@ async function runAppointmentGate(browser){
     assert.equal(await page.locator('a[href*="apollohospitals.com/book-doctor-appointment"]').count(),0);
     assert.equal(await page.getByText(/Apollo/).count(),0,'Apollo is no longer offered on Arogya Yatra');
     const picker=page.locator('#ay-hospitalChoice');
-    const fieldStyle=await patient.evaluate(el=>{const s=getComputedStyle(el);return {border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],bg:s.backgroundColor,font:s.fontSize};});
-    assert.deepEqual(fieldStyle.border,['2px','2px','2px','2px']);
-    assert.equal(fieldStyle.bg,'rgb(243, 249, 224)');
-    assert.equal(fieldStyle.font,'18px','Appointment uses the approved 390px form scale');
-    for (const field of await page.locator('[data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="hidden"]),[data-public-field-group="appointment"] textarea').all()) {
-      const style = await field.evaluate(el => { const s = getComputedStyle(el); return { border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], bg:s.backgroundColor, font:s.fontSize }; });
-      assert.deepEqual(style.border,['2px','2px','2px','2px']);
-      assert.equal(style.bg,'rgb(243, 249, 224)');
-      assert.equal(style.font,'18px','Appointment fields use the approved 390px form scale');
+    // Integrated controls paint the shell once, around the label and editor.
+    const fields=page.locator('[data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="hidden"]),[data-public-field-group="appointment"] textarea');
+    assert.ok(await fields.count() >= 3);
+    for (const field of [picker,...await fields.all()]) {
+      const skin=await field.evaluate(el=>{
+        const shell=el.closest('[data-public-integrated-field],.public-form-select');
+        const read=node=>{
+          const s=getComputedStyle(node);
+          return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.backgroundColor];
+        };
+        return {id:el.id,control:read(el),shell:read(shell),font:getComputedStyle(el).fontSize};
+      });
+      assert.deepEqual(skin.control,['0px','0px','0px','0px','rgba(0, 0, 0, 0)'],skin.id);
+      assert.deepEqual(skin.shell,['0px','0px','0px','0px','rgb(243, 249, 224)'],skin.id);
+      assert.equal(skin.font,'18px',skin.id);
     }
-    assert.equal(await picker.evaluate(el=>getComputedStyle(el).borderBottomWidth),'2px');
-    assert.equal(await picker.evaluate(el=>getComputedStyle(el).borderBottomColor),'rgb(82, 99, 90)');
     await picker.click();
     const dropdown=page.locator('.ui-popover.public-checkout-select');
     const search=dropdown.locator('input');
@@ -805,9 +809,9 @@ async function verifyPaidRequestJourney(amendment = false) {
     const linkedFixture=[{referenceId:'WD-PAY-LINKEDSUB',orderNumber:'WD-ORD-ABC23457',createdAt:1700001000,paidAt:1700000999,amountPaise:8067,currency:'INR',service:'Subscribe'},{referenceId:'WD-PAY-LINKEDCNT',orderNumber:'WD-ORD-ABC23458',createdAt:1700002000,paidAt:1700001999,amountPaise:30000,currency:'INR',service:'Contribute'}];
     const archiveUrl = new URL('/qa-fixture/archive-invoice.png?X-Amz-Signature=synthetic-only', origin).href;
     const archivePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aQ1sAAAAASUVORK5CYII=', 'base64');
-    let activeKey = requestKey, activeOptions = options;
+    let activeKey = requestKey, activeOptions = options, retryAllowed = false;
     const state = () => ({ ...serviceContext, state: phase, orderNumber: number, ...(phase === 'idle' ? {} : { requestKey: activeKey }),
-      ...(phase === 'pending' ? { amountPaise: amount, resumeAvailable: true, supportReference: 'WD-PAY-FIXTURE' } : {}),
+      ...(phase === 'pending' ? { amountPaise: amount, resumeAvailable: retryAllowed, supportReference: 'WD-PAY-FIXTURE' } : {}),
       ...(phase === 'saving' ? { amountPaise: amount } : {}),
       ...(phase === 'received' ? { canSubmitAnother: true, amountPaise: amount } : {}) });
     try {
@@ -901,7 +905,7 @@ async function verifyPaidRequestJourney(amendment = false) {
           if (body.action === actionPrefix+'status') {
             if (body.reconcile && phase === 'pending') {
               rechecks++;
-              return json(route, { ...state(), paymentCheck: 'not_captured' });
+              return json(route, { ...state(), paymentCheck: retryAllowed ? 'not_captured' : 'recent' });
             }
             return json(route, state());
           }
@@ -1050,15 +1054,16 @@ async function verifyPaidRequestJourney(amendment = false) {
       }, { timeout: 20000 });
       await page.evaluate(() => window.fixtureDismiss());
       await automaticRecheck;
-      await page.getByRole('heading', { name: 'Confirming payment', exact: true }).waitFor();
+      await page.getByRole('heading', { name: 'Verifying payment', exact: true }).waitFor();
       await page.getByText('WD-PAY-FIXTURE', { exact: true }).waitFor();
       await page.waitForFunction(() => window.fixtureOpen === 1);
       // The provider read happens without a customer action. A different tab
       // may read the existing attempt but cannot initiate a duplicate charge.
       const second = await context.newPage();
       await second.goto(new URL(requestPath, origin).href, { waitUntil:'domcontentloaded' });
-      await second.getByRole('heading', { name: 'Confirming payment', exact: true }).waitFor();
+      await second.getByRole('heading', { name: 'Verifying payment', exact: true }).waitFor();
       for (const candidate of [page, second]) {
+        assert.equal(await candidate.getByRole('button',{name:/^Pay/}).count(),0);
         assert.equal(await candidate.getByRole('button', { name: /Check status|Check payment status|Continue payment|Refresh request status/ }).count(), 0);
         assert.equal(await candidate.getByRole('button', { name: payLabel, exact: true }).count(), 0);
       }
@@ -1066,7 +1071,9 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(await page.evaluate(() => window.fixtureOrder), options.orderId);
       // Reopen the original provider order through the explicit recovery action,
       // never by preparing a replacement order.
-      await page.getByRole('button', { name: 'Continue existing payment', exact: true }).click();
+      assert.equal(resumes,0);
+      retryAllowed=true;
+      await page.getByRole('button', { name: 'Pay ₹'+expectedPaidAmount, exact: true }).click();
       await page.waitForFunction(() => window.fixtureOpen === 2);
       assert.equal(await page.evaluate(() => window.fixtureOrder), options.orderId);
       assert.equal(prepares, 1);
@@ -1257,7 +1264,7 @@ async function verifyAccountRecovery() {
     const recoveryAttempt='qa-recovery-attempt', providerOrder='order_fixtureRecovery', recoveryNumber='WD-ORD-QA0002';
     const authToken='qa-recovery-only-token', invoiceReference='qa-recovery-reference';
     let active=false, paid=false, resumed=0, prepares=0, verifies=0, discoveries=0, invoiceReads=0;
-    let discoveryOverride=null;
+    let discoveryOverride=null, ambiguous=false;
     const recoverySdk='window.Razorpay=class{constructor(o){if(o.timeout!==900||o.retry?.enabled!==false)throw new Error("SINGLE_PAYMENT_WINDOW_REQUIRED");this.o=o;window.__recoveryOptions={orderId:o.order_id,amount:o.amount};}on(){}open(){window.__recoveryOpen=(window.__recoveryOpen||0)+1;window.__recoveryDismiss=()=>this.o.modal.ondismiss();window.__recoveryCapture=()=>this.o.handler({razorpay_payment_id:"pay_fixtureRecovery",razorpay_order_id:"order_fixtureRecovery",razorpay_signature:"qa-signature"});}};';
     async function wire(context) {
       if (typeof context.routeWebSocket==='function') await context.routeWebSocket('**/*',socket=>socket.close());
@@ -1289,11 +1296,12 @@ async function verifyAccountRecovery() {
             if(body.action==='resume-checkout'){
               resumed++;
               // Authorization/pending check must not open a new payment window.
-              if(resumed===1) return json(route,{status:'CHECKOUT_AMBIGUOUS'});
+              if(resumed===1) { ambiguous=true; return json(route,{status:'CHECKOUT_AMBIGUOUS'}); }
               return json(route,{status:'CHECKOUT_OPTIONS_READY',options:{paymentAttemptId:recoveryAttempt,keyId:'rzp_test_fixture',orderId:providerOrder,amountPaise:amount,currency:'INR'}});
             }
             assert.equal(body.action,'status');
-            return json(route,{attempt:{status:paid?'PAYMENT_PAID':'PAYMENT_PENDING',orderNumber:paid?recoveryNumber:null,amountPaise:amount,currency:'INR',receipt:quote(0).quote,resumeAvailable:!paid,...(paid?{invoiceIdentity:{referenceId:invoiceReference,createdAt:1700000000}}:{})}});
+            const paymentState=paid?'SUCCESS':ambiguous?'VERIFYING':'RETRY_ALLOWED';
+            return json(route,{attempt:{paymentState,status:paid?'PAYMENT_PAID':'PAYMENT_PENDING',orderNumber:paid?recoveryNumber:null,amountPaise:amount,currency:'INR',receipt:quote(0).quote,resumeAvailable:paymentState==='RETRY_ALLOWED',...(paid?{invoiceIdentity:{referenceId:invoiceReference,createdAt:1700000000}}:{})}});
           }
           if(url.pathname==='/api/ecommerce/verify-callback'){
             assert.equal(body.action,'verify');assert.equal(body.razorpay_order_id,providerOrder);assert.equal(body.razorpay_payment_id,'pay_fixtureRecovery');
@@ -1336,19 +1344,22 @@ async function verifyAccountRecovery() {
       assert.equal(prepares,0);
       discoveryOverride={state:'review'};
       await a.goto(new URL('/checkout/?active=1',origin).href,{waitUntil:'domcontentloaded'});
-      const checkAgain=a.getByRole('button',{name:'Check again',exact:true});
-      await checkAgain.waitFor({state:'visible'});
+      await a.locator('.co-panel[aria-busy="false"]').waitFor();
+      await a.getByRole('heading',{name:'Verifying payment',exact:true}).waitFor();
+      assert.equal(await a.getByRole('button',{name:/Check again|^Pay/}).count(),0);
+      const reviewReads=discoveries;
       assert.equal(new URL(a.url()).searchParams.get('active'),'1');
       assert.equal(await a.locator('.cart-pay-website').count(),0);
       assert.equal(await a.getByRole('link',{name:'View orders',exact:true}).count(),0);
       assert.equal(prepares,0);
       discoveryOverride=null;
-      await checkAgain.click();
+      // The held checkout must discover idle automatically, without a customer click.
       await a.waitForURL(url=>url.pathname==='/checkout/'&&!url.search&&!url.hash);
       await a.getByRole('button',{name:'Cancel',exact:true}).click();
       await a.waitForFunction(()=>{const btn=document.querySelector('.cart-pay-website');return btn&&!btn.disabled;});
       assert.equal(await a.evaluate(()=>localStorage.getItem('wecare.cart.v1')),idleBasket);
       assert.equal(prepares,0);
+      assert.ok(discoveries>reviewReads);
       console.log(JSON.stringify({engine,idleRecovery:true,reviewHoldPreserved:true,basketPreserved:true,noAutomaticPrepare:true,syntheticOnly:true}));
       await a.locator('.cart-pay-website').click();
       await a.waitForFunction(()=>window.__recoveryOpen===1);
@@ -1362,24 +1373,39 @@ async function verifyAccountRecovery() {
       assert.ok(basket);
       await b.locator('.cart-pay-website').click();
       await b.waitForURL(url=>url.pathname==='/checkout/'&&url.searchParams.get('a')===recoveryAttempt);
-      const retry=b.getByRole('button',{name:'Continue existing payment',exact:true});
+      const retry=b.getByRole('button',{name:'Pay ₹413.07',exact:true});
       await retry.waitFor({state:'visible'});
       assert.equal(await b.evaluate(()=>window.__recoveryOpen||0),0);
-      assert.equal(await b.getByRole('button',{name:'Download invoice',exact:true}).count(),0);
+      assert.equal(await b.getByRole('button',{name:'Receipt',exact:true}).count(),0);
+      await b.locator('.pay-breakdown summary').click();
       assert.match(await b.locator('.receipt-total').innerText(),/413\.07/);
       await retry.click();
-      await b.getByText('Your payment is still being checked. Please check the status again.',{exact:true}).waitFor();
+      await b.locator('[data-payment-state="VERIFYING"]').waitFor();
+      assert.equal(await retry.count(),0);
+      assert.equal(resumed,1);
+      ambiguous=false;
       assert.equal(await b.evaluate(()=>window.__recoveryOpen||0),0);
       await retry.click();
       await b.waitForFunction(()=>window.__recoveryOpen===1);
       assert.deepEqual(await b.evaluate(()=>window.__recoveryOptions),{orderId:providerOrder,amount});
-      await b.evaluate(()=>{void window.__recoveryCapture()});
-      await b.getByText(recoveryNumber,{exact:true}).waitFor({state:'visible'});
+      const paidStatus=b.waitForResponse(async response=>{
+        if(new URL(response.url()).pathname!=='/api/ecommerce/checkout/status'||response.request().method()!=='POST')return false;
+        const body=response.request().postDataJSON();
+        return body.action==='status'&&body.paymentAttemptId===recoveryAttempt&&(await response.json()).attempt?.paymentState==='SUCCESS';
+      });
+      const [verifiedStatus]=await Promise.all([
+        paidStatus,
+        b.getByRole('heading',{name:'Payment successful',exact:true}).waitFor(),
+        b.evaluate(()=>{void window.__recoveryCapture()}),
+      ]);
+      assert.equal((await verifiedStatus.json()).attempt.orderNumber,recoveryNumber);
+      assert.equal(await b.locator('[data-payment-state="SUCCESS"]').count(),1);
+      assert.equal(await retry.count(),0);
       assert.equal(await b.evaluate(()=>localStorage.getItem('wecare.cart.v1')),basket,'Another device must not clear its unrelated local basket');
       // Observe the exact account-owned grant request and actual download. Keep
       // both promises observed even if the click fails; an unhandled timeout
       // must not terminate the remaining independent synthetic scenarios.
-      const invoiceButton=b.getByRole('button',{name:'Download invoice',exact:true});
+      const invoiceButton=b.getByRole('button',{name:'Receipt',exact:true});
       const grant=b.waitForResponse(response=>new URL(response.url()).pathname==='/api/ecommerce/my-invoice'&&response.request().method()==='POST',{timeout:20000});
       const download=b.waitForEvent('download',{timeout:20000});
       const evidence=Promise.allSettled([grant,download]);
@@ -1413,8 +1439,8 @@ async function verifyDueJourney() {
     const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',ignoreHTTPSErrors:snapshot,acceptDownloads:true});
     const invoiceId='qa-invoice', invoiceNumber='INV-QA-001', gatewayId='order_fixtureDue', aid='qa-due-attempt';
     const token='qa-due-only-token', dueAmount=12345;
-    let prepared=0,resumed=0,verified=0,reads=0,downloads=0,paid=false,receipt=false;
-    const progress=()=>({status:paid?'ORIGINAL_INVOICE_PAID':'DUES_PAYMENT_CONFIRMING',invoiceId,invoiceNumber,amountPaise:dueAmount,currency:'INR',resumeAvailable:!paid,receiptAvailable:receipt,slotReleased:receipt});
+    let prepared=0,resumed=0,verified=0,reads=0,downloads=0,paid=false,receipt=false,dueRetry=false;
+    const progress=()=>({status:paid?'ORIGINAL_INVOICE_PAID':'DUES_PAYMENT_CONFIRMING',invoiceId,invoiceNumber,amountPaise:dueAmount,currency:'INR',resumeAvailable:!paid&&dueRetry,receiptAvailable:receipt,slotReleased:receipt});
     const options={status:'CHECKOUT_OPTIONS_READY',options:{keyId:'rzp_test_fixture',orderId:gatewayId,paymentAttemptId:aid,amountPaise:dueAmount,currency:'INR'}};
     try {
       if(typeof context.routeWebSocket==='function') await context.routeWebSocket('**/*',socket=>socket.close());
@@ -1461,21 +1487,35 @@ async function verifyDueJourney() {
       await page.getByRole('button',{name:/^Pay /}).click();
       await page.waitForFunction(()=>window.dueOpen===1);
       await page.evaluate(()=>window.dueDismiss());
-      await page.getByRole('heading',{name:'Confirming payment',exact:true}).waitFor();
+      await page.getByRole('heading',{name:'Verifying payment',exact:true}).waitFor();
       assert.equal(await page.getByRole('button',{name:'Check payment status',exact:true}).count(),0);
+      assert.equal(await page.getByRole('button',{name:/^Pay/}).count(),0);
+      assert.equal(resumed,0);
       const priorReads=reads;
-      await page.waitForResponse(response=>response.request().method()==='POST'&&response.request().postDataJSON()?.action==='customer-dues-payment-status');
+      // An earlier poll can still be in flight. Only the response authorizing
+      // this invoice may unlock the original provider order.
+      const authorization=page.waitForResponse(async response=>{
+        const req=response.request();
+        if(req.method()!=='POST'||new URL(req.url()).pathname!=='/api/ecommerce/checkout')return false;
+        const body=req.postDataJSON();
+        return body.action==='customer-dues-payment-status'&&body.invoiceId===invoiceId&&
+          (await response.json()).resumeAvailable===true;
+      });
+      dueRetry=true;
+      await authorization;
       assert.ok(reads>priorReads,'Dues must automatically read the exact invoice without a customer status click');
-      await page.getByRole('button',{name:'Continue existing payment',exact:true}).click();
+      await page.getByRole('button',{name:'Pay ₹123.45',exact:true}).click();
       await page.waitForFunction(()=>window.dueOpen===2);
       assert.equal(await page.evaluate(()=>window.dueOrder),gatewayId);
       assert.equal(prepared,1);assert.equal(resumed,1);
       await page.evaluate(()=>window.dueCapture());
-      await page.getByRole('heading',{name:'Original invoice paid',exact:true}).waitFor();
-      await page.getByRole('button',{name:'Check receipt',exact:true}).click();
-      const download=page.waitForEvent('download',{timeout:20000});
-      await page.getByRole('button',{name:'Download invoice',exact:true}).click();
-      assert.equal((await download).suggestedFilename(),'synthetic-checkout-fixture.txt');
+      await page.getByRole('heading',{name:'Payment successful',exact:true}).waitFor();
+      assert.equal(await page.getByRole('button',{name:/Check receipt|^Pay/}).count(),0);
+      const [download]=await Promise.all([
+        page.waitForEvent('download',{timeout:20000}),
+        page.getByRole('button',{name:'Receipt',exact:true}).click(),
+      ]);
+      assert.equal(download.suggestedFilename(),'synthetic-checkout-fixture.txt');
       assert.equal(downloads,1);assert.equal(verified,1);assert.ok(reads>=1);
       console.log(JSON.stringify({engine,duesJourney:true,prepared,resumed,verified,downloads,syntheticOnly:true}));
     } finally {await context.close();}
@@ -1677,9 +1717,12 @@ async function verifyMenuAuthentication() {
         await page.locator('.cb.home-close').scrollIntoViewIfNeeded();
         await page.waitForFunction(()=>{const el=document.querySelector('.cb.home-close .cb-cta');return el&&getComputedStyle(el).opacity==='1'&&getComputedStyle(el).pointerEvents!=='none';});
         await select('Visa');
-        await expectGate('/elsewhere/visa/','/');await ready();
-        await home();await select('Home');
-        await expectGate('/','/');await ready();
+        await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
+        await page.locator('#visa-search').waitFor();
+        await select('Home');
+        await page.waitForURL(url=>url.pathname==='/');
+        assert.equal(authReads,0,'Public browsing must not challenge visitors');
+        assert.ok(!visited.includes('/auth/'));
         const legacy=new URL('/auth/?return=%2F&menu=%2Felsewhere%2Fvisa%2F',origin);
         await page.goto(legacy.href,{waitUntil:'domcontentloaded'});
         await expectGate('/elsewhere/visa/','/');await ready();
@@ -1697,7 +1740,7 @@ async function verifyMenuAuthentication() {
         const entrances=await page.evaluate(()=>window.__qaEntranceStarts.length);
         await retry.click();await ready();
         assert.equal(await phone.inputValue(),'9000000000');
-        assert.equal(authReads,5,'Every primary menu and legacy visit checks Auth; retry is explicit');
+        assert.equal(authReads,3,'Legacy sign-in and Orders challenge plus explicit retry');
         assert.equal(await page.evaluate(()=>window.__qaEntranceStarts.length),entrances,'Retry cannot restart the entrance');
         // Existing complete profile may continue only after the owned synthetic read.
         authenticated=true;
@@ -1709,17 +1752,21 @@ async function verifyMenuAuthentication() {
         const before=profileReads, navigationStart=visited.length, challenges=authReads;
         await select('Visa');
         await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
-        assert.ok(profileReads>before,'Primary navigation verifies the profile before leaving the current page');
+        assert.equal(profileReads,before,'Public Visa does not request a private profile');
         assert.equal(authReads,challenges,'Already signed-in customer does not bootstrap Auth');
         assert.ok(!visited.slice(navigationStart).includes('/auth/'),'Already signed-in customer never visits Auth');
         await home();
         const subscribeStart=visited.length;
         await select('Subscribe');
         await page.waitForURL(url=>url.pathname==='/orders/request/'&&url.hash==='#action=subscribe');
-        await page.getByRole('heading',{name:'Subscribe',exact:true}).waitFor();
+        await page.getByRole('heading',{name:'Customer Information',exact:true}).waitFor();
+        await page.getByText(/Subscribe · ₹25/).waitFor();
+        await page.getByRole('button',{name:'Save details',exact:true}).waitFor();
+        assert.ok(profileReads>before,'Protected service navigation verifies the owned profile');
         assert.ok(!visited.slice(subscribeStart).some(path=>path==='/auth/'||path==='/orders/'),'Signed-in Subscribe opens its exact request directly');
         await page.goto(new URL('/auth/?return=/orders/#action=subscribe',origin).href,{waitUntil:'domcontentloaded'});
         await page.waitForURL(url=>url.pathname==='/orders/request/'&&url.hash==='#action=subscribe');
+        await page.getByRole('button',{name:'Save details',exact:true}).waitFor();
         assert.equal(await page.getByRole('button',{name:'Save & continue',exact:true}).count(),0,'Existing complete profile need not repeat Auth review');
         // Signed-out legacy Subscribe links go straight to Auth, not Request.
         authenticated=false;
