@@ -1,3 +1,4 @@
+import { scheduleRequest } from "../../../lib/scheduleRequest";
 import React, {useState, useRef} from 'react';
 import * as api from '../../../api/client';
 import {useConfirm} from '../../../contexts/ConfirmContext';
@@ -52,7 +53,7 @@ export default function VisaRequests(){
     }catch{setStatus('Could not load orders. Refresh to retry.');}
     finally{lock.current=false;setBusy(false);}
   }
-  React.useEffect(()=>{void loadOrders('');},[]);
+  React.useEffect(() => scheduleRequest(() => { void loadOrders(''); }), []);
   async function approve(order:GuideOrder,file:File) {
     if(lock.current)return;
     lock.current=true;setBusy(true);
