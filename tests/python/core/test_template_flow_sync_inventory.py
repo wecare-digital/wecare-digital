@@ -1,0 +1,42 @@
+"""Offline: template-to-Flow sync must track the canonical PUBLISHED Flow set, not a fixed count."""
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "amplify/functions/messaging/whatsapp-business-api"))
+from flows import template_flow_sync as sync  # noqa: E402
+from lambda_utils import canonical_flows  # noqa: E402
+
+PUBLISHED = [row[0] for row in canonical_flows.CANONICAL_FLOWS.values() if row[0] and row[1] == "PUBLISHED"]
+
+
+def _graph(flow_ids):
+    template = {"id": "1", "name": "t", "status": "APPROVED", "category": "UTILITY",
+                "components": [{"type": "BUTTONS", "buttons": [
+                    {"type": "FLOW", "flow_id": PUBLISHED[0], "flow_action": "NAVIGATE", "text": "Open"}]}]}
+    flows = [{"id": fid, "name": fid, "status": "PUBLISHED", "validation_errors": [],
+              "health_status": {"can_send_message": "AVAILABLE"}} for fid in flow_ids]
+
+    def get(edge, params):
+        return {"data": [template] if edge.endswith("message_templates") else flows}
+    return get
+
+
+def retained(fid):
+    return bool(canonical_flows.published_flow_by_id(fid))
+
+
+def test_expected_count_matches_canonical_published_set():
+    assert sync._expected_retained_flow_count() == len(PUBLISHED) >= 9
+
+
+def test_snapshot_accepts_full_canonical_published_inventory():
+    links, meta = sync.snapshot(_graph(PUBLISHED + ["999"]), "123", retained)
+    assert meta["retainedFlowCount"] == len(PUBLISHED) and links
+
+
+def test_snapshot_refuses_when_a_published_flow_is_missing():
+    with pytest.raises(ValueError, match="inventory changed"):
+        sync.snapshot(_graph(PUBLISHED[:-1]), "123", retained)

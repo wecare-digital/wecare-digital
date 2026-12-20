@@ -73,6 +73,10 @@ def _flow_button(template: dict):
     return matches[0] if matches else None
 
 
+def _expected_retained_flow_count() -> int:
+    """Every canonical PUBLISHED Flow must be present in Meta, no more and no fewer."""
+    from lambda_utils.canonical_flows import CANONICAL_FLOWS
+    return sum(1 for row in CANONICAL_FLOWS.values() if row[0] and row[1] == 'PUBLISHED')
 def snapshot(graph_get: Callable, waba_id: str, retained_flow: Callable[[str], bool]):
     """Build authoritative mapping from COMPLETE live Meta pages, without writes."""
     templates = _meta_pages(graph_get, f'{waba_id}/message_templates', META_TEMPLATE_FIELDS)
@@ -87,7 +91,7 @@ def snapshot(graph_get: Callable, waba_id: str, retained_flow: Callable[[str], b
         if fid in known_flows:
             raise ValueError('Duplicate Meta Flow ID')
         known_flows[fid] = flow
-    if len(known_flows) != 8:
+    if len(known_flows) != _expected_retained_flow_count():
         raise ValueError('Retained Meta Flow inventory changed; review before syncing')
     links = {}
     seen_templates = set()
