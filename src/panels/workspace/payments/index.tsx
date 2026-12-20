@@ -94,11 +94,15 @@ const PaymentsPage: React.FC<PageProps> = ({signOut, user}) => {
     return <p role="alert">This payment tool requires administrator access.</p>;
   }
 
+  const activeTool = showGst ? 'gst' : showFramework || legacy === 'timing' ? 'framework'
+    : tab === 'ledger' ? 'records' : legacy === 'defaults' ? 'defaults' : 'workspace';
+  const recipient = JSON.stringify([router.query.customer, router.query.contactId]);
+
   return (
     <>
       <SEO title="Payments"
         description="Live invoices, Vault delivery and contributions." noindex />
-      <PageShell key={`payments-${tab}`} className="payments-shell"
+      <PageShell key={`payments-${tab}-${recipient}`} className="payments-shell"
         title="Payments"
         subtitle="Choose a customer, review the total and send an approved payment request."
         tabs={[]} showChrome={false}
@@ -108,11 +112,11 @@ const PaymentsPage: React.FC<PageProps> = ({signOut, user}) => {
             <header className="console-header"><div><p>WORKSPACE</p><h1>Payments</h1></div></header>
             <div className="console-layout"><div className="console-main">
             <nav className="console-tools" aria-label="Payment tools">
-              <Link className={!showGst && !showFramework && legacy!=='defaults' && tab!=='ledger'?'current':''} href={{pathname:router.pathname,query:one(router.query.item)?{item:one(router.query.item)}:{}}}>Workspace</Link>
-              <Link className={!showGst && !showFramework && tab==='ledger'?'current':''} href={{pathname:router.pathname,query:{view:section,tab:'ledger'}}}>Records</Link>
-              <Link className={legacy==='defaults'?'current':''} href={{pathname:router.pathname,query:{view:'defaults'}}}>Invoice items (29)</Link>
-              <Link className={showFramework?'current':''} href={{pathname:router.pathname,query:{view:section,tab:'display',panel:'framework',...(one(router.query.item)?{item:one(router.query.item)}:{})}}}>Messages &amp; timing</Link>
-              {canAccessWsCollectView(role, loading, 'gst') && <Link className={showGst?'current':''} href={{pathname:router.pathname,query:{view:'collect',tab:'ledger',panel:'gst'}}}>GST exports</Link>}
+              <Link aria-current={activeTool === 'workspace' ? 'page' : undefined} href={{pathname:router.pathname,query:one(router.query.item)?{item:one(router.query.item)}:{}}}>Workspace</Link>
+              <Link aria-current={activeTool === 'records' ? 'page' : undefined} href={{pathname:router.pathname,query:{view:section,tab:'ledger'}}}>Records</Link>
+              <Link aria-current={activeTool === 'defaults' ? 'page' : undefined} href={{pathname:router.pathname,query:{view:'defaults'}}}>Invoice items (29)</Link>
+              <Link aria-current={activeTool === 'framework' ? 'page' : undefined} href={{pathname:router.pathname,query:{view:section,tab:'display',panel:'framework',...(one(router.query.item)?{item:one(router.query.item)}:{})}}}>Messages &amp; timing</Link>
+              {canAccessWsCollectView(role, loading, 'gst') && <Link aria-current={activeTool === 'gst' ? 'page' : undefined} href={{pathname:router.pathname,query:{view:'collect',tab:'ledger',panel:'gst'}}}>GST exports</Link>}
             </nav>
             {showGst ? <GstExports /> : showFramework ? <PaymentFramework section={section} /> :
               tab === 'ledger' ? <InvoiceRecords signOut={signOut} user={user} embedded /> :
@@ -131,7 +135,7 @@ const PaymentsPage: React.FC<PageProps> = ({signOut, user}) => {
         .payment-type-picker select{width:100%;min-height:46px;padding:10px 36px 10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font:inherit;font-size:15px;font-weight:650;color:var(--text-primary);cursor:pointer}
         .payment-type-picker select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
         .console-layout,.console-main{width:100%;min-width:0}
-        .console-tools{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 24px;border-bottom:1px solid var(--border);padding-bottom:10px}.console-tools :global(a){display:inline-flex;align-items:center;min-height:42px;padding:9px 15px;text-decoration:none;font-size:13px;color:var(--text-muted);border-radius:8px}.console-tools :global(a.current){color:var(--text-primary);background:var(--bg-secondary);font-weight:750}.console-tools :global(a:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+        .console-tools{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 24px;border-bottom:1px solid var(--border);padding-bottom:10px}.console-tools :global(a){display:inline-flex;align-items:center;min-height:42px;padding:9px 15px;text-decoration:none;font-size:13px;color:var(--text-muted);border-radius:8px}.console-tools :global(a[aria-current="page"]){color:var(--text-primary);background:var(--bg-secondary);font-weight:750}.console-tools :global(a:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
         @media(max-width:600px){.console-header{align-items:stretch;flex-direction:column;gap:18px;margin-bottom:16px;padding-bottom:16px}.payment-type-picker{min-width:0}.console-tools{margin-bottom:18px}}
         @media(max-width:430px){.console-tools :global(a){padding:8px 10px;font-size:12px}}
 
