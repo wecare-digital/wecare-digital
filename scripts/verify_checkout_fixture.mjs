@@ -144,7 +144,7 @@ async function runScenario(browser,width,mode) {
           return json(route,{error:'UNAUTHORIZED'},401);
         }
         if(paid) assert.equal(req.headers().authorization,'Bearer qa-refreshed-token','Status must retry with a renewed session');
-        return json(route,{attempt:{paymentState:paid?'SUCCESS':'RETRY_ALLOWED',status:paid?'PAYMENT_PAID':'PAYMENT_PENDING',orderNumber:paid?order:null,amountPaise:amount,currency:'INR',receipt:quote(0).quote,resumeAvailable:paymentState==='RETRY_ALLOWED',...(paid?{invoiceIdentity:{referenceId:'qa-order-ref',createdAt:1700000000}}:{})}});
+        return json(route,{attempt:{paymentState:paid?'SUCCESS':'RETRY_ALLOWED',status:paid?'PAYMENT_PAID':'PAYMENT_PENDING',orderNumber:paid?order:null,amountPaise:amount,currency:'INR',receipt:quote(0).quote,resumeAvailable:!paid,...(paid?{invoiceIdentity:{referenceId:'qa-order-ref',createdAt:1700000000}}:{})}});
       }
       if(url.pathname==='/api/ecommerce/my-orders'&&method==='POST') return json(route,{orders:paid?[{orderNumber:order,referenceId:'qa-order-ref',createdAt:1700000000,amountPaise:amount,currency:'INR',currencyUnexpected:false,status:'captured'}]:[],cursor:''});
       if(url.pathname==='/api/ecommerce/my-invoice'&&method==='POST'){
