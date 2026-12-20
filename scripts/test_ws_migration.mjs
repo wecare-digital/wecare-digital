@@ -121,3 +121,14 @@ test('Payments return navigation does not invoke Collect and Vault timing links 
   assert.doesNotMatch(workspace, /view:\s*['"]collect['"]/);
   assert.match(framework, /section === 'vault' && canAccessWsCollectView\(role, roleLoading, 'timing'\) && <Link href=\{timingHref\}/);
 });
+
+import { paymentCustomerId } from '../src/lib/wsContactRoute.ts';
+test('payment bookmarks require an unambiguous contact ID', () => {
+  assert.equal(paymentCustomerId({}), undefined);
+  for (const key of ['customer', 'contactId']) {
+    assert.equal(paymentCustomerId({[key]:'c+123'}), 'c+123');
+    for (const value of ['', ['a','b'], '../a', 'a b']) assert.equal(paymentCustomerId({[key]:value}), null);
+  }
+  assert.equal(paymentCustomerId({customer:'A',contactId:'B'}), null);
+  assert.equal(paymentCustomerId({customer:'A',contactId:'A'}), 'A');
+});

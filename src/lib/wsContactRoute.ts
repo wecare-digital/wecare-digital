@@ -37,3 +37,13 @@ export function createWsContactLookupFence() {
     cancel: (generation?: number) => { if (generation === undefined || generation === latest) latest += 1; },
   };
 }
+type Value = string | string[] | undefined;
+
+/** Undefined means ordinary search. Null is an ambiguous or invalid bookmark.
+ * Never substitute a name, phone, or the first search result for a linked ID. */
+export function paymentCustomerId(query: {customer?: Value; contactId?: Value}) {
+  const {customer, contactId} = query;
+  if (customer === undefined && contactId === undefined) return undefined;
+  if (customer !== undefined && contactId !== undefined && customer !== contactId) return null;
+  return parseWsContactId(customer ?? contactId);
+}
