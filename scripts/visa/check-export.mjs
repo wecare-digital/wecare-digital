@@ -23,7 +23,7 @@ for(const p of data){
   assert.ok(directory.includes('href="'+p.path+'"'),p.path);
   assert.ok(sitemap.includes('<loc>https://wecare.digital'+p.path+'</loc>'),p.path);
   assert.ok(isIndexableHtml(html,p.path.slice(0,-1)),p.path);
-  assert.ok(html.includes(p.sku) && html.includes('Online orders are closed.'),p.path);
-  assert.ok(!html.includes('class="pbb"') && !html.includes('jetsave.in/'),p.path);
+  assert.ok(html.includes(p.sku) && html.includes('Order your guide') && !html.includes('Online orders are closed.'),p.path);
+  assert.ok(/class="(?:[^"]* )?pbb"/.test(html) && !html.includes('jetsave.in/'),p.path);
 }
-console.log('250 unique product, checkout and SEO mappings. All review pages closed for sale.');
+console.log('250 unique product, checkout and SEO mappings. All guide pages have an order panel.');

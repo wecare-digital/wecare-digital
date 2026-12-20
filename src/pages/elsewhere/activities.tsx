@@ -1,3 +1,4 @@
+import CatalogueEstimate from '../../components/CatalogueEstimate';
 import React from 'react';
 import ProductPage from '../../components/ProductPage';
 import ElsewhereTravelAssistant from '../../components/ElsewhereTravelAssistant';
@@ -18,7 +19,7 @@ const ActivitiesPage: React.FC = () => (
     <ProductPage
     product={ child.product }
     canonicalPath={ child.path }
-    afterHero={ <><ActivitiesFinder /><ElsewhereTravelAssistant /></> }
+    afterHero={ <><ActivitiesFinder /><CatalogueEstimate slug="elsewhere-activities" sku="467728ca-5e3e-47c2-b6ba-14e76f9b4cd6" label="Activity planning service" /><ElsewhereTravelAssistant /></> }
     wideAfterHero
     suppressProductDetails
     mobileFoundation
