@@ -268,24 +268,21 @@ class WorkflowShapeTest(unittest.TestCase):
         self.assertEqual(len(pushes), 1)
         for bad in ("--force", " -f ", "+HEAD", "--mirror", "--delete"):
             self.assertNotIn(bad, pushes[0])
-    def test_base_moved_retrigger_keeps_exact_merge_guard(self):
+    def test_ci_tests_current_merge_without_restarts(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         ci = open(os.path.join(root, ".github", "workflows", "ci.yml"), encoding="utf-8").read()
-        self.assertIn('[ "$parent" != "$BASE_SHA" ]', ci)
         self.assertIn('test "$(git rev-parse HEAD^2)" = "$HEAD_SHA"', ci)
-        self.assertIn("base moved: ", ci)
-        self.assertIn('startswith("base moved:")', self.text)
-        self.assertIn('gh pr reopen "$number"', self.text)
+        self.assertIn('TESTED_BASE=$(git rev-parse HEAD^1)', ci)
+        self.assertNotIn("base moved", ci)
+        self.assertNotIn("gh pr reopen", self.text)
+        self.assertNotIn("update-branch", self.text)
         self.assertIn('test "$(git rev-parse HEAD^2)" = "$BASE"', self.text)
         self.assertNotIn("continue-on-error", ci)
-
-    def test_reopen_picks_newest_run_and_is_capped(self):
+    def test_newest_required_check_run_wins(self):
         import json, re, shutil
         self.assertIn("sort_by(.id) | last", self.text)
-        self.assertIn("-ge 3", self.text)
         if not shutil.which("jq"):
             self.skipTest("jq not installed")
-        # Run the workflow's own jq selection against sample check runs.
         m = re.search(r'--jq "(\[\.check_runs\[\][^"]*)"', self.text)
         self.assertIsNotNone(m)
         expr = m.group(1).replace("env.REQUIRED_CHECK", '"X"')
@@ -295,13 +292,7 @@ class WorkflowShapeTest(unittest.TestCase):
             {"id": 3, "name": "other", "conclusion": "success", "completed_at": "2026-01-02T00:00:00Z"},
         ]}
         out = subprocess.run(["jq", "-c", expr], input=json.dumps(runs), capture_output=True, text=True, check=True)
-        picked = json.loads(out.stdout)
-        self.assertEqual(picked["id"], 2)  # the in-progress run wins, so no reopen while CI runs
-        ann = re.search(r"--jq '(\[\.\[\] \| select\(\.message[^']*)'", self.text)
-        self.assertIsNotNone(ann)
-        out = subprocess.run(["jq", "-c", ann.group(1)], capture_output=True, text=True, check=True,
-                             input=json.dumps([{"message": "base moved: a b"}, {"message": "other"}]))
-        self.assertEqual(out.stdout.strip(), "1")
+        self.assertEqual(json.loads(out.stdout)["id"], 2)
 class RepairHarnessTest(unittest.TestCase):
     """End to end harness: a temporary bare repository as origin, real merge conflicts, the real guard CLI.
 
