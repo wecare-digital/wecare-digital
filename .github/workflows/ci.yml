@@ -8,9 +8,11 @@ name: CI
 on:
   pull_request:
     branches: [wecare.digital]
-    types: [opened, reopened, synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled, edited]
 permissions:
   contents: read
+  issues: read
+  pull-requests: read
 concurrency:
   group: ci-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -82,3 +84,21 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: python3 scripts/check_pr_contracts.py --base "$BASE_SHA"
+
+      # Read the gate from the protected base. PR code cannot approve its own release.
+      - name: Check production QA approval
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          WECARE_GITHUB_ACTIONS_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! git cat-file -e "$BASE_SHA:scripts/qa_release_gate.py" 2>/dev/null; then
+            echo "The production base predates the QA gate."
+            exit 0
+          fi
+          gate="$(mktemp -d)"
+          git show "$BASE_SHA:scripts/qa_release_gate.py" > "$gate/qa_release_gate.py"
+          git show "$BASE_SHA:scripts/require_release_ci.py" > "$gate/require_release_ci.py"
+          python3 "$gate/qa_release_gate.py" --pr "$PR_NUMBER" --head "$HEAD_SHA"

@@ -119,6 +119,28 @@ def _replacement_check(required, head, read):
     return latest if latest["conclusion"] == "success" else None
 
 
+def _failed_only_qa(check, read):
+    # The approval step runs after all required regression checks and may fail until
+    # an owner approves. Only that exact, provider-reported job failure is supersedable.
+    job_id = check.get("id")
+    url = check.get("details_url") or ""
+    if not isinstance(job_id, int) or not re.fullmatch(
+            rf"https://github[.]com/{REPO}/actions/runs/[0-9]+/job/{job_id}", url):
+        return False
+    try:
+        job = read(f"/actions/jobs/{job_id}", base=REPO_API)
+    except RateLimitedError as exc:
+        raise ReleaseGateError("Cannot verify a prior QA failure while rate limited") from exc
+    if not isinstance(job, dict) or (job.get("id"), job.get("head_sha"), job.get("conclusion")) != (
+            job_id, check["head_sha"], "failure"):
+        return False
+    steps = job.get("steps") or []
+    return ([step["name"] for step in steps if step.get("conclusion") == "failure"] ==
+            ["Check production QA approval"]
+            and any(step.get("name") == "Run PR checks" and step.get("conclusion") == "success"
+                    for step in steps))
+
+
 def check_release(commit: str, *, read=_json) -> dict:
     """Return exact evidence that `commit` is the merge of a PR whose head passed required CI.
 
@@ -155,14 +177,16 @@ def check_release(commit: str, *, read=_json) -> dict:
     # A run that CI's concurrency group cancelled lives in its own check suite, so filter=latest
     # still returns it next to the run that replaced it (PR #3727 and #3730, 19 Dec 2026). Ignore a
     # cancelled run only when a run that started LATER on the same head succeeded. A cancelled run
-    # with no later success, or any failure, still blocks.
+    # with no later success or a regression failure still blocks.
     later_success = [run.get("started_at") for run in required
                      if run.get("conclusion") == "success" and run.get("status") == "completed"
                      and isinstance(run.get("started_at"), str) and run.get("started_at")]
     newest_success = max(later_success) if later_success else None
     required = [run for run in required
-                if not (run.get("conclusion") == "cancelled" and newest_success
-                        and isinstance(run.get("started_at"), str) and run["started_at"] < newest_success)]
+                if not (newest_success and isinstance(run.get("started_at"), str)
+                        and run["started_at"] < newest_success
+                        and (run.get("conclusion") == "cancelled"
+                             or (run.get("conclusion") == "failure" and _failed_only_qa(run, read))))]
     if any(run.get("status") != "completed" for run in required):
         raise PendingEvidenceError(f"Required check '{CHECK}' is still running for pull request #{pr['number']} head")
     outcomes = {run.get("conclusion") for run in required}

@@ -40,6 +40,10 @@ from pathlib import Path
 
 import boto3
 
+from public_build_evidence import BUILD_ID, HomeData
+from qa_release_gate import check_production
+from require_release_ci import ReleaseGateError, _NoRedirect, check_amplify
+
 ROOT = Path(__file__).resolve().parents[1]
 REGION = "us-east-1"
 ACCOUNT = "775261844268"
@@ -622,6 +626,22 @@ def check_catalogue_slug_parity() -> None:
         failures.append((proc.stdout.strip() or proc.stderr.strip() or "catalogue slug parity failed")[:500])
 
 
+def verify_live_frontend(commit: str) -> None:
+    evidence = check_amplify(commit, client=session.client("amplify"))
+    opener = urllib.request.build_opener(_NoRedirect())
+    request = urllib.request.Request("https://wecare.digital/", headers={"Cache-Control": "no-cache"})
+    with opener.open(request, timeout=20) as response:
+        if response.status != 200 or response.headers.get_content_type() != "text/html":
+            raise ReleaseGateError("Production Home did not serve a successful HTML response")
+        parser = HomeData()
+        parser.feed(response.read(2_000_000).decode("utf-8"))
+        parser.close()
+    build_id = json.loads("".join(parser.data)).get("buildId")
+    if parser.count != 1 or not isinstance(build_id, str) or not BUILD_ID.fullmatch(build_id):
+        raise ReleaseGateError("Production Home is missing its Next build data")
+    log(f"Frontend verified: Amplify job {evidence['amplifyJobId']} for {commit}; production Home served HTML")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--commit", required=True)
@@ -633,6 +653,13 @@ def main() -> int:
     if head != args.commit:
         sys.exit(f"Checkout is at {head}, not {args.commit}")
     os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
+    if not args.dry_run:
+        try:
+            log(check_production(args.commit))
+            verify_live_frontend(args.commit)
+        except (ReleaseGateError, OSError, TypeError, KeyError, ValueError) as exc:
+            sys.exit(f"Release blocked before backend publication: {exc}")
+
     for step in (lambda: release_zip_fleet(args.dry_run), lambda: release_payment(args.dry_run),
                  lambda: release_docs_scraper(args.commit, args.dry_run), lambda: release_arogya(args.dry_run),
                  lambda: record_express49_package_evidence(args.commit),

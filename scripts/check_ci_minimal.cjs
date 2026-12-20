@@ -19,7 +19,7 @@ if (fs.existsSync(workflowDir)) {
     'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7', 'Check tested revision', 'Plan PR checks',
     'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7', 'Install dependencies',
     'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7',
-    'Install Python dependencies', 'Run PR checks',
+    'Install Python dependencies', 'Run PR checks', 'Check production QA approval',
   ], 'CI must validate the exact revision and run the scoped policy');
   const uses = [...ci.matchAll(/^\s+- uses: (\S+)/gm)].map(m => m[1]);
   assert.ok(uses.length > 0, 'ci.yml must reference actions');
@@ -34,7 +34,8 @@ if (fs.existsSync(workflowDir)) {
   assert.match(ci, /\[ "\$parent" != "\$BASE_SHA" \]/);
   assert.match(ci, /base moved: /);
   assert.match(ci, /python3 scripts\/check_pr_contracts\.py --base "\$BASE_SHA" --plan/);
-  assert.match(ci, /python3 scripts\/check_pr_contracts\.py --base "\$BASE_SHA"\s*$/);
+  assert.match(ci, /python3 scripts\/check_pr_contracts\.py --base "\$BASE_SHA"[ \t]*$/m);
+  assert.match(ci, /git show "\$BASE_SHA:scripts\/qa_release_gate\.py"/);
   assert.doesNotMatch(ci, /continue-on-error:\s*true|pull_request_target|npm run build|playwright|chromium/i);
   const auto = read('.github/workflows/auto-merge.yml');
   assert.match(auto, /REQUIRED_CHECK: Public release regression checks/);
