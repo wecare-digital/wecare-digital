@@ -23,6 +23,7 @@ export const useKeyboardShortcuts = (shortcuts: ShortcutConfig[] = []) => {
   const router = useRouter();
 
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
+    if (event.defaultPrevented) return;
     // Don't trigger shortcuts when typing in inputs
     const target = event.target as HTMLElement;
     if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {

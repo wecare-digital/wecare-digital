@@ -268,14 +268,11 @@ for (const slug of ACTIVE_ORDER_SERVICE_SLUGS) {
   }
 }
 
-// Retired or invalid URLs are silent handoffs, not splash/loading pages.
-// Preserve the generic Home handoff except the explicitly retired Elsewhere route.
-// It must not be restored as a page, an alias, or an automatic redirect.
+// One handoff for every missing document, including all former exceptions.
 const notFoundSource = fs.readFileSync(path.join(root, 'src/pages/404.tsx'), 'utf8');
-const fallbackEffect = notFoundSource.match(/useEffect\s*\(\s*\(\s*\)\s*=>\s*\{([\s\S]*?)\}\s*,\s*\[\s*\]\s*\)/);
-const fallbackBody = (fallbackEffect?.[1] || '').split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('//')).join(' ');
-if (fallbackBody !== "const pathname = window.location.pathname.replace( /\\/+$/, '' ) || '/'; if ( pathname !== '/' && pathname !== '/elsewhere/air' && pathname !== '/relay-os' && pathname !== '/sutra' && !pathname.startsWith( '/shop/' ) ) window.location.replace( '/' );") {
-  failures.push('Missing URL handoff must preserve the strict retired Elsewhere and missing Shop detail 404 exceptions');
+if (!notFoundSource.includes('noindex, follow') || !notFoundSource.includes('location.replace')
+    || !notFoundSource.includes('href="/"') || /Page not found|<h1/.test(notFoundSource)) {
+  failures.push('Missing URLs must go directly Home without an error screen');
 }
 const retiredFlightPath = '/elsewhere/air';
 const flightPath = '/elsewhere/flight';

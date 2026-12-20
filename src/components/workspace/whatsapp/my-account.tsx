@@ -6,9 +6,9 @@
  * custom:partner_waba_id Cognito attribute via GET /partners/me).
  *
  * Customers get no admin controls — no tenant list, no onboarding of others,
- * no disconnect. Those live on the admin-only /workspace/whatsapp/connected-accounts/.
+ * no disconnect. Those remain in the staff Connected Accounts panel.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -21,12 +21,14 @@ interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const card: React.CSSProperties = { background: '#fff', border: '1px solid #e5e5e5', borderRadius: 8, padding: 20, marginBottom: 16 };
 const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #f0f0f0', fontSize: 'var(--text-md)' };
-const key: React.CSSProperties = { color: '#777' };
+const key: React.CSSProperties = { color: 'var(--public-muted)' };
 
 const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
     const { toast, feedback } = useInlineNotice();
     const [ tenant, setTenant ] = useState<any>( null );
     const [ isAdmin, setIsAdmin ] = useState( false );
+    const [ profileError, setProfileError ] = useState( '' );
+    const [ readOnly, setReadOnly ] = useState( true );
     const [ linked, setLinked ] = useState<boolean | null>( null );
     const [ wallet, setWallet ] = useState<any>( null );
     const [ ledger, setLedger ] = useState<any[]>( [] );
@@ -39,17 +41,8 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
     const [ messages, setMessages ] = useState<any[]>( [] );
     const [ analytics, setAnalytics ] = useState<any>( null );
 
-    const loadMessages = async () => {
-        try
-        {
-            const res = await authFetch( `${API_BASE}/partners/messages` );
-            if ( res.ok )
-            {
-                const d = await res.json();
-                setMessages( Array.isArray( d.messages ) ? d.messages : [] );
-            }
-        } catch { /* ignore */ }
-    };
+    const refresh = useRef<() => void>( () => {} );
+    const loadMessages = () => refresh.current();
 
     const addFunds = async () => {
         const amount = parseFloat( addAmt );
@@ -91,41 +84,94 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
     };
 
     useEffect( () => {
+        const controller = new AbortController();
+        const { signal } = controller;
+        const read = ( path: string ) => authFetch( API_BASE + '/partners/' + path, { signal, cache: 'no-store' } );
+
+        // A revoked session or a changed assignment invalidates the whole view.
+        // Ignore late responses from this session, even after a new login.
+        const invalidate = () => {
+            if ( signal.aborted ) return;
+            controller.abort();
+            refresh.current = () => {};
+            setTenant( null );
+            setLinked( null );
+            setReadOnly( true );
+            setWallet( null );
+            setLedger( [] );
+            setAnalytics( null );
+            setMessages( [] );
+            setProfileError( 'Account access could not be verified. Sign in again or contact your administrator.' );
+            setLoading( false );
+        };
+
         ( async () => {
             try
             {
-                const [ meRes, billRes ] = await Promise.all( [
-                    authFetch( `${API_BASE}/partners/me` ),
-                    authFetch( `${API_BASE}/partners/billing` ),
-                ] );
+                const meRes = await read( 'me' );
+                if ( signal.aborted ) return;
+                if ( !meRes.ok ) {
+                    setProfileError( meRes.status === 401 || meRes.status === 403
+                        ? 'Account access could not be verified. Sign in again or contact your administrator.'
+                        : 'Account details are unavailable. Reload to try again.' );
+                    return;
+                }
                 const data = await meRes.json();
-                if ( !meRes.ok ) throw new Error( data?.error || 'Failed to load' );
+                if ( signal.aborted ) return;
+                if ( data?.isAdmin !== true && data?.linked !== false && !data?.tenant?.wabaId ) {
+                    setProfileError( 'Account details could not be verified. Reload to try again.' );
+                    return;
+                }
+                setReadOnly( data.readOnly !== false );
                 setTenant( data.tenant || null );
-                setIsAdmin( !!data.isAdmin );
-                setLinked( data.linked ?? !!data.tenant );
-                if ( billRes.ok )
-                {
-                    const bd = await billRes.json();
-                    setWallet( bd.wallet || null );
-                    setLedger( Array.isArray( bd.ledger ) ? bd.ledger : [] );
-                }
-                if ( !data.isAdmin && ( data.linked ?? !!data.tenant ) )
-                {
-                    loadMessages();
-                    try
-                    {
-                        const aRes = await authFetch( `${API_BASE}/partners/billing/analytics?days=30` );
-                        if ( aRes.ok ) setAnalytics( ( await aRes.json() ).analytics || null );
-                    } catch { /* ignore */ }
-                }
-            } catch ( e: any )
+                setIsAdmin( data.isAdmin === true );
+                const hasAccount = data.linked !== false && !!data.tenant?.wabaId;
+                setLinked( hasAccount );
+                if ( data.isAdmin || !hasAccount ) return;
+                const accountId = data.tenant.wabaId;
+                if ( typeof accountId !== 'string' || !accountId.trim() ) return invalidate();
+                const scopedRead = async ( path: string ) => {
+                    const response = await read( path );
+                    if ( signal.aborted ) return;
+                    if ( response.status === 401 || response.status === 403 ) return invalidate();
+                    if ( !response.ok ) throw new Error( 'Account data unavailable' );
+                    const result = await response.json();
+                    if ( signal.aborted ) return;
+                    if ( result?.wabaId !== accountId ) return invalidate();
+                    return result;
+                };
+                const bill = await scopedRead( 'billing' );
+                if ( signal.aborted ) return;
+                setWallet( bill.wallet || null );
+                setLedger( Array.isArray( bill.ledger ) ? bill.ledger : [] );
+
+                refresh.current = async () => {
+                    try {
+                        const result = await scopedRead( 'messages' );
+                        if ( !signal.aborted ) setMessages( Array.isArray( result.messages ) ? result.messages : [] );
+                    } catch {
+                        if ( !signal.aborted ) {
+                            setMessages( [] );
+                            toast.error( 'Messages are unavailable. Try refreshing again.' );
+                        }
+                    }
+                };
+                refresh.current();
+                try {
+                    const result = await scopedRead( 'billing/analytics?days=30' );
+                    if ( !signal.aborted ) setAnalytics( result.analytics || null );
+                } catch { /* optional analytics */ }
+            } catch
             {
-                toast.error( e?.message || 'Failed to load your account' );
+                if ( signal.aborted ) return;
+                setProfileError( 'Account details are unavailable. Reload to try again.' );
+                setLinked( null );
             } finally
             {
-                setLoading( false );
+                if ( !signal.aborted ) setLoading( false );
             }
         } )();
+        return () => { controller.abort(); refresh.current = () => {}; };
     }, [ toast ] );
 
     const p = tenant?.details?.phone || {};
@@ -136,9 +182,10 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
             { feedback }
             <SEO title="My WhatsApp Account" description="Your linked WhatsApp Business Account." noindex />
             <h1 style={ { fontSize: 22, fontWeight: 700, marginBottom: 4 } }>My WhatsApp Account</h1>
-            <p style={ { color: '#777', fontSize: 'var(--text-sm)', marginBottom: 16 } }>Your linked WhatsApp Business Account and its status.</p>
+            <p style={ { color: 'var(--public-muted)', fontSize: 'var(--text-sm)', marginBottom: 16 } }>Your linked WhatsApp Business Account and its status.</p>
 
-            { loading ? <div style={ { color: '#777' } }>Loading…</div>
+            { loading ? <div style={ { color: 'var(--public-muted)' } }>Loading…</div>
+                : profileError ? <p role="alert">{ profileError }</p>
                 : isAdmin ? (
                     <div style={ card }>
                         <p style={ { fontSize: 'var(--text-md)', margin: 0 } }>You’re signed in as an admin. Manage all connected accounts on the <strong>Connected Accounts</strong> page.</p>
@@ -168,7 +215,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                         </span>
                     </div>
                     <div style={ { marginTop: 10, fontSize: 'var(--text-sm)', color: '#555' } }>Recent activity</div>
-                    { ledger.length === 0 ? <div style={ { fontSize: 'var(--text-sm)', color: '#999', marginTop: 4 } }>No usage yet.</div>
+                    { ledger.length === 0 ? <div style={ { fontSize: 'var(--text-sm)', color: 'var(--public-muted)', marginTop: 4 } }>No usage yet.</div>
                         : (
                             <div style={ { marginTop: 6 } }>
                                 { ledger.slice( 0, 10 ).map( ( l, i ) => (
@@ -179,13 +226,15 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                                 ) ) }
                             </div>
                         ) }
+                    { !readOnly && <>
                     <div style={ { marginTop: 12, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } }>
                         <label data-public-integrated-field=""><span>Amount (INR)</span><input data-public-ui="" data-public-neutral-placeholder="" value={ addAmt } onChange={ e => setAddAmt( e.target.value ) } type="number" placeholder="amount (INR)" /></label>
                         <Button variant="primary" size="sm" onClick={ addFunds } disabled={ adding }>
                             { adding ? 'Creating link…' : 'Add funds' }
                         </Button>
                     </div>
-                    <p style={ { fontSize: 'var(--text-xs)', color: '#999', marginTop: 8 } }>Your balance updates automatically after payment.</p>
+                    <p style={ { fontSize: 'var(--text-xs)', color: 'var(--public-muted)', marginTop: 8 } }>Your balance updates automatically after payment.</p>
+                    </> }
                     { analytics && (
                         <div style={ { marginTop: 14, paddingTop: 12, borderTop: '1px solid #f0f0f0' } }>
                             <div style={ { fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 6 } }>Usage (last 30 days)</div>
@@ -202,10 +251,10 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                 </div>
             ) }
 
-            { !loading && !isAdmin && linked && (
+            { !loading && !isAdmin && linked && !readOnly && (
                 <div style={ card }>
                     <h3 style={ { marginTop: 0, fontSize: 'var(--text-base)' } }>Send a message</h3>
-                    <p style={ { fontSize: 'var(--text-xs)', color: '#777', marginTop: 0 } }>Sends from your WhatsApp number. Charged to your prepaid wallet.</p>
+                    <p style={ { fontSize: 'var(--text-xs)', color: 'var(--public-muted)', marginTop: 0 } }>Sends from your WhatsApp number. Charged to your prepaid wallet.</p>
                     <label data-public-integrated-field=""><span>Recipient (E.164)</span><input data-public-ui="" data-public-neutral-placeholder="" type="text" value={ sendTo } onChange={ e => setSendTo( e.target.value ) } placeholder="Recipient (E.164, e.g. 919900000000)" /></label>
                     <label data-public-integrated-field=""><span>Message text</span><textarea data-public-ui="" data-public-neutral-placeholder="" value={ sendText } onChange={ e => setSendText( e.target.value ) } placeholder="Message text" /></label>
                     <Button variant="primary" size="md" onClick={ sendMessage } disabled={ sending }>
@@ -216,11 +265,11 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
 
             { !loading && !isAdmin && linked && (
                 <div style={ card }>
-                    <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }>
+                    <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 } }>
                         <h3 style={ { margin: 0, fontSize: 'var(--text-base)' } }>Recent messages</h3>
                         <Button variant="secondary" size="sm" onClick={ loadMessages }>Refresh</Button>
                     </div>
-                    { messages.length === 0 ? <div style={ { fontSize: 'var(--text-sm)', color: '#999', marginTop: 8 } }>No messages yet.</div>
+                    { messages.length === 0 ? <div style={ { fontSize: 'var(--text-sm)', color: 'var(--public-muted)', marginTop: 8 } }>No messages yet.</div>
                         : (
                             <div style={ { marginTop: 8 } }>
                                 { messages.map( ( m, i ) => (

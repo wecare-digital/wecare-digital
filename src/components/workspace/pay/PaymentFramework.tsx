@@ -1,5 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
+import { useUserRole } from '../../../hooks/useUserRole';
+import { canAccessWsCollectView } from '../../../lib/wsCollectAccess';
 import OutgoingMessageContent from './OutgoingMessageContent';
 import Table from '../../ui/Table';
 import * as api from '../../../api/client';
@@ -12,6 +14,7 @@ const LABELS: Record<FrameworkSection, string> = {collect: 'Collect', vault: 'Va
 
 /** Inspection only: no send, upload, config-write, payment or grant endpoint is used. */
 const PaymentFramework: React.FC<{section: FrameworkSection; timingHref?: string}> = ({section, timingHref = '/ws/operations/payments?view=timing'}) => {
+  const {role, loading: roleLoading} = useUserRole();
   const stages = frameworkStages(section);
   const counts = frameworkCounts(section);
   const roles = Array.from(new Set(stages.flatMap(stage => stage.role ? [stage.role] : [])));
@@ -105,7 +108,7 @@ const PaymentFramework: React.FC<{section: FrameworkSection; timingHref?: string
               <div><dt>Response / evidence</dt><dd>{stage.response}</dd></div></dl>
           </li>
         ))}</ol>
-        {section === 'vault' && <Link href={timingHref}>Open existing Access Vault delay settings</Link>}
+        {section === 'vault' && canAccessWsCollectView(role, roleLoading, 'timing') && <Link href={timingHref}>Open existing Access Vault delay settings</Link>}
       </section>
 
       <section aria-labelledby="pf-inputs">

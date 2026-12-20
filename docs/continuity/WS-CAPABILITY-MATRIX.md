@@ -90,3 +90,42 @@ Priority: P0 data exposure or auth bypass; P1 broken or unsafe user path; P2 con
 ## Scoped order-link candidate (19 December 2026)
 
 Collect Log and Vault order links now use the shared `wsOrderRecordPath` helper in the candidate; `/ws/commerce` and legacy Commerce embed the same Orders component, which reads `router.query.search`. The helper preserves the encoded reference and returns null for blank references, so no unfiltered order link is emitted. Global `recordPath` and all other legacy links remain unchanged. Focused source and path contracts passed (18 path/audience, 10 source assertions); authorized browser/record parity and static deployment pending. See the [consolidated 16-loop acceptance register](WS-MIGRATION-ACCEPTANCE-20261219.md#16-loop-execution-register) for overall status.
+
+### Partner self-service release contract
+
+The only Partner screen is `/ws/account`. Partner is outside the staff hierarchy.
+The four GET routes under `/partners/` are `me`, `messages`, `billing` and
+`billing/analytics`. They require the pinned staff pool and client, a complete
+Partner-only group lookup, and a server-managed assignment. The caller cannot
+select the account by URL. Staff authorization for all other routes is unchanged.
+
+Before testing a non-production account, the identity owner must independently
+confirm the business assignment. The tenant record at `partner_tenant_<wabaId>`
+must have `status` set to `CONNECTED`, the matching `wabaId`, and a
+`partnerSubject` equal to the approved Cognito user's immutable `sub`.
+The user's `custom:partner_waba_id` must match too. Do not infer assignments from
+legacy emails, self-reported attributes or public onboarding. There is no automatic
+backfill. Missing assignments deny access. Removing the assignment or disconnecting
+the tenant denies subsequent Partner reads.
+
+Release requires two independently assigned test tenants. Verify profile, wallet,
+ledger, analytics, message refresh, sign-out and return on physical phones. Repeat
+with foreign selectors, reversed assignments, missing assignments and disconnected
+tenants. Confirm no foreign data, staff directory, send or funding controls.
+Revert the Partner change as a unit to restore the previous denial policy. Do not
+delete tenant records or change staff roles for rollback.
+
+#### Account response consistency and rollout
+
+Deploy and verify the scoped read API before releasing its UI consumer. For a
+linked self-view, billing, analytics and messages must each return the same
+top-level `wabaId` as the account profile. The client fails closed if the
+identifier is absent or different. A final 401 or 403 clears the entire private
+view and cancels pending reads. This browser check supplements server enforcement.
+It does not detect revocation until a request receives a denial.
+
+In two controlled sessions, verify each balance and inbox, revoke one test
+assignment, and refresh messages. The revoked session must clear the profile,
+wallet, ledger, analytics and inbox and show an access warning. The other
+session must remain scoped to its own data. Roll back the UI before reverting
+the additive response fields. Do not delete business records.

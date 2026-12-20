@@ -1,5 +1,16 @@
 # WS migration ledger
 
+## Follow-up review after restoration
+
+PR #3751 rolled back #3738. PR #3753 restored the migration at 437e204 with the mobile widget clearance and F009 changes. The follow-up PR #3754 is held for review. Its role fixtures do not establish signed-in acceptance. Check the deployed revision before assessing hosted URLs.
+
+- The bare Payments URL opens the item console. Explicit Vault and Collect create shortcuts retain record identifiers, repeated filters and fragments. Verify the ledger and restricted controls separately.
+- In Customers, slash focuses the directory search. Ctrl/Cmd+K opens global search. On other staff pages slash opens global search. The question mark opens shortcut help.
+- The operations navigation must provide at least 44px targets at 280, 390, 768 and 1440px. Only WsShell owns the main landmark.
+- Check the deployed Partner handler before any backend release. The rollback source and the inspected live alias differ. Never infer the Lambda version from the Amplify job.
+- Keep the detached shell and shared operational CSS until the signed-in workflow and device checks below pass. The hosted 404 check against fcd8c10 is historical.
+
+
 Baseline `cfdaaaa5c26b062ec1f36089164106c68c6b9039` includes PRs #3728 through #3737. All 20 page entries are represented. Targets are candidates. Nested tools and external callers require separate workflow evidence.
 
 ## Release gates

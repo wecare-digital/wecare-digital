@@ -327,7 +327,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>5. Form Inputs</h2>
                         <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>V4 integrated tonal labels, circular field feedback and shared pickers. Synthetic values only.</p>
                         <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,260px),1fr))', gap: 20 } }>
-                            <div className="form-group" data-public-integrated-field=""><label htmlFor="staff-ref-name">Full name</label><input id="staff-ref-name" type="text" autoComplete="off" data-public-ui="" /></div>
+                            <div className="form-group" data-public-integrated-field=""><label htmlFor="staff-ref-name" style={ { color: C.primary } }>Full name</label><input id="staff-ref-name" type="text" autoComplete="off" data-public-ui="" /></div>
                             <Select label="Channel" value={ sampleChannel } onChange={ setSampleChannel } options={ [{value:'whatsapp',label:'WhatsApp'},{value:'sms',label:'SMS'},{value:'email',label:'Email'}] } />
                             <DateField label="Date" value={ sampleDate } onChange={ setSampleDate } />
                             <TimeField label="Time" value={ sampleTime } onChange={ setSampleTime } />
@@ -467,9 +467,9 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 { label: 'Failed', bg: C.dangerLight, color: C.danger },
                                 { label: 'Error', bg: C.primary, color: '#fff' },
                                 { label: 'New', bg: C.lime, color: C.primary },
-                                { label: 'Draft', bg: '#f9fafb', color: '#9ca3af' },
+                                { label: 'Draft', bg: '#f9fafb', color: C.text2 },
                                 { label: 'Published', bg: C.lime, color: C.primary },
-                                { label: 'Archived', bg: '#e5e7eb', color: '#6b7280' },
+                                { label: 'Archived', bg: '#e5e7eb', color: C.text2 },
                                 { label: 'Online', bg: '#d1f470', color: '#1a1a1a' },
                                 { label: 'Offline', bg: '#f5f5f5', color: '#374151' },
                             ].map( ( b, i ) => (
@@ -821,7 +821,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                         <div key={ i } style={ { padding: '10px 20px', background: i === 0 ? C.bg2 : 'transparent', cursor: 'pointer', fontSize: 14, overflowWrap: 'anywhere', color: i === 0 ? C.text : C.text2 } }>{ item }</div>
                                     ) ) }
                                 </div>
-                                <div style={ { padding: '10px 20px', borderTop: '1px solid #e5e7eb', fontSize: 12, color: C.textMuted, display: 'flex', flexWrap: 'wrap', gap: 16 } }>
+                                <div style={ { padding: '10px 20px', borderTop: '1px solid #e5e7eb', fontSize: 12, color: C.text2, display: 'flex', flexWrap: 'wrap', gap: 16 } }>
                                     <span>↑↓ Navigate</span><span>↵ Open</span><span>ESC Close</span>
                                 </div>
                             </div>
@@ -842,7 +842,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                         <div key={ i } style={ { flex: 1, height: `${h}%`, background: C.lime, borderRadius: '4px 4px 0 0', transition: 'height 0.3s' } } />
                                     ) ) }
                                 </div>
-                                <div style={ { display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 10, color: C.textMuted } }>
+                                <div style={ { display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 10, color: C.text2 } }>
                                     <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
                                 </div>
                             </div>
@@ -928,19 +928,19 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 <div style={ { fontSize: 36, marginBottom: 12 } }>⚠️</div>
                                 <h4 style={ { margin: '0 0 8px', fontSize: 16, fontWeight: 600 } }>Something went wrong</h4>
                                 <p style={ { fontSize: 13, color: C.text2, margin: '0 0 4px' } }>An unexpected error occurred.</p>
-                                <p style={ { fontSize: 11, color: C.textMuted, fontFamily: 'monospace', margin: '0 0 16px' } }>ERR-ABC123</p>
+                                <p style={ { fontSize: 11, color: C.text2, fontFamily: 'monospace', margin: '0 0 16px' } }>ERR-ABC123</p>
                                 <div style={ { display: 'flex', gap: 8, justifyContent: 'center' } }>
                                     <Button variant="primary" size="sm" glyph={ false } className="btn btn-primary btn-sm">Refresh</Button>
                                     <Button variant="secondary" size="sm" glyph={ false } className="btn btn-secondary btn-sm">Dashboard</Button>
                                 </div>
-                                <div style={ { marginTop: 12, fontSize: 11, color: C.textMuted } }>ErrorBoundary</div>
+                                <div style={ { marginTop: 12, fontSize: 11, color: C.text2 } }>ErrorBoundary</div>
                             </div>
                             <div className="inner-card" style={ { textAlign: 'center', padding: 32 } }>
                                 <div style={ { fontSize: 36, marginBottom: 12 } }>⚠️</div>
                                 <h4 style={ { margin: '0 0 8px', fontSize: 16, fontWeight: 600 } }>Failed to load</h4>
                                 <p style={ { fontSize: 13, color: C.text2, margin: '0 0 16px' } }>Could not fetch contacts data.</p>
                                 <Button variant="primary" size="sm" glyph={ false } className="btn btn-primary btn-sm">Retry</Button>
-                                <div style={ { marginTop: 12, fontSize: 11, color: C.textMuted } }>ErrorState</div>
+                                <div style={ { marginTop: 12, fontSize: 11, color: C.text2 } }>ErrorState</div>
                             </div>
                             <div className="inner-card" style={ { textAlign: 'center', padding: 32 } }>
                                 <div style={ { fontSize: 36, marginBottom: 12 } }>🚧</div>
@@ -951,7 +951,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                     <li>Planned feature 2</li>
                                 </ul>
                                 <a href="#" style={ { fontSize: 13, color: C.primary, fontWeight: 500 } }>View Docs →</a>
-                                <div style={ { marginTop: 12, fontSize: 11, color: C.textMuted } }>ComingSoon</div>
+                                <div style={ { marginTop: 12, fontSize: 11, color: C.text2 } }>ComingSoon</div>
                             </div>
                         </div>
                     </section>
@@ -993,12 +993,12 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 ) ) }
                             </div>
                             {/* Editor Area */ }
-                            <div style={ { padding: '12px 16px', minHeight: 80, fontSize: 14, color: C.textMuted } }>
+                            <div style={ { padding: '12px 16px', minHeight: 80, fontSize: 14, color: C.text2 } }>
                                 Type a message... or select a template above
                             </div>
                             {/* Footer */ }
                             <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', borderTop: `1px solid ${C.border}` } }>
-                                <span style={ { fontSize: 12, color: C.textMuted } }>0 / 4096 characters</span>
+                                <span style={ { fontSize: 12, color: C.text2 } }>0 / 4096 characters</span>
                                 <IconButton icon="send" ariaLabel="Send" />
                             </div>
                         </div>
@@ -1053,7 +1053,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                             <div style={ { fontSize: 13, fontWeight: c.active ? 600 : 500, color: C.text } }>{ c.name }</div>
                                             <div style={ { fontSize: 12, color: C.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }>{ c.msg }</div>
                                         </div>
-                                        <span style={ { fontSize: 11, color: C.textMuted } }>{ c.time }</span>
+                                        <span style={ { fontSize: 11, color: C.text2 } }>{ c.time }</span>
                                     </div>
                                 ) ) }
                             </div>
@@ -1061,7 +1061,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <div style={ { flex: 1, display: 'flex', flexDirection: 'column' } }>
                                 <div style={ { padding: '10px 16px', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', gap: 10 } }>
                                     <div style={ { width: 32, height: 32, borderRadius: '50%', background: 'var(--public-action-secondary-fill)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.text, fontSize: 12, fontWeight: 600 } }>R</div>
-                                    <div><div style={ { fontSize: 14, fontWeight: 600 } }>Rahul Sharma</div><div style={ { fontSize: 11, color: C.textMuted } }>+91 98765 43210 • Online</div></div>
+                                    <div><div style={ { fontSize: 14, fontWeight: 600 } }>Rahul Sharma</div><div style={ { fontSize: 11, color: C.text2 } }>+91 98765 43210 • Online</div></div>
                                 </div>
                                 <div style={ { flex: 1, padding: 16, display: 'flex', flexDirection: 'column', gap: 8, justifyContent: 'flex-end', background: '#fafafa' } }>
                                     <div style={ { alignSelf: 'flex-start', background: '#fff', border: `1px solid ${C.border}`, borderRadius: '12px 12px 12px 4px', padding: '8px 12px', fontSize: 13, maxWidth: '70%' } }>Hi, when will my order be delivered?</div>
@@ -1147,7 +1147,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 </div>
                                 {/* Preview Side */ }
                                 <div style={ { padding: 20, background: C.bg2 } }>
-                                    <div style={ { fontSize: 12, fontWeight: 600, color: C.textMuted, textTransform: 'uppercase', marginBottom: 12 } }>Preview</div>
+                                    <div style={ { fontSize: 12, fontWeight: 600, color: C.text2, textTransform: 'uppercase', marginBottom: 12 } }>Preview</div>
                                     <div style={ { background: '#fff', border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: 16 } }>
                                         <div style={ { fontSize: 14, fontWeight: 600, marginBottom: 8 } }>Payment Request</div>
                                         <div style={ { fontSize: 13, color: C.text2, marginBottom: 4 } }>Service Request #SR-001</div>
@@ -1305,7 +1305,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                         <div key={ i } style={ { position: 'relative', marginBottom: 16, paddingLeft: 16 } }>
                                             <div style={ { position: 'absolute', left: -29, top: 2, width: 20, height: 20, borderRadius: '50%', background: '#fff', border: `2px solid ${C.lime}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10 } }>{ item.icon }</div>
                                             <div style={ { fontSize: 13, color: C.text } }>{ item.text }</div>
-                                            <div style={ { fontSize: 11, color: C.textMuted } }>{ item.time }</div>
+                                            <div style={ { fontSize: 11, color: C.text2 } }>{ item.time }</div>
                                         </div>
                                     ) ) }
                                 </div>
@@ -1351,11 +1351,11 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 <div style={ { border: `1px solid ${C.border}`, borderRadius: 8, overflow: 'hidden' } }>
                                     <div style={ { display: 'flex', alignItems: 'center', padding: '10px 14px', borderBottom: `1px solid ${C.border}` } }>
                                         <span style={ { flex: 1, fontSize: 13 } }>Rahul Sharma</span>
-                                        <span style={ { fontSize: 11, color: C.textMuted } }>click to edit</span>
+                                        <span style={ { fontSize: 11, color: C.text2 } }>click to edit</span>
                                     </div>
                                     <div style={ { display: 'flex', alignItems: 'center', padding: '6px 10px', background: 'var(--warning-bg)', borderBottom: `1px solid ${C.border}` } }>
                                         <input type="text" aria-label="Contact name (specimen)" defaultValue="Priya Patel" style={ { flex: 1, height: 32, border: `1.5px solid ${C.lime}`, borderRadius: 8, padding: '0 8px', fontSize: 13 } } readOnly />
-                                        <span style={ { marginLeft: 8, fontSize: 11, color: C.textMuted } }>↵ save · Esc cancel</span>
+                                        <span style={ { marginLeft: 8, fontSize: 11, color: C.text2 } }>↵ save · Esc cancel</span>
                                     </div>
                                 </div>
                                 <div style={ { fontSize: 11, color: C.text2, marginTop: 8 } }>Click cell → input appears. Neutral background while editing. Enter saves, Escape cancels.</div>
@@ -1369,7 +1369,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                         { label: 'VIP', color: '#1a1a1a' },
                                         { label: 'Customer', color: '#1a1a1a' },
                                         { label: 'Lead', color: '#1a1a1a' },
-                                        { label: 'Partner', color: '#34d399' },
+                                        { label: 'Partner', color: C.primary },
                                     ].map( ( tag, i ) => (
                                         <span key={ i } style={ { display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 10px', borderRadius: 10, fontSize: 11, fontWeight: 600, background: tag.color, color: '#fff' } }>
                                             { tag.label } <span style={ { cursor: 'pointer', opacity: 0.7 } }>✕</span>

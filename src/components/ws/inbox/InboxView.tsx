@@ -1,3 +1,4 @@
+import { wsFlightSubmissionPath } from '../../../lib/recordIdentity';
 import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 /**
  * InboxView — the fresh, mobile-first conversation inbox for /ws/inbox (FEAT-004).
@@ -392,7 +393,7 @@ const InboxView: React.FC = () => {
                         <div className="ib-body" style={ { overflowWrap: 'anywhere' } }>
                           <strong>Flight search · { m.flowReference }</strong>
                           { m.flowAnswers?.map( row => <div key={ row.question }>{ row.question } · { row.answer }</div> ) }
-                          { m.flowSubmissionId && <a href={ '/ws/operations/communications?view=manage&section=flow-responses&flow=F009&submission=' + encodeURIComponent( m.flowSubmissionId ) }>View submission</a> }
+                          { m.flowSubmissionId && <a href={ wsFlightSubmissionPath( m.flowSubmissionId ) }>View submission</a> }
                         </div>
                       ) : m.content ? (
                         <span className="ib-body">{ m.content }</span>

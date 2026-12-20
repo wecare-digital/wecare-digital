@@ -17,6 +17,11 @@ interface Entry {
   path: (id: string, hint?: string) => string;
 }
 const enc = encodeURIComponent;
+
+/** Flow responses are a WhatsApp tool inside Communications, not a top-level section. */
+export function wsFlightSubmissionPath(id: string): string {
+  return '/ws/operations/communications?view=manage&section=whatsapp&tool=flow-responses&flow=F009&submission=' + enc(id);
+}
 /** Canonical WS Orders deep link for WS-owned callers. The global staff registry
  * stays on legacy destinations until each record type passes migration parity. */
 export function wsOrderRecordPath(reference: string | null | undefined): string | null {

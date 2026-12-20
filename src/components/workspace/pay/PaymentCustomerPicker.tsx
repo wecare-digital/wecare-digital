@@ -1,4 +1,6 @@
 import React from 'react';
+import { useRouter } from 'next/router';
+import { paymentCustomerId } from '../../../lib/wsContactRoute';
 import * as api from '../../../api/client';
 import PaymentCustomerEditor from './PaymentCustomerEditor';
 import Button from '../../ui/Button';
@@ -6,6 +8,11 @@ import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 
 export default function PaymentCustomerPicker({customer,onSelect,requireAddress=false}:{customer:api.Contact|null;onSelect:(customer:api.Contact|null)=>void;requireAddress?:boolean}) {
   const identity=React.useId(),searchId='payment-customer-search-'+identity,titleId='payment-customer-title-'+identity;
+  const router = useRouter();
+  const linked = router.pathname === '/ws/operations/collect' || router.pathname === '/ws/operations/vault'
+    ? paymentCustomerId(router.query) : undefined;
+  const [browse, setBrowse] = React.useState(false);
+  const exact = !browse && linked !== undefined;
   const [query,setQuery]=React.useState('');
   const [rows,setRows]=React.useState<api.Contact[]>([]);
   const [loading,setLoading]=React.useState(true);
@@ -13,6 +20,23 @@ export default function PaymentCustomerPicker({customer,onSelect,requireAddress=
   const [editing,setEditing]=React.useState<'new'|'edit'|null>(null);
   const [revision,setRevision]=React.useState(0);
   React.useEffect(()=>{let active=true;setLoading(true);setError('');
+    if (exact) {
+      setRows([]);
+      if (!linked) {
+        setError('Invalid customer link. Search manually to continue.');
+        setLoading(false);
+      } else {
+        void api.getContactResult(linked).then(result => {
+          if (!active) return;
+          const row = result.ok ? result.data : null;
+          if (row?.id && row.phone && !row.deletedAt && !row.archivedAt) setRows([row]);
+          else setError('Linked customer unavailable. Check the record before continuing.');
+        }).catch(() => {
+          if (active) setError('Could not verify the linked customer.');
+        }).finally(() => { if (active) setLoading(false); });
+      }
+      return () => { active = false; };
+    }
     const timer=setTimeout(()=>{void(query.trim()?api.searchContactsResult(query,40):api.listContactsResult()).then(result=>{
       if(!active)return;if(!result.ok){setError(result.failure.message||'Customer lookup failed.');setRows([]);return;}
       // A retention lock protects identity/history from edits and deletion. It
@@ -20,11 +44,15 @@ export default function PaymentCustomerPicker({customer,onSelect,requireAddress=
       setRows(result.data.filter(row=>!!row.id&&!!row.phone&&!row.deletedAt&&!row.archivedAt));
     }).catch(()=>{if(active){setError('Customers could not be loaded. Retry the search.');setRows([]);}}).finally(()=>{if(active)setLoading(false);});},query.trim()?250:0);
     return()=>{active=false;clearTimeout(timer);};
-  },[query,revision]);
+  },[query,revision,exact,linked]);
   return <section className="customer-picker" aria-labelledby={titleId}>
     <header><div><small>1 · CUSTOMER</small><h2 id={titleId}>Who is this payment for?</h2></div><Button variant="secondary" size="sm" type="button" onClick={()=>setEditing('new')}>New customer</Button></header>
     {editing?<PaymentCustomerEditor requireAddress={requireAddress} customer={editing==='edit'?customer||undefined:undefined} onCancel={()=>setEditing(null)} onSaved={saved=>{onSelect(saved);setEditing(null);setRevision(n=>n+1);}}/>:<>
-      {!customer&&<div className="search"><WorkspaceSearchField id={searchId} label="Search by name, WhatsApp number or email" value={query} onChange={setQuery} style={{flex:'1 1 240px'}}/><Button variant="secondary" size="sm" type="button" onClick={()=>setRevision(n=>n+1)} disabled={loading}>Reload</Button></div>}
+      {exact && !customer && <div className="search">
+        <p role="status">Verify the linked customer before selecting them.</p>
+        <Button variant="secondary" type="button" onClick={()=>{setRows([]);setBrowse(true);}}>Search all customers</Button>
+      </div>}
+      {!exact&&!customer&&<div className="search"><WorkspaceSearchField id={searchId} label="Search by name, WhatsApp number or email" value={query} onChange={setQuery} style={{flex:'1 1 240px'}}/><Button variant="secondary" size="sm" type="button" onClick={()=>setRevision(n=>n+1)} disabled={loading}>Reload</Button></div>}
       {error&&<p role="alert">{error}</p>}
       {customer&&<div className="selected"><div><small>Selected customer</small><strong>{customer.name||'Customer'}</strong><span>{customer.phone}</span>{customer.locked&&<small>Identity protected for record retention · available for payment</small>}</div><div><Button variant="secondary" size="sm" type="button" onClick={()=>setEditing('edit')}>Edit customer</Button><Button variant="ghost" size="sm" type="button" onClick={()=>onSelect(null)}>Change customer</Button></div></div>}
       {!customer&&<div className="results" aria-busy={loading}>{loading?<p role="status">Searching customers…</p>:rows.map(row=><Button data-wcs="components-workspace-pay-paymentcustomerpicker" variant="bare" key={row.id} onClick={()=>onSelect(row)}><strong>{row.name||'Unnamed customer'}</strong><span>{row.phone}</span>{row.locked&&<small>Protected identity</small>}</Button>)}</div>}

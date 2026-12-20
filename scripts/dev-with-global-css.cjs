@@ -19,6 +19,10 @@ function watchGlobalCss(root, sources, regenerate, {
     }, debounce);
   };
   for (const path of paths) watchFile(path, { interval, persistent: false }, changed);
+  // watchFile takes its first stat asynchronously. A save between predev
+  // and that first stat becomes the baseline and produces no change event.
+  // Reconcile once after registration, coalescing any immediate saves.
+  changed();
   return () => {
     clearTimeout(timer);
     for (const path of paths) unwatchFile(path, changed);

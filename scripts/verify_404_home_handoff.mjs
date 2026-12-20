@@ -16,7 +16,7 @@ assert.ok(['http:', 'https:'].includes(origin.protocol), 'HTTP(S) base required'
 const read = name => JSON.parse(readFileSync(new URL('../config/' + name, import.meta.url), 'utf8'));
 const current = read('public-pages.json').pages.map(page => page.path.replace(/\/+$/, '') || '/');
 const revision = await verifyQaRevision(origin);
-const missing = missingPublicPaths(origin, randomUUID(), ['/elsewhere/air/', ...process.argv.slice(2)]);
+const missing = missingPublicPaths(origin, randomUUID(), ['/elsewhere/air/', '/relay-os/', '/sutra/', ...process.argv.slice(2)]);
 const valid = [...new Set(current.map(path => path === '/' ? '/' : path + '/'))];
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ serviceWorkers: 'block' });
