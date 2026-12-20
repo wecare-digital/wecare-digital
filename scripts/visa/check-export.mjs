@@ -77,6 +77,9 @@ for(const p of data){
 }
 const slugs = new Set(data.map(p=>p.slug));
 assert.deepEqual(new Set(Object.keys(officialSources)),slugs,'Every guide needs a reference');
+// European Commission Schengen area and consular directory, checked 20 December 2026.
+const schengen = new Set('AT BE BG HR CZ DK EE FI FR DE GR HU IS IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE CH'.split(' '));
+assert.equal(data.filter(p=>schengen.has(p.code)).length,29);
 for (const [slug,entry] of Object.entries(officialSources)) {
   assert.ok(slugs.has(slug),'Official sources key is not a real slug: '+slug);
   assert.ok(Array.isArray(entry.sources) && entry.sources.length>0,slug);
@@ -89,6 +92,11 @@ for (const [slug,entry] of Object.entries(officialSources)) {
   assert.ok(html.indexOf('Guide review pending.') < html.indexOf('aria-label="Order your guide"'),slug);
   assert.ok(html.includes('href="#before-you-apply"') && html.includes('id="before-you-apply"'),slug);
   const hosts = new Set(entry.sources.map(source=>new URL(source.url).hostname));
+  assert.equal(hosts.has('home-affairs.ec.europa.eu'),schengen.has(product.code),slug);
+  assert.equal(product.question.includes('Schengen'),schengen.has(product.code),slug);
+  assert.equal(html.includes('For a short visit across several Schengen countries'),schengen.has(product.code),slug);
+  assert.equal(html.includes('These contacts are for referrals.'),entry.sources.some(s=>s.label.includes('territorial enquiries')),slug);
+  assert.ok(html.includes('data-purpose-check="Tourist"') && html.includes('check entry and transit rules'),slug);
   if (hosts.has('idprotocolmea.gov.in')) {
     assert.ok(hosts.has('www.mea.gov.in'),slug+' needs a separate mission contact resource');
     assert.ok(html.includes('If the directory asks for validation'),slug);

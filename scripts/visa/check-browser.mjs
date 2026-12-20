@@ -79,13 +79,20 @@ try{
     for(const name of ['Work','Tourist','Work']){
       const tab=p.getByRole('tab',{name:new RegExp('^'+name)});
       await tab.click();assert.equal(await tab.getAttribute('aria-selected'),'true');
+      const guidance=p.locator('#visa-order [data-purpose-check]');
+      assert.equal(await guidance.getAttribute('data-purpose-check'),name);
+      assert.match(await guidance.innerText(),name==='Work'?/Before working in Singapore/:/For a visit to Singapore/);
     }
     for(const name of ['Which documents may be required?','What are the fees and processing times?','Where can an application be submitted?','Is filing included in the kit?','How is the guide delivered?']){
       const summary=p.locator('summary').filter({hasText:name});
       await summary.click();assert.ok(await summary.evaluate(el=>el.parentElement.open));
     }
     const sources=p.getByRole('region',{name:'Official sources'});
-    assert.ok(await sources.locator('a[href^="https://www.ica.gov.sg/"]').isVisible());
+    for(const href of [
+      'https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/entry-requirements',
+      'https://www.ica.gov.sg/enter-transit-depart/transiting-singapore',
+      'https://www.mom.gov.sg/passes-and-permits',
+    ])assert.ok(await sources.locator(`a[href="${href}"]`).isVisible(),href);
     await p.getByText(/Singapore work guide in Vault/).waitFor();
     await tourist.click();
     await p.getByText(/Singapore tourist guide in Vault/).waitFor();
