@@ -83,6 +83,7 @@ interface Line {
 }
 
 interface Step {
+  benefit?: 'context' | 'updates' | 'followup';
   /** The service that did the work, shown in the call-line pill and the hue rail. */
   service: string;
   /** The cumulative ELAPSED time at this step - a monotonically non-decreasing running
@@ -166,6 +167,7 @@ const STEPS: Step[] = [
     ],
   },
   {
+    benefit: 'context',
     service: 'contacts', time: '61ms',
     lines: [
       { type: '$', text: 'contacts.get(customer)' },
@@ -174,6 +176,7 @@ const STEPS: Step[] = [
     ],
   },
   {
+    benefit: 'context',
     service: 'crm', time: '74ms',
     lines: [
       { type: '$', text: 'crm.log(interaction)' },
@@ -230,6 +233,7 @@ const STEPS: Step[] = [
     ],
   },
   {
+    benefit: 'context',
     service: 'kb', time: '512ms',
     lines: [
       { type: '$', text: 'kb.query(topic=delivery)' },
@@ -238,6 +242,7 @@ const STEPS: Step[] = [
     ],
   },
   {
+    benefit: 'updates',
     service: 'ai', time: '811ms',
     lines: [
       { type: '$', text: 'ai.generate(reply, ctx=#WD-4821)' },
@@ -247,6 +252,7 @@ const STEPS: Step[] = [
     ],
   },
   {
+    benefit: 'updates',
     service: 'shortener', time: '828ms',
     lines: [
       { type: '$', text: 'links.shorten(order_url)' },
@@ -255,6 +261,7 @@ const STEPS: Step[] = [
     ],
   },
   {
+    benefit: 'updates',
     service: 'messaging', time: '857ms',
     lines: [
       { type: '$', text: 'messaging.dispatch(draft, channels=5)' },
@@ -271,6 +278,7 @@ const STEPS: Step[] = [
     ],
   },
   {
+    benefit: 'followup',
     service: 'automation', time: '868ms',
     lines: [
       { type: '$', text: 'rules.eval(order=#WD-4821)' },
@@ -279,6 +287,7 @@ const STEPS: Step[] = [
     ],
   },
   {
+    benefit: 'followup',
     service: 'queue', time: '2.07s',
     lines: [
       { type: '$', text: 'queue.worker <- email.send' },
@@ -288,6 +297,7 @@ const STEPS: Step[] = [
     ],
   },
   {
+    benefit: 'updates',
     service: 'analytics', time: '2.08s',
     lines: [
       { type: '$', text: 'analytics.track(delivery)' },
@@ -296,6 +306,7 @@ const STEPS: Step[] = [
     ],
   },
   {
+    benefit: 'followup',
     service: 'sla', time: '2.09s',
     lines: [
       { type: '$', text: 'sla.track(#WD-4821)' },
@@ -304,6 +315,7 @@ const STEPS: Step[] = [
     ],
   },
   {
+    benefit: 'updates',
     service: 'whatsapp', time: '2.1s',
     lines: [
       { type: '$', text: 'wa.order_status(#WD-4821)' },
@@ -542,8 +554,13 @@ const WorkflowTerminal: React.FC = () => {
         };
       };
       const first = limits();
+      // Keep the active command near the top on narrow displays, without
+      // skipping any part of a tall step or scrolling the page itself.
+      const target = STEPS[ index ].benefit && box.clientWidth < 600
+        ? first.start - 48
+        : box.scrollTop;
       box.scrollTop = first.end <= first.start
-        ? Math.min( first.start, Math.max( first.end, box.scrollTop ) )
+        ? Math.min( first.start, Math.max( first.end, target ) )
         : first.start;
       const advance = () => {
         if ( cancelled ) return;
@@ -597,6 +614,7 @@ const WorkflowTerminal: React.FC = () => {
   return (
     <section
       className={ `wt-wrap ${paused ? 'is-paused' : ''} ${done ? '' : 'is-playing'}`.trim() }
+      data-benefit={ visible[ completed ]?.benefit }
       ref={ rootRef }
       aria-label="How a workflow runs"
     >
@@ -826,6 +844,35 @@ const WorkflowTerminal: React.FC = () => {
         </div>
       </div>
 
+      {/* The same settled index drives is-running and the adjacent home benefit.
+          Keep the existing paging for steps taller than the terminal. */}
+      <style jsx global>{`
+        .home-flow .wt-wrap[data-benefit="context"]{--sync-glow:#7df59c;--sync-shade:#153b29}
+        .home-flow .wt-wrap[data-benefit="updates"]{--sync-glow:#7bb6ff;--sync-shade:#142d52}
+        .home-flow .wt-wrap[data-benefit="followup"]{--sync-glow:#ce92ff;--sync-shade:#351d4c}
+        .home-flow .wt-wrap[data-benefit] .wt-step.is-running .wt-code{
+          background:linear-gradient(90deg,var(--sync-shade),transparent);
+          box-shadow:-5px 0 var(--sync-shade);border-radius:7px;--ink:var(--sync-glow)
+        }
+        .home-flow .wt-wrap[data-benefit] .wt-step.is-running .wt-dot{
+          background:var(--sync-glow);border-color:var(--sync-glow);
+          box-shadow:0 0 0 4px var(--sync-shade),0 0 13px var(--sync-glow)
+        }
+        .home-flow .home-flow-list li{position:relative;border-radius:0 12px 12px 0}
+        .home-flow:has(.wt-wrap[data-benefit="context"]) .home-flow-list li:first-child{--sync-fill:#e8f8eb;--sync-marker:""}
+        .home-flow:has(.wt-wrap[data-benefit="updates"]) .home-flow-list li:nth-child(2){--sync-fill:#edf3ff;--sync-marker:""}
+        .home-flow:has(.wt-wrap[data-benefit="followup"]) .home-flow-list li:nth-child(3){--sync-fill:#f4ecff;--sync-marker:""}
+        .home-flow .home-flow-list li{background-color:var(--sync-fill,transparent)}
+        @media(prefers-reduced-motion:no-preference){
+          .home-flow .home-flow-list li{transition:background-color .33s ease}
+          .home-flow .home-flow-list li::after{
+            content:var(--sync-marker,none);position:absolute;inset-block:0;inset-inline-start:0;
+            border-inline-start:3px solid;border-inline-start-color:inherit;
+            transform-origin:top;animation:home-sync-line .45s ease-out
+          }
+          @keyframes home-sync-line{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+        }
+      `}</style>
       <style jsx>{`
         /* position:relative so .wt-play can be placed over the title bar while living OUTSIDE
            the aria-hidden window in the DOM - see the note on the button. */
