@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Radio from '../ui/Radio';
 import { WHATSAPP_PHONES } from '../../config/constants';
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
@@ -25,7 +26,7 @@ export default function AssistedBooking( { offer, search, fare, close }: {
         <fieldset>
           <legend>Flight preference</legend>
           { [ 'This itinerary', 'Similar flights on the same dates' ].map( choice =>
-            <label key={ choice }><input type="radio" name="preference" value={ choice } checked={ preference === choice }
+            <label key={ choice }><Radio name="preference" value={ choice } checked={ preference === choice }
               onChange={ () => setPreference( choice ) } /> { choice }</label> ) }
         </fieldset>
         <p><strong>Assistance fee ₹899</strong> excluding fares.</p>
