@@ -6,7 +6,7 @@
  * custom:partner_waba_id Cognito attribute via GET /partners/me).
  *
  * Customers get no admin controls — no tenant list, no onboarding of others,
- * no disconnect. Those live on the admin-only /workspace/whatsapp/connected-accounts/.
+ * no disconnect. Those remain in the staff Connected Accounts panel.
  */
 import React, { useEffect, useState } from 'react';
 import Layout from '../../../components/Layout';
@@ -28,6 +28,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
     const [ tenant, setTenant ] = useState<any>( null );
     const [ isAdmin, setIsAdmin ] = useState( false );
     const [ profileError, setProfileError ] = useState( '' );
+    const [ readOnly, setReadOnly ] = useState( true );
     const [ linked, setLinked ] = useState<boolean | null>( null );
     const [ wallet, setWallet ] = useState<any>( null );
     const [ ledger, setLedger ] = useState<any[]>( [] );
@@ -107,6 +108,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                     setProfileError( 'Account details could not be verified. Reload to try again.' );
                     return;
                 }
+                setReadOnly( data.readOnly !== false );
                 setTenant( data.tenant || null );
                 setIsAdmin( data.isAdmin === true );
                 const hasAccount = data.linked !== false && !!data.tenant?.wabaId;
@@ -188,6 +190,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                                 ) ) }
                             </div>
                         ) }
+                    { !readOnly && <>
                     <div style={ { marginTop: 12, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } }>
                         <label data-public-integrated-field=""><span>Amount (INR)</span><input data-public-ui="" data-public-neutral-placeholder="" value={ addAmt } onChange={ e => setAddAmt( e.target.value ) } type="number" placeholder="amount (INR)" /></label>
                         <Button variant="primary" size="sm" onClick={ addFunds } disabled={ adding }>
@@ -195,6 +198,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                         </Button>
                     </div>
                     <p style={ { fontSize: 'var(--text-xs)', color: 'var(--public-muted)', marginTop: 8 } }>Your balance updates automatically after payment.</p>
+                    </> }
                     { analytics && (
                         <div style={ { marginTop: 14, paddingTop: 12, borderTop: '1px solid #f0f0f0' } }>
                             <div style={ { fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 6 } }>Usage (last 30 days)</div>
@@ -211,7 +215,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                 </div>
             ) }
 
-            { !loading && !isAdmin && linked && (
+            { !loading && !isAdmin && linked && !readOnly && (
                 <div style={ card }>
                     <h3 style={ { marginTop: 0, fontSize: 'var(--text-base)' } }>Send a message</h3>
                     <p style={ { fontSize: 'var(--text-xs)', color: 'var(--public-muted)', marginTop: 0 } }>Sends from your WhatsApp number. Charged to your prepaid wallet.</p>
