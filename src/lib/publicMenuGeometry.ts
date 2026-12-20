@@ -1,5 +1,5 @@
 interface PublicMenuViewport { left: number; top: number; width: number; height: number }
-interface PublicMenuAnchor { left: number; right: number; bottom: number }
+interface PublicMenuAnchor { left: number; right: number; top?: number; bottom: number }
 interface PublicMenuGeometryInput {
   viewport: PublicMenuViewport;
   anchor: PublicMenuAnchor;
@@ -8,6 +8,7 @@ interface PublicMenuGeometryInput {
   safeLeft: number;
   safeRight: number;
   safeBottom: number;
+  verticalSegments?: readonly { top: number; height: number }[];
   horizontalSegments?: readonly { left: number; width: number }[];
 }
 
@@ -23,8 +24,17 @@ export function menuViewportWithinPane( viewport: PublicMenuViewport, anchor: Pi
 }
 
 /** Layout-viewport coordinates, constrained to the current visible viewport. */
-export function publicMenuGeometry( { viewport, anchor, headerBottom, direction, safeLeft, safeRight, safeBottom, horizontalSegments }: PublicMenuGeometryInput ) {
-  const v = menuViewportWithinPane( viewport, anchor, horizontalSegments );
+export function publicMenuGeometry( { viewport, anchor, headerBottom, direction, safeLeft, safeRight, safeBottom, horizontalSegments, verticalSegments }: PublicMenuGeometryInput ) {
+  let v = menuViewportWithinPane( viewport, anchor, horizontalSegments );
+  // Reuse the intersection calculation on the vertical axis for tabletop posture.
+  if ( verticalSegments?.length ) {
+    const vertical = menuViewportWithinPane(
+      { ...v, left: v.top, width: v.height },
+      { left: anchor.top ?? anchor.bottom, right: anchor.bottom },
+      verticalSegments.map( pane => ( { left: pane.top, width: pane.height } ) ),
+    );
+    v = { ...v, top: vertical.left, height: vertical.width };
+  }
   const compact = v.width < 768;
   const gutter = compact ? 16 : 24;
   const leftEdge = v.left + Math.min( Math.max( gutter, safeLeft ), v.width / 3 );

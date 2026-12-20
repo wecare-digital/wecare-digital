@@ -35,12 +35,23 @@ export default function VisaGuide({product:p}:Props) {
   const message='Please check availability for '+context;
   const amber=PUBLIC_SHELF_CARD_PALETTE[0];
   return <main className={styles.page}>
-    <div className={styles.flow}>
+    <div className={styles.guide}>
     <PageMeta title={p.title} description={p.meta} path={p.path} jsonLd={[{
       '@context':'https://schema.org','@type':'Service',name,description:p.description,
       url:'https://wecare.digital'+p.path,identifier:p.sku,provider:{'@type':'Organization',name:'WECARE.DIGITAL'},
+    },{
+      '@context':'https://schema.org','@type':'BreadcrumbList',
+      itemListElement:[
+        {'@type':'ListItem',position:1,name:'Home',item:'https://wecare.digital/'},
+        {'@type':'ListItem',position:2,name:'All destinations',item:'https://wecare.digital/elsewhere/visa/'},
+        {'@type':'ListItem',position:3,name:p.name,item:'https://wecare.digital'+p.path},
+      ],
     }]} />
-    <Link href="/elsewhere/visa/">← All destinations</Link>
+    <nav aria-label="Breadcrumb" className={styles.trail}>
+      <Link href="/">Home</Link><span aria-hidden="true">/</span>
+      <Link href="/elsewhere/visa/">All destinations</Link><span aria-hidden="true">/</span>
+      <span aria-current="page">{p.name}</span>
+    </nav>
     <div><h1>{p.name} <mark style={{background:PUBLIC_SHELF_CARD_PALETTE[3].fill}}>Visa</mark></h1>
       <p>{residence} → {p.name}</p></div>
     <section className={styles.offer} style={{background:amber.fill,borderColor:amber.accent,'--wc-action-fill':amber.accent,'--wc-action-glyph-fill':amber.fill} as React.CSSProperties}>
@@ -52,9 +63,10 @@ export default function VisaGuide({product:p}:Props) {
       <div>✓ Document checklist and filing steps<br/>✓ Official fee and timing guidance</div>
       <small>Base price excludes taxes, charges, official fees and filing help.</small>
       {released ? <a data-wc-action="primary" data-wc-action-arrow="" href="#guide-order">Review total</a> : <strong>Enquiries only · Online orders are closed.</strong>}
-      <a data-wc-action={released?"secondary":"primary"} data-wc-action-arrow="" href={whatsappKeywordLink(message)}>Check availability</a>
+      <a data-wc-action={released?"secondary":"primary"} data-wc-action-arrow="" href={whatsappKeywordLink(message)} aria-label="Check availability on WhatsApp">Check availability</a>
       <details className={styles.fold}><summary>Preview kit</summary><p>{p.description}</p></details>
     </section>
+    <div className={styles.preparation}>
     <section className={styles.group}>
       <h2>Need form filling help?</h2>
       <p>Quoted separately.</p>
@@ -93,6 +105,7 @@ export default function VisaGuide({product:p}:Props) {
         <a href="https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/transit-through-singapore">ICA transit guidance →</a>
       </details>}
     </section>
+    </div>
     {released && <section id="guide-order" className={styles.group}>
       <h2>Order your guide</h2>
       <p>The guide price excludes GST, Express, Delight and payment convenience charges. Review the full total before paying. Government fees, application centre costs and assisted filing are separate. Only the issuing authority decides approval and timing.</p>

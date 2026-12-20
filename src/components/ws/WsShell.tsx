@@ -547,7 +547,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
               calc(20px + env(safe-area-inset-bottom,0px))
               max(18px,env(safe-area-inset-left,0px));
             padding-top:max(22px,env(safe-area-inset-top,0px));
-            background:#ffffff;
+            background:var(--ws-paper,#fff);
             border-inline-end:2px solid var(--public-brand-lime,#d1f470);
             box-sizing:border-box;
           }

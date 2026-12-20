@@ -20,11 +20,31 @@ const featured = ['SG','JP','FR','CA'];
 const ordered = [...featured.flatMap(code => products.filter(p => p.code === code)),
   ...products.filter(p => !featured.includes(p.code))];
 
+const palette = new Map(ordered.map((p,i)=>[p.code, PUBLIC_SHELF_CARD_PALETTE[i%4]]));
+const groups = new Map<string, typeof products>();
+for (const product of [...products].sort((a,b)=>a.name.localeCompare(b.name,'en'))) {
+  const initial = normalize(product.name)[0].toUpperCase();
+  if (!groups.has(initial)) groups.set(initial, []);
+  groups.get(initial)!.push(product);
+}
+
+// Restore only this history entry on client-side Back. Never persist search text to storage.
+let previous: {key:string;term:string;page:number;sort:string;href:string} | undefined;
 export default function VisaDirectory() {
   const [term,setTerm] = useState('');
   const [page,setPage] = useState(0);
   const [sort,setSort] = useState('featured');
   React.useEffect(()=>{
+    const saved = previous;
+    if (saved?.key && saved.key === window.history.state?.key) {
+      setTerm(saved.term);
+      setSort(saved.sort);
+      setPage(saved.page);
+      const frame = requestAnimationFrame(()=>{
+        document.querySelector<HTMLAnchorElement>('main a[href="'+saved.href+'"]')?.focus();
+      });
+      return ()=>cancelAnimationFrame(frame);
+    }
     setTerm((new URLSearchParams(window.location.search).get('q') || '').slice(0,120));
   },[]);
   const matches = ordered.filter(p => normalize([p.name,p.sku,p.code,aliases[p.code]].join(' ')).includes(normalize(term)));
@@ -37,7 +57,12 @@ export default function VisaDirectory() {
     <main className={styles.page}>
       <div className={styles.badge}><BrandLockup compact iconOnly /> Visa services</div>
       <h1>Where are you <mark style={{background:PUBLIC_SHELF_CARD_PALETTE[2].fill}}>travelling?</mark></h1>
-      <div className={styles.flow}>
+      <div className={styles.flow} onClickCapture={event=>{
+        const link = (event.target as Element).closest('a');
+        if(link?.pathname.startsWith('/elsewhere/visa/')) {
+          previous = {key:window.history.state?.key, term, page, sort, href:link.pathname};
+        }
+      }}>
         <BlogSearch value={term} onChange={value=>{setPage(0);setTerm(value.slice(0,120));}}
           resultCount={matches.length} totalCount={products.length} action="/elsewhere/visa/"
           inputId="visa-search" label="Search destinations" placeholder="Destination or SKU" noun="destinations" />
@@ -48,8 +73,8 @@ export default function VisaDirectory() {
         </div>
         {closed && <p>Enquiries only · Online orders are closed.</p>}
         {last<0 && <Button type="button" variant="secondary" onClick={()=>{setTerm('');setPage(0);}}>Clear search</Button>}
-        <div className={styles.grid}>{current.map((p,i)=>
-          <ShopCard key={p.sku} query={term} palette={PUBLIC_SHELF_CARD_PALETTE[i]}
+        <div className={styles.grid}>{current.map(p=>
+          <ShopCard key={p.sku} query={term} palette={palette.get(p.code)}
             listing={{name:p.name,slug:p.slug,sku:p.sku,href:p.path,source:'catalogue',blurb:'DIY Visa Kit'}}
             description={!closed&&!guideReleased(p.sku)?'DIY Visa Kit · Enquiry only':'DIY Visa Kit'}
             price={PRODUCT_CHECKOUT[p.slug].formattedPrice} />
@@ -60,9 +85,23 @@ export default function VisaDirectory() {
           <Button variant="secondary" size="sm" type="button" disabled={page===last} aria-label="Next destinations" onClick={()=>setPage(page+1)}>→</Button>
         </nav>}
         <p>Base prices exclude taxes and charges. Official fees and assisted filing are separate.</p>
-        <details className={styles.fold}><summary>All destinations</summary>
-          <ul>{products.map(p => <li key={p.sku}><Link prefetch={false} href={p.path}>{p.name}</Link></li>)}</ul>
-        </details>
+        <section aria-labelledby="destinations">
+          <h2 id="destinations">All destinations A–Z</h2>
+          <nav className={styles.letters} aria-label="Jump to a letter">
+            {Array.from(groups.keys(),letter=><a key={letter} href={'#visa-'+letter}>{letter}</a>)}
+          </nav>
+          <div className={styles.index}>
+            {Array.from(groups,([letter,items])=>
+              <section key={letter}>
+                <h3 id={'visa-'+letter} tabIndex={-1}>{letter}</h3>
+                <ul>{items.map(p=><li key={p.sku}>
+                  <Link prefetch={false} href={p.path}>{p.name}</Link>
+                </li>)}</ul>
+                <a href="#destinations">Back to A–Z ↑</a>
+              </section>
+            )}
+          </div>
+        </section>
         <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your personalised guide and optional assisted filing quote are delivered digitally via WhatsApp." />
       </div>
     </main>

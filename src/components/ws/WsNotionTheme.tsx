@@ -11,8 +11,8 @@ const WsNotionTheme: React.FC = () => (
   /* Workspace document tokens must NOT leak into the shared public header, share dock or footer on the /ws login. */
   .ws-shell.ws-notion {
     --ws-canvas:#fbfbfa;
-    --ws-paper:#ffffff;
-    --ws-sidebar:#ffffff;
+    --ws-paper:var(--color-bg);
+    --ws-sidebar:var(--ws-paper);
     --ws-soft-panel:#fbfcf9;
     --ws-ink:var(--public-forest-ink);
     --ws-muted:var(--public-muted);
@@ -50,7 +50,7 @@ const WsNotionTheme: React.FC = () => (
      owned by WsShell's scoped layout CSS so it cannot lose a cascade race.
      This global theme owns only the white sidebar surface. */
   .ws-shell.ws-notion .ws-sidebar {
-    background:#ffffff;
+    background:var(--ws-paper,#fff);
   }
   /* The same Inter supporting-text scale and tracking used by /auth;
      navigation is not a second uncoordinated typography system. */

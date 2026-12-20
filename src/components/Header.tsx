@@ -196,8 +196,13 @@ const Header: React.FC = () => {
         left: Number.parseFloat( innerStyle.getPropertyValue( '--home-menu-pane-left-' + i ) ),
         width: Number.parseFloat( innerStyle.getPropertyValue( '--home-menu-pane-width-' + i ) ),
       } ) ) : undefined;
+    const verticalSegments = window.matchMedia( '(vertical-viewport-segments: 2)' ).matches
+      ? [ 0, 1 ].map( i => ( {
+        top: Number.parseFloat( innerStyle.getPropertyValue( '--menu-pane-top-' + i ) ),
+        height: Number.parseFloat( innerStyle.getPropertyValue( '--menu-pane-height-' + i ) ),
+      } ) ) : undefined;
     const geometry = publicMenuGeometry( {
-      viewport, horizontalSegments, anchor: trigger.getBoundingClientRect(), headerBottom: header.getBoundingClientRect().bottom,
+      viewport, horizontalSegments, verticalSegments, anchor: trigger.getBoundingClientRect(), headerBottom: header.getBoundingClientRect().bottom,
       direction: innerStyle.direction,
       safeLeft: number( innerStyle.paddingLeft ), safeRight: number( innerStyle.paddingRight ),
       safeBottom: number( innerStyle.getPropertyValue( '--safe-bottom' ) ),
@@ -225,6 +230,8 @@ const Header: React.FC = () => {
     visual?.addEventListener( 'resize', scheduleGeometry );
     visual?.addEventListener( 'scroll', scheduleGeometry );
     const foldQuery = window.matchMedia( '(horizontal-viewport-segments: 2)' );
+    const stackedQuery = window.matchMedia( '(vertical-viewport-segments: 2)' );
+    stackedQuery.addEventListener?.( 'change', scheduleGeometry );
     foldQuery.addEventListener?.( 'change', scheduleGeometry );
     const observed = rootRef.current?.closest<HTMLElement>( '.hdr-in' ) || rootRef.current;
     const observer = typeof ResizeObserver !== 'undefined' && observed
@@ -238,6 +245,7 @@ const Header: React.FC = () => {
       window.removeEventListener( 'resize', scheduleGeometry );
       visual?.removeEventListener( 'resize', scheduleGeometry );
       visual?.removeEventListener( 'scroll', scheduleGeometry );
+      stackedQuery.removeEventListener?.( 'change', scheduleGeometry );
       foldQuery.removeEventListener?.( 'change', scheduleGeometry );
       observer?.disconnect();
       directionObserver?.disconnect();
@@ -855,8 +863,8 @@ const Header: React.FC = () => {
            hairline gives it a visible, tappable chip while staying quieter than the
            lime hover state below it. Hover/focus/expanded still brighten to the lime
            tint, so the interaction feedback is unchanged. */
-        .nav-trigger{min-width:46px;min-height:46px;background:#f4f7ee;border:0;border-radius:10px;cursor:pointer;padding:8px;display:flex;align-items:center;justify-content:center;
-          transition:background-color .18s ease} :global([data-wcs="components-header"].nav-trigger){min-width:46px;min-height:46px;background:#f4f7ee;border:0;border-radius:10px;cursor:pointer;padding:8px;display:flex;align-items:center;justify-content:center;
+        .nav-trigger{min-width:46px;min-height:46px;background:var(--public-menu-trigger);border:0;border-radius:10px;cursor:pointer;padding:8px;display:flex;align-items:center;justify-content:center;
+          transition:background-color .18s ease} :global([data-wcs="components-header"].nav-trigger){min-width:46px;min-height:46px;background:var(--public-menu-trigger);border:0;border-radius:10px;cursor:pointer;padding:8px;display:flex;align-items:center;justify-content:center;
           transition:background-color .18s ease}
         /* THE HOVER STATE INVERTS NOW, because the old one was not a state change at all.
            rgba(209,244,112,.22) over the white header composites to rgb(245,253,224), which
@@ -1159,6 +1167,14 @@ const Header: React.FC = () => {
            "Request Amendment" on one line. Measured rather than guessed: at 19px/17px
            the widest label needs ~210px of row, so three columns stop fitting inside
            the 1252px measure once the viewport is under ~820px. */
+        @media(vertical-viewport-segments:2){
+          .hdr-in{
+            --menu-pane-top-0:env(viewport-segment-top 0 0);
+            --menu-pane-height-0:env(viewport-segment-height 0 0);
+            --menu-pane-top-1:env(viewport-segment-top 0 1);
+            --menu-pane-height-1:env(viewport-segment-height 0 1);
+          }
+        }
         @media(horizontal-viewport-segments:2){
           .hdr-in{
             --home-menu-pane-left-0:env(viewport-segment-left 0 0);

@@ -12,12 +12,25 @@ function checkLandmark(html,path) {
 }
 checkLandmark(directory,'Visa directory');
 assert.equal(data.length,250);
+assert.match(directory,/data-public-search-field="standard"/);
+const index=directory.split('<section aria-labelledby="destinations">')[1]?.split('</main>')[0];
+assert.ok(index,'Missing server-rendered A–Z');
+const links=[...index.matchAll(/<a\b[^>]* href="(\/elsewhere\/visa\/[^"]+\/)"/g)].map(match=>match[1]);
+assert.deepEqual(links.sort(),data.map(p=>p.path).sort(),'Exactly one initial index anchor per guide');
 for (const key of ['path','sku','slug','productId','title','meta']) {
   assert.equal(new Set(data.map(row=>row[key])).size,250,key);
 }
 for(const p of data){
   const html=read('out'+p.path+'index.html');
   checkLandmark(html,p.path);
+  const graph=[...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)].map(m=>JSON.parse(m[1]));
+  const trails=graph.filter(node=>node['@type']==='BreadcrumbList');
+  assert.equal(trails.length,1,p.path);
+  assert.deepEqual(trails[0].itemListElement.map(item=>[item.position,item.name,item.item]),[
+    [1,'Home','https://wecare.digital/'],[2,'All destinations','https://wecare.digital/'],[3,p.name,'https://wecare.digital'+p.path],
+  ],p.path);
+  assert.ok(graph.some(node=>node['@type']==='Service' && node.identifier===p.sku && node.url==='https://wecare.digital'+p.path),p.path);
+  assert.match(html,/aria-label="Breadcrumb"/);
   assert.match(p.sku,/^[A-Z0-9]{8}$/);
   assert.ok(mappings.includes(`'${p.slug}': line( '${p.productId}', '${p.slug}', '${p.sku}'`),p.sku);
   assert.ok(directory.includes('href="'+p.path+'"'),p.path);
