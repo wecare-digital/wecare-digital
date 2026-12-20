@@ -85,7 +85,7 @@ check(!callingUi.includes('setSmsOnCall') && !callingUi.includes('smsOnCall') &&
       !callingUi.includes('setAutoThumb') && !callingUi.includes('SMS on call'),
       'Calling UI must not offer automatic SMS or reaction switches');
 
-const page = read('src/pages/workspace/payments/index.tsx');
+const page = read('src/panels/workspace/payments/index.tsx');
 const framework = read('src/components/workspace/pay/PaymentFramework.tsx');
 const definitions = read('src/lib/paymentFramework.ts');
 // Check the actual canonical payment console, not retired CSS selectors. The

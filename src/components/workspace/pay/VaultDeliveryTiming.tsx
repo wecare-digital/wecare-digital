@@ -28,7 +28,7 @@ function readVaultTiming( raw: unknown ): Timing | null {
   return { postReceiptAccessGapSeconds: value.postReceiptAccessGapSeconds };
 }
 
-const VaultDeliveryTiming: React.FC<{backHref?: string}> = ({backHref = '/workspace/payments?view=vault'}) => {
+const VaultDeliveryTiming: React.FC<{backHref?: string}> = ({backHref = '/ws/operations/payments?view=vault'}) => {
   const confirm = useConfirm();
   const [ value, setValue ] = React.useState<Timing>( { ...DEFAULTS } );
   const [ loading, setLoading ] = React.useState( true );
