@@ -207,6 +207,38 @@ def _leg(screen, trip, legs, data, digest):
 DEFAULTS = dict(adults="1", children="0", infants="0", infant_seats="0", cabin="Economy")
 
 
+def _continue_trip(data, digest):
+    from lambda_utils.flight_description import parse
+
+    selected = data.get("trip") or ""
+    text = (data.get("query") or "").strip()
+
+    def prompt(message):
+        return {"screen": "TRIP", "data": {"notice": message}}
+
+    if selected and selected not in flight.TRIPS:
+        return prompt("Choose a trip type.")
+    if not selected and not text:
+        return prompt("Choose a trip type or describe your trip.")
+    kind = selected
+    if text:
+        try:
+            kind, _, _ = parse(text, flight.datetime.now(flight.timezone.utc).date())
+        except (KeyError, TypeError, ValueError):
+            return prompt("Check the route and dates, or clear the description to enter details manually.")
+        if selected and kind != selected:
+            label = "Return trip" if kind == "Return" else kind
+            return prompt(f"Your description matches {label}. Change the trip type or edit the description.")
+    return {"screen": "ITINERARY", "data": _itinerary(kind, [], text, digest)}
+
+
+def _single_review(result):
+    # A terminal footer submits the validated request directly. Edits always stay on REVIEW.
+    if result["screen"] != "CHECK":
+        raise ValueError("Unexpected review action")
+    return {"screen": "REVIEW", "data": result["data"]}
+
+
 def route(action, screen, data, token):
     start = {"screen": "TRIP", "data": {}}
     if action == "INIT":
@@ -228,6 +260,8 @@ def route(action, screen, data, token):
         if screen == "PREFILL":
             return _edited(data, digest)
         if screen == "TRIP":
+            if data.get("entry") == "unified":
+                return _continue_trip(data, digest)
             if data.get("inline"):
                 from lambda_utils.flight_description import parse
                 try:
@@ -240,8 +274,12 @@ def route(action, screen, data, token):
         if screen == "CHECK":
             return _check(data, digest)
         if screen == "REVIEW":
-            unpack(data["request"])
-            return {"screen": "CONFIRMATION", "data": dict(request=data["request"])}
+            if data.get("mode") == "review" and data.get("next_step") in (None, "", "search"):
+                form = unpack(data["request"])
+                clean = flight.clean(form)
+                return _single_review(_review(form, clean["trip"], clean["legs"], digest,
+                                              memory=data.get("memory", "")))
+            return _single_review(_check(data, digest))
         trip = data["trip"]
         legs = json.loads(data["history"])
         if trip not in flight.TRIPS or not isinstance(legs, list):
@@ -255,7 +293,9 @@ def route(action, screen, data, token):
                 return {"screen": screen, "data": dict(trip=trip, history=data["history"],
                         notice="Choose up to 9 seats and at most one infant per adult.",
                         **{k: data.get(k) or DEFAULTS[k] for k in PAX})}
-            return _review(form, trip, legs, digest)
+            result = _review(form, trip, legs, digest)
+            # Existing draft sessions still have a CHECK screen until they close.
+            return _single_review(result) if data.get("single_review") else result
     except (KeyError, ValueError, TypeError):
         return start
     return start
