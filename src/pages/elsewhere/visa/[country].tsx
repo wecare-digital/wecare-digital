@@ -96,8 +96,8 @@ function Guide({product:p,tone,official}:Props) {
       <p>Requirements for {p.name} are pending verification. No reviewer or review date is available for this guide. Confirm eligibility with the immigration authority for your nationality, residence, travel purpose and itinerary.</p>
       <details className={styles.fold} style={questionTone(0)}>
         <summary>Which documents may be required?</summary>
-        <ul><li>Check which travel document you need and how long it must remain valid for {p.name}.</li><li>Check whether you need recent photographs and proof of travel dates.</li><li>Proof of funds and accommodation or an invitation, where requested.</li></ul>
-        {p.code!=='SG' && p.question && <p><strong>Planning question</strong> {p.question}</p>}
+        <ul><li>Travel document and validity requirements depend on the rules for {p.name}.</li><li>The authority may request recent photographs and proof of travel dates.</li><li>Depending on the trip, it may also request proof of funds, accommodation details or an invitation.</li></ul>
+        {p.code!=='SG' && p.question && <p><strong>Trip details to consider</strong> {p.question}</p>}
         <p>Your itinerary and circumstances may affect the document list. Confirm it with the relevant authority before applying.</p>
       </details>
       <details className={styles.fold} style={questionTone(1)}>
@@ -106,7 +106,7 @@ function Guide({product:p,tone,official}:Props) {
       </details>
       <details className={styles.fold} style={questionTone(2)}>
         <summary>Where can an application be submitted?</summary>
-        <p>Confirm where to apply with the authority for {p.name} before sending documents. The correct submission channel for your circumstances is unverified.</p>
+        <p>The submission method for {p.name} is unverified. The relevant authority can confirm where to apply based on your place of residence and purpose of travel.</p>
         {official&&<section className={`${styles.group} ${styles.sources}`} aria-label="Official sources">
           <h2>Official sources</h2>
           {official.sources.some(s=>s.url.startsWith('https://home-affairs.ec.europa.eu/'))&&
@@ -122,7 +122,7 @@ function Guide({product:p,tone,official}:Props) {
       </details>
       <details className={styles.fold} style={questionTone(3)}>
         <summary>Is filing included in the kit?</summary>
-        <p>The kit includes a checklist and instructions for self-filing. Assisted filing costs extra.</p>
+        <p>No. The kit includes a checklist and instructions for self-filing. Assisted filing costs extra.</p>
       </details>
       <details className={styles.fold} style={questionTone(4)}>
         <summary>How is the guide delivered?</summary>

@@ -34,6 +34,16 @@ try{
       }).map(el=>[el.tagName,el.className,el.clientWidth,el.scrollWidth]).slice(0,4));
       if(issues.length)findings.push([path,width,issues]);
       if(width===390||width===1280){
+        if(path){
+          const [kit,order,guide]=await Promise.all(['main section:first-of-type','section[aria-label="Order your guide"]','section[aria-labelledby="before-you-apply"]'].map(selector=>p.locator(selector).first().boundingBox()));
+          assert.ok(kit.x<width*0.15 && [order,guide].every(box=>Math.abs(box.x-kit.x)<2),path+' left alignment at '+width);
+          assert.ok(order.y>=kit.y+kit.height-1 && guide.y>=order.y+order.height-1,path+' single column at '+width);
+        }
+        for(const selector of ['details.wc-policy','.ps-kicker','footer.ft-footer']){
+          const element=p.locator(selector);
+          assert.equal(await element.count(),1,path+' '+selector);
+          assert.ok(await element.isVisible(),path+' '+selector+' at '+width);
+        }
         const violations=await p.evaluate(async()=> (await window.axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})).violations.map(v=>[v.id,v.nodes[0].target]));
         if(violations.length)findings.push([path,width,violations]);
       }

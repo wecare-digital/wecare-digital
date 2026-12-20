@@ -51,10 +51,13 @@ for(const p of data){
   const question=p.question.replaceAll('&','&amp;').replaceAll("'",'&#x27;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   const documents=content.split('<summary>Which documents may be required?</summary>')[1]?.split('</details>')[0];
   assert.ok(documents,p.path);
+  assert.match(p.question, /\?$/, p.path);
+  const guidance=content.split('id="before-you-apply"')[1].split('</main>')[0];
+  assert.doesNotMatch(guidance, /\b(?:tell us|we (?:can )?check|apply now|book now|guaranteed approval)\b/i, p.path);
   if (p.code==='SG') {
-    assert.ok(!content.includes('Transiting through Changi?')&&!documents.includes('<p><strong>Planning question</strong> '+question+'</p>'),p.path);
+    assert.ok(!content.includes('Transiting through Changi?')&&!documents.includes('<p><strong>Trip details to consider</strong> '+question+'</p>'),p.path);
   } else {
-    assert.ok(documents.includes('<p><strong>Planning question</strong> '+question+'</p>'),p.path);
+    assert.ok(documents.includes('<p><strong>Trip details to consider</strong> '+question+'</p>'),p.path);
   }
   assert.ok(content.includes(' tourist guide in Vault.'),p.path);
   const graph=[...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)].map(m=>JSON.parse(m[1]));
