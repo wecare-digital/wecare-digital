@@ -100,7 +100,7 @@ export default function VisaDirectory() {
             options={[{value:'',label:'All continents'},...Object.keys(continents).map(value=>({value,label:value}))]} />
         </div>
         {closed && <p>Enquiries only · Online orders are closed.</p>}
-        {last<0 && <p role="status">Try a shorter name, remove the continent filter or browse A–Z below.</p>}
+        {last<0 && <p role="status">Try a shorter name or reset the filters.</p>}
         {(term || region) && <Button type="button" variant="secondary" onClick={()=>{setTerm('');setRegion('');setPage(0);}}>Reset filters</Button>}
         <div className={styles.grid}>{current.map(p=>
           <ShopCard key={p.sku} query={term} palette={palette.get(p.code)}
@@ -109,7 +109,7 @@ export default function VisaDirectory() {
             price="" />
         )}</div>
         {last>0 && <Pagination currentPage={page+1} totalPages={last+1} onPageChange={n=>setPage(n-1)} ariaLabel="Destinations" />}
-        <section className={styles.index} id="guide-directory" aria-labelledby="destinations">
+        <noscript><section className={styles.index} id="guide-directory" aria-labelledby="destinations">
           <h2 id="destinations">Browse destinations A–Z</h2>
           {directory.map(({letter,guides})=>
             <details className={styles.fold} key={letter}>
@@ -119,7 +119,7 @@ export default function VisaDirectory() {
               )}</ul>
             </details>
           )}
-        </section>
+        </section></noscript>
         <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your reviewed guide is delivered digitally through Vault." />
       </div>
     </main>
