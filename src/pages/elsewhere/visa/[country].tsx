@@ -42,6 +42,9 @@ function Guide({product:p,tone,official}:Props) {
   const [type,setType]=useState<'Tourist'|'Work'>('Tourist');
   const description='Compare tourist and work guide options for '+p.name+'. Check official contacts before applying. Guide requirements are pending verification.';
   const released=guideReleased(p.sku);
+  const directory='https://www.mea.gov.in/indian-mission-abroad';
+  const needsDirectory=official?.sources.some(s=>s.url.startsWith('https://www.mea.gov.in/indian-mission?'))
+    && !official.sources.some(s=>s.url===directory);
   return <main data-visa-hero="" className={styles.page}>
     <div className={`${styles.flow} ${styles.country}`}>
     <Head><meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" /></Head>
@@ -116,6 +119,7 @@ function Guide({product:p,tone,official}:Props) {
           <p>Confirm entry and work conditions for your passport, travel dates and route. A diplomatic contact can help identify the issuing authority. Territories may have separate rules.</p>
           {official.sources.some(s=>s.url.includes('/foreign-travel-advice/'))&&<p>UK travel advice is for British passport holders. It does not establish eligibility for Indian passport holders.</p>}
           <ul>{official.sources.map(s=><li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<span className={styles.hidden}> (opens in a new tab)</span></a></li>)}</ul>
+          {needsDirectory && <p>If the mission page does not open, search for {p.name} in the <a href={directory}>Indian missions directory</a>.</p>}
           {official.sources.some(s=>s.url.startsWith('https://idprotocolmea.gov.in/'))&&<p>If the directory asks for validation, use the separate Indian mission reference for contact help. Only the destination authority can confirm entry rules.</p>}
           <small>{`Official links only. Last reviewed ${official.lastReviewed}. Check the official source for current rules.`}</small>
         </section>}

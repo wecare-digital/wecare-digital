@@ -100,6 +100,9 @@ for (const [slug,entry] of Object.entries(officialSources)) {
   assert.equal(html.includes('For a short visit across several Schengen countries'),schengen.has(product.code),slug);
   assert.equal(html.includes('These contacts are for referrals.'),entry.sources.some(s=>s.label.includes('territorial enquiries')),slug);
   assert.ok(html.includes('data-purpose-check="Tourist"') && html.includes('check entry and transit rules'),slug);
+  if (entry.sources.some(s=>s.url.startsWith('https://www.mea.gov.in/indian-mission?'))) {
+    assert.equal(html.split('href="https://www.mea.gov.in/indian-mission-abroad"').length-1,1,slug+' mission fallback');
+  }
   if (hosts.has('idprotocolmea.gov.in')) {
     assert.ok(hosts.has('www.mea.gov.in'),slug+' needs a separate mission contact resource');
     assert.ok(html.includes('If the directory asks for validation'),slug);
