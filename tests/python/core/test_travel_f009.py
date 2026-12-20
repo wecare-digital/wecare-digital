@@ -824,3 +824,36 @@ def test_wdf1_period_minima_across_pages():
     flight._results(flight.clean(BASE, TODAY), "test", _client(offers), db)
     assert all("Lowest total" not in page and "Cheapest" not in page
                for page in db.Table.return_value.put_item.call_args.kwargs["Item"]["pages"])
+
+
+@pytest.mark.parametrize("description,lap,seated,total,infant", [
+    ("1 infant on lap", "1", "0", 43073, "Lap infant ₹6,657"),
+    ("1 baby with a seat", "0", "1", 54624, "Seated infant ₹18,208"),
+])
+def test_family_prefill_validation_and_fares(monkeypatch, description, lap, seated, total, infant):
+    from lambda_utils import flight_journey as j
+    monkeypatch.setattr(j, "verify_launch", lambda *_: "owner")
+    monkeypatch.setattr(j.boto3, "resource", Mock())
+    monkeypatch.setattr(j, "airports", lambda *_: ([{"id": "CCU"}], [{"id": "DEL"}]))
+    monkeypatch.setattr(j, "_summary", lambda *_: "CCU to DEL")
+    query = f"Kolkata-Dehii 2 Jan return 4 Jan, 1 adult, 1 child, {description}"
+    state = j._continue_trip(dict(entry="itinerary", query=query), "owner")["data"]
+    assert (state["infants"], state["infant_seats"]) == (lap, seated)
+    people = j._leg("ITINERARY", "Return", [], dict(state, q_from="Kolkata", q_to="Delhi"), "owner")["data"]
+    both = dict(people, single_review=True, infants="1", infant_seats="1")
+    retry = j.route("data_exchange", "TRAVELLERS", both, "test")
+    assert retry["screen"] == "TRAVELLERS" and "Count each infant once" in retry["data"]["notice"]
+    assert retry["data"]["infants"] == retry["data"]["infant_seats"] == "1"
+    review = j.route("data_exchange", "TRAVELLERS", dict(people, single_review=True), "test")
+    assert review["screen"] == "REVIEW"
+    form = flight.clean(j.unpack(review["data"]["request"]))
+    offer = _offer(total)
+    offer["bounds"] *= 2
+    offer["fare"]["per_person"] = dict(adults=18208, children=18208, infants=6657, infant_seats=18208)
+    client = _client([offer])
+    body = flight._results(form, "test", client)["interactive"]["body"]["text"]
+    params = json.loads(client.invoke.call_args.kwargs["Payload"])["queryStringParameters"]
+    assert (params["infants"], params["infants_with_seat"]) == (lap, seated)
+    assert "Adult ₹18,208 · Child ₹18,208" in body and infant in body and len(body) <= 1024
+    offer["fare"]["per_person"]["children"] = 1
+    assert "breakdown unavailable" in flight._results(form, "test", _client([offer]))["interactive"]["body"]["text"]

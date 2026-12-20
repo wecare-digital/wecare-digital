@@ -51,8 +51,14 @@ def _normalise(text, today):
     text = re.sub(r"\b(\d{1,2})(?:st|nd|rd|th)?[-/ ]?([a-z]{3,9})\b",
                   lambda m: f"{m[1]} {m[2]}" if m[2] in MONTHS else m[0], text)
     text = re.sub(r"\b(\d{1,2})[./-](\d{1,2})(?:[./-](\d{4}|\d{2}))?\b", _numeric_day, text)
+    text = re.sub(r"\b(kid|kids)\b", "child", text)
+    text = re.sub(r"\b(?:baby|babies)\b", "infant", text)
+    text = re.sub(r"\blap infants?\b|\binfants? (?:on |in )?(?:a |the )?lap\b", "infant", text)
+    text = re.sub(r"\bseated infants?\b|\binfants? (?:with |in )?(?:a |own )?seats?\b", "seated infant", text)
+    text = re.sub(r"\b(\d)\s*(?=adults?\b|child(?:ren)?\b|infants?\b|seated infant\b)", r"\1 ", text)
+    text = re.sub(r"\s*[+&]\s*(?=\d)", ", ", text)
     # Split passenger details before dates so '28 Jan 2 adults' keeps day 28.
-    text = re.sub(r",? (?:for |and )?(?=\d+ (?:adults?|child(?:ren)?|infants?)\b)", ", ", text)
+    text = re.sub(r",? (?:for |and |with )?(?=\d+ (?:adults?|child(?:ren)?|infants?|seated infant)\b)", ", ", text)
     text = re.sub(r",? (?:in )?(premium economy|economy|business|first(?: class)?)$", r", \1", text)
     return re.sub(r"\b([a-z]+) (\d{1,2})(?:st|nd|rd|th)?\b(?:,(?= \d{4}\b))?",
                   lambda m: f"{m[2]} {m[1]}" if m[1] in MONTHS else m[0], text)
@@ -68,9 +74,9 @@ def parse(text, today):
     parts = re.split(r"\s*,\s*|\s+(?=(?:then|returning|return|back) )", text)
     legs, pax, returning = [], {}, False
     for part in parts:
-        person = re.fullmatch(r"([0-9]) (adults?|child(?:ren)?|infants?)", part)
+        person = re.fullmatch(r"([0-9]) (adults?|child(?:ren)?|infants?|seated infant)", part)
         if person:
-            key = {"child": "children", "children": "children"}.get(person[2], person[2].rstrip("s") + "s")
+            key = {"child": "children", "children": "children", "seated infant": "infant_seats"}.get(person[2], person[2].rstrip("s") + "s")
             if key in pax:
                 raise ValueError
             pax[key] = person[1]

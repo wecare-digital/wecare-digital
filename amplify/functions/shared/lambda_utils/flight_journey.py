@@ -80,6 +80,20 @@ def airports(digest, origin, destination):
         return [job.result() for job in jobs]
 
 
+def _traveller_notice(data):
+    values = [str(data.get(k, "")) for k in PAX[:4]]
+    if all(re.fullmatch("[0-9]", n) for n in values):
+        adults, children, lap, seated = map(int, values)
+        if lap + seated > adults:
+            if lap and seated:
+                return ("Each infant needs an adult. Count each infant once. "
+                        "For one lap infant, set Infants with a seat to 0.")
+            return "Each infant needs an adult. Add an adult or reduce the infant count."
+        if adults + children + seated > 9:
+            return "Choose up to 9 seats. Lap infants don’t need a seat."
+    return "Check the traveller counts and cabin."
+
+
 def _form(trip, legs, pax):
     if trip not in flight.TRIPS or not isinstance(legs, list) or not 1 <= len(legs) <= 6:
         raise ValueError("Invalid itinerary")
@@ -315,7 +329,7 @@ def route(action, screen, data, token):
                 form = _form(trip, legs, data)
             except ValueError:
                 return {"screen": screen, "data": dict(trip=trip, history=data["history"],
-                        notice="Choose up to 9 seats and at most one infant per adult.",
+                        notice=_traveller_notice(data),
                         **{k: data.get(k) or DEFAULTS[k] for k in PAX})}
             result = _review(form, trip, legs, digest)
             # Existing draft sessions still have a CHECK screen until they close.
@@ -506,7 +520,7 @@ def _check(data, digest):
     except (KeyError, ValueError, TypeError):
         pass
     message = ("Check airport codes and dates in travel order." if mode == "journey"
-               else "Choose up to 9 seats and at most one infant per adult.")
+               else _traveller_notice(data))
     retry = _review(form, trip, legs, mode=mode, notice=message, memory=saved)
     for key in retry["data"]:
         if (key in PAX if mode == "people" else re.fullmatch(r"(?:from|to|date)[1-6]|back", key)):
