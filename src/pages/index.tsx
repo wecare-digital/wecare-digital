@@ -642,6 +642,11 @@ const HomePage: React.FC = () => {
           overflow-x:hidden;
           overflow-x:clip;
         }
+        /* Only tighten the first gap. The flow-to-closing gap stays shared. */
+        @media(min-width:1025px) and (pointer:fine){
+          .home-shell .home-layout{padding-top:48px}
+          .home-hero{margin-bottom:calc(64px - var(--public-hero-section-gap))}
+        }
         /* align-items:flex-start replaces the align-self the eyebrow used to carry.
            Without it the badge is stretched to the full 1300px measure by the flex
            default. It has to be handled on a wrapper rather than passed to the badge:
