@@ -86,9 +86,15 @@ export const PUBLIC_NAV_COLUMNS: NavColumn[] = [
           {
             label: 'Dastavez',
             children: [
-              { label: 'Drafting', href: '/dastavez/drafting/', match: '/dastavez/drafting', searchTerms: [ 'dastavez' ] },
               { label: 'Registration', href: '/dastavez/registration/', match: '/dastavez/registration', searchTerms: [ 'dastavez' ] },
-              { label: 'Legal Reference', href: '/dastavez/legal-reference/', match: '/dastavez/legal-reference', searchTerms: [ 'dastavez' ] },
+              { label: 'Legal', children: [
+                { label: 'Drafting', href: '/dastavez/legal/drafting/', searchTerms: ['agreement', 'response', 'summary'] },
+                { label: 'Case Status', href: '/dastavez/legal/case-status/', searchTerms: ['CNR', 'court'] },
+                { label: 'Case Law', href: '/dastavez/legal/case-law/', searchTerms: ['judgment finder', 'judgement finder', 'judgment search', 'case repository', 'citation'] },
+                { label: 'Sections', href: '/dastavez/legal/sections/', searchTerms: ['bare acts', 'section mapping', 'IPC', 'BNS', 'CrPC', 'BNSS', 'BSA'] },
+                { label: 'Legal Dictionary', href: '/dastavez/legal/legal-dictionary/', searchTerms: ['meaning', 'term'] },
+                { label: 'Template', href: '/dastavez/legal/templates/', searchTerms: ['templates', 'legal drafts bundle', 'notices', 'agreements'] },
+              ] },
             ],
           },
           {

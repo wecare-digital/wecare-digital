@@ -1093,6 +1093,8 @@ def _apply_fixed_invoice_preset(body: Dict) -> Dict:
     preset_id = body.get('fixedPresetId')
     if not preset_id:
         return body
+    if preset_id in ('fixed-08', 'fixed-10'):
+        raise ValueError('This Dastavez item is retired')
     if preset_id == 'fixed-28':
         raise ValueError('Shipment Track is a free order action; no invoice is required')
     from pathlib import Path

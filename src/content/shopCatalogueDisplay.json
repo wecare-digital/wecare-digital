@@ -96,18 +96,6 @@
     "status": "active"
   },
   {
-    "slug": "dastavez-drafting",
-    "descriptionHtml": "Structured business documents prepared from the facts and instructions you provide, with a clear review step before use. This is document-preparation support, not legal advice or representation.",
-    "priceMinor": 149900,
-    "status": "active"
-  },
-  {
-    "slug": "dastavez-legal-reference",
-    "descriptionHtml": "Find the laws, rules, judgments and official source material behind a legal or compliance question. Legal Reference is research support, not legal advice, representation or an outcome prediction.",
-    "priceMinor": 59900,
-    "status": "active"
-  },
-  {
     "slug": "dastavez-registration",
     "descriptionHtml": "Registration paperwork and filing steps organised end to end, from requirements through submission and status tracking. The relevant authority controls acceptance and timing.",
     "priceMinor": 89900,

@@ -3,7 +3,7 @@ import React from 'react';
 import Select from '../../ui/Select';
 import {useRouter} from 'next/router';
 import type {Contact} from '../../../api/client';
-import ITEMS from '../../../content/invoicePresets.json';
+import { newInvoicePresets as ITEMS, retiredDastavez } from '../../../content/newInvoicePresets';
 import PayFlow from './PayFlow';
 import VaultWorkbench from './VaultWorkbench';
 import ContributePaymentPlan from './ContributePaymentPlan';
@@ -17,10 +17,11 @@ export default function UnifiedPaymentWorkspace({user,signOut}:{user?:any;signOu
   const [customer,setCustomer]=React.useState<Contact|null>(null);
   const requested=one(router.query.item);
   const legacy=one(router.query.view);
+  if(requested && retiredDastavez.has(requested)) return <p role="status">This item is retired. Open the existing invoice to review its payment history.</p>;
   const item=ITEMS.find(row=>row.id===requested)||ITEMS.find(row=>row.workflow===legacy)||ITEMS[0];
   return <div className="unified-payment">
-    <section className="item-selector" aria-labelledby="payment-item-title"><div><small>PAYMENT &amp; ITEM PROCESS</small><h2 id="payment-item-title">Create a payment</h2><p>Choose any of the 29 items. Use the same customer, invoice and payment workspace.</p></div>
-      <Select id="payment-invoice-item" label="Invoice item · all 29 items" value={item.id} onChange={value=>void router.push(wsPaymentItemLocation(router.query, value, window.location.hash),undefined,{scroll:false})}
+    <section className="item-selector" aria-labelledby="payment-item-title"><div><small>PAYMENT &amp; ITEM PROCESS</small><h2 id="payment-item-title">Create a payment</h2><p>Choose an available item. Use the same customer, invoice and payment workspace.</p></div>
+      <Select id="payment-invoice-item" label="Invoice item" value={item.id} onChange={value=>void router.push(wsPaymentItemLocation(router.query, value, window.location.hash),undefined,{scroll:false})}
         options={ITEMS.map(row=>({value:row.id,label:`${row.name} · ₹${(row.totalPayablePaise/100).toFixed(2)}`}))}/>
     </section>
     <PaymentCustomerPicker customer={customer} onSelect={setCustomer}/>

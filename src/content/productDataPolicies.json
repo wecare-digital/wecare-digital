@@ -484,31 +484,6 @@
       }
     ]
   },
-  "/dastavez/drafting": {
-    "commerce": true,
-    "delivery": "Documents are prepared from the facts and instructions you provide, within the agreed scope.",
-    "rows": [
-      {
-        "label": "Document review",
-        "text": "You are responsible for reviewing names, dates, commercial terms and other material information before using the draft."
-      }
-    ],
-    "footer": "Document preparation does not constitute legal advice or representation."
-  },
-  "/dastavez/legal-reference": {
-    "commerce": true,
-    "rows": [
-      {
-        "label": "Reference material",
-        "text": "Research may include legislation, rules, judgments, notifications and official publications."
-      },
-      {
-        "label": "Legal information",
-        "text": "Legal information is subject to amendments and subsequent decisions."
-      }
-    ],
-    "footer": "Research support is not legal advice, representation or a prediction of legal outcomes."
-  },
   "/dastavez/registration": {
     "commerce": true,
     "delivery": "Assistance covers the agreed registration paperwork, filing preparation and tracking.",
@@ -921,6 +896,54 @@
       {
         "label": "Service charges and cancellations",
         "text": "Access and service charges follow the conditions of the selected offering. Any applicable charges are disclosed before you authorise a purchase. Any separately purchased Vault service follows its disclosed cancellation conditions. Monetary refunds are provided where required by law. Statutory remedies for deficient services remain available."
+      }
+    ]
+  },
+  "/dastavez/legal/case-status": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Review edition",
+        "text": "Use sample inputs only. This local preview does not send requests to a court or save your entries."
+      },
+      {
+        "label": "Scope",
+        "text": "Limited reference material for review. Verify the applicable law and dates before relying on a result."
+      }
+    ]
+  },
+  "/dastavez/legal/sections": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Review edition",
+        "text": "Use sample inputs only. This local preview does not send requests to a court or save your entries."
+      },
+      {
+        "label": "Scope",
+        "text": "Limited reference material for review. Verify the applicable law and dates before relying on a result."
+      }
+    ]
+  },
+  "/dastavez/legal/legal-dictionary": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Review edition",
+        "text": "Use sample inputs only. This local preview does not send requests to a court or save your entries."
+      },
+      {
+        "label": "Scope",
+        "text": "Limited reference material for review. Verify the applicable law and dates before relying on a result."
+      }
+    ]
+  },
+  "/dastavez/legal/templates": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Original outlines",
+        "text": "Editable review examples only. Confirm facts, deadlines, local law and professional advice before use."
       }
     ]
   }

@@ -1,0 +1,67 @@
+[
+  {
+    "id": "reminder",
+    "revision": "sample01",
+    "title": "Payment reminder",
+    "category": "Notices",
+    "preview": "Please confirm the payment status of invoice [number] for [amount].",
+    "language": "English",
+    "format": "DOCX",
+    "scope": "Request a payment update for an invoice.",
+    "inputs": "an invoice number, balance and due date.",
+    "reviewed": "Illustration",
+    "pricePaise": 4900
+  },
+  {
+    "id": "reply",
+    "revision": "sample01",
+    "title": "Reply to a notice",
+    "category": "Replies",
+    "preview": "I received your notice dated [date]. My response concerns [issue].",
+    "language": "English",
+    "format": "DOCX",
+    "scope": "Respond to points in a notice.",
+    "inputs": "the notice date, sender and relevant facts.",
+    "reviewed": "Illustration",
+    "pricePaise": 4900
+  },
+  {
+    "id": "service",
+    "revision": "sample01",
+    "title": "Service agreement",
+    "category": "Agreements",
+    "preview": "[Provider] will supply [service] to [client] by [date] for [fee].",
+    "language": "English",
+    "format": "DOCX",
+    "scope": "Set out work, deadlines and fees.",
+    "inputs": "names, scope, dates and fees.",
+    "reviewed": "Illustration",
+    "pricePaise": 4900
+  },
+  {
+    "id": "authority",
+    "title": "Authorisation letter",
+    "category": "Letters",
+    "preview": "I, [name], authorise [representative] to collect [document] on [date].",
+    "inputs": "names, document details and date.",
+    "format": "DOCX",
+    "language": "English",
+    "reviewed": "Illustration",
+    "revision": "sample01",
+    "scope": "I, [name], authorise [representative] to collect [document] on [date].",
+    "pricePaise": 4900
+  },
+  {
+    "id": "request",
+    "title": "Document request",
+    "category": "Requests",
+    "preview": "Please provide [record] for [purpose] by [date].",
+    "inputs": "recipient, record and deadline.",
+    "format": "DOCX",
+    "language": "English",
+    "reviewed": "Illustration",
+    "revision": "sample01",
+    "scope": "Please provide [record] for [purpose] by [date].",
+    "pricePaise": 4900
+  }
+]

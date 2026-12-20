@@ -324,7 +324,8 @@ const Header: React.FC = () => {
   };
   const concretePath = normalizePath( router.asPath );
   const currentPath = concretePath || normalizePath( router.pathname );
-  const isActive = ( link: NavLink ) => {
+  const isActive = ( link: NavLink ): boolean => {
+    if ( link.children && !link.href ) return link.children.some( isActive );
     if ( !link.href ) return false;
     // Orders is the only navigation destination. Customer template links are
     // actions even though their destination is the same clean /orders/ URL.
@@ -730,7 +731,28 @@ const Header: React.FC = () => {
                             ) }
 
                             { link.children?.length ? <div className="nav-family-children" id={ familyId } hidden={ !familyOpen }>
-                            { link.children.map( child => child.href && (
+                            { link.children.map( function renderChild( child: NavLink ): React.ReactNode {
+                              if ( child.children ) {
+                                const id = familyId + '-' + child.label;
+                                const expanded = familyOverrides[id] ?? isActive(child);
+                                return <div className="nav-tree-item has-children" key={id}>
+                                  <Button data-wcs="components-header" variant="bare" className="nav-item nav-child nav-family-label"
+                                    aria-expanded={expanded} aria-controls={id}
+                                    onClick={() => setFamilyOverrides(prev => ({ ...prev, [id]: !expanded }))}>
+                                    <span className="nav-item-label">{child.label}</span>
+                                    <svg className="nav-row-chevron" viewBox={ROW_CHEVRON_VIEW_BOX} aria-hidden="true">
+                                      <path d={ROW_CHEVRON_PATH} />
+                                    </svg>
+                                  </Button>
+                                  <div id={id} className="nav-family-children" hidden={!expanded} style={{paddingInlineStart: 12}}>
+                                    {child.children.map(renderChild)}
+                                  </div>
+                                </div>;
+                              }
+                              if (!child.href) return <span key={child.label} className="nav-item nav-child" aria-disabled="true">
+                                <span className="nav-item-label">{child.label} · Later</span>
+                              </span>;
+                              return (
                               <a
                                 key={ child.label + child.href }
                                 href={ orderRequestMenuHref( child.label, child.href ) }
@@ -745,7 +767,8 @@ const Header: React.FC = () => {
                                 </svg>
                                 <span className="nav-item-label">{ child.label }</span>
                               </a>
-                            ) ) }
+                              );
+                            } ) }
                             </div> : null }
                           </div>
                           );

@@ -70,25 +70,11 @@ const LIVE_PRODUCTS: CatalogSnapshotProduct[] = [
     variants:[{ id:'EXP4Q7N5', label:'Standard', inStock:true }],
   },
   {
-    id:'94af52d3-d91f-5a84-aab5-2033237aba46', name:'Dastavez · Drafting', slug:'dastavez-drafting',
-    formattedPrice:'₹1,499.00', price:'1499.00', currency:'INR',
-    inStock:true, visible:true, websiteEnabled:true, metaEnabled:false, canonicalPath:'/dastavez/drafting/',
-    descriptionHtml:'<p>Dastavez · Drafting from WECARE.DIGITAL.</p>',
-    variants:[{ id:'DDF8K5P2', label:'Standard', inStock:true }],
-  },
-  {
     id:'3ddcc49c-86f4-59e0-b6ec-b5cffee7ea4d', name:'Dastavez · Registration', slug:'dastavez-registration',
     formattedPrice:'₹899.00', price:'899.00', currency:'INR',
     inStock:true, visible:true, websiteEnabled:true, metaEnabled:false, canonicalPath:'/dastavez/registration/',
     descriptionHtml:'<p>Dastavez · Registration from WECARE.DIGITAL.</p>',
     variants:[{ id:'DRG7M4Q9', label:'Standard', inStock:true }],
-  },
-  {
-    id:'7d7eda2f-943a-5131-852e-32483dda0259', name:'Dastavez · Legal Reference', slug:'dastavez-legal-reference',
-    formattedPrice:'₹599.00', price:'599.00', currency:'INR',
-    inStock:true, visible:true, websiteEnabled:true, metaEnabled:false, canonicalPath:'/dastavez/legal-reference/',
-    descriptionHtml:'<p>Dastavez · Legal Reference from WECARE.DIGITAL.</p>',
-    variants:[{ id:'DLR5P8K3', label:'Standard', inStock:true }],
   },
   {
     id:'c3921ac7-32d5-5852-96b8-434161bb53fd', name:'Clear Closure · Guided Resolution', slug:'guided-resolution',

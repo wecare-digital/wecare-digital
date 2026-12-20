@@ -203,11 +203,11 @@ try{
         }
         await page.mouse.move(0,0);
         assert.ok((await visaResult.boundingBox()).height>=44,'Search result keeps a full touch target');
-        await search.fill('Drafting');
+        await search.fill('Sections');
         const compactResults=nav.locator('.nav-results[data-compact="true"]');
-        await compactResults.locator('a[href="/dastavez/drafting/"]').waitFor({state:'visible'});
+        await compactResults.locator('a[href="/dastavez/legal/sections/"]').waitFor({state:'visible'});
         assert.equal(await compactResults.locator('.nav-result-group-heading:visible').count(),0,'Small result sets have no visible category headings');
-        assert.match(await compactResults.locator('a[href="/dastavez/drafting/"] .nav-result-family').innerText(),/Dastavez/);
+        assert.match(await compactResults.locator('a[href="/dastavez/legal/sections/"] .nav-result-family').innerText(),/Legal/);
         await search.fill('Visa');
         await visaResult.waitFor({state:'visible'});
         assert.equal(await best.locator('mark.public-search-match').first().textContent(),'Visa','Literal search highlighting');
@@ -292,6 +292,15 @@ try{
           if(!wasOpen)await toggle.click();
           await panel.waitFor({state:'visible'});
           assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+          if(name==='Dastavez'){
+            const legal=panel.getByRole('button',{name:'Legal',exact:true});
+            if(await legal.getAttribute('aria-expanded')!=='true')await legal.press('Space');
+            const group=panel.locator('[id="'+await legal.getAttribute('aria-controls')+'"]');
+            await group.waitFor({state:'visible'});
+            assert.deepEqual(await group.locator('.nav-child').allTextContents(),
+              ['Drafting · Later','Case Status','Case Law · Later','Sections','Legal Dictionary','Templates']);
+            assert.equal(await group.locator('a').count(),4);
+          }
           const children=await panel.locator('.nav-child').evaluateAll(els=>els.map(n=>({size:getComputedStyle(n).fontSize,weight:getComputedStyle(n).fontWeight,active:n.classList.contains('active'),height:n.getBoundingClientRect().height})));
           assert.ok(children.length>0&&children.every(c=>c.size===expected&&c.weight===(c.active?'800':'600')&&c.height>=44),name+' nested rows share scale and tap targets');
           if(name==='Contact')assert.equal(await panel.getByRole('link',{name:'Contact us',exact:true}).getAttribute('href'),'/contact/');

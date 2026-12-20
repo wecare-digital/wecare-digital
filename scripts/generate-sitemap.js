@@ -48,9 +48,13 @@ const PUBLIC_EXACT = new Set( [
   // stay in step with PUBLIC_PAGE_META in _app.tsx: a route missing there renders an
   // empty body with HTTP 200, so advertising it here would put a blank page in front
   // of a crawler.
-  '/dastavez/drafting',
   '/dastavez/registration',
-  '/dastavez/legal-reference',
+  '/dastavez/legal/drafting',
+  '/dastavez/legal/case-status',
+  '/dastavez/legal/case-law',
+  '/dastavez/legal/sections',
+  '/dastavez/legal/legal-dictionary',
+  '/dastavez/legal/templates',
   '/elsewhere/visa',
   '/elsewhere/trip',
   '/elsewhere/flight',

@@ -15,7 +15,7 @@ import Table from '../../../components/ui/Table';
 import * as api from '../../../api/client';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import type { Invoice, InvoiceDeliveryLog, Contact, CreateInvoiceEngineRequest, CreateInvoiceEngineResult, ApiResult, SendPaymentLinkResult } from '../../../api/client';
-import FIXED_ITEMS from '../../../content/invoicePresets.json';
+import { newInvoicePresets as FIXED_ITEMS } from '../../../content/newInvoicePresets';
 import { DEFAULT_GSTIN } from '../../../config/constants';
 import { COUNTRY_OPTIONS, countryCodeForName } from '../../../config/countryOptions';
 import { SERVICE_CHOICES, type ServiceChoice } from '../../../config/services';
