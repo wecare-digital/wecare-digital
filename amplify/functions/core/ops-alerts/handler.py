@@ -68,13 +68,19 @@ def is_permanent(status: int, result: Any) -> bool:
         return True
     if not isinstance(error, dict):
         return False
+    nested = error.get("error")
+    if isinstance(nested, dict):  # _graph_api wraps Meta's envelope: {"error": {"error": {...}}}
+        error = nested
+    elif "type" not in error:  # non-JSON Graph reply: code is the HTTP status
+        try:
+            return 400 <= int(error.get("code")) < 500 and int(error.get("code")) not in TRANSIENT_STATUS
+        except (TypeError, ValueError):
+            return False
     try:
         code = int(error.get("code"))
     except (TypeError, ValueError):
         return False
-    if error.get("is_transient") is True or code in TRANSIENT_META_CODES or code in TRANSIENT_STATUS or code >= 500:
-        return False
-    return True
+    return not (error.get("is_transient") is True or code in TRANSIENT_META_CODES)
 def sender_phone_id() -> str:
     value = os.environ.get("OPS_ALERT_PHONE_ID", "").strip()
     if not value:

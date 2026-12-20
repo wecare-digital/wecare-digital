@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Submit the WhatsApp template used by the operations alerts Lambda (amplify/functions/core/ops-alerts).
 Four body variables: alarm name, state, detail, UTC time. UTILITY, language en, no header, no button,
-sent to the owner number from WABA1 (default) or, with --waba2, from WABA2 (+91...0044).
+sent to the owner number from WABA2 (+91...0044, default, matching scripts/deploy_ops_alerts.py) or, with --waba1, from WABA1.
 
 It goes through wecare-whatsapp-template-management:live (POST /templates), exactly like
 scripts/provision_order_status_template.py, so Meta credentials stay inside that Lambda and are
@@ -20,7 +20,7 @@ import sys
 REGION = "us-east-1"
 WABA1_ID = "2094615664435155"
 WABA2_ID = "2513394156072604"
-WABA_ID = WABA1_ID  # --waba2 switches it
+WABA_ID = WABA2_ID  # --waba1 switches it
 TEMPLATES_FUNCTION = "wecare-whatsapp-template-management:live"
 TEMPLATE_NAME = "wecare_ops_alert_v1"
 LANGUAGE = "en"
@@ -107,10 +107,10 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--verify", action="store_true")
-    ap.add_argument("--waba2", action="store_true", help="target WABA2 (Manish Agarwal) instead of WABA1")
+    ap.add_argument("--waba1", action="store_true", help="target WABA1 (WECARE.DIGITAL) instead of WABA2 (Manish Agarwal)")
     args = ap.parse_args(argv)
     global WABA_ID
-    WABA_ID = WABA2_ID if args.waba2 else WABA1_ID
+    WABA_ID = WABA1_ID if args.waba1 else WABA2_ID
     result = validate_locally()
     if not result.get("ok"):
         print("ABORT local validation failed: " + "; ".join(result.get("errors", [])))
