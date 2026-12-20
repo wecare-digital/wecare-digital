@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React from 'react';
 import Link from 'next/link';
 import { useUserRole } from '../../../hooks/useUserRole';
@@ -24,7 +25,7 @@ const PaymentFramework: React.FC<{section: FrameworkSection; timingHref?: string
   const [refresh, setRefresh] = React.useState(0);
   const [checkedAt, setCheckedAt] = React.useState('');
 
-  React.useEffect(() => {
+  React.useEffect(() => scheduleRequest( () => {
     let active = true;
     setLoading(true);
     setLookups({});
@@ -63,7 +64,7 @@ const PaymentFramework: React.FC<{section: FrameworkSection; timingHref?: string
       setLoading(false);
     });
     return () => { active = false; };
-  }, [section, refresh]);
+  } ), [section, refresh]);
 
   return (
     <section className="pf"  aria-labelledby="pf-title" aria-busy={loading}>

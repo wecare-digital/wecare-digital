@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import DataLoading from '../../../components/ui/DataLoading';
 import EmptyState from '../../../components/ui/EmptyState';
 /**
@@ -46,7 +47,7 @@ const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         catch { toast.error( 'Failed to load rules' ); }
         finally { setLoading( false ); }
     }, [ toast ] );
-    useEffect( () => { load(); }, [ load ] );
+    useEffect( () => scheduleRequest( () => { load(); } ), [ load ] );
 
     const create = useCallback( async () => {
         if ( !draft.name?.trim() || !draft.actionValue?.trim() ) { toast.error( 'Name and reply text are required' ); return; }

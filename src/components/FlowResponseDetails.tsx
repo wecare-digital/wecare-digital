@@ -1,3 +1,4 @@
+import NextImage from 'next/image';
 import React from 'react';
 import type { Message } from '../api/client';
 import Table from './ui/Table';
@@ -25,7 +26,7 @@ export default function FlowResponseDetails ( { flowAnswers = [], flowAttachment
           const image = ( attachment.type || '' ).startsWith( 'image/' ) || /\.(png|jpe?g|gif|webp)(\?|$)/i.test( url || '' );
           return <li key={ index } style={ { maxWidth: '100%', overflowWrap: 'anywhere' } }>
             { url ? <a href={ url } target="_blank" rel="noopener noreferrer" style={ { display: 'flex', flexDirection: 'column', gap: 4 } }>
-              { image && <img src={ url } alt={ name } style={ { width: 84, height: 84, objectFit: 'cover', borderRadius: 7 } } /> }
+              { image && <NextImage unoptimized width={84} height={84} src={ url } alt={ name } style={ { width: 84, height: 84, objectFit: 'cover', borderRadius: 7 } } /> }
               <span>{ name }</span>
             </a> : <span>{ name } · Download unavailable</span> }
           </li>;

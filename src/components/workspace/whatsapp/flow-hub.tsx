@@ -1,3 +1,6 @@
+import NextImage from 'next/image';
+import { useCallback } from 'react';
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useEffect, useMemo } from 'react';
 import * as api from '../../../api/client';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -141,12 +144,12 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
   const [ showRegForm, setShowRegForm ] = useState( false );
   const [ regForm, setRegForm ] = useState<Partial<api.FlowRegistryItem>>( { ...NEW_REGISTRY_ROW } );
 
-  const loadRegistry = async () => {
+  const loadRegistry = useCallback( async () => {
     setRegistryLoading( true );
     try { setRegistry( await api.listFlowRegistry( true ) ); }
     catch ( e ) { console.error( e ); toast.error( 'Failed to load flow registry' ); }
     finally { setRegistryLoading( false ); }
-  };
+  }, [toast] );
 
   const syncMeta = async () => {
     setMetaSyncing( true );
@@ -162,7 +165,7 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
     }
   };
 
-  const loadSubmissions = async () => {
+  const loadSubmissions = useCallback( async () => {
     setSubsLoading( true );
     try
     {
@@ -176,18 +179,18 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
       setSubmissions( result.data?.submissions || [] );
     } catch { setSubmissions( [] ); toast.error( 'Failed to load submissions' ); }
     finally { setSubsLoading( false ); }
-  };
+  }, [flightTarget, subsFlowFilter, subsPaymentFilter, subsStatusFilter, toast] );
 
-  const loadStats = async () => {
+  const loadStats = useCallback( async () => {
     setStatsLoading( true );
     try { setStats( await api.getFlowSubmissionStats( statsFlowFilter || undefined ) ); }
     catch ( e ) { console.error( e ); }
     finally { setStatsLoading( false ); }
-  };
+  }, [statsFlowFilter] );
 
-  useEffect( () => { if ( !responsesOnly ) loadRegistry(); }, [ responsesOnly ] );
-  useEffect( () => { if ( activeTab === 'submissions' ) loadSubmissions(); }, [ activeTab, subsFlowFilter, subsStatusFilter, subsPaymentFilter, flightTarget ] );
-  useEffect( () => { if ( activeTab === 'stats' || activeTab === 'payments' ) loadStats(); }, [ activeTab, statsFlowFilter ] );
+  useEffect( () => scheduleRequest( () => { if ( !responsesOnly ) loadRegistry(); } ), [loadRegistry, responsesOnly] );
+  useEffect( () => scheduleRequest( () => { if ( activeTab === 'submissions' ) loadSubmissions(); } ), [activeTab, subsFlowFilter, subsStatusFilter, subsPaymentFilter, flightTarget, loadSubmissions] );
+  useEffect( () => scheduleRequest( () => { if ( activeTab === 'stats' || activeTab === 'payments' ) loadStats(); } ), [activeTab, loadStats, statsFlowFilter] );
 
   const loadJourney = async () => {
     if ( !journeyPhone ) { toast.error( 'Enter a phone number' ); return; }
@@ -515,7 +518,7 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                                     const url = typeof a === 'string' ? a : ( a.url || a.link || '' );
                                     const isImg = /\.(png|jpe?g|gif|webp)(\?|$)/i.test( url ) || ( a.type || '' ).startsWith( 'image' );
                                     return isImg
-                                      ? <a key={ i } href={ url } target="_blank" rel="noreferrer"><img src={ url } alt="attachment" style={ { width: 72, height: 72, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border)' } } /></a>
+                                      ? <a key={ i } href={ url } target="_blank" rel="noreferrer"><NextImage unoptimized width={72} height={72} src={ url } alt="attachment" style={ { width: 72, height: 72, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border)' } } /></a>
                                       : <a key={ i } href={ url } target="_blank" rel="noreferrer" style={ { fontSize: '0.75rem', color: '#7c3aed', textDecoration: 'underline' } }>{ ( a.filename || a.name || `File ${i + 1}` ) }</a>;
                                   } ) }
                                 </div>

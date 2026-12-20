@@ -105,10 +105,6 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
     return () => unlockScroll();
   }, [dialog.isOpen]);
 
-  // Reset input when dialog closes
-  useEffect(() => {
-    if (!dialog.isOpen) setInputValue('');
-  }, [dialog.isOpen]);
 
   const captureOpener = useCallback(() => {
     const active = typeof document === 'undefined' ? null : document.activeElement;
@@ -170,6 +166,7 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
     const resolve = resolveRef.current;
     if (!resolve) return;
     resolveRef.current = null;
+    setInputValue('');
     setDialog(prev => ({ ...prev, isOpen: false }));
 
     const opener = openerRef.current;

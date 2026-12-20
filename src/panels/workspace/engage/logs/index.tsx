@@ -32,6 +32,8 @@
  * cause. Other channels show their raw `errorDetails` and nothing more.
  */
 
+import { scheduleRequest } from '../../../../lib/scheduleRequest';
+import { useInputsChanged } from '../../../../lib/useInputsChanged';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import PageHeader from '../../../../components/PageHeader';
@@ -191,8 +193,8 @@ const MessageLogsPage: React.FC<PageProps> = ( { channel, embedded } ) => {
     }
   }, [ lockedChannel, toast ] );
 
-  useEffect( () => { load(); }, [ load ] );
-  useEffect( () => { setPage( 1 ); }, [ channelFilter, directionFilter, statusFilter ] );
+  useEffect( () => scheduleRequest( () => { load(); } ), [ load ] );
+  if ( useInputsChanged( channelFilter, directionFilter, statusFilter ) ) { setPage( 1 ); }
 
   const filtered = useMemo( () => logs.filter( ( l ) => {
     if ( effectiveChannel && l.channel !== effectiveChannel ) return false;

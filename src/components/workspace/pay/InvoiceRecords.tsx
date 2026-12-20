@@ -27,6 +27,8 @@
  * rule changed.
  */
 
+import { scheduleRequest } from '../../../lib/scheduleRequest';
+import { useInputsChanged } from '../../../lib/useInputsChanged';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import Layout from '../../../components/Layout';
@@ -106,11 +108,11 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
   const [ evidenceTimeline, setEvidenceTimeline ] = useState<api.InvoiceEvidenceTimeline | null>( null );
   const [ logLoading, setLogLoading ] = useState( false );
 
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     const raw = router.query.search;
     const value = Array.isArray( raw ) ? raw[ 0 ] : raw;
     if ( value ) setSearch( value );
-  }, [ router.query.search ] );
+  } ), [ router.query.search ] );
 
   const load = useCallback( async () => {
     const request = ++loadRequest.current;
@@ -152,11 +154,11 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
     }
   }, [ serviceKind, toast ] );
 
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     void load();
     return () => { loadRequest.current += 1; logRequest.current += 1; };
-  }, [ load ] );
-  useEffect( () => { setPage( 1 ); }, [ statusFilter, search, serviceKind ] );
+  } ), [ load ] );
+  if ( useInputsChanged( statusFilter, search, serviceKind ) ) { setPage( 1 ); }
 
   const statuses = useMemo( () => {
     const set = new Set<string>();

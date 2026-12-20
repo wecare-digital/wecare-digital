@@ -1,3 +1,4 @@
+import NextImage from 'next/image';
 import React from 'react';
 import snapshot from '../../../content/paymentTemplateSnapshot.json';
 import {FRAMEWORK_TEMPLATES, type FrameworkSection, type TemplateRole} from '../../../lib/paymentFramework';
@@ -19,7 +20,7 @@ export default function OutgoingMessageContent({section, definitions = {}}: Prop
     <p>Exact Meta definition snapshot read on 2 November 2026 at 09:50 IST. A fresh matching registry read replaces that snapshot below when available. This describes the message contract; a particular customer&apos;s sent payload needs its invoice/file and message ID.</p>
     <div className="omc-media">
       {[{name: 'Payment and Access Vault header', url: HEADER}, {name: 'Ordinary payment-item thumbnail', url: THUMBNAIL}].map(media => <figure key={media.url}>
-        <img src={media.url} alt={media.name} loading="lazy" />
+        <NextImage data-outgoing-preview="" unoptimized width={640} height={480} src={media.url} alt={media.name} loading="lazy" />
         <figcaption>{media.name}</figcaption>
         <a href={media.url} target="_blank" rel="noopener noreferrer">{media.url}</a>
       </figure>)}
@@ -63,7 +64,7 @@ export default function OutgoingMessageContent({section, definitions = {}}: Prop
     })}</div>
     <style jsx>{`
       .omc{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}h3{font-size:18px;margin:0}h4{font-size:16px;margin:0 0 7px}p{margin:0;font-size:13px;line-height:1.65;color:var(--text-muted)}
-      .omc-media{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}figure{margin:0;min-width:0;border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:14px;display:grid;gap:10px}img{display:block;max-width:100%;width:auto;height:130px;object-fit:contain;justify-self:start}figcaption{font-size:13px;font-weight:750}
+      .omc-media{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}figure{margin:0;min-width:0;border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:14px;display:grid;gap:10px}:global(img[data-outgoing-preview]){display:block;max-width:100%;width:auto;height:130px;object-fit:contain;justify-self:start}figcaption{font-size:13px;font-weight:750}
       a,code{overflow-wrap:anywhere;word-break:break-word}a{font-size:12px;line-height:1.65;color:var(--accent)}a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}code,pre{font-size:11px}
       .omc-messages{display:grid;gap:14px}article{min-width:0;padding:17px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}small{display:block;font-size:11px;color:var(--text-muted);margin-top:7px}dl{margin:16px 0 0;display:grid;gap:10px}dl>div{display:grid;grid-template-columns:160px minmax(0,1fr);gap:12px}dt,dd{font-size:12px;line-height:1.65}dt{color:var(--text-muted)}dd{margin:0;min-width:0}.omc-copy{white-space:pre-wrap}.omc-button{margin-bottom:8px}summary{min-height:44px;padding:11px 0;cursor:pointer;font-size:12px;font-weight:750}.omc-example{display:block;margin:8px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;line-height:1.6;margin:0;padding:12px;background:var(--bg-secondary);border-radius:8px}
       @media(max-width:700px){.omc-media{grid-template-columns:1fr}dl>div{grid-template-columns:1fr;gap:3px}article{padding:13px}}

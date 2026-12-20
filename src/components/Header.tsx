@@ -108,6 +108,10 @@ const Header: React.FC = () => {
 
   const term = query.trim().toLocaleLowerCase();
   const searching = term.length > 0;
+  if ( !open || searching ) {
+    if ( showProductsMore ) setShowProductsMore( false );
+    if ( productsOverflowing ) setProductsOverflowing( false );
+  }
 
   // Search results come only from the menu graph. Family and section names are inherited
   // search terms, so "Elsewhere" returns Visa, Trip and Activities without a dead parent link.
@@ -213,7 +217,7 @@ const Header: React.FC = () => {
     root.style.setProperty( '--nav-panel-max-height', `${geometry.maxHeight}px` );
     root.style.setProperty( '--nav-columns', String( geometry.columns ) );
     root.dataset.navTight = String( geometry.tight );
-  }, [ router.pathname ] );
+  }, [] );
 
   useEffect( () => {
     if ( !open || typeof window === 'undefined' ) return undefined;
@@ -250,7 +254,7 @@ const Header: React.FC = () => {
       observer?.disconnect();
       directionObserver?.disconnect();
     };
-  }, [ open, syncMenuGeometry ] );
+  }, [ open, syncMenuGeometry, router.pathname ] );
 
   // Escape closes from anywhere, an outside pointerdown dismisses, AND the menu closes
   // when the mouse LEAVES it (hover-out), on owner request. None of these existed
@@ -350,14 +354,10 @@ const Header: React.FC = () => {
   // count, so it stays correct if row heights or the catalogue hierarchy change.
   useEffect( () => {
     if ( !open || searching || typeof window === 'undefined' ) {
-      setShowProductsMore( false );
-      setProductsOverflowing( false );
       return undefined;
     }
     const scroller = rootRef.current?.querySelector<HTMLElement>( '.nav-products-scroll' );
     if ( !scroller ) {
-      setShowProductsMore( false );
-      setProductsOverflowing( false );
       return undefined;
     }
 
@@ -401,15 +401,17 @@ const Header: React.FC = () => {
       setShowProductsMore( overflow && remaining > 2 );
     };
 
-    update();
-    // The existing active-row reveal must use the fitted rail, not the old ceiling.
-    const active = scroller.querySelector<HTMLElement>( '.nav-item.active' );
-    if ( active ) {
-      const box = scroller.getBoundingClientRect();
-      const row = active.getBoundingClientRect();
-      if ( row.top < box.top ) scroller.scrollTop -= box.top - row.top;
-      else if ( row.bottom > box.bottom ) scroller.scrollTop += row.bottom - box.bottom;
-    }
+    const frame = window.requestAnimationFrame( () => {
+      update();
+      // The existing active-row reveal must use the fitted rail, not the old ceiling.
+      const active = scroller.querySelector<HTMLElement>( '.nav-item.active' );
+      if ( active ) {
+        const box = scroller.getBoundingClientRect();
+        const row = active.getBoundingClientRect();
+        if ( row.top < box.top ) scroller.scrollTop -= box.top - row.top;
+        else if ( row.bottom > box.bottom ) scroller.scrollTop += row.bottom - box.bottom;
+      }
+    } );
     scroller.addEventListener( 'scroll', update, { passive: true } );
     window.addEventListener( 'resize', update );
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver( update ) : null;
@@ -418,6 +420,7 @@ const Header: React.FC = () => {
     scroller.querySelectorAll( '.nav-item' ).forEach( item => observer?.observe( item ) );
     return () => {
       observer?.disconnect();
+      window.cancelAnimationFrame( frame );
       scroller.removeEventListener( 'scroll', update );
       window.removeEventListener( 'resize', update );
     };

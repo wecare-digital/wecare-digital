@@ -4,6 +4,7 @@
  * viewport sizes. Requires Playwright + Chromium in the QA environment.
  * Does not submit checkout, payment, login or WhatsApp forms.
  */
+import { launchQaBrowser } from './launch_qa_browser.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -595,7 +596,7 @@ async function verifyFooterReveal(page, name) {
 
 const results = [];
 for (const engine of engineNames) {
-const browser = await playwright[engine].launch({headless: true, ...(engine === 'chromium' && process.env.PUBLIC_QA_CHROMIUM_EXECUTABLE ? { executablePath: process.env.PUBLIC_QA_CHROMIUM_EXECUTABLE } : {})});
+const browser = await launchQaBrowser(playwright[engine], {headless: true, ...(engine === 'chromium' && process.env.PUBLIC_QA_CHROMIUM_EXECUTABLE ? { executablePath: process.env.PUBLIC_QA_CHROMIUM_EXECUTABLE } : {})});
 try {
   for (const [device, width, height, touch, reducedMotion = 'no-preference'] of matrix) {
     const context = await browser.newContext({viewport: {width, height}, hasTouch: touch, deviceScaleFactor: 1, reducedMotion, ...((interactionsOnly || snapshot) ? {serviceWorkers:'block'} : {}), ignoreHTTPSErrors: snapshot});

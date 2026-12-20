@@ -467,7 +467,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
             // File access still requires authenticated exact-file authorization.
             discardBasketToken();
             rememberVaultCheckoutReturn( file.fileId, basketFingerprint( lineItems ) );
-            window.location.assign( '/checkout/' );
+            window.location.assign( new URL( '/checkout/', window.location.origin ).href );
         } catch {
             setFileFeedback( current => ( { ...current, [ file.fileId ]: {
                 kind: 'error', source: 'website',

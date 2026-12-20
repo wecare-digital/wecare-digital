@@ -4,6 +4,10 @@
  * Used when 24-hour window is closed or for marketing campaigns
  */
 
+import NextImage from 'next/image';
+import { useInputsChanged } from '../lib/useInputsChanged';
+import { useCallback } from 'react';
+import { scheduleRequest } from '../lib/scheduleRequest';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import * as api from '../api/client';
@@ -153,10 +157,10 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
   const [ placeQuery, setPlaceQuery ] = useState( '' );
   const [ placePredictions, setPlacePredictions ] = useState<{ description: string; placeId: string }[]>( [] );
   const [ placeSearching, setPlaceSearching ] = useState( false );
-  const [ placeSession, setPlaceSession ] = useState( '' );
+  const placeSession = useRef( '' );
 
   const templateLoad = useRef( 0 );
-  const loadTemplates = async () => {
+  const loadTemplates = useCallback( async () => {
     const request = ++templateLoad.current;
     setLoading( true );
     try
@@ -189,13 +193,13 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
     {
       if ( request === templateLoad.current ) setLoading( false );
     }
-  };
+  }, [onError, phoneNumberId] );
 
   // Load templates on mount / when the target phone (WABA) changes
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     loadTemplates();
     setSelectedTemplate( null );
-  }, [ phoneNumberId ] );
+  } ), [loadTemplates, phoneNumberId] );
 
   // The download template's button needs one of THIS customer's Vault file IDs. List them by
   // number (the staff list is phone-keyed) so the ID is picked, not retyped. Settled from the
@@ -203,7 +207,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
   const isDownloadTemplate = selectedTemplate?.name.toLowerCase() === DOWNLOAD_TEMPLATE;
   const vaultLookupPhone = ( customerPhone || recipientPhone || ( manualMode ? manualPhone : '' ) )
     .replace( /\D/g, '' );
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     if ( !isDownloadTemplate )
     {
       setVaultFiles( null );
@@ -233,10 +237,10 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
       }
     } );
     return () => { cancelled = true; };
-  }, [ isDownloadTemplate, vaultLookupPhone ] );
+  } ), [ isDownloadTemplate, vaultLookupPhone ] );
 
   // Extract variables from template when selected
-  useEffect( () => {
+  const resetTemplateFields = () => {
     if ( !selectedTemplate )
     {
       setVariables( [] );
@@ -362,7 +366,8 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
 
     setVariables( vars );
     setCardVariables( cardVars );
-  }, [ selectedTemplate, contactName ] );
+  };
+  if ( useInputsChanged( selectedTemplate, contactName ) ) resetTemplateFields();
 
   const updateVariable = ( index: number, value: string ) => {
     setVariables( vars => vars.map( ( v, i ) => i === index ? { ...v, value } : v ) );
@@ -527,17 +532,17 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
 
 
   // Debounced Google Places autocomplete for location-header templates.
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     if ( headerType !== 'location' ) return;
     if ( !placeQuery || placeQuery.trim().length < 3 ) { setPlacePredictions( [] ); return; }
     let active = true;
     setPlaceSearching( true );
     // One session token per search session bundles autocomplete + details billing.
-    let token = placeSession;
+    let token = placeSession.current;
     if ( !token )
     {
       token = ( typeof crypto !== 'undefined' && crypto.randomUUID ) ? crypto.randomUUID() : String( Date.now() ) + Math.random().toString( 36 ).slice( 2 );
-      setPlaceSession( token );
+      placeSession.current = token;
     }
     const t = setTimeout( async () => {
       try
@@ -548,14 +553,14 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
       finally { if ( active ) setPlaceSearching( false ); }
     }, 350 );
     return () => { active = false; clearTimeout( t ); };
-  }, [ placeQuery, headerType ] );
+  } ), [ placeQuery, headerType ] );
 
   const selectPlace = async ( placeId: string, description: string ) => {
     setPlacePredictions( [] );
     setPlaceQuery( description );
     try
     {
-      const d = await api.placeDetails( placeId, placeSession );
+      const d = await api.placeDetails( placeId, placeSession.current );
       if ( d )
       {
         setLocLat( String( d.latitude ?? '' ) );
@@ -568,7 +573,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
       onError( err?.message || 'Failed to resolve place' );
     } finally
     {
-      setPlaceSession( '' );  // close the billing session; next search starts a new one
+      placeSession.current = '';  // close the billing session; next search starts a new one
     }
   };
 
@@ -1031,7 +1036,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                 { selectedTemplate.fixedHeaderMedia ? (
                   <div>
                     <p>Saved brand header — reused automatically for every send.</p>
-                    <img src={ selectedTemplate.fixedHeaderMedia } alt="Saved template header" style={ { maxWidth: '100%', maxHeight: 180, objectFit: 'contain' } } />
+                    <NextImage unoptimized width={640} height={480} src={ selectedTemplate.fixedHeaderMedia } alt="Saved template header" style={ { height: 'auto', width: 'auto', maxWidth: '100%', maxHeight: 180, objectFit: 'contain' } } />
                   </div>
                 ) : <div className="header-media-controls">
                   <label className="upload-btn">
@@ -1079,7 +1084,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                           background: headerMedia === item.mediaUrl ? 'var(--lime)' : '#fff',
                           border: '1px solid var(--border)', borderRadius: 8,
                         } }>
-                          { item.category === 'image' && <img src={ item.mediaUrl } alt={ item.filename } style={ { width: 48, height: 48, objectFit: 'contain', borderRadius: 6 } } /> }
+                          { item.category === 'image' && <NextImage unoptimized width={48} height={48} src={ item.mediaUrl } alt={ item.filename } style={ { width: 48, height: 48, objectFit: 'contain', borderRadius: 6 } } /> }
                           <span style={ { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 13, fontWeight: 500 } } title={ item.filename }>
                             { item.filename }
                           </span>
@@ -1225,7 +1230,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
               <div className="preview-box">
                 <div className="preview-recipient">To: { manualMode ? ( manualPhone || 'new number' ) : contactName }</div>
                 { headerType === 'image' && headerMedia.startsWith( 'https://' ) && (
-                  <img src={ headerMedia } alt="Template image preview" style={ { display: 'block', width: '100%', maxHeight: 220, objectFit: 'contain', borderRadius: 8, marginBottom: 8 } } />
+                  <NextImage unoptimized width={640} height={480} src={ headerMedia } alt="Template image preview" style={ { height: 'auto', display: 'block', width: '100%', maxHeight: 220, objectFit: 'contain', borderRadius: 8, marginBottom: 8 } } />
                 ) }
                 <div className="preview-content">{ getPreviewText() }</div>
                 { isCarouselTemplate && (

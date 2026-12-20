@@ -1,3 +1,4 @@
+import NextImage from 'next/image';
 import React from 'react';
 
 // The derivative is an SVG container holding a verified 192px transparent PNG.
@@ -56,7 +57,7 @@ const BrandLockup: React.FC<BrandLockupProps> = ( { className = '', compact = fa
         The CDN derivative keeps 3x density at the largest public header size (64px).
         CSS still owns all rendered dimensions, and compact footer images remain lazy.
         The 1080px master is a one-time fallback if the derivative cannot load. */}
-    <img
+    <NextImage unoptimized style={ { color: 'inherit' } }
       src={ LOGO_URL }
       alt=""
       aria-hidden="true"
@@ -114,14 +115,14 @@ const BrandLockup: React.FC<BrandLockupProps> = ( { className = '', compact = fa
          shared variants below so every PUBLIC route inherits the same stronger branding without
          silently resizing internal workspace chrome. */
       .brand-lockup{display:inline-flex;align-items:center;gap:10px;flex-wrap:nowrap;min-width:0}
-      .brand-lockup img{height:60px;width:auto;border-radius:12px;flex-shrink:0;display:block;object-fit:contain;filter:grayscale(1)}
+      .brand-lockup :global(img){height:60px;width:auto;border-radius:12px;flex-shrink:0;display:block;object-fit:contain;filter:grayscale(1)}
       .brand-copy{display:flex;flex-direction:column;justify-content:center;line-height:1.08}
       .brand-copy>span{font-size:23px;font-weight:800;color:var(--public-brand-green);letter-spacing:-.5px}
       /* PUBLIC HEADER: common across all public pages. 64px/24px strengthens the brand inside
          the existing 108px desktop header without changing header height. The phone rule below
          uses 58px/22px on normal smartphones and falls back to 54px/21px at <=340px so the
          menu + 44px shopping-bag target still fit the measured narrow-foldable row. */
-      .brand-lockup.public-header img{height:64px}
+      .brand-lockup.public-header :global(img){height:64px}
       .brand-lockup.public-header .brand-copy>span{font-size:24px}
       /* The dot uses the shared forest-green brand token. Kept to
          a single glyph so it never competes with lime for meaning: lime marks interaction
@@ -139,28 +140,28 @@ const BrandLockup: React.FC<BrandLockupProps> = ( { className = '', compact = fa
          (96px height less 14px padding each side). */
       /* COMPACT remains the generic secondary scale for non-public consumers. The public
          footer opts into 48px/19px below, still clearly subordinate to the public header. */
-      .brand-lockup.compact img{height:44px;border-radius:10px}
+      .brand-lockup.compact :global(img){height:44px;border-radius:10px}
       .brand-lockup.compact .brand-copy>span{font-size:18px;letter-spacing:-.4px}
-      .brand-lockup.public-footer.compact img{height:50px}
+      .brand-lockup.public-footer.compact :global(img){height:50px}
       .brand-lockup.public-footer.compact .brand-copy>span{font-size:20px}
 
       @media(max-width:767px){
         .brand-lockup{gap:8px}
-        .brand-lockup img{height:54px;border-radius:10px}
+        .brand-lockup :global(img){height:54px;border-radius:10px}
         .brand-copy>span{font-size:21px}
-        .brand-lockup.compact img{height:40px;border-radius:9px}
+        .brand-lockup.compact :global(img){height:40px;border-radius:9px}
         .brand-lockup.compact .brand-copy>span{font-size:16px}
         /* Public common-shell scale on normal smartphones. */
-        .brand-lockup.public-header img{height:58px}
+        .brand-lockup.public-header :global(img){height:58px}
         .brand-lockup.public-header .brand-copy>span{font-size:22px}
-        .brand-lockup.public-footer.compact img{height:46px}
+        .brand-lockup.public-footer.compact :global(img){height:46px}
         .brand-lockup.public-footer.compact .brand-copy>span{font-size:19px}
       }
       /* NARROW PHONE / FOLDED DEVICE FALLBACK. Keep the measured pre-increase header scale so
          280-340px devices retain room for the menu trigger and 44px shopping-bag control. The
          footer has no equivalent horizontal pressure and keeps its larger mobile scale. */
       @media(max-width:340px){
-        .brand-lockup.public-header img{height:54px}
+        .brand-lockup.public-header :global(img){height:54px}
         .brand-lockup.public-header .brand-copy>span{font-size:21px}
       }
       /* 200%-ZOOM FALLBACK, below the narrowest device that ships (the 280px Galaxy Fold
@@ -174,7 +175,7 @@ const BrandLockup: React.FC<BrandLockupProps> = ( { className = '', compact = fa
         .brand-lockup.public-header .brand-copy{display:none}
       }
       @media(max-width:169px){
-        .brand-lockup.public-header img{height:44px}
+        .brand-lockup.public-header :global(img){height:44px}
       }
       /* The full footer lockup has a non-shrinking image and a two-line wordmark.
          At extreme zoom there is less room than their combined intrinsic width.

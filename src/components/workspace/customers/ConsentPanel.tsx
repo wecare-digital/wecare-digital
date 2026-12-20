@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useEffect, useState } from 'react';
 import * as api from '../../../api/client';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -69,7 +70,7 @@ const ConsentPanel: React.FC<Props> = ( { contactId } ) => {
     setLoading( false );
   }, [ contactId ] );
 
-  useEffect( () => { load(); }, [ load ] );
+  useEffect( () => scheduleRequest( () => { load(); } ), [ load ] );
 
   const record = async () => {
     const ok = await confirm( {

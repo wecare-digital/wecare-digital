@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import EmptyState from '../../../components/ui/EmptyState';
 /**
  * Staff-only read-only view of authenticated website Subscribe / Leave Review / Referral sends
@@ -67,7 +68,7 @@ export default function WhatsAppServiceLogs ({inboxHref = '/ws/operations/engage
     }
   }, [] );
 
-  useEffect( () => { void reload(); }, [ reload ] );
+  useEffect( () => scheduleRequest( () => { void reload(); } ), [ reload ] );
 
   const ordered = useMemo( () => [ ...messages ].sort( ( a, b ) =>
     new Date( b.timestamp ).getTime() - new Date( a.timestamp ).getTime() ), [ messages ] );

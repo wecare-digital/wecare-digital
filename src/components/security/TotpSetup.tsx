@@ -62,6 +62,7 @@
  * overwrite the pill's radius, padding, weight and border and no class selector
  * could win.
  */
+import { scheduleRequest } from '../../lib/scheduleRequest';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useActionCopy } from '../../hooks/useActionCopy';
 import Button from '../ui/Button';
@@ -204,7 +205,7 @@ const TotpSetup: React.FC = () => {
     }
   }, [] );
 
-  useEffect( () => { void refresh(); }, [ refresh ] );
+  useEffect( () => scheduleRequest( () => { void refresh(); } ), [ refresh ] );
 
   const begin = useCallback( async () => {
     setMessage( '' );

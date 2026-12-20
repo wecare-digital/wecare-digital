@@ -1,3 +1,5 @@
+import { useInputsChanged } from '../../../lib/useInputsChanged';
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import {canRequestVaultPayment} from '../../../lib/vault-payment';
 import {vaultDeliveryReview,vaultDeliveryReviewPrompt} from '../../../lib/vault-delivery-review';
 /**
@@ -56,12 +58,12 @@ const VaultWorkbench: React.FC<Props> = ({ workspaceView = 'display', initialHis
   const [loading, setLoading] = React.useState(true);
   const [listError, setListError] = React.useState('');
   const [truncated, setTruncated] = React.useState(false);
-  const [mobileFilter, setMobileFilter] = React.useState('');
-  const [appliedMobile, setAppliedMobile] = React.useState('');
+  const [mobileFilter, setMobileFilter] = React.useState(unified && customer ? customer.phone : '');
+  const [appliedMobile, setAppliedMobile] = React.useState(unified && customer ? customer.phone : '');
   const [historical, setHistorical] = React.useState(initialHistorical);
-  const [fileName, setFileName] = React.useState('');
-  const [ownerMobile, setOwnerMobile] = React.useState('');
-  React.useEffect(()=>{if(unified&&customer){setFileName(customer.name||'');setOwnerMobile(customer.phone);setMobileFilter(customer.phone);setAppliedMobile(customer.phone);}},[customer,unified]);
+  const [fileName, setFileName] = React.useState(unified && customer ? customer.name || '' : '');
+  const [ownerMobile, setOwnerMobile] = React.useState(unified && customer ? customer.phone : '');
+  if ( useInputsChanged( customer,unified ) ) {if(unified&&customer){setFileName(customer.name||'');setOwnerMobile(customer.phone);setMobileFilter(customer.phone);setAppliedMobile(customer.phone);}}
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [uploading, setUploading] = React.useState(false);
   const [uploadOutcome, setUploadOutcome] = React.useState('');
@@ -107,10 +109,10 @@ const VaultWorkbench: React.FC<Props> = ({ workspaceView = 'display', initialHis
     }
   }, [appliedMobile, historical]);
 
-  React.useEffect(() => {
+  React.useEffect(() => scheduleRequest( () => { const deliveryRequestRef = deliveryRequest; const listRequestRef = listRequest;
     void load();
-    return () => { ++listRequest.current; ++deliveryRequest.current; };
-  }, [load]);
+    return () => { ++listRequestRef.current; ++deliveryRequestRef.current; };
+  } ), [load]);
 
   const applySearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();

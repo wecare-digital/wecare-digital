@@ -3,6 +3,8 @@
  * Tabs: Site Pages | System Pages | Products | New Pages | Audit | Blog Creator | Logs | Instructions
  * Stored audits: view, clean, approve, bulk ops
  */
+import NextImage from 'next/image';
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
@@ -99,7 +101,7 @@ const PagesManager: React.FC<PageProps> = ({ signOut, user, embedded }) => {
   const fetchLogs = useCallback(async () => {
     try { const d = await (await seoToolsFetch('seo-logs?type=logs&scope=pages')).json(); if (d.ok) setLogs(d.logs || []); } catch {}
   }, []);
-  useEffect(() => { fetchSitePages(); fetchProducts(); fetchAudits(); }, [fetchSitePages, fetchProducts, fetchAudits]);
+  useEffect(() => scheduleRequest( () => { fetchSitePages(); fetchProducts(); fetchAudits(); } ), [fetchSitePages, fetchProducts, fetchAudits]);
 
   const getAudit = (slug: string) => audits.filter(a => a.blogSlug === slug).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))[0];
 
@@ -343,7 +345,7 @@ function ProductPagesTab({ products, audits, bulkRunning, onCleanAudit, onViewAu
       <Table<ProductPage> ariaLabel="Product pages" keyField="id" data={filtered} emptyMessage="No products match filter." columns={[
           { key: 'n', header: '#', render: (_p, i) => i + 1 },
           { key: 'name', header: 'Product', render: p => <div style={{ display: 'flex', alignItems: 'center', gap: 8, maxWidth: 220 }}>
-              {p.image && <img src={p.image} alt="" style={{ width: 32, height: 32, borderRadius: 6, objectFit: 'cover' }} />}
+              {p.image && <NextImage unoptimized width={32} height={32} src={p.image} alt="" style={{ width: 32, height: 32, borderRadius: 6, objectFit: 'cover' }} />}
               <div><a href={p.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline', fontSize: 'var(--text-xs)' }}>{p.name}</a><div style={{ fontSize: 'var(--text-xs)', color: '#9ca3af' }}>/{p.slug}</div></div>
             </div> },
           { key: 'price', header: 'Price', render: p => <span style={{ fontWeight: 600 }}>{p.price || `${p.currency} ${p.priceAmount}`}</span> },
@@ -567,14 +569,15 @@ function BlogCreator({ addLog }: { addLog: (m: string) => void }) {
   const [availableTags, setAvailableTags] = useState<any[]>([]);
   const [category, setCategory] = useState('');
   const [publishing, setPublishing] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+
 
   useEffect(() => {
-    if (loaded) return;
+    let active = true;
     seoToolsFetch('blog-create').then(r => r.json()).then(d => {
-      if (d.ok) { setCategories(d.categories || []); setAvailableTags(d.tags || []); }
-    }).catch(() => {}); setLoaded(true);
-  }, [loaded]);
+      if (active && d.ok) { setCategories(d.categories || []); setAvailableTags(d.tags || []); }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const publishPost = async () => {
     if (!title.trim() || !content.trim()) { addLog('Title and content required'); return; }

@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../lib/scheduleRequest';
 import { buildPageTitle } from '../../lib/page-title';
 /**
  * /checkout/ - the website full-cart review and Razorpay rail.
@@ -266,6 +267,8 @@ const CONTRIBUTION_NOT_PAYABLE_MESSAGE =
  */
 /** Where an unauthenticated shopper is sent, and returned from, before checkout. */
 const SIGN_IN_PATH = '/auth?return=/checkout/';
+// Leave the checkout document and its provider state before restoring the session.
+const openSignIn = () => window.location.assign( new URL( SIGN_IN_PATH, window.location.origin ).href );
 
 /**
  * Shared short blocked notice for verified pre-payment refusals only.
@@ -554,7 +557,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   /** The one sentence a non-successful claim leaves on screen, or `null`. */
   const [ basketClaim, setBasketClaim ] = useState<string | null>( null );
 
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     try {
       setItems( cartFromSubscribeLink() ?? cartFromContributionLink() ?? cartFromDirectTestLink() );
     } catch ( error ) {
@@ -602,12 +605,12 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       finally { if ( live ) setProfileArrivalChecked( true ); }
     } )();
     return () => { live = false; };
-  }, [] );
+  } ), [] );
 
   // A read-only ProductsTable quote is mandatory before the website can start
   // Razorpay. Profile, delivery or cart edits trigger an independent fresh quote.
   // No payment attempt or provider order is created by this effect.
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     let live = true;
     setPreviewQuote( null );
     setQuoteToken( '' );
@@ -767,7 +770,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       if ( timeout !== undefined ) window.clearTimeout( timeout );
       controller.abort();
     };
-  }, [ items, ready, profile, profileStatus, quoteRevision, contributionSelectionError, cartUnavailable ] );
+  } ), [ items, ready, profile, profileStatus, quoteRevision, contributionSelectionError, cartUnavailable ] );
 
   /**
    * THE WHATSAPP BASKET CLAIM. Runs only when `?basket=` is present, and at most once.
@@ -825,7 +828,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       basketClaimedRef.current = true;
       if ( !session ) {
         rememberBasketToken( token );
-        window.location.assign( SIGN_IN_PATH );
+        openSignIn();
         return;
       }
       if ( readCart().length ) {
@@ -1345,7 +1348,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       const channel = selectedCheckoutChannelRef.current;
       if ( channel ) stashPendingAction( { kind: 'checkout', channel } );
       try { clearSession(); } catch { /* continue to the explicit sign-in route */ }
-      window.location.assign( SIGN_IN_PATH );
+      openSignIn();
       return;
     }
 
@@ -1662,7 +1665,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     {
       // Keep the website checkout context across WhatsApp OTP. A fresh click is required after sign-in.
       stashPendingAction( { kind: 'checkout', channel: chosenChannel } );
-      window.location.assign( SIGN_IN_PATH );
+      openSignIn();
       return;
     }
 
@@ -1931,12 +1934,12 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     }
   }, [ pendingAttempt, modalOpen, railTerminal ] );
   // The status screen leaves this one-shot hint only after the server confirmed retry is safe.
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     try {
       const hint = window.sessionStorage.getItem( CHECKOUT_NOTICE_KEY );
       if ( hint ) { window.sessionStorage.removeItem( CHECKOUT_NOTICE_KEY ); noticeHintAtMount.current = true; setNotice( { kind: 'quiet', message: hint } ); }
     } catch { /* Presentation only. */ }
-  }, [] );
+  } ), [] );
   // An empty basket with an unfinished payment on the account is routed to its automatic verification.
   useEffect( () => {
     // Arriving from the status screen's return to Pay: do not send the customer straight back.

@@ -28,7 +28,7 @@ await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);
 const origin='http://127.0.0.1:'+server.address().port;
 const profiles=[{name:'desktop',width:1440,height:900,touch:false,body:20,code:16},{name:'mobile',width:390,height:844,touch:true,body:22,code:18},{name:'fold',width:280,height:653,touch:true,body:22,code:18},{name:'desktop-short',width:1440,height:420,touch:false,body:20,code:16}];
 const roles=['headline','description','flow-title','flow-lead','feature1','feature2','feature3','closing-eyebrow','closing-rule','closing1','closing2','closing3','closing-cta','dock-label','dock1','dock2','dock3','footer-sweep'];
-const timings=[[480,0],[450,120],[480,0],[450,120],[480,0],[480,120],[480,240],[480,0],[620,0],[500,340],[500,430],[500,520],[240,620],[480,0],[450,120],[450,240],[450,360],[1150,420]];
+const timings=[[480,0],[450,120],[480,0],[450,120],[480,0],[480,120],[480,240],[480,0],[620,0],[500,180],[500,250],[500,320],[240,380],[480,0],[450,120],[450,240],[450,360],[1150,420]];
 let browser;
 try{
   browser=await chromium.launch({headless:true,executablePath:process.env.HOME_QA_CHROME,args:['--disable-background-networking']});
@@ -49,7 +49,11 @@ try{
       const frames=anim?.effect?.getKeyframes()||[];
       const timing=anim?.effect?.getTiming();
       const rect=e.target.getBoundingClientRect();
-      window.__homeMotionEvents.push({role:names[i],name:e.animationName,duration:timing?.duration,delay:timing?.delay,from:frames[0],to:frames.at(-1),visible:rect.bottom>0&&rect.top<innerHeight});
+      const closingStyles=names[i]==='closing-eyebrow' ? Array.from(document.querySelectorAll('.home-close .cb-title, .home-close .cb-lead'),node=>{
+        const style=getComputedStyle(node);
+        return [style.animationName,style.animationDuration,style.animationDelay];
+      }) : undefined;
+      window.__homeMotionEvents.push({closingStyles,role:names[i],name:e.animationName,duration:timing?.duration,delay:timing?.delay,from:frames[0],to:frames.at(-1),visible:rect.bottom>0&&rect.top<innerHeight});
     },true);
   });
   const count=async page=>page.evaluate(()=>window.__homeMotionEvents.length);
@@ -180,7 +184,6 @@ try{
     assert(m.fit&&m.heroControls&&m.terminalControls);
     assert(m.centered,'Terminal playback target centred inside the title bar');
     assert(m.sameSectionType,'Home section headings share type scale and balanced wrapping');
-    assert.equal(m.closingTitleAnimation,'none');assert.equal(m.closingLeadAnimation,'none');
     return m;
   };
   for(const d of profiles){
@@ -208,6 +211,9 @@ try{
       for(const [i,role] of roles.entries()){
         const matching=events.filter(e=>e.role===role);assert.equal(matching.length,3,role);
         for(const event of matching){
+          if(role==='closing-eyebrow')assert.deepEqual(event.closingStyles,[
+            ['home-readable-rise','0.48s','0.07s'],['home-readable-rise','0.48s','0.13s']
+          ]);
           assert.equal(event.duration,timings[i][0],role+' duration');
           assert.equal(event.delay,timings[i][1],role+' delay');
           if(i>=2)assert.equal(event.visible,true,role+' must start in viewport');
@@ -223,6 +229,8 @@ try{
       await page.waitForTimeout(1100);
       assert.equal(await count(page),roles.length*3,'Reduced motion stops future entrances');
       assert.equal(await page.locator('[data-home-motion-in], footer[data-home-footer-wait]').count(),0);
+      assert.deepEqual(await page.locator('.home-close .cb-title, .home-close .cb-lead').evaluateAll(nodes=>
+        nodes.map(node=>getComputedStyle(node).animationName)),['none','none']);
       console.log('HOME_MOTION_PASS '+JSON.stringify({device:d.name,width:d.width,height:d.height,passes:3,events:events.length,layout}));
     }finally{await context.close();}
   }

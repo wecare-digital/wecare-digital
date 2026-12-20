@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import Select from '../../../components/ui/Select';
 /**
  * Link Page - URL Shortener & Deep Links
@@ -166,7 +167,7 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
     }
   }, [ toast ] );
 
-  useEffect( () => { loadLinks(); }, [ loadLinks ] );
+  useEffect( () => scheduleRequest( () => { loadLinks(); } ), [ loadLinks ] );
 
   const generateCode = () => {
     const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';

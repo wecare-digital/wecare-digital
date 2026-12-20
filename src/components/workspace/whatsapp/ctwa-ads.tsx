@@ -11,6 +11,7 @@
  * publish an ad (which then goes to Meta review). Uses the ads_management,
  * ads_read, pages_manage_ads, pages_read_engagement, pages_show_list permissions.
  */
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
@@ -96,8 +97,8 @@ const CtwaAdsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } )
         finally { setBusy( '' ); }
     }, [ acct, toast ] );
 
-    useEffect( () => { loadAccountsPages(); }, [ loadAccountsPages ] );
-    useEffect( () => { if ( acct ) loadAds(); }, [ acct, loadAds ] );
+    useEffect( () => scheduleRequest( () => { loadAccountsPages(); } ), [ loadAccountsPages ] );
+    useEffect( () => scheduleRequest( () => { if ( acct ) loadAds(); } ), [ acct, loadAds ] );
 
     const onUpload = async ( e: React.ChangeEvent<HTMLInputElement> ) => {
         const file = e.target.files?.[ 0 ];

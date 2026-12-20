@@ -1,3 +1,5 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
+import { useInputsChanged } from '../../../lib/useInputsChanged';
 import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 import WorkspaceMetricGrid from '../../ui/WorkspaceMetricGrid';
 import Select from '../../ui/Select';
@@ -243,7 +245,7 @@ const CustomerList: React.FC = () => {
       if (request === loadRevision.current) setLoading(false);
     }
   }, []);
-  React.useEffect(() => { void load(); return () => { loadRevision.current += 1; }; }, [load]);
+  React.useEffect(() => scheduleRequest( () => { void load(); return () => { loadRevision.current += 1; }; } ), [load]);
 
   // An unresolved exact link must never reopen a stale record after navigation,
   // a manual selection or a newer request. Directory failure does not prevent
@@ -359,7 +361,7 @@ const CustomerList: React.FC = () => {
     });
   };
   // Never retain a hidden bulk selection when staff switch search/filter criteria.
-  React.useEffect(() => { setSelected(new Set()); setBulkOutcome(''); }, [search, filter]);
+  if ( useInputsChanged( search, filter ) ) { setSelected(new Set()); setBulkOutcome(''); }
 
   const selectableVisible = visible.filter(isBulkEligible);
   const protectedVisible = visible.length - selectableVisible.length;

@@ -3,6 +3,7 @@
  * Migrate phone numbers between WABAs using Meta Graph API
  * OTP request/verify, register, migrate — all via Direct API
  */
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import Button from '../../../components/ui/Button';
@@ -55,7 +56,7 @@ const MigrationPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
     setLoading(false);
   }, []);
 
-  useEffect(() => { loadWabas(); }, [loadWabas]);
+  useEffect(() => scheduleRequest( () => { loadWabas(); } ), [loadWabas]);
 
   const loadPreverified = async () => {
     setPreverifiedLoading(true);

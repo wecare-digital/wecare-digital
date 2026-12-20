@@ -1,3 +1,7 @@
+import NextImage from 'next/image';
+import { useEffectEvent } from 'react';
+import { scheduleRequest } from '../lib/scheduleRequest';
+import { useInputsChanged } from '../lib/useInputsChanged';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PublicProgressIndicator } from './PublicProgress';
 import Button from './ui/Button';
@@ -236,9 +240,9 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
   const [ weatherForecastPeriod, setWeatherForecastPeriod ] = useState<0 | WeatherForecastHours>( 0 );
   const [ selectedDayTime, setSelectedDayTime ] = useState<number | null>( null );
   const [ climateUnits, setClimateUnits ] = useState<ClimateUnits>( 'metric' );
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     try { if ( window.localStorage.getItem( CLIMATE_UNITS_KEY ) === 'imperial' ) setClimateUnits( 'imperial' ); } catch { /* storage unavailable */ }
-  }, [] );
+  } ), [] );
   const chooseUnits = ( units: ClimateUnits ) => {
     setClimateUnits( units );
     try { window.localStorage.setItem( CLIMATE_UNITS_KEY, units ); } catch { /* session only */ }
@@ -501,7 +505,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     setLocationTime( PENDING_LOCATION_TIME );
   }, [] );
 
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     if ( !externalLocation || !Number.isFinite( externalLocation.lat ) || !Number.isFinite( externalLocation.lng ) ) return;
     const next: PlaceState = {
       name: externalLocation.name,
@@ -524,39 +528,39 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     setOpen( false );
     setActive( -1 );
     setSearchStatus( 'idle' );
-  }, [ externalLocation, resetLocationReadings ] );
+  } ), [ externalLocation, resetLocationReadings ] );
 
   // Reset inspected history only when its identity really changes. Resetting on every array
   // reference change races with a click that lands as an async history response settles.
-  useEffect( () => {
+  if ( useInputsChanged( place.lat, place.lng, historyRange ) ) {
     setHistoryInspectIdx( null );
-  }, [ place.lat, place.lng, historyRange ] );
+  }
 
-  useEffect( () => {
+  if ( useInputsChanged( airHistory.length ) ) {
     setHistoryInspectIdx( current => (
       current != null && current >= airHistory.length ? null : current
     ) );
-  }, [ airHistory.length ] );
+  }
 
-  useEffect( () => {
+  if ( useInputsChanged( place.lat, place.lng ) ) {
     setWeatherHistoryInspectIdx( null );
-  }, [ place.lat, place.lng ] );
+  }
 
-  useEffect( () => {
+  if ( useInputsChanged( weatherHistory.length ) ) {
     setWeatherHistoryInspectIdx( current => (
       current != null && current >= weatherHistory.length ? null : current
     ) );
-  }, [ weatherHistory.length ] );
+  }
 
-  useEffect( () => {
+  if ( useInputsChanged( place.lat, place.lng, airForecastHours ) ) {
     setAirForecastInspectIdx( 0 );
-  }, [ place.lat, place.lng, airForecastHours ] );
+  }
 
-  useEffect( () => {
+  if ( useInputsChanged( place.lat, place.lng, selectedDayTime, weatherHours, weatherHourly.length ) ) {
     setWeatherHourInspectIdx( weatherHourly.length ? 0 : null );
-  }, [ place.lat, place.lng, selectedDayTime, weatherHours, weatherHourly.length ] );
+  }
 
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     if ( !MAPS_KEY || !hasSelection || !mapViewRequested || typeof window === 'undefined' ) {
       setLocationTime( DEFAULT_LOCATION_TIME );
       return;
@@ -616,16 +620,20 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
       } );
 
     return () => ac.abort();
-  }, [ place.lat, place.lng, hasSelection, mapViewRequested, place.regionCode ] );
+  } ), [ place.lat, place.lng, hasSelection, mapViewRequested, place.regionCode ] );
 
-  const clearAlertBoundary = useCallback( () => {
+  const removeAlertFeatures = useCallback( () => {
     const map = mapRef.current as { data?: { remove?: ( feature: unknown ) => void } } | null;
     if ( map?.data?.remove ) {
       alertBoundaryFeaturesRef.current.forEach( feature => map.data?.remove?.( feature ) );
     }
     alertBoundaryFeaturesRef.current = [];
-    setActiveAlertBoundaryId( null );
   }, [] );
+
+  const clearAlertBoundary = useCallback( () => {
+    removeAlertFeatures();
+    setActiveAlertBoundaryId( null );
+  }, [ removeAlertFeatures ] );
 
   const showAlertBoundary = useCallback( ( alert: WeatherAlertRow ) => {
     if ( !alert.polygon ) return;
@@ -681,11 +689,12 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     }
   }, [ clearAlertBoundary ] );
 
-  useEffect( () => {
+  if ( useInputsChanged( place.lat, place.lng ) ) {
     setMapCandidate( null );
     setAddressDescriptor( '' );
-    clearAlertBoundary();
-  }, [ place.lat, place.lng, clearAlertBoundary ] );
+    setActiveAlertBoundaryId( null );
+  }
+  useEffect( removeAlertFeatures, [ place.lat, place.lng, removeAlertFeatures ] );
 
   useEffect( () => {
     if ( !MAPS_KEY || !mapCanvasRequested || mapReady ) return;
@@ -700,6 +709,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
      MAP. Fires on load WHEN a key is present. The Maps JS script is injected once per
      document with id 'gmaps-js' and reused across remounts, exactly as ContactLocation.
      Guarded by `if(!MAPS_KEY) return;` so no key means no script and no map. */
+  const mapCenter = useEffectEvent( () => ( { lat: place.lat, lng: place.lng } ) );
   useEffect( () => {
     if ( !MAPS_KEY || !mapCanvasRequested || typeof window === 'undefined' ) return;
     const w = window as unknown as {
@@ -793,7 +803,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         // Match the approved reference composition: India prominent, Himalaya/China above,
         // Arabian Sea + Bay of Bengal below. The map has worldwide data, but its camera is
         // destination-driven: only search/recent-place selection moves it.
-        center: LEGACY_MAP_ENABLED ? { lat: 22.9734, lng: 78.6569 } : { lat: place.lat, lng: place.lng },
+        center: LEGACY_MAP_ENABLED ? { lat: 22.9734, lng: 78.6569 } : mapCenter(),
         zoom: LEGACY_MAP_ENABLED ? 4 : 11,
         mapTypeId: 'roadmap',
         backgroundColor: '#ffffff',
@@ -1544,7 +1554,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     return () => ac.abort();
   }, [ weatherHistoryRequested, deferredDataReady, weatherTrendsEnabled, place, hasSelection, mapViewRequested, weatherHistoryRetry ] );
 
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     if ( !airHistoryRequested || !deferredDataReady || !mapViewRequested || !airTrendsEnabled || !MAPS_KEY || !hasSelection || !airCanLoadExtended || typeof window === 'undefined' ) return;
     const ac = new AbortController();
     const { lat, lng } = place;
@@ -1595,7 +1605,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     };
     void run().catch( () => { if ( !ac.signal.aborted ) { setHistoryLoading( false ); setHistoryIncomplete( true ); } } );
     return () => ac.abort();
-  }, [ airHistoryRequested, deferredDataReady, airTrendsEnabled, place, historyRange, hasSelection, mapViewRequested, airCanLoadExtended, historyRetry ] );
+  } ), [ airHistoryRequested, deferredDataReady, airTrendsEnabled, place, historyRange, hasSelection, mapViewRequested, airCanLoadExtended, historyRetry ] );
 
   /* ---------------------------------------------------------------------------------
      RECENTRE the map + move the marker when the place changes (after the map exists).
@@ -2553,7 +2563,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     <div className="vl-live-current-grid">
                       <section className="vl-live-section" aria-labelledby="vl-live-air-today-title">
                         <h2 id="vl-live-air-today-title" className="vl-live-section-title">Air quality</h2>
-                        
+
                       <div className={ `vl-live-air-gauge-row is-air vl-live-air-sev-${displayAir.sev}` } data-reading-tone={ readingTone( displayAir ) } style={ currentAirColor ? { '--reported-air-color': currentAirColor } as React.CSSProperties : undefined }>
                         <span className="vl-live-air-aqi-spine" aria-hidden="true" />
                         <div
@@ -2722,7 +2732,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
                             { ( [ 24, 48, 96 ] as const ).map( hours => <NanoClimateCompactPill key={ hours } className={ airForecastHours === hours ? 'is-active' : '' } aria-pressed={ airForecastHours === hours } onClick={ () => setAirForecastHours( hours ) }>{ hours === 96 ? '4 days' : hours + ' hours' }</NanoClimateCompactPill> ) }
                           </div> }
                            { !LEGACY_MAP_ENABLED && ( airForecastStatus === 'loading' || !forecastPoints.length ) && <ReferenceControlRow period={ airForecastPeriodControl } metrics={ [] } onMetricChange={ () => {} } /> }
-                          
+
                           { ( airForecastStatus === 'loading' || dataLoading ) ? <p className="vl-live-loading-space" data-public-state="loading" data-public-state-density="compact" role="status">Loading air forecast…</p> : forecastPoints.length ? (
                             <NanoClimateAirTimeline periodControl={ LEGACY_MAP_ENABLED ? undefined : airForecastPeriodControl } now={ clockNow } preferredIndex={ displayAir?.indexCode } metricKey={ airForecastMetric } onMetricChange={ setAirForecastMetric } rows={ forecastPoints } selectedIndex={ airForecastInspectIdx } onSelect={ setAirForecastInspectIdx } formatTime={ timelineTime } formatDisplayTime={ timelineCompact } formatAxisTime={ timelineCompact } formatZone={ timelineZone } forecastStrip={ !LEGACY_MAP_ENABLED } formatHour={ timelineHour } formatDay={ timelineDay } />
                           ) : <><p role="status">Air forecast unavailable.</p><NanoClimateCompactPill onClick={ () => retryForecast('air') }>Try again</NanoClimateCompactPill></> }
@@ -2744,7 +2754,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
                                   <button type="button" className="vl-live-wx-daily-choice" aria-pressed={ selectedDay?.time === day.time } onClick={ () => chooseForecastDay( day.time ) }>
                                     <span className="vl-live-wx-daily-day">{ weatherForecastDayLabel( day.time, clockNow, locationZoneReady ? displayTimeZoneId : undefined ) }</span>
                                     <small className="vl-live-daily-date" data-wc-no-translate="true">{ formatTimelineDayLabel( day.time, 'UTC' ) }</small>
-                                    { day.icon ? <img className="vl-live-wx-daily-icon" src={ `${day.icon}.png` } alt="" aria-hidden="true" data-wc-no-translate="true" /> : !LEGACY_MAP_ENABLED ? <span className="vl-live-wx-daily-icon-spacer" aria-hidden="true" /> : null }
+                                    { day.icon ? <NextImage unoptimized width={28} height={28} className="vl-live-wx-daily-icon" src={ `${day.icon}.png` } alt="" aria-hidden="true" data-wc-no-translate="true" /> : !LEGACY_MAP_ENABLED ? <span className="vl-live-wx-daily-icon-spacer" aria-hidden="true" /> : null }
                                     { day.condition && <span className="vl-live-wx-daily-cond">{ day.condition }</span> }
                                     { LEGACY_MAP_ENABLED ? (
                                       <span className="vl-live-daily-temps" data-wc-no-translate="true">{ Number.isFinite( day.max ) && <strong aria-label={ 'High ' + measure( day.max, '°C' ) }>{ measure( day.max, '°C' ) }</strong> }{ Number.isFinite( day.min ) && <small aria-label={ 'Low ' + measure( day.min, '°C' ) }>{ measure( day.min, '°C' ) }</small> }</span>
@@ -2802,7 +2812,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
                                             <h4 className="vl-live-open-heading">{ weatherDayPeriod === 'day' ? 'Day' : 'Night' }</h4>
                                             { ( periodIcon || periodCondition ) && (
                                               <div className="vl-live-wx-period-summary">
-                                                { periodIcon && <img src={ `${periodIcon}.png` } alt="" aria-hidden="true" data-wc-no-translate="true" /> }
+                                                { periodIcon && <NextImage unoptimized width={28} height={28} src={ `${periodIcon}.png` } alt="" aria-hidden="true" data-wc-no-translate="true" /> }
                                                 { periodCondition && <strong>{ periodCondition }</strong> }
                                               </div>
                                             ) }
@@ -2840,7 +2850,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
                           { LEGACY_MAP_ENABLED && !weatherHistoryLoading && ( tempPrevious || humidityPrevious ) && <div className="vl-live-history-change">{ tempPrevious && <p>Temperature vs { timelineCompact( tempPrevious.time ) }: <strong>{ tempPrevious.change > 0 ? '+' : '' }{ measure( tempPrevious.change, '°C', true ) }</strong></p> }{ humidityPrevious && <p>Humidity vs { timelineCompact( humidityPrevious.time ) }: <strong>{ humidityPrevious.change > 0 ? '+' : '' }{ formatPollutantValue( humidityPrevious.change ) } pp</strong></p> }</div> }
                         {/* LAST 24 HOURS - interactive chart and selected-hour details. */}
                         <div className="vl-live-wx-history">
-                          
+
                           { ( !weatherHistoryRequested || weatherHistoryLoading ) ? <p className="vl-live-loading-space" data-public-state="loading" data-public-state-density="compact" role="status">Loading weather history…</p> : weatherHistory.length ? (
                             <NanoClimateWeatherTimeline
                               units={ climateUnits }
@@ -3252,7 +3262,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-wx-daily-row:hover{background:var(--vl-hover-bg);border-inline-start-color:var(--lime)}
         .vl-live-wx-daily-row.is-active{background:var(--vl-active-bg);border-inline-start-color:var(--lime);color:var(--green)}
         .vl-live-wx-daily-day{color:var(--body);font-size:var(--vl-data-size);font-weight:700;line-height:1.35;letter-spacing:-.18px}
-        .vl-live-wx-daily-icon,.vl-live-wx-daily-icon-spacer{display:block;width:28px;height:28px;object-fit:contain}
+        :global(.vl-live-wx-daily-icon),.vl-live-wx-daily-icon-spacer{display:block;width:28px;height:28px;object-fit:contain}
         .vl-live-wx-daily-cond{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:var(--vl-compact-copy-size);font-weight:600;line-height:1.4}
         .vl-live-wx-daily-temp{color:var(--heading);font-size:var(--vl-data-size);font-weight:700;line-height:1.35;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
         .vl-live-wx-daily-rain{color:var(--status);font-size:var(--vl-meta-size);font-weight:600;line-height:1.4}
@@ -3302,7 +3312,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-wx-daily-expand{padding:10px 14px 14px;border-top:1px solid var(--hair);background:#fff}
         .vl-live-wx-period-toggle{width:max-content;margin:0 0 10px}
         .vl-live-wx-period-summary{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-        .vl-live-wx-period-summary img{width:34px;height:34px;object-fit:contain}
+        .vl-live-wx-period-summary :global(img){width:34px;height:34px;object-fit:contain}
         .vl-live-wx-hour-icon{width:28px;height:28px;object-fit:contain}
         .vl-live-wx-period-summary strong{font-size:var(--vl-data-size);font-weight:700;line-height:1.35}
         .vl-live-wx-freshness{margin-top:8px}
@@ -3592,7 +3602,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
             grid-template-areas:'icon day temp' 'cond cond cond';
             align-items:center;row-gap:4px;column-gap:10px;padding:14px;min-height:0
           }
-          .vl-live-wx-daily-icon,.vl-live-wx-daily-icon-spacer{grid-area:icon}
+          :global(.vl-live-wx-daily-icon),.vl-live-wx-daily-icon-spacer{grid-area:icon}
           .vl-live-wx-daily-day{grid-area:day}
           .vl-live-wx-daily-temp{grid-area:temp;justify-self:end}
           /* The condition sits full-width on the second line and WRAPS instead of truncating. */
@@ -3733,7 +3743,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-air-pollutant-row:hover{border-inline-start-color:transparent}
         .vl-live-air-pollutant-row.is-dominant,.vl-live-air-pollutant-row.is-dominant:hover{border-inline-start-color:#9849e8}
         .vl-live-wx-daily-row{cursor:default;grid-template-columns:28px minmax(0,1fr) auto;grid-template-areas:'icon day temp' 'cond cond rain';gap:6px 10px}
-        .vl-live-wx-daily-day{grid-area:day}.vl-live-wx-daily-icon,.vl-live-wx-daily-icon-spacer{grid-area:icon}
+        .vl-live-wx-daily-day{grid-area:day}:global(.vl-live-wx-daily-icon),.vl-live-wx-daily-icon-spacer{grid-area:icon}
         .vl-live-wx-daily-cond{grid-area:cond;white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}
         .vl-live-wx-daily-temp{grid-area:temp;justify-self:end}.vl-live-wx-daily-rain{grid-area:rain;justify-self:end}
         .vl-live-wx-daily-row:hover{border-inline-start-color:transparent}
@@ -3960,7 +3970,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-clock-layout .vl-live-wx-history{margin-top:12px}
         .vl-live-clock-layout .vl-live-trend-grid .vl-live-air-forecast-head{display:block;margin-bottom:0}
         .vl-live-clock-layout .vl-live-wx-daily-list>li{border:0}
-        .vl-live-clock-layout .vl-live-wx-daily-icon,.vl-live-clock-layout .vl-live-wx-daily-icon-spacer{width:42px;height:42px}
+        .vl-live-clock-layout :global(.vl-live-wx-daily-icon),.vl-live-clock-layout .vl-live-wx-daily-icon-spacer{width:42px;height:42px}
         .vl-live-clock-layout .vl-live-wx-daily-row{grid-template-columns:42px minmax(0,1fr);grid-template-areas:'icon day' 'temp temp' 'cond cond' 'rain rain';padding:10px 6px}
         .vl-live-clock-layout .vl-live-wx-daily-temp,.vl-live-clock-layout .vl-live-wx-daily-rain{justify-self:start;text-align:start}
         .vl-live-clock-layout .vl-live-wx-daily-temp{font-size:var(--vl-card-heading-size);color:var(--green)}
@@ -4059,7 +4069,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-clock-layout .vl-live-wx-daily-choice{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:6px;width:100%;height:100%;min-width:0;max-width:100%;min-height:178px;padding:10px 6px;text-align:center;white-space:normal;overflow-wrap:anywhere;background:var(--public-bg);border:0;border-radius:0;color:var(--public-heading);transition:background-color .15s ease}
         .vl-live-clock-layout .vl-live-wx-daily-choice>*{min-width:0;max-width:100%}
         .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-day{color:var(--public-heading);font-size:var(--public-supporting-size);font-weight:600;line-height:var(--public-body-leading);overflow-wrap:anywhere}
-        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-icon,.vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-icon-spacer{width:32px;height:32px;flex:0 0 32px;object-fit:contain}
+        .vl-live-clock-layout .vl-live-wx-daily-choice :global(.vl-live-wx-daily-icon),.vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-icon-spacer{width:32px;height:32px;flex:0 0 32px;object-fit:contain}
         .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-cond{white-space:normal;overflow:visible;text-overflow:clip;font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-muted);overflow-wrap:anywhere}
         .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-daily-temps{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-width:0;margin-top:auto;white-space:normal;font-variant-numeric:tabular-nums}
         .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-daily-temps small{order:1;font-size:var(--public-meta-size);font-weight:var(--public-body-weight);color:var(--public-muted);overflow-wrap:anywhere}
@@ -4552,7 +4562,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         @media(max-width:767px){.vl-live-connected-workspace .vl-live-trend-grid .vl-live-section-title{font-size:var(--public-mobile-section-size)}}
         @media(forced-colors:active){.vl-live-street-action{border:1px solid ButtonText}.vl-live-connected-workspace .vl-live-trend-grid .vl-live-air-range[role=group] :global(.vl-ui-compact-pill.is-active){outline:2px solid Highlight;outline-offset:-2px}}
 
-      
+
         /* V10: separate imagery and readings; no floating card, no obscured provider UI. */
         .vl-live-connected-workspace{grid-template-columns:minmax(0,1fr);grid-template-areas:'search' 'location' 'map' 'current' 'guidance' 'details' 'content';column-gap:0}
         @media(min-width:768px){.vl-live-connected-workspace{grid-template-columns:minmax(0,1fr) minmax(285px,320px);grid-template-areas:'search search' 'location location' 'map current' 'guidance guidance' 'details details' 'content content';column-gap:24px}}

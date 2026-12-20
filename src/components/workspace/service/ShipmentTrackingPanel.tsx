@@ -3,6 +3,7 @@
  * Orders and service track endpoints own the source record and carrier fields.
  * Viewing an order is not buying the separate priced Track Shipping product.
  */
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React from 'react';
 import * as api from '../../../api/client';
 import Table from '../../ui/Table';
@@ -45,7 +46,7 @@ export default function ShipmentTrackingPanel() {
     }
     setLoading(false);
   }, []);
-  React.useEffect(() => { void load(); }, [load]);
+  React.useEffect(() => scheduleRequest( () => { void load(); } ), [load]);
 
   const lookup = React.useCallback(async (order: api.Order) => {
     const active = ++requestId.current;

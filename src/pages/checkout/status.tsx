@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../lib/scheduleRequest';
 import Head from 'next/head';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -95,7 +96,7 @@ export default function CheckoutStatus (): React.ReactElement {
     return true;
   }, [] );
 
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     const id = attemptIdFromUrl();
     if ( window.location.pathname.replace( /\/$/, '' ) !== '/checkout' ) {
       window.location.replace( legacyCheckoutHref( window.location.search, window.location.hash ) );
@@ -104,7 +105,7 @@ export default function CheckoutStatus (): React.ReactElement {
     if ( !id ) { window.location.replace( CHECKOUT_RECOVERY ); return; }
     setAttemptId( id );
     setVaultReturnFile( vaultCheckoutReturnFor( id ) );
-  }, [] );
+  } ), [] );
 
   // Navigate only after the unpaid notice has committed and had a paint opportunity.
   useEffect( () => {

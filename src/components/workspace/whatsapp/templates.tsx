@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import DataLoading from '../../../components/ui/DataLoading';
 /**
@@ -115,7 +116,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
     {
       setLoading( false );
     }
-  }, [ selectedWaba ] );
+  }, [selectedWaba, toast] );
 
   const loadLibrary = useCallback( async () => {
     setLoading( true );
@@ -131,7 +132,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
     {
       setLoading( false );
     }
-  }, [ selectedWaba ] );
+  }, [selectedWaba, toast] );
 
   const loadAnalytics = useCallback( async () => {
     setAnalyticsLoading( true );
@@ -151,7 +152,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
     {
       setAnalyticsLoading( false );
     }
-  }, [ selectedWaba ] );
+  }, [selectedWaba, toast] );
 
   const loadScheduledMessages = useCallback( async () => {
     setScheduledLoading( true );
@@ -169,7 +170,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
     }
   }, [] );
 
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     if ( activeTab === 'my-templates' )
     {
       loadTemplates();
@@ -180,7 +181,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
     {
       loadScheduledMessages();
     }
-  }, [ activeTab, selectedWaba ] );
+  } ), [activeTab, loadAnalytics, loadScheduledMessages, loadTemplates, selectedWaba] );
 
   const handleDeleteTemplate = async ( templateName: string ) => {
     const ok = await confirm( {

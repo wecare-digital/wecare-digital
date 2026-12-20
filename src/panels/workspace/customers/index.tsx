@@ -1,3 +1,5 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
+import { useInputsChanged } from '../../../lib/useInputsChanged';
 import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import Select from '../../../components/ui/Select';
 /**
@@ -144,7 +146,7 @@ const ContactActivityTimeline: React.FC<{ phone: string; contactId: string; crea
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(true);
 
-  useEffect(() => {
+  useEffect(() => scheduleRequest( () => {
     if (!phone && !contactId) return;
     setLoading(true);
     (async () => {
@@ -219,7 +221,7 @@ const ContactActivityTimeline: React.FC<{ phone: string; contactId: string; crea
       setActivities(items);
       setLoading(false);
     })();
-  }, [phone, contactId, createdAt]);
+  } ), [phone, contactId, createdAt]);
 
   const fmtTs = (ts: number) => {
     if (!ts) return '—';
@@ -289,10 +291,10 @@ const Customers: React.FC<PageProps> = () => {
   const [showImport, setShowImport] = useState(false);
   const { toast, feedback } = useInlineNotice();
   const confirm = useConfirm();
-  
+
   // Mobile detection
   const [isMobile, setIsMobile] = useState(false);
-  
+
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth <= 768);
     checkMobile();
@@ -385,13 +387,13 @@ const Customers: React.FC<PageProps> = () => {
   const [detailContact, setDetailContact] = useState<api.Contact | null>(null);
 
   // Keep detail panel in sync when contacts list refreshes
-  useEffect(() => {
+  if ( useInputsChanged( contacts ) ) {
     if (detailContact) {
       const updated = contacts.find(c => c.contactId === detailContact.contactId);
       if (updated) setDetailContact(updated);
       else setDetailContact(null); // contact was deleted
     }
-  }, [contacts]); // eslint-disable-line react-hooks/exhaustive-deps
+  }
 
   // Tags (persisted to DynamoDB via contact.tags field)
   const contactTags = useMemo<Record<string, string[]>>(() => {
@@ -468,12 +470,12 @@ const Customers: React.FC<PageProps> = () => {
     }
   }, [toast]);
 
-  useEffect(() => { loadContacts(); }, [loadContacts]);
+  useEffect(() => scheduleRequest( () => { loadContacts(); } ), [loadContacts]);
 
   // Canonical deep link for search, inbox and future order/payment context.
   // Accept both the storage contactId and the public customerUuid, but always resolve to the
   // single canonical customer row already loaded through the Contacts API.
-  useEffect(() => {
+  useEffect(() => scheduleRequest( () => {
     const raw = router.query.contact;
     const wanted = Array.isArray(raw) ? raw[0] : raw;
     if (!wanted || contacts.length === 0) return;
@@ -481,7 +483,7 @@ const Customers: React.FC<PageProps> = () => {
       customer.contactId === wanted || customer.customerUuid === wanted
     );
     if (match) setDetailContact(match);
-  }, [router.query.contact, contacts]);
+  } ), [router.query.contact, contacts]);
 
 
   const resetForm = () => {
@@ -539,7 +541,7 @@ const Customers: React.FC<PageProps> = () => {
   const totalPages = Math.max(1, Math.ceil(filteredSorted.length / PAGE_SIZE));
   const safeCurrentPage = Math.min(currentPage, totalPages);
   const paginatedContacts = filteredSorted.slice((safeCurrentPage - 1) * PAGE_SIZE, safeCurrentPage * PAGE_SIZE);
-  useEffect(() => { setCurrentPage(1); }, [debouncedSearch]);
+  if ( useInputsChanged( debouncedSearch ) ) { setCurrentPage(1); }
 
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -822,11 +824,11 @@ const Customers: React.FC<PageProps> = () => {
     setEditingContact(contact);
     setFormName(contact.name || '');
     const ph = contact.phone || '';
-    
+
     // Find matching country code from our list
     let matchedCode = '+91'; // default
     let phoneNumber = ph;
-    
+
     if (ph.startsWith('+')) {
       // Try to match against known country codes (longest first)
       const sortedCodes = COUNTRY_CODES.map(cc => cc.code).sort((a, b) => b.length - a.length);
@@ -838,7 +840,7 @@ const Customers: React.FC<PageProps> = () => {
         }
       }
     }
-    
+
     setFormCountryCode(matchedCode);
     setFormPhone(phoneNumber);
     setFormProfileUsername(contact.profileUsername || '');

@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
 import { get as httpsGet } from 'node:https';
 import * as playwright from 'playwright';
+import { launchQaBrowser } from './launch_qa_browser.mjs';
 import { AxeBuilder } from '@axe-core/playwright';
 
 import { installHeroTrace, verifyHeroRotation, installHeroEntranceTrace, heroEntranceIssues } from './public_hero_audit.mjs';
@@ -145,7 +146,7 @@ else if (process.argv.length > 2) throw new Error('Historical URL probes require
    const bounded = [...missing,...routes.filter(r=>selected.has(r.path)),...samples];
    routes.splice(0,routes.length,...bounded);
  }
-let browser = await playwright[engine].launch({ headless: true });
+let browser = await launchQaBrowser(playwright[engine], { headless: true });
 const report = {
   origin: origin.origin, mode: snapshot ? 'immutable-export' : 'live-observation', engine, browser: browser.version(), profile: profileName, viewport: profile,
   revisionLabel: process.env.PUBLIC_QA_REVISION || null, startRevision, endRevision: null, startFingerprint, endFingerprint: null, inventoryIssues, results: [],
@@ -173,7 +174,7 @@ try {
     const isolatedBrowser = engine === 'firefox' && profileName === 'fold' && route.path === '/atmos/nano-climate/';
     if (isolatedBrowser) {
       await browser.close();
-      browser = await playwright[engine].launch({ headless: true });
+      browser = await launchQaBrowser(playwright[engine], { headless: true });
     }
     const context = await browser.newContext({
       viewport: { width: profile.width, height: profile.height },
@@ -676,7 +677,7 @@ try {
           return {frame:head?.querySelector('.rh-head-line')?.textContent?.trim(),badge:document.querySelector('.rh-eyebrow .brand-badge-label')?.textContent?.trim(),description:document.querySelector('.rh-sub')?.textContent?.trim(),words:[...document.querySelectorAll('.rh-hero .rp-cyc-word')].map(el=>el.textContent.trim()),ink,h1Count:document.querySelectorAll('h1').length,articleHeading:document.querySelector('article.article-shell > header > h1.post-title')?.textContent?.trim(),authorInk:[...document.querySelectorAll('.post-card .meta,.article-shell .byline,.article-shell .tags a')].map(el=>getComputedStyle(el).color)};
         });
         result.editorialHero=editorial;
-        if(editorial.frame!=='Notes on'||editorial.badge!=='Blog'||Boolean(editorial.description)||JSON.stringify(editorial.words)!==JSON.stringify(['clarity','practice','meaning','change']))result.failures.push('Blog and post must use the identical common masthead');
+        if(editorial.frame!=='Notes on'||editorial.badge!=='Blog by WECARE.DIGITAL'||Boolean(editorial.description)||JSON.stringify(editorial.words)!==JSON.stringify(['clarity','practice','meaning','change']))result.failures.push('Blog and post must use the identical common masthead');
         if(editorial.h1Count!==1||(/^\/post\//.test(route.path)&&!editorial.articleHeading))result.failures.push('Article identity must be the single h1 inside the reading column');
         if([...editorial.ink,...editorial.authorInk].some(ink=>ink!=='rgb(26, 58, 42)'))result.failures.push('Blog editorial text must use forest green');
       }

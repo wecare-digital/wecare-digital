@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 /**
  * WhatsApp Scripts — Content library for all automated messages.
@@ -106,7 +107,7 @@ const ScriptsPageBody: React.FC<Props> = () => {
     setLoading(false);
   },[toast]);
 
-  useEffect(() => { loadScripts(); }, [loadScripts]);
+  useEffect(() => scheduleRequest( () => { loadScripts(); } ), [loadScripts]);
 
   const filtered = scripts.filter(s => {
     if (filter !== 'All' && s.category !== filter) return false;

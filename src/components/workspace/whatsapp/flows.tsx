@@ -2,6 +2,8 @@
  * Operational WhatsApp Flow inventory: seven retained customer Flow IDs only.
  * Meta's deprecated provider designs are never offered as Workspace actions.
  */
+import { useCallback } from 'react';
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useEffect, useState } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
@@ -24,7 +26,7 @@ const FlowsPage: React.FC<PageProps> = ({ signOut, user, embedded = false }) => 
   const [loadError, setLoadError] = useState<string | null>(null);
   const [flowDetail, setFlowDetail] = useState<any>(null);
 
-  const loadFlows = async () => {
+  const loadFlows = useCallback( async () => {
     setLoading(true);
     setLoadError(null);
     try {
@@ -37,9 +39,9 @@ const FlowsPage: React.FC<PageProps> = ({ signOut, user, embedded = false }) => 
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast] );
 
-  useEffect(() => { void loadFlows(); }, []);
+  useEffect(() => scheduleRequest( () => { void loadFlows(); } ), [loadFlows]);
 
   const syncMeta = async () => {
     setSyncing(true);

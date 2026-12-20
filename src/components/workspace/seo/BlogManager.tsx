@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 /**
  * Native blog browser.
@@ -44,7 +45,7 @@ const BlogManager: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
     }
   }, [] );
 
-  useEffect( () => { void load(); }, [ load ] );
+  useEffect( () => scheduleRequest( () => { void load(); } ), [ load ] );
 
   const filtered = useMemo( () => {
     const q = search.trim().toLowerCase();

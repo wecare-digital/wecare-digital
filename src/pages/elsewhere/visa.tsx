@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../lib/scheduleRequest';
 import Button from '../../components/ui/Button';
 import PolicyDetails from '../../components/public/PolicyDetails';
 import { productPolicyCopy } from '../../content/productCommerce';
@@ -47,7 +48,7 @@ export default function VisaDirectory() {
   const [term,setTerm] = useState('');
   const [page,setPage] = useState(0);
   const [region,setRegion] = useState('');
-  React.useEffect(()=>{
+  React.useEffect(()=>scheduleRequest( () => {
     const saved = previous;
     if (saved?.key && saved.key === window.history.state?.key) {
       setTerm(saved.term);
@@ -63,7 +64,7 @@ export default function VisaDirectory() {
       return ()=>cancelAnimationFrame(frame);
     }
     setTerm((new URLSearchParams(window.location.search).get('q') || '').slice(0,120));
-  },[]);
+  } ),[]);
   const matches = ordered.filter(p => (!region||byCode.get(p.code)===region) && normalize([p.name,p.sku,p.code,aliases[p.code]].join(' ')).includes(normalize(term)));
   const last = Math.ceil(matches.length/4)-1;
   const start = page*4;

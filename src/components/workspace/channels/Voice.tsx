@@ -1,3 +1,5 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
+import { useInputsChanged } from '../../../lib/useInputsChanged';
 import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import EmptyState from '../../../components/ui/EmptyState';
 /**
@@ -108,9 +110,9 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
     } catch ( err ) { console.error( 'Load error:', err ); setLoadError( true ); toast.error( 'Failed to load data' ); } finally { setLoading( false ); }
   }, [ toast ] );
 
-  useEffect( () => { loadData(); }, [ loadData ] );
-  useEffect( () => { setPage( 1 ); }, [ searchQuery, directionFilter ] );
-  useEffect( () => { if ( showContactPicker ) loadContacts(); }, [ showContactPicker, loadContacts ] );
+  useEffect( () => scheduleRequest( () => { loadData(); } ), [ loadData ] );
+  if ( useInputsChanged( searchQuery, directionFilter ) ) { setPage( 1 ); }
+  useEffect( () => scheduleRequest( () => { if ( showContactPicker ) loadContacts(); } ), [ showContactPicker, loadContacts ] );
 
   const filteredContacts = contacts.filter( c => c.name.toLowerCase().includes( contactSearch.toLowerCase() ) || c.phone.includes( contactSearch ) );
   const selectContact = ( contact: Contact ) => {

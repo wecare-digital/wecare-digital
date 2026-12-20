@@ -28,6 +28,7 @@
  * abstraction over the conversation — it IS the conversation, seen from the queue.
  */
 
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {wsInboxContactPath} from '../../../lib/wsContactRoute';
@@ -95,7 +96,7 @@ const TasksPage: React.FC<PageProps> = ({wsMode=false}) => {
     }
   }, [ toast ] );
 
-  useEffect( () => { load(); }, [ load ] );
+  useEffect( () => scheduleRequest( () => { load(); } ), [ load ] );
 
   const assignees = useMemo( () => {
     const set = new Set<string>();

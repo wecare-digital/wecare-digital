@@ -4,6 +4,7 @@
  * Styled with the app "subscribe" theme
  * (forest-green var(--accent) / lime var(--lime), mirrors forms/customerservice.tsx).
  */
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useEffect, useCallback, useRef, useId } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
@@ -152,11 +153,11 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
         setLoading( false );
     }, [ acct.catalogId ] );
 
-    useEffect( () => {
+    useEffect( () => scheduleRequest( () => {
         const revisions = loadRevision;
         void load();
         return () => { ++revisions.current; };
-    }, [ load ] );
+    } ), [ load ] );
 
     const masterVariants = new Map<string, { title: string; sku: string; displaySku: string; label?: string; status: string; intended: boolean; priceMinor?: number; currency?: string; imageUrl?: string; canonicalPath?: string }>();
     const ambiguous = new Set<string>();
@@ -432,7 +433,7 @@ function FlowTab ( { acct, toast }: { acct: typeof ACCOUNTS[ number ]; toast: an
         finally { setLoading( false ); }
     }, [ acct.wabaId, toast ] );
 
-    useEffect( () => { void load(); }, [ load ] );
+    useEffect( () => scheduleRequest( () => { void load(); } ), [ load ] );
 
     return (
         <div>

@@ -1,3 +1,6 @@
+import NextImage from 'next/image';
+import { scheduleRequest } from '../../../lib/scheduleRequest';
+import { useInputsChanged } from '../../../lib/useInputsChanged';
 import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import EmptyState from '../../../components/ui/EmptyState';
 /* Pay Flow CRM - WECARE.DIGITAL */
@@ -305,7 +308,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
   const [ custSetupId, setCustSetupId ] = useState( '' );
   const [ custError, setCustError ] = useState( '' );
   const [ selCustomer, setSelCustomer ] = useState<Contact | null>( customer || null );
-  useEffect(()=>{if(unified)setSelCustomer(customer||null);},[customer,unified]);
+  if ( useInputsChanged( customer,unified ) ) {if(unified)setSelCustomer(customer||null);}
   const [ invForm, setInvForm ] = useState( { ...EMPTY_INV } );
   const [ showAdvancedTax, setShowAdvancedTax ] = useState( false );
   const [ invoicePreview, setInvoicePreview ] = useState<api.InvoiceEnginePreview | null>( null );
@@ -402,7 +405,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
   const loadDeliveryLogs = useCallback( async ( id: string ) => {
     try { const r = await api.getInvoiceDeliveryLog( id ); setDeliveryLogs( r.deliveryLogs || [] ); } catch ( e ) { console.error( e ); }
   }, [] );
-  useEffect( () => { if(!unified){loadCustomers(); loadInvoices();} }, [ loadCustomers, loadInvoices, unified ] );
+  useEffect( () => scheduleRequest( () => { if(!unified){loadCustomers(); loadInvoices();} } ), [ loadCustomers, loadInvoices, unified ] );
 
   // After creating an invoice, the new Collect -> Create -> Saved invoices link
   // carries the exact invoice id. The summary list may not contain it because
@@ -436,7 +439,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
     return () => { active = false; };
   }, [ router.isReady, router.query.invoice, mode, allowSendInInvoices, loadDeliveryLogs ] );
 
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     const raw = router.query.customer;
     const wanted = Array.isArray( raw ) ? ( raw[ 0 ] || '' ) : ( raw || '' );
     if ( !wanted || appliedCustomerRef.current === wanted || customers.length === 0 ) return;
@@ -450,7 +453,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
       setSelCustomer( match );
       appliedCustomerRef.current = wanted;
     }
-  }, [ router.query.customer, customers ] );
+  } ), [ router.query.customer, customers ] );
 
   /* Customer handlers */
   const openEditCust = ( c: Contact, focus?: 'phone' | 'address' ) => {
@@ -597,7 +600,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
   }, [] );
 
   const appliedFixedItemRef = useRef('');
-  useEffect(() => {
+  useEffect(() => scheduleRequest( () => {
     const requested = fixedItemId || router.query.item;
     const id = Array.isArray(requested) ? requested[0] : requested;
     if (!id || appliedFixedItemRef.current === id) return;
@@ -605,9 +608,9 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
     if (!item) return;
     appliedFixedItemRef.current = id;
     setInvForm(current => ({...current, shipping:(item.expressPaise/100).toFixed(2), items:[{presetId:item.id,name:item.name,unitPrice:(item.basePaise/100).toFixed(2),quantity:'1',gstRate:'18',hsnSac:''}]}));
-  }, [router.query.item,fixedItemId]);
+  } ), [router.query.item,fixedItemId]);
 
-  const applyServicePreset = ( choice: ServiceChoice ) => {
+  const applyServicePreset = useCallback( ( choice: ServiceChoice ) => {
     if ( choice.needsTarget ) {
       // An unbound invoice does not create a Vault file entitlement or a
       // service intent. Refuse old bookmarked ?preset= URLs, not just new buttons.
@@ -632,9 +635,9 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
       shipping: rupeesFromPaise( expressPaise ),
     } ) );
     setShowAdvancedTax( false );
-  };
+  }, [servicePrices] );
 
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     const raw = router.query.preset;
     const preset = Array.isArray( raw ) ? ( raw[ 0 ] || '' ) : ( raw || '' );
     if ( !preset || appliedPresetRef.current === preset ) return;
@@ -643,7 +646,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
     if ( !choice || !price?.available ) return;
     appliedPresetRef.current = preset;
     applyServicePreset( choice );
-  }, [ router.query.preset, servicePrices ] );
+  } ), [applyServicePreset, router.query.preset, servicePrices] );
 
   /* Invoice form handlers */
   const buildInvoiceRequest = useCallback( ( referenceId?: string ): CreateInvoiceEngineRequest | null => {
@@ -684,7 +687,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
     return req;
   }, [ selCustomer, invForm, config.default_item_name, config.default_gst_rate, config.gstin ] );
 
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     if ( !selCustomer || !hasPayableDeliveryAddress( selCustomer )
       || !invForm.items.some( it => parseFloat( it.unitPrice ) > 0 ) ) {
       previewRequestSeq.current += 1;
@@ -721,7 +724,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
     }, 750 );
 
     return () => window.clearTimeout( timer );
-  }, [ buildInvoiceRequest, selCustomer, invForm.items ] );
+  } ), [ buildInvoiceRequest, selCustomer, invForm.items ] );
 
   const updateItem = ( idx: number, field: keyof IR, val: string ) => {
     const items = [ ...invForm.items ]; items[ idx ] = { ...items[ idx ], [ field ]: val }; setInvForm( { ...invForm, items } );
@@ -1381,7 +1384,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                       <>
                         { invoicePreview.previewImageBase64 && (
                           <div className="pf-preview-image-shell">
-                            <img
+                            <NextImage unoptimized width={640} height={480} style={{ width: 'auto', height: 'auto' }}
                               src={ `data:${invoicePreview.previewImageContentType || 'image/png'};base64,${invoicePreview.previewImageBase64}` }
                               alt="Server-rendered customer receipt preview"
                             />
@@ -1475,8 +1478,8 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                             backgroundImage: 'linear-gradient(45deg,#f2f4f3 25%,transparent 25%),linear-gradient(-45deg,#f2f4f3 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#f2f4f3 75%),linear-gradient(-45deg,transparent 75%,#f2f4f3 75%)',
                             backgroundSize: '20px 20px', backgroundPosition: '0 0,0 10px,10px -10px,-10px 0px',
                           } }>
-                            <img src={ imageAsset.url } alt={ `Customer receipt ${selInvoice.referenceId || selInvoice.invoiceNumber}` }
-                              style={ { width: '100%', maxHeight: 520, objectFit: 'contain', display: 'block' } } />
+                            <NextImage unoptimized width={640} height={480} src={ imageAsset.url } alt={ `Customer receipt ${selInvoice.referenceId || selInvoice.invoiceNumber}` }
+                              style={ { height: 'auto', width: '100%', maxHeight: 520, objectFit: 'contain', display: 'block' } } />
                           </div>
                           <div style={ { display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' } }>
                             <a className="btn btn-secondary btn-sm" href={ imageAsset.url } target="_blank" rel="noreferrer">Open receipt</a>

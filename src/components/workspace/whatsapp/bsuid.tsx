@@ -5,6 +5,7 @@
  * - View Parent BSUID account + enrolled portfolios
  * - Claim-status guidance (gated until Meta enables the feature)
  */
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
@@ -91,7 +92,7 @@ const BsuidConsole: React.FC<PageProps> = ( { signOut, user, embedded = false } 
         }
     }, [ phone.metaPhoneId, toast ] );
 
-    useEffect( () => { loadUsername(); }, [ loadUsername ] );
+    useEffect( () => scheduleRequest( () => { loadUsername(); } ), [ loadUsername ] );
 
     const claimUsername = async () => {
         const desired = claimInput.trim().toLowerCase().replace( /^@/, '' );

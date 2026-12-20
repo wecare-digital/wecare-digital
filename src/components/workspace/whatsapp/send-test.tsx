@@ -3,6 +3,7 @@
  * Exercises the live /wa-business/messages/send/* routes plus the
  * TTL rules/validate and template validation endpoints.
  */
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
@@ -97,7 +98,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
         }
     }, [ toast ] );
 
-    useEffect( () => { if ( tab === 'tools' ) loadTools(); }, [ tab, loadTools ] );
+    useEffect( () => scheduleRequest( () => { if ( tab === 'tools' ) loadTools(); } ), [ tab, loadTools ] );
 
     const requireTo = (): boolean => {
         if ( !to.trim() ) { toast.error( 'Recipient (to) is required, e.g. 919900000000' ); return false; }
@@ -315,7 +316,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
 
                     <div style={ card }>
                         <h3 style={ { marginTop: 0, fontSize: 'var(--text-md)' } }>Template validation</h3>
-                        
+
                         <textarea data-public-ui="" data-public-neutral-placeholder="" aria-label="Template JSON to validate" value={ validateJson } onChange={ e => setValidateJson( e.target.value ) } placeholder='{"name":"order_ok","language":"en","category":"UTILITY","components":[...]}' />
                         <Button variant="primary" onClick={ runValidateTemplate }>Validate template</Button>
                         { validateResult && (

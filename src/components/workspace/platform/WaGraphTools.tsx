@@ -4,6 +4,8 @@
  * Campaign Schedules, Commerce Settings, QR Codes, Conversational Automation,
  * Link Preview Validator, Assigned Users, and AI-Provider Pricing Policy.
  */
+import NextImage from 'next/image';
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
@@ -127,7 +129,7 @@ function SchedulesTab ( { wabaId, toast }: { wabaId: string; toast: any } ) {
         catch ( e: any ) { toast.error( e.message || 'Failed to load schedules' ); }
         finally { setLoading( false ); }
     }, [ wabaId, toast ] );
-    useEffect( () => { load(); }, [ load ] );
+    useEffect( () => scheduleRequest( () => { load(); } ), [ load ] );
 
     const create = async () => {
         if ( !form.hsm_id || !form.audience_id || !form.waba_cs_id || !form.name || !form.description || !form.delivery_time )
@@ -183,7 +185,7 @@ function CommerceTab ( { phoneId, toast }: { phoneId: string; toast: any } ) {
         setLoading( true );
         try { setS( await api.getCommerceSettings( phoneId ) ); } catch ( e: any ) { toast.error( e.message ); } finally { setLoading( false ); }
     }, [ phoneId, toast ] );
-    useEffect( () => { load(); }, [ load ] );
+    useEffect( () => scheduleRequest( () => { load(); } ), [ load ] );
     const save = async () => {
         setSaving( true );
         try
@@ -220,7 +222,7 @@ function QrTab ( { phoneId, toast, confirm }: { phoneId: string; toast: any; con
         setLoading( true );
         try { setRows( await api.listQrCodes( phoneId ) ); } catch ( e: any ) { toast.error( e.message ); } finally { setLoading( false ); }
     }, [ phoneId, toast ] );
-    useEffect( () => { load(); }, [ load ] );
+    useEffect( () => scheduleRequest( () => { load(); } ), [ load ] );
     const create = async () => {
         if ( !msg.trim() ) { toast.error( 'Prefilled message required' ); return; }
         setSaving( true );
@@ -240,7 +242,7 @@ function QrTab ( { phoneId, toast, confirm }: { phoneId: string; toast: any; con
             </div>
             { loading ? <Spinner /> : rows.map( q => (
                 <div key={ q.code } style={ { display: 'flex', alignItems: 'center', gap: 12, borderTop: '1px solid var(--border-light)', padding: '8px 0' } }>
-                    { q.qr_image_url && <img src={ q.qr_image_url } alt="qr" width={ 48 } height={ 48 } /> }
+                    { q.qr_image_url && <NextImage unoptimized src={ q.qr_image_url } alt="qr" width={ 48 } height={ 48 } /> }
                     <div style={ { flex: 1 } }>
                         <div style={ { fontFamily: 'var(--font-mono)' } }>{ q.code }</div>
                         <div style={ { fontSize: 'var(--text-sm)', color: 'var(--text-muted)' } }>{ q.prefilled_message }</div>
@@ -273,7 +275,7 @@ function ConvAutomationTab ( { phoneId, toast }: { phoneId: string; toast: any }
         } catch ( e: any ) { toast.error( e.message || 'Failed to load current config' ); }
         finally { setLoading( false ); }
     }, [ phoneId, toast ] );
-    useEffect( () => { load(); }, [ load ] );
+    useEffect( () => scheduleRequest( () => { load(); } ), [ load ] );
 
     const save = async () => {
         const promptList = prompts.split( '\n' ).map( p => p.trim() ).filter( Boolean ).slice( 0, 4 );
@@ -360,7 +362,7 @@ function ThroughputTab ( { phoneId, toast }: { phoneId: string; toast: any } ) {
         catch ( e: any ) { toast.error( e.message || 'Failed to load throughput' ); }
         finally { setLoading( false ); }
     }, [ phoneId, toast ] );
-    useEffect( () => { load(); }, [ load ] );
+    useEffect( () => scheduleRequest( () => { load(); } ), [ load ] );
 
     const levelLabel: Record<string, string> = {
         STANDARD: 'Standard (80 msg/sec)',
@@ -422,7 +424,7 @@ function DirectSendTab ( { phoneId, wabaId, toast }: { phoneId: string; wabaId: 
     const loadMm = useCallback( async () => {
         try { setMm( await api.getMmOnboardingStatus( wabaId ) ); } catch { /* non-fatal */ }
     }, [ wabaId ] );
-    useEffect( () => { loadMm(); }, [ loadMm ] );
+    useEffect( () => scheduleRequest( () => { loadMm(); } ), [ loadMm ] );
 
     const send = async () => {
         if ( !to ) { toast.error( 'Recipient phone required' ); return; }
@@ -517,7 +519,7 @@ function MarketingTab ( { phoneId, wabaId, toast }: { phoneId: string; wabaId: s
     const loadMm = useCallback( async () => {
         try { setMm( await api.getMmOnboardingStatus( wabaId ) ); } catch { /* non-fatal */ }
     }, [ wabaId ] );
-    useEffect( () => { loadMm(); }, [ loadMm ] );
+    useEffect( () => scheduleRequest( () => { loadMm(); } ), [ loadMm ] );
 
     const send = async () => {
         if ( !to ) { toast.error( 'Recipient phone required' ); return; }
@@ -621,7 +623,7 @@ function AiPolicyTab ( { toast, confirm }: { toast: any; confirm: any } ) {
         try { const r = await api.listAiPolicyMarkets(); setMarkets( r.markets ); setMeta( { activeCount: r.activeCount, analyticsPricingCategory: r.analyticsPricingCategory, webhookPricingCategory: r.webhookPricingCategory } ); }
         catch ( e: any ) { toast.error( e.message ); } finally { setLoading( false ); }
     }, [ toast ] );
-    useEffect( () => { load(); }, [ load ] );
+    useEffect( () => scheduleRequest( () => { load(); } ), [ load ] );
     const save = async () => {
         if ( !form.countryCode ) { toast.error( 'countryCode required' ); return; }
         const r = await api.upsertAiPolicyMarket( form ); r.success ? ( toast.success( 'Saved' ), setForm( { countryCode: '', country: '', effectiveDate: '', active: false, note: '' } ), load() ) : toast.error( r.error || 'Failed' );

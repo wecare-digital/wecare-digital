@@ -59,7 +59,7 @@ class ErrorBoundary extends Component<Props, State> {
    * trustworthy thing available. `src/pages/404.tsx` records the same reasoning for its
    * anchor. The target is a literal `/`, so no path, query or fragment is forwarded.
    */
-  handleGoHome = () => { window.location.href = '/'; };
+  handleGoHome = () => { window.location.assign( window.location.origin ); };
 
   render() {
     if (this.state.hasError) {

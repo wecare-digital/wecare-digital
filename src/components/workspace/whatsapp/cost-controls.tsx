@@ -2,6 +2,7 @@
  * Cost Controls (Part 5/6) — shows cost-control feature flags and their effective
  * state, with cost-risk guidance. Read-only view of /wa-business/cost-flags.
  */
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
@@ -36,7 +37,7 @@ const CostControls: React.FC<PageProps> = ( { signOut, user, embedded = false } 
         } finally { setLoading( false ); }
     }, [ toast ] );
 
-    useEffect( () => { load(); }, [ load ] );
+    useEffect( () => scheduleRequest( () => { load(); } ), [ load ] );
 
     const flags = data?.flags || {};
     const meta = data?.meta || {};

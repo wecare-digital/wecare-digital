@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React from 'react';
 import type {Contact} from '../../../api/client';
 import ContributeStaffControls from './ContributeStaffControls';
@@ -11,13 +12,13 @@ export default function ContributePaymentPlan(_props: {workspaceView?: 'display'
   const [loading, setLoading] = React.useState(true);
   const [revision, setRevision] = React.useState(0);
   const [checkedAt, setCheckedAt] = React.useState('');
-  React.useEffect(() => {
+  React.useEffect(() => scheduleRequest( () => {
     let active = true; setLoading(true); setPrice({available:false});
     void fetchContributionPrice().then(next => {if(active){setPrice(next);setCheckedAt(new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}));}})
       .catch(() => {if(active)setPrice({available:false});})
       .finally(() => {if(active)setLoading(false);});
     return () => {active=false;};
-  },[revision]);
+  } ),[revision]);
   const b = price.available ? price.breakdown : undefined;
   const money = (n: number) => (n<0?'−':'')+'₹'+rupeesFromPaise(Math.abs(n));
   return <section className="contribute-live" aria-label="Live contribution payment">

@@ -5,6 +5,7 @@
  * stored in s3://wecare-digital-get/o/stream/media/docs/ (served as
  * https://wecare.digital/get/o/stream/media/docs/).
  */
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
@@ -59,7 +60,7 @@ const DocsScraperPage: React.FC<PageProps> = ( { signOut, user, embedded = false
         }
     }, [ toast ] );
 
-    useEffect( () => { load(); }, [ load ] );
+    useEffect( () => scheduleRequest( () => { load(); } ), [ load ] );
 
     const addSource = async () => {
         if ( !form.name.trim() || !form.rootUrl.trim() )

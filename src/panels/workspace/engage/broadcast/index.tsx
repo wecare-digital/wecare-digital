@@ -1,3 +1,4 @@
+import { useInputsChanged } from '../../../../lib/useInputsChanged';
 import WorkspaceSearchField from '../../../../components/ui/WorkspaceSearchField';
 /**
  * Unified Broadcast — one composer to send a campaign across any channel.
@@ -109,7 +110,7 @@ const BroadcastPage: React.FC<PageProps> = ( { embedded } ) => {
 
     // Reset selection whenever eligibility can change. Switching a Utility audience to a
     // Marketing template must not carry previously-selected, non-consented contacts into send().
-    useEffect( () => { setSelected( new Set() ); }, [ channel, templateName ] );
+    if ( useInputsChanged( channel, templateName ) ) { setSelected( new Set() ); }
 
     const audience = useMemo( () => {
         const q = search.trim().toLowerCase();

@@ -15,6 +15,7 @@
  *     send is attempted.
  * No new endpoints and no bare fetch() are introduced here.
  */
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React from 'react';
 import * as api from '../../../api/client';
 import * as collectApi from '../../../api/collect';
@@ -58,13 +59,13 @@ const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
   const ready = !!key && quote?.key === key && !!quote.value.previewFingerprint && !!quote.value.previewImageBase64 && !loading;
 
   // Restore a retained recovery reference: a prior create whose outcome is unknown.
-  React.useEffect( () => {
+  React.useEffect( () => scheduleRequest( () => {
     try { const saved = sessionStorage.getItem( PENDING_KEY ); if ( saved ) setPending( saved ); }
     catch { /* The server reference still guards this page's intent. */ }
-  }, [] );
+  } ), [] );
 
   // Debounced server quote + server-rendered preview image, bound to the current input key.
-  React.useEffect( () => {
+  React.useEffect( () => scheduleRequest( () => {
     let active = true;
     setQuote( null );
     onPreview( null );
@@ -88,7 +89,7 @@ const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
       } ).finally( () => { if ( active ) setLoading( false ); } );
     }, 350 );
     return () => { active = false; clearTimeout( timer ); };
-  }, [ key, request, onPreview, previewRevision ] );
+  } ), [ key, request, onPreview, previewRevision ] );
 
   const select = ( c: api.Contact | null ) => { setCustomer( c ); setCreated( null ); };
   const update = ( index: number, field: keyof CollectLine, value: string ) =>

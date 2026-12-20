@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../lib/scheduleRequest';
 import React, { useEffect, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
@@ -21,7 +22,7 @@ const VaultPage: React.FC = () => {
   const queryFileId = Array.isArray( fileParam ) ? fileParam[ 0 ] : fileParam;
   const [ restoredFileId, setRestoredFileId ] = useState( '' );
 
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     if ( !router.isReady ) return;
     if ( queryFileId ) {
       if ( !VAULT_FILE_ID_PATTERN.test( queryFileId ) ) {
@@ -47,7 +48,7 @@ const VaultPage: React.FC = () => {
       // Storage can be unavailable; no file target means Home.
     }
     void router.replace( '/' );
-  }, [ router, router.isReady, queryFileId ] );
+  } ), [ router, router.isReady, queryFileId ] );
 
   const targetFileId = queryFileId || restoredFileId;
   if ( router.isReady && VAULT_FILE_ID_PATTERN.test( targetFileId ) ) {

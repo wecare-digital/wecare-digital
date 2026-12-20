@@ -1,3 +1,4 @@
+import { useInputsChanged } from '../../../lib/useInputsChanged';
 import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 /**
  * Read-only scope review for an eventual, audited customer-erasure request.
@@ -66,10 +67,10 @@ const ErasureScopeReview: React.FC<Props> = ({ contacts, onClose }) => {
 
   // A concurrent directory refresh may remove or replace a row. Never keep
   // an invisible, stale protection selection after the identity disappears.
-  React.useEffect(() => {
+  if ( useInputsChanged( contacts ) ) {
     const known = new Set(contacts.map(contactKey).filter(Boolean));
     setProtectedIds(previous => new Set([...previous].filter(id => known.has(id))));
-  }, [contacts]);
+  }
 
   const review = React.useMemo(
     () => buildErasureScopePreview(contacts, protectedIds),

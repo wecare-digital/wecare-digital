@@ -3,6 +3,7 @@
  * View and control the allowed origins (CORS) on the HTTP APIs without code changes.
  * Backed by waba-management (?action=cors-status / action=cors-apply).
  */
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useEffect, useCallback } from 'react';
 import FieldFeedbackFrame from '../../ui/FieldFeedback';
 import Layout from '../../../components/Layout';
@@ -51,7 +52,7 @@ const CorsSettingsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) =>
         }
     }, [ toast ] );
 
-    useEffect( () => { load(); }, [ load ] );
+    useEffect( () => scheduleRequest( () => { load(); } ), [ load ] );
 
     const toggleOrigin = ( o: string ) => {
         if ( status?.coreOrigins.includes( o ) ) return; // core is locked-in

@@ -40,6 +40,7 @@
  * open/close toggle (see Select's `onClick`) and this component ignores presses that land
  * inside it - the same arrangement InfoTooltip uses.
  */
+import { useHydrated } from '../../lib/useHydrated';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import useOverlay from '../../hooks/useOverlay';
@@ -94,11 +95,11 @@ const Popover: React.FC<PopoverProps> = ( {
     layer = 'default',
     className,
 } ) => {
-    const [ mounted, setMounted ] = useState( false );
+    const mounted = useHydrated();
     const [ pos, setPos ] = useState<Position>( { top: 0, left: 0, width: 0, placement: 'bottom' } );
     const panelRef = useRef<HTMLDivElement>( null );
 
-    useEffect( () => setMounted( true ), [] );
+
 
     const reposition = useCallback( () => {
         const anchor = anchorRef.current;

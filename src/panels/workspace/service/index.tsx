@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import { useUserRole } from '../../../hooks/useUserRole';
 import { canAccessWsRequestTools } from '../../../lib/wsRequestAccess';
 /**
@@ -167,14 +168,14 @@ export default function ServicePage({ signOut, user }: PageProps) {
     void router.replace(destination);
   }, [router, router.isReady, router.query.view, router.query.tab]);
 
-  React.useEffect(() => {
+  React.useEffect(() => scheduleRequest( () => {
     let alive = true;
     setLoadingPrices(true);
     void fetchServiceWorkspacePrices()
       .then(result => { if (alive) setPrices(result); })
       .finally(() => { if (alive) setLoadingPrices(false); });
     return () => { alive = false; };
-  }, []);
+  } ), []);
 
   const go = (view: ServiceWorkspaceView, nextTab?: string) => {
     void router.push({

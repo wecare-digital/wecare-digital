@@ -16,6 +16,7 @@
  * components and endpoints. MONEY SAFETY: no new money computation or provider path. No new endpoints and no bare fetch() to the payments/secure-files
  * API are introduced here. All amounts are server-owned; the frontend never computes a price.
  */
+import NextImage from 'next/image';
 import React from 'react';
 import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
@@ -113,7 +114,7 @@ const WsCollect: React.FC<PageProps> = ( { signOut, user } ) => {
                   <p className="wsc-preview-label">{ preview.label }</p>
                   { preview.type === 'application/pdf'
                     ? <VaultPdfPreview key={ preview.src } src={ preview.src } onRendered={ preview.onReady } />
-                    : <img className="wsc-preview-img" src={ preview.src } alt={ preview.label } onLoad={ preview.onReady } onError={ () => setPreviewError( 'Preview could not load. Refresh the selected file or saved invoice to obtain a fresh link; no amount or image is invented.' ) } /> }
+                    : <NextImage unoptimized width={640} height={480} style={{ width: 'auto', height: 'auto' }} loading="eager" className="wsc-preview-img" src={ preview.src } alt={ preview.label } onLoad={ preview.onReady } onError={ () => setPreviewError( 'Preview could not load. Refresh the selected file or saved invoice to obtain a fresh link; no amount or image is invented.' ) } /> }
                   { previewError && <p className="wsc-preview-err" role="alert">{ previewError }</p> }
                   <p className="wsc-preview-note">Private links expire. Use the preview control again to obtain a fresh link to the saved version.</p>
                 </>
@@ -173,7 +174,7 @@ const WsCollect: React.FC<PageProps> = ( { signOut, user } ) => {
           }
           .wsc-preview-title{ margin:0 0 2px; font-size:15px; font-weight:700; letter-spacing:-0.2px; color:var(--text,#1a1a1a); }
           .wsc-preview-label{ margin:0; font-size:12px; line-height:1.6; color:var(--text-muted,#6b7280); overflow-wrap:anywhere; }
-          .wsc-preview-img{ display:block; max-width:100%; height:auto; border:1px solid var(--border-light,#f0f0f0); border-radius:var(--radius-md,8px); }
+          :global(.wsc-preview-img){ display:block; max-width:100%; height:auto; border:1px solid var(--border-light,#f0f0f0); border-radius:var(--radius-md,8px); }
           .wsc-preview-err{ margin:0; font-size:12px; line-height:1.6; color:var(--danger,#374151); }
           .wsc-preview-note{ margin:0; font-size:11px; line-height:1.6; color:var(--text-muted,#6b7280); }
           .wsc-preview-empty{ margin:0; font-size:12px; line-height:1.6; color:var(--text-muted,#6b7280); }

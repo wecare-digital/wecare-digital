@@ -3,6 +3,7 @@
  * Flow button → TTL → Preview → Submit. Live chat preview, local validation
  * (errors + warnings), payload + cURL preview, create.
  */
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
@@ -128,7 +129,7 @@ const TemplateBuilder: React.FC<PageProps> = ( { signOut, user, embedded = false
         catch ( e: any ) { toast.error( e?.message || 'Validation failed' ); }
     }, [ templateDef, toast ] );
 
-    useEffect( () => { if ( step === STEPS.length - 1 ) runValidate(); }, [ step, runValidate ] );
+    useEffect( () => scheduleRequest( () => { if ( step === STEPS.length - 1 ) runValidate(); } ), [ step, runValidate ] );
 
     const submit = async () => {
         const v = await api.validateTemplateDefinition( templateDef );

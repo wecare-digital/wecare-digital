@@ -2,6 +2,7 @@
  * RCS Templates Page - Create, list, and manage RCS templates
  * Supports: Text, Rich Card, Rich Card Carousel
  */
+import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React, { useState, useEffect, useCallback } from 'react';
 import Button from '../../../components/ui/Button';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -43,7 +44,7 @@ const RcsTemplatesPageBody: React.FC<PageProps> = ( { embedded } ) => {
         } catch ( err ) { toast.error( 'Failed to load templates' ); } finally { setLoading( false ); }
     }, [ toast ] );
 
-    useEffect( () => { loadTemplates(); }, [ loadTemplates ] );
+    useEffect( () => scheduleRequest( () => { loadTemplates(); } ), [ loadTemplates ] );
 
     const handleCreate = async () => {
         if ( !newName.trim() ) { toast.error( 'Template name required' ); return; }

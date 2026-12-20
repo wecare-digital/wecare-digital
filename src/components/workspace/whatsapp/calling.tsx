@@ -1003,7 +1003,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
       cleanupWebRTC();
       autoAnsweredRef.current.delete( callId );
     }
-  }, [ autoPickupMode, ivrUrl ] );
+  }, [autoPickupMode, ivrUrl, toast] );
 
   // Load on mount + poll active calls every 5s when on Live tab
   // When autoPickup is ON, auto-answer ringing calls with SDP offers

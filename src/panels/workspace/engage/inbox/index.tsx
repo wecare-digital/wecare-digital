@@ -1,3 +1,6 @@
+import NextImage from 'next/image';
+import { useInputsChanged } from '../../../../lib/useInputsChanged';
+import { scheduleRequest } from '../../../../lib/scheduleRequest';
 import { wsFlightSubmissionPath } from '../../../../lib/recordIdentity';
 import WorkspaceSearchField from '../../../../components/ui/WorkspaceSearchField';
 /**
@@ -99,12 +102,20 @@ function profileGroups ( contact: api.Contact, fallbackPhone: string, whatsAppNa
  * once to mint a fresh URL rather than leaving a dead tile. One retry only: a
  * genuinely missing object must still fail visibly rather than loop.
  */
+    const CONTACT_DELETE_REFUSALS: Record<string, string> = {
+        CONTACT_DELETE_VERIFIED_CUSTOMER: 'This is a verified customer. Verified customers cannot be deleted from the inbox.',
+        CONTACT_DELETE_FINANCIAL_RETENTION: 'This contact has payment history that must be retained, so it cannot be deleted.',
+        CONTACT_DELETE_LOCKED: 'This contact is locked for legal or payment retention, so it cannot be deleted.',
+        CONTACT_DELETE_RETENTION_HOLD: 'This contact is under a legal or retention hold and cannot be deleted.',
+        CONTACT_DELETE_LINKAGE_UNKNOWN: 'Links to customer or payment records could not be checked. Nothing was deleted. Try again later.',
+        CONTACT_DELETE_INCOMPLETE: 'Delete was only partly completed. Run Delete conversation and contact again to finish.',
+    };
+
 const GatedMedia: React.FC<{ messageId?: string; url: string; kind: 'image' | 'video' | 'audio' | 'document'; filename?: string }>
     = ( { messageId, url, kind, filename } ) => {
         const [ src, setSrc ] = useState( url );
         const [ dead, setDead ] = useState( false );
         const retried = useRef( false );
-        useEffect( () => { setSrc( url ); setDead( false ); retried.current = false; }, [ url ] );
 
         const refresh = useCallback( async () => {
             if ( retried.current || !messageId ) { setDead( true ); return; }
@@ -114,7 +125,7 @@ const GatedMedia: React.FC<{ messageId?: string; url: string; kind: 'image' | 'v
         }, [ messageId ] );
 
         if ( dead ) return <span className="ui-msg-doc">⚠️ Media unavailable</span>;
-        if ( kind === 'image' ) return <img className="ui-msg-img" src={ src } alt="image" onError={ refresh } />;
+        if ( kind === 'image' ) return <NextImage unoptimized width={640} height={480} style={{ width: 'auto', height: 'auto' }} loading="eager" className="ui-msg-img" src={ src } alt="image" onError={ refresh } />;
         if ( kind === 'video' ) return <video className="ui-msg-img" src={ src } controls onError={ refresh } />;
         if ( kind === 'audio' ) return <audio src={ src } controls style={ { maxWidth: '100%' } } onError={ refresh } />;
         return <a className="ui-msg-doc" href={ src } target="_blank" rel="noopener noreferrer">📄 { filename || 'Document' }</a>;
@@ -432,14 +443,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         }
     }, [ confirm, deletingMessageId, loadData, removeHistoryMessage, removeOverviewMessage, toast ] );
 
-    const CONTACT_DELETE_REFUSALS: Record<string, string> = {
-        CONTACT_DELETE_VERIFIED_CUSTOMER: 'This is a verified customer. Verified customers cannot be deleted from the inbox.',
-        CONTACT_DELETE_FINANCIAL_RETENTION: 'This contact has payment history that must be retained, so it cannot be deleted.',
-        CONTACT_DELETE_LOCKED: 'This contact is locked for legal or payment retention, so it cannot be deleted.',
-        CONTACT_DELETE_RETENTION_HOLD: 'This contact is under a legal or retention hold and cannot be deleted.',
-        CONTACT_DELETE_LINKAGE_UNKNOWN: 'Links to customer or payment records could not be checked. Nothing was deleted. Try again later.',
-        CONTACT_DELETE_INCOMPLETE: 'Delete was only partly completed. Run Delete conversation and contact again to finish.',
-    };
+
 
     const deleteConversationAndContact = useCallback( async () => {
         const contactId = selected;
@@ -490,33 +494,47 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
     //
     // Guarded on `router.isReady` so a deep link to `?channel=rcs` is not reset to
     // ALL during the pre-hydration pass when `router.query` is still empty.
-    useEffect( () => {
+    useEffect( () => scheduleRequest( () => {
         if ( presetChannel || !router.isReady ) return;
         const q = String( router.query.channel || '' ).toLowerCase();
         setChannelFilter( q && q in CHANNEL ? q : 'ALL' );
         setWabaFilter( 'ALL' );
-    }, [ router.isReady, router.query.channel, presetChannel ] );
+    } ), [ router.isReady, router.query.channel, presetChannel ] );
 
     // Load approved WhatsApp templates once (for the template send button).
-    useEffect( () => {
+    useEffect( () => scheduleRequest( () => {
         api.listRcsTemplates().then( t => setRcsTemplates( t || [] ) ).catch( () => { } );
         api.getPollyVoices().then( r => { if ( r?.voices && Object.keys( r.voices ).length ) setPollyVoices( r.voices ); } ).catch( () => { } );
         try { const raw = window.localStorage.getItem( 'wd_unread' ); if ( raw ) setUnreadIds( new Set( JSON.parse( raw ) ) ); } catch { }
         api.listAutomationRules().then( rs => setQuickReplies(
             ( rs || [] ).filter( r => r.enabled && r.actionType === 'reply' && r.actionValue ).map( r => r.actionValue )
         ) ).catch( () => { } );
-    }, [] );
+    } ), [] );
 
     // Reset composer context when switching conversations.
-    useEffect( () => {
+    if ( useInputsChanged( selected ) ) {
         setReplyingTo( null ); setReplyText( '' ); setVisibleCount( 50 ); setShowTemplateSender( false ); setShowRcsTemplates( false ); setEmailSubject( '' ); setMediaFiles( [] ); setMediaPreview( null ); setEmojiSearch( '' ); setShowEmoji( false );
-        if ( selected ) setUnreadIds( prev => { if ( !prev.has( selected ) ) return prev; const next = new Set( prev ); next.delete( selected ); try { window.localStorage.setItem( 'wd_unread', JSON.stringify( Array.from( next ) ) ); } catch { } return next; } );
-    }, [ selected ] );
+    }
+    useEffect( () => scheduleRequest( () => {
+        if ( !selected ) return;
+        setUnreadIds( prev => {
+            if ( !prev.has( selected ) ) return prev;
+            const next = new Set( prev );
+            next.delete( selected );
+            try { window.localStorage.setItem( 'wd_unread', JSON.stringify( Array.from( next ) ) ); } catch { /* storage unavailable */ }
+            return next;
+        } );
+    } ), [ selected ] );
 
     // Load team-inbox meta for the selected conversation.
-    useEffect( () => {
+    if ( useInputsChanged( selected ) ) {
         setMeta( null ); setShowNotes( false ); setNoteText( '' );
-        if ( selected ) api.getConversationMeta( selected ).then( setMeta ).catch( () => { } );
+    }
+    useEffect( () => {
+        if ( !selected ) return;
+        let active = true;
+        api.getConversationMeta( selected ).then( data => { if ( active ) setMeta( data ); } ).catch( () => {} );
+        return () => { active = false; };
     }, [ selected ] );
 
     const saveMeta = useCallback( async ( updates: { status?: string; assignee?: string; tags?: string[] } ) => {
@@ -688,12 +706,11 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
     // value with no matching <option>. This used to read "like whatsapp/inbox.tsx";
     // that file is now a wrapper that renders THIS component with channel="whatsapp",
     // so the comparison pointed at itself and the guard stands on its own.
-    useEffect( () => {
+    if ( useInputsChanged( selected, wabaFilter ) ) {
         setWabaOverridden( false );
         const w = replyTarget.waba;
         if ( w && WABAS.some( x => x.id === w ) ) setSelectedWaba( w );
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [ selected, wabaFilter ] );
+    }
 
     // The WABA a reply actually goes out on. The thread's own WABA wins, because a
     // reply on the wrong one opens a conversation the customer never started; the
@@ -1326,10 +1343,10 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                                         const mt = ( m.messageType || '' ).toLowerCase();
                                                         const url = m.mediaUrl || '';
                                                         const mid = m.messageId || ( m as any ).id;
-                                                        if ( url && ( mt === 'image' || mt === 'sticker' ) ) return <GatedMedia messageId={ mid } url={ url } kind="image" />;
-                                                        if ( url && mt === 'video' ) return <GatedMedia messageId={ mid } url={ url } kind="video" />;
-                                                        if ( url && ( mt === 'audio' || mt === 'voice' ) ) return <GatedMedia messageId={ mid } url={ url } kind="audio" />;
-                                                        if ( url && mt === 'document' ) return <GatedMedia messageId={ mid } url={ url } kind="document" filename={ ( m as any ).displayFilename } />;
+                                                        if ( url && ( mt === 'image' || mt === 'sticker' ) ) return <GatedMedia key={ url } messageId={ mid } url={ url } kind="image" />;
+                                                        if ( url && mt === 'video' ) return <GatedMedia key={ url } messageId={ mid } url={ url } kind="video" />;
+                                                        if ( url && ( mt === 'audio' || mt === 'voice' ) ) return <GatedMedia key={ url } messageId={ mid } url={ url } kind="audio" />;
+                                                        if ( url && mt === 'document' ) return <GatedMedia key={ url } messageId={ mid } url={ url } kind="document" filename={ ( m as any ).displayFilename } />;
                                                         return null;
                                                     } )() }
                                                     { ( () => {
@@ -1510,7 +1527,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                             ) }
                                             { replyChannel === 'whatsapp' && mediaFiles.length > 0 && (
                                                 <div className="ui-media-stage">
-                                                    { mediaPreview && <img className="ui-media-thumb" src={ mediaPreview } alt="preview" /> }
+                                                    { mediaPreview && <NextImage unoptimized width={44} height={44} className="ui-media-thumb" src={ mediaPreview } alt="preview" /> }
                                                     { mediaFiles.map( ( f, i ) => (
                                                         <span key={ i } className="ui-media-chip">
                                                             <span className="ui-media-name">{ f.name }</span>
@@ -1751,7 +1768,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                     } }
                     onClose={ () => setShowTemplateSender( false ) }
                     onSent={ () => { setShowTemplateSender( false ); toast.success( 'Template sent' ); setTimeout( loadData, 800 ); } }
-                    onError={ ( m: string ) => toast.error( m ) }
+                    onError={ toast.error }
                 />
             ) }
 
@@ -1834,7 +1851,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         .ui-long-less, .ui-long-message[open] .ui-long-preview, .ui-long-message[open] .ui-long-more { display: none; }
         .ui-long-message[open] .ui-long-less { display: block; }
         .ui-long-message > .ui-msg-text { display: block; padding-top: 4px; }
-        .ui-msg-img { max-width: 220px; max-height: 220px; border-radius: 8px; object-fit: cover; }
+        :global(.ui-msg-img) { max-width: 220px; max-height: 220px; border-radius: 8px; object-fit: cover; }
         .ui-msg-doc { font-size: var(--text-sm); color: ${colors.primary}; text-decoration: none; font-weight: 600; }
         .ui-msg-transcript { font-size: var(--text-xs); color: ${colors.textSecondary}; font-style: italic; border-left: 2px solid ${colors.border}; padding-left: 6px; }
         .ui-react { display: flex; padding: 2px 0; }
@@ -1898,7 +1915,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         .ui-tpl-newnum { flex: 1; padding: 6px 10px; border: 1px solid ${colors.border}; border-radius: 8px; font-size: var(--text-xs); }
         .ui-tpl-var { color: ${colors.primary}; font-weight: 600; }
         .ui-media-stage { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 0; }
-        .ui-media-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; border: 1px solid ${colors.border}; }
+        :global(.ui-media-thumb) { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; border: 1px solid ${colors.border}; }
         .ui-media-chip { display: inline-flex; align-items: center; gap: 6px; background: ${colors.bgSecondary}; border: 1px solid ${colors.borderLight}; border-radius: 9px; padding: 4px 8px; font-size: var(--text-xs); max-width: 220px; }
         .ui-media-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px; color: ${colors.text}; }
         .ui-media-size { color: ${colors.textMuted}; font-size: var(--text-xs); }
