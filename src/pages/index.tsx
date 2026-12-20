@@ -72,8 +72,6 @@ import WorkflowTerminal from '../components/WorkflowTerminal';
 import RotatingPill from '../components/RotatingPill';
 import { homeHeroWords } from '../lib/publicHeroRotation';
 
-import HomeFinder from '../components/public/HomeFinder';
-
 // Module scope, not inside the component: the rotation effect reads .length, and a
 // literal declared in the body would make that a changing dependency and force an
 // exhaustive-deps suppression the way Nano Climate needed one.
@@ -183,18 +181,17 @@ const HomePage: React.FC = () => {
           and an <h1> needs no accessible name; the h1 already describes it. */}
       <main className="home-shell" data-home-mobile-pilot="v1" ref={ homeRef }>
         <div className="home-layout">
-          <HomeFinder>
-            <div className="home-hero">
-              <h1 className="home-head">
-                <span className="home-head-line">Everyday&nbsp;AI, built&nbsp;for</span>
-                <RotatingPill words={ CYCLE_WORDS } />
-              </h1>
+          <div className="home-hero">
+            <h1 className="home-head">
+              <span className="home-head-line">Everyday&nbsp;AI, built&nbsp;for</span>
+              <RotatingPill words={ CYCLE_WORDS } />
+            </h1>
 
-              <p className="home-sub">
-                Find a visa guide, compare flights or check the weather where you’re going.
-              </p>
-            </div>
-          </HomeFinder>
+            <p className="home-sub">
+              Transparent pricing, guided journeys, and dependable support — on one
+              shared foundation.
+            </p>
+          </div>
 
           {/* The 96px gap on .home-layout is the section rhythm this was reserved for -
               it existed with one child specifically so the next block would land on it.
@@ -587,7 +584,7 @@ const HomePage: React.FC = () => {
         /* Only tighten the first gap. The flow-to-closing gap stays shared. */
         @media(min-width:1025px) and (pointer:fine){
           .home-shell .home-layout{padding-top:48px}
-          .home-layout > :global([data-home-reference="services"]){margin-bottom:calc(64px - var(--public-hero-section-gap))}
+          .home-hero{margin-bottom:calc(64px - var(--public-hero-section-gap))}
         }
         /* align-items:flex-start replaces the align-self the eyebrow used to carry.
            Without it the badge is stretched to the full 1300px measure by the flex
