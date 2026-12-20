@@ -143,7 +143,7 @@ async function runScenario(browser,width,mode) {
           return json(route,{error:'UNAUTHORIZED'},401);
         }
         if(paid) assert.equal(req.headers().authorization,'Bearer qa-refreshed-token','Status must retry with a renewed session');
-        return json(route,{attempt:{status:paid?'PAYMENT_PAID':'PAYMENT_PENDING',orderNumber:paid?order:null,amountPaise:amount,currency:'INR',receipt:quote(0).quote,resumeAvailable:!paid,...(paid?{invoiceIdentity:{referenceId:'qa-order-ref',createdAt:1700000000}}:{})}});
+        return json(route,{attempt:{paymentState:paid?'SUCCESS':'RETRY_ALLOWED',status:paid?'PAYMENT_PAID':'PAYMENT_PENDING',orderNumber:paid?order:null,amountPaise:amount,currency:'INR',receipt:quote(0).quote,resumeAvailable:!paid,...(paid?{invoiceIdentity:{referenceId:'qa-order-ref',createdAt:1700000000}}:{})}});
       }
       if(url.pathname==='/api/ecommerce/my-orders'&&method==='POST') return json(route,{orders:paid?[{orderNumber:order,referenceId:'qa-order-ref',createdAt:1700000000,amountPaise:amount,currency:'INR',currencyUnexpected:false,status:'captured'}]:[],cursor:''});
       if(url.pathname==='/api/ecommerce/my-invoice'&&method==='POST'){
@@ -298,27 +298,25 @@ async function runScenario(browser,width,mode) {
       phase='enter synthetic profile name';
       const firstName=page.getByLabel('First name',{exact:true});
       const lastName=page.getByLabel('Last name',{exact:true});
-      const fieldState=field=>field.evaluate(el=>{const s=getComputedStyle(el),b=el.getBoundingClientRect();return {bg:s.backgroundColor,color:s.borderBottomColor,width:s.borderBottomWidth,top:s.borderTopWidth,w:b.width,h:b.height};});
+      const nameField=page.locator('[data-public-integrated-field]').filter({has:firstName});
+      const fieldState=()=>nameField.evaluate(el=>{
+        const s=getComputedStyle(el),b=el.getBoundingClientRect();
+        return {bg:s.backgroundColor,outline:[s.outlineWidth,s.outlineStyle,s.outlineColor],w:b.width,h:b.height};
+      });
       await firstName.blur();
-      const idleName=await fieldState(firstName);
+      const idleName=await fieldState();
       assert.equal(idleName.bg,'rgb(243, 249, 224)');
-      assert.equal(idleName.top,'2px');
-      assert.equal(idleName.width,'2px');
-      assert.equal(idleName.color,'rgb(82, 99, 90)');
       assert.ok(idleName.h>=54);
       await firstName.fill('Synthetic');
-      await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(209, 244, 112)',await firstName.elementHandle());
-      const activeName=await fieldState(firstName);
-      assert.equal(activeName.bg,'rgb(235, 245, 210)','Typing uses the focused fill');
-      assert.equal(activeName.color,'rgb(209, 244, 112)');
-      assert.equal(activeName.width,'2px');
-      assert.equal(activeName.top,'2px');
+      await page.waitForFunction(el=>getComputedStyle(el).backgroundColor==='rgb(235, 245, 210)',await nameField.elementHandle());
+      const activeName=await fieldState();
+      assert.deepEqual(activeName.outline,['2px','solid','rgb(209, 244, 112)']);
       await page.waitForFunction(el=>getComputedStyle(el).backgroundSize==='24px 2px',await firstName.elementHandle(),{timeout:3000});
-      assert.equal(await firstName.evaluate(el=>getComputedStyle(el.parentElement.querySelector('span')).backgroundColor),'rgba(0, 0, 0, 0)');
+      assert.equal(await firstName.evaluate(el=>getComputedStyle(el.parentElement.querySelector('span')).backgroundColor),'rgb(209, 244, 112)');
       assert.equal(activeName.w,idleName.w);
       assert.equal(activeName.h,idleName.h);
       await lastName.fill('Customer');
-      await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(82, 99, 90)',await firstName.elementHandle());
+      await page.waitForFunction(el=>getComputedStyle(el).backgroundColor==='rgb(243, 249, 224)',await nameField.elementHandle());
       const layout=await page.locator('.checkout-profile-grid').evaluate(grid=>{
         const cells=[...grid.querySelectorAll('label')].map(label=>label.getBoundingClientRect());
         return {width:grid.getBoundingClientRect().width,columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
@@ -421,15 +419,18 @@ async function runScenario(browser,width,mode) {
       assert.equal(await page.evaluate(()=>{window.__qaFail();window.__qaFail();return window.__qaRazorpayClosed||0;}),1,'Failed window must close once even on duplicate events');
     } else await page.evaluate(()=>window.__qaDismiss());
     await page.waitForURL(url=>url.pathname==='/checkout/'&&url.searchParams.get('a')===attempt);
-    await page.getByRole('heading',{name:mode==='failed-window'?'Payment window expired':'Confirming payment',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Payment',exact:true}).waitFor();
     assert.equal(await page.getByRole('button',{name:'Check payment status',exact:true}).count(),0);
     assert.equal(await page.locator('.cart-pay-website').count(),0);
     assert.equal(prepare,1);
+    const breakdown = page.locator('.pay-breakdown');
+    await breakdown.getByText('Price breakdown',{exact:true}).click();
+    await breakdown.locator('.receipt-total').filter({hasText:'413.07'}).waitFor();
     await captureSnapshot('dismissed');
     // Standard Checkout cannot cancel an existing provider order. The exact
     // same order remains an exceptional explicit retry, not a new checkout.
     assert.equal(await page.evaluate(()=>sessionStorage.getItem('qa-checkout-sdk-open-count')),'1','No SDK reopening before explicit retry');
-    await page.getByRole('button',{name:mode==='failed-window'?'Open a new payment window':'Continue existing payment',exact:true}).click();
+    await page.getByRole('button',{name:/^Pay\s+₹\s*413\.07$/}).click();
     // Shallow navigation can retain window counters; full navigation resets
     // them. The tab-local count must prove exactly one additional SDK opening.
     await page.waitForFunction(()=>sessionStorage.getItem('qa-checkout-sdk-open-count')==='2'&&typeof window.__qaCapture==='function');
@@ -437,27 +438,29 @@ async function runScenario(browser,width,mode) {
     assert.equal(resumed,1);assert.equal(prepare,1);
     await page.evaluate(()=>window.__qaCapture());
     await page.waitForURL(url=>url.pathname==='/checkout/'&&url.searchParams.has('a'),{timeout:30000});
-    await page.getByText(order,{exact:true}).waitFor({state:'visible'});
-    await page.getByRole('heading',{name:'Price breakdown'}).waitFor();
+    await page.getByRole('heading',{name:'Payment successful',exact:true}).waitFor();
     assert.ok(statusRejected&&statusRefreshed,'A rejected status token must renew before displaying the receipt');
-    assert.match(await page.locator('.receipt-total').innerText(),/413\.07/);
-    await captureSnapshot('inline-receipt');
+    assert.match(await page.locator('.pay-amount').innerText(),/413\.07/);
+    const done = page.getByRole('link',{name:'Done',exact:true});
+    await done.waitFor();
+    assert.equal(await done.getAttribute('href'),'/');
+    await captureSnapshot('payment-success');
     assert.equal(await page.evaluate(()=>sessionStorage.getItem('qa-checkout-sdk-open-count')),'2','No extra SDK opening after capture');
     assert.equal(resumed,1);assert.equal(prepare,1);assert.equal(verify,1);
-    await page.getByRole('link',{name:'View orders',exact:true}).click();
+    // Done exits to Home. Verify the same order separately in the signed-in history.
+    await page.goto(new URL('/orders/',origin).href,{waitUntil:'domcontentloaded'});
     await page.waitForURL('**/orders/**',{timeout:30000});
-    // The prior receipt can still be visible while client navigation mounts Orders.
-    await page.locator('.ord-tr').filter({hasText:order}).waitFor({state:'visible'});
+    const paidRow=page.locator('.ord-tr').filter({hasText:order});
+    await paidRow.waitFor({state:'visible'});
     // Header is brand lime at rest; data rows remain neutral.
     await page.mouse.move(0,0);
     const headings = await page.locator('.ord-th').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor));
     assert.equal(headings.length,4,'Orders has exactly four columns at every width');
     assert.deepEqual(await page.locator('.ord-th').allTextContents(),['Order #','Amount','Status','Actions']);
     assert.ok(headings.every(bg=>bg==='rgb(209, 244, 112)'), 'Orders column headings default to brand lime');
-    const paidRow=page.locator('.ord-tr').first();
     assert.equal(await paidRow.locator('.ord-subdate').count(),1,'One date per order');
     assert.ok(await paidRow.locator('.ord-id-text .ord-subdate').isVisible(),'Date is below the order reference');
-    assert.match(await paidRow.locator('.ord-amount').innerText(),/^₹[\d,]+\.\d{2}$/,'Preserve two decimal places');
+    assert.equal(await paidRow.locator('.ord-amount').innerText(),'₹413.07','Paid order matches the verified total');
     const layout=await paidRow.evaluate(el=>{
       const id=el.querySelector('.ord-ordno').getBoundingClientRect(),date=el.querySelector('.ord-subdate').getBoundingClientRect();
       const copy=el.querySelector('.ord-copy').getBoundingClientRect(),more=el.querySelector('.orm-more').getBoundingClientRect();
@@ -465,8 +468,12 @@ async function runScenario(browser,width,mode) {
         copyTarget:copy.width>=44&&copy.height>=44,moreTarget:more.width>=44&&more.height>=44,aligned:Math.abs((copy.top+copy.height/2)-(more.top+more.height/2))<=2};
     });
     assert.ok(layout.dateBelow&&['end','right'].includes(layout.amountAlign)&&layout.copyTarget&&layout.moreTarget&&layout.aligned,JSON.stringify(layout));
-    const resting = await page.locator('.ord-copy,.ord-inv,.ord-account-action,.orm-more').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor));
-    assert.ok(resting.length>=3 && resting.every(bg=>bg==='rgba(0, 0, 0, 0)'), 'Orders icon controls must be neutral at rest');
+    // V6 primary sign-out and quiet row controls have distinct resting fills.
+    const actionFill = el=>getComputedStyle(el).backgroundColor;
+    assert.equal(await page.locator('.ord-signout').evaluate(actionFill),'rgb(209, 244, 112)');
+    for(const control of ['.ord-copy','.orm-more']){
+      assert.equal(await paidRow.locator(control).evaluate(actionFill),'rgb(255, 255, 255)');
+    }
     const tableFrame=await page.locator('.ord-list').evaluate(el=>{
       const s=getComputedStyle(el);
       return {radius:s.borderRadius,background:s.backgroundColor,borders:[s.borderTopColor,s.borderRightColor,s.borderBottomColor,s.borderLeftColor],widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth]};
@@ -513,11 +520,11 @@ async function runScenario(browser,width,mode) {
         const handle=await button.elementHandle();
         try{
           await button.hover();
-          await page.waitForFunction(el=>getComputedStyle(el).backgroundColor==='rgb(209, 244, 112)',handle);
-          assert.equal(await button.evaluate(background),lime,'Orders table icon matches brand lime '+label);
+          await page.waitForFunction(el=>getComputedStyle(el).backgroundColor==='rgb(225, 228, 229)',handle);
+          assert.equal(await button.evaluate(background),'rgb(225, 228, 229)','Quiet action hover '+label);
           await page.mouse.move(0,0);
-          await page.waitForFunction(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)',handle);
-          assert.equal(await button.evaluate(background),neutral,'Orders table icon returns to neutral '+label);
+          await page.waitForFunction(el=>getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)',handle);
+          assert.equal(await button.evaluate(background),'rgb(255, 255, 255)','Quiet action at rest '+label);
         }finally{await handle.dispose();}
       }
     }
@@ -543,8 +550,7 @@ async function runScenario(browser,width,mode) {
     assert.deepEqual(await menu.locator('.orm-family-title span').allTextContents(),['Shipments','Receipts']);
     assert.equal(await menu.evaluate(el=>getComputedStyle(el).borderRadius),'8px','Orders menu panel radius');
     const searchActions = menu.getByRole('searchbox',{name:'Search order actions'});
-    // #2915 approved a square unified search surface, including compact
-    // search fields. Retain a strict geometry check for both input and shell.
+    // The shared search shell and inner field have separate radius tokens.
     const searchGeometry=()=>searchActions.evaluate(el=>{
       const shell=el.closest('[data-public-search-field]');
       const corners=node=>{const s=getComputedStyle(node);return [s.borderTopLeftRadius,s.borderTopRightRadius,s.borderBottomLeftRadius,s.borderBottomRightRadius];};
@@ -553,7 +559,7 @@ async function runScenario(browser,width,mode) {
     const assertRoundedOrderSearch=async()=>{
       const g=await searchGeometry();
       assert.deepEqual(g.input,['10px','10px','10px','10px'],'Orders search input rounded corners');
-      assert.deepEqual(g.shell,['10px','10px','10px','10px'],'Orders unified search frame');
+      assert.deepEqual(g.shell,['13px','13px','13px','13px'],'Orders unified search frame');
       assert.equal(g.underline,'2px','Orders stable frame edge');
     };
     await assertRoundedOrderSearch();
