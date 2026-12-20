@@ -1162,49 +1162,60 @@ def _handle_post_call_sip(event: Dict, request_id: str) -> Dict[str, Any]:
     Records the call on the unified timeline. Nothing is sent to the caller.
     """
     caller_phone = event.get('callerPhone', '')
-    # No default sender. This used to fall back to WABA2's phone, which meant a
-    # call received on WABA1 was followed up from a number the caller never
-    # dialled - cross-WABA, and outside the 24-hour window belonging to the
-    # conversation they actually opened. Refuse instead: a missing follow-up is a
-    # visible bug, a follow-up from the wrong business number is an incident.
-    phone_number_id = event.get('phoneNumberId', '')
-
     if not caller_phone:
         logger.warning("post_call_sip: no callerPhone")
         return {'statusCode': 200, 'body': 'no caller'}
 
-    if not phone_number_id:
-        logger.error(json.dumps({
-            'event': 'post_call_sip_no_phone_number_id',
-            'alert': 'WHATSAPP_SENDER_UNRESOLVED',
-            'note': 'refusing to pick a WABA; the caller would receive a message '
-                    'from a number they never contacted',
-            'requestId': request_id,
-        }))
-        return {'statusCode': 200, 'body': 'sender unresolved; nothing sent'}
-
-    # Clean phone number
     if not caller_phone.startswith('+'):
         caller_phone = f'+{caller_phone}'
+
+    # Only the revised Nano logger guarantees no implicit second-line fallback.
+    receiver = None
+    if event.get('logSchema') == 'nano-sip-v2':
+        receiver = {
+            PHONE1_META_ID: (WABA1_ID, PHONE1_META_ID),
+            PHONE2_META_ID: (WABA2_ID, PHONE2_META_ID),
+        }.get(str(event.get('phoneNumberId') or ''))
+    now = int(time.time())
+    duration = int(event['duration']) if str(event.get('duration', '')).isdigit() else None
+    call_id = event.get('callId') or f'sipcall_{request_id}'
+    item = {
+        'id': f'sip_{call_id}', 'callId': call_id, 'eventType': 'sip_inbound',
+        'status': 'completed', 'direction': 'inbound', 'fromNumber': caller_phone,
+        'createdAt': now, 'timestamp': now, 'ttl': now + TTL_SECONDS,
+        'attribution': 'confirmed' if receiver else 'unconfirmed',
+    }
+    if duration is not None:
+        item['duration'] = duration
+    if receiver:
+        item['wabaId'], item['phoneNumberId'] = receiver
+    try:
+        dynamodb.Table(CALL_LOG_TABLE).put_item(
+            Item=item, ConditionExpression='attribute_not_exists(id)')
+    except Exception as exc:
+        # An asynchronous retry must not replace the original call timestamp.
+        if getattr(exc, 'response', {}).get('Error', {}).get('Code') != 'ConditionalCheckFailedException':
+            logger.error('sip_call_log_write_failed requestId=%s', request_id)
+            raise
 
     # Unified-timeline breadcrumb — makes the SIP call show on the Calls page,
     # the unified inbox (channel=voice), and Contact 360. Non-blocking.
     try:
         _bc_contact = _lookup_contact_id_for_inbox(caller_phone)
         put_call_breadcrumb(
-            call_id=event.get('callId') or f"sipcall_{caller_phone.lstrip('+')}_{int(time.time())}",
+            call_id=call_id,
             direction='inbound',
             contact_id=_bc_contact or '',
             status='completed',
             call_type='whatsapp',
             phone=caller_phone,
-            duration=(int(event['duration']) if str(event.get('duration') or '').isdigit() else None),
+            duration=duration,
             recording_url=(event.get('recordingUrl') or None),
         )
     except Exception as _bce:
         logger.warning(f"post_call_sip breadcrumb failed (non-blocking): {_bce}")
 
-    # SIP breadcrumb only; no alert without independently authenticated incoming call evidence.
+    logger.info('sip_call_logged attribution=%s requestId=%s', item['attribution'], request_id)
     return {'statusCode': 200, 'body': 'post_call_recorded'}
 
 
@@ -1982,8 +1993,18 @@ def _list_logs(params: Dict, request_id: str) -> Dict[str, Any]:
     """List call event logs."""
     try:
         table = dynamodb.Table(CALL_LOG_TABLE)
-        result = table.scan(Limit=int(params.get('limit', 100)))
-        items = result.get('Items', [])
+        # DynamoDB Scan limits before sorting. Keep the newest rows across pages.
+        limit = max(1, min(int(params.get('limit', 100)), 100))
+        items = []
+        options = {}
+        while True:
+            page = table.scan(**options)
+            items.extend(page.get('Items', []))
+            items.sort(key=lambda row: row.get('createdAt') or row.get('timestamp') or 0, reverse=True)
+            del items[limit:]
+            if not page.get('LastEvaluatedKey'):
+                break
+            options['ExclusiveStartKey'] = page['LastEvaluatedKey']
         for item in items:
             for k, v in item.items():
                 if isinstance(v, Decimal):
