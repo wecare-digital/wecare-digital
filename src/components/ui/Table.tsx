@@ -45,6 +45,7 @@ export interface TableProps<T> {
   selectedIds?: Set<string>;
   onSelect?: (id: string) => void;
   onSelectAll?: (selected: boolean) => void;
+  /** Pass null when the caller renders its own state outside the table. */
   emptyMessage?: React.ReactNode;
   loading?: boolean;
   appearance?: 'workspace' | 'public';
@@ -135,7 +136,7 @@ function Table<T extends Record<string, any>>({
           <tbody>
             {loading ? (
               <tr><td colSpan={columns.length + (selectable ? 1 : 0)} className={stateClassName} style={stateClassName ? undefined : emptyStyle}><DataLoading label={loadingMessage} /></td></tr>
-            ) : data.length === 0 ? (
+            ) : data.length === 0 && emptyMessage !== null ? (
               <tr><td colSpan={columns.length + (selectable ? 1 : 0)} className={stateClassName} style={stateClassName ? undefined : emptyStyle}>{typeof emptyMessage === 'string' && !stateClassName ? <EmptyState title={emptyMessage} compact /> : emptyMessage}</td></tr>
             ) : (
               data.map((item, rowIndex) => {

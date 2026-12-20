@@ -15,6 +15,25 @@ const json=(route,data,status=200)=>route.fulfill({status,headers:cors,contentTy
 const allowedApi=new Set(['/api/ecommerce/customer-session','/api/customer/profile','/api/ecommerce/prepare-checkout','/api/ecommerce/my-orders','/api/ecommerce/checkout','/api/secure-files/mine']);
 const browser=await chromium.launch({headless:true});
 const failures=[];
+
+// One shared shell paints the label and editor. Verify both layers.
+async function checkIntegratedField(field, focused=false) {
+  const shell=field.locator('xpath=ancestor::*[@data-public-integrated-field][1]');
+  await shell.waitFor();
+  const expected=await field.isDisabled()?'rgb(232, 238, 215)':focused?'rgb(235, 245, 210)':'rgb(243, 249, 224)';
+  await field.page().waitForFunction(([node,color])=>getComputedStyle(node).backgroundColor===color,[await shell.elementHandle(),expected]);
+  const skin=await shell.evaluate(el=>{
+    const s=getComputedStyle(el);
+    return {edges:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],outline:[s.outlineWidth,s.outlineStyle,s.outlineColor]};
+  });
+  assert.deepEqual(skin.edges,['0px','0px','0px','0px']);
+  if(focused)assert.deepEqual(skin.outline,['2px','solid','rgb(209, 244, 112)']);
+  assert.deepEqual(await field.evaluate(el=>{
+    const s=getComputedStyle(el);
+    return [s.backgroundColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth];
+  }),['rgba(0, 0, 0, 0)','0px','0px','0px','0px']);
+}
+
 async function run(name,width,fn,settings={}) {
   const context=await browser.newContext({viewport:{width,height:settings.height||900},hasTouch:Boolean(settings.touch),serviceWorkers:'block',ignoreHTTPSErrors:snapshot,reducedMotion:'reduce'});
   const calls=[];
@@ -43,7 +62,10 @@ async function run(name,width,fn,settings={}) {
       if(api&&method==='GET'&&settings.orderForms&&url.pathname==='/api/secure-files/mine'){
         assert.equal(req.headers().authorization,'Bearer '+token);
         calls.push({path:url.pathname,action:'vault-list',body:{}});
-        return json(route,{count:1,files:[{fileId:'fixture-private-doc',displayName:'Synthetic file',status:'active',accessState:'READY'}]});
+        return json(route,{count:2,files:[
+          {fileId:'fixture-private-doc',displayName:'Synthetic file',status:'active',accessState:'UNPAID',linkedOrderNumber:'WD-ORD-QA0001'},
+          {fileId:'fixture-unrelated',displayName:'Other order file',status:'active',accessState:'READY',linkedOrderNumber:'WD-ORD-QA0002'}
+        ]});
       }
       if(api&&method==='POST'){
         const body=req.postDataJSON()||{};
@@ -189,8 +211,8 @@ try{
     await page.getByRole('button',{name:'Cancel',exact:true}).click();
     await page.waitForFunction(()=>{const b=document.querySelector('.cart-pay-website');return b&&!b.disabled;});
     await check('exact invoice rows',async()=>assert.deepEqual(await page.locator('.cart-payment-panel .receipt-charges > div').evaluateAll(rows=>rows.map(row=>[row.querySelector('dt').textContent.trim(),row.querySelector('dd').textContent.trim()])),[['Items Subtotal','₹0.99'],['Delight','−₹0.01'],['Convenience Fee','₹0.02'],['Amount payable','₹1.00']]));
-    await check('one Checkout action directly below total',async()=>{
-      const button=page.getByRole('button',{name:'Checkout',exact:true});
+    await check('one Pay action with the exact reviewed amount below total',async()=>{
+      const button=page.getByRole('button',{name:'Pay ₹1.00',exact:true});
       assert.equal(await button.count(),1);
       assert.ok(await button.isEnabled());
       assert.equal(await page.getByRole('heading',{name:'Customer details',exact:true}).count(),1);
@@ -200,8 +222,11 @@ try{
       assert.ok(await page.evaluate(()=>{
         const total=document.querySelector('.receipt-total').getBoundingClientRect();
         const action=document.querySelector('.cart-pay-website').getBoundingClientRect();
-        return Math.abs(total.left-action.left)<2&&Math.abs(total.width-action.width)<2&&action.height>=54;
-      }),'Total and Checkout share the same content edges');
+        const cancel=document.querySelector('.cart-actions a[href="/shop/"]').getBoundingClientRect();
+        return Math.abs(total.left-cancel.left)<2&&Math.abs(total.right-action.right)<2&&
+          Math.abs(action.width-cancel.width)<2&&Math.abs(action.left-cancel.right-10)<2&&
+          Math.abs(action.top-cancel.top)<2&&action.height>=54&&cancel.height>=54;
+      }),'Total and the Cancel/Pay row share the same content edges');
       const container=page.locator('section.cart-in.public-auth-task-container');
       assert.equal(await container.count(),1);
       assert.equal(await container.getAttribute('data-public-task-frame'),'idle','Checkout has a resting section frame when its quote is ready');
@@ -228,7 +253,7 @@ try{
         assert.deepEqual(geometry.padding,authGeometry.padding,'Checkout padding matches Auth');
       }finally{await auth.close();}
     });
-    await check('menu click verifies saved profile and preserves selected destination',async()=>{
+    await check('public Hilos stays public and protected actions verify the saved profile',async()=>{
       const nav=await page.context().newPage();
       try {
         await nav.goto(new URL('/shop/',origin).href,{waitUntil:'domcontentloaded'});
@@ -236,7 +261,12 @@ try{
         await nav.getByRole('button',{name:'Open navigation',exact:true}).click();
         await nav.locator('nav[aria-label="Public navigation"]').getByRole('link',{name:'Hilos',exact:true}).click();
         await nav.waitForURL(url=>url.pathname==='/hilos/');
-        assert.ok(calls.filter(c=>c.action==='profile').length>before,'Menu requires owned profile read');
+        assert.equal(calls.filter(c=>c.action==='profile').length,before,'Public destinations do not require a profile');
+        await nav.getByRole('button',{name:'Open navigation',exact:true}).click();
+        await nav.getByRole('searchbox',{name:'Search navigation'}).fill('Subscribe');
+        await nav.locator('.nav-results a[href="/orders/#service=subscribe"]').click();
+        await nav.waitForURL(url=>url.pathname==='/orders/request/'&&url.hash==='#action=subscribe');
+        assert.ok(calls.filter(c=>c.action==='profile').length>before,'Protected service requires owned profile read');
         assert.equal(calls.filter(c=>c.action==='prepare').length,0);
       } finally { await nav.close(); }
     });
@@ -364,7 +394,8 @@ try{
     await check('no empty promotions',async()=>{
       assert.equal(await page.getByText('No orders yet',{exact:true}).count(),0);
       assert.equal(await page.getByRole('button',{name:/Review & Pay/}).count(),0);
-      assert.equal(await page.locator('footer.ft-footer,.public-share,details.wc-policy,.wc-langbar').count(),0);
+      assert.equal(await page.locator('footer.ft-footer,.public-share,.wc-langbar,.ord-list details.wc-policy').count(),0);
+      assert.equal(await page.locator('.ord-policy-section details.wc-policy').count(),1);
     });
     await check('read dues without opening panel',async()=>{
       for(let i=0;i<80&&!calls.some(c=>c.action==='customer-dues-list');i++)await new Promise(r=>setTimeout(r,50));
@@ -529,10 +560,10 @@ try{
    await run('order form surfaces',width,async({page,calls,check})=>{
      const items=[
        ['Drop Docs','Upload documents','Upload & review'],
-       ['Vault','Access your files','Open file'],
+       ['Vault','Access your files','Open secure access'],
        ['Track','Tracking details','Submit request'],
        ['Leave Review',"What would you love us to make possible?",'Submit idea'],
-       ['Subscribe','Subscribe','Save details'],
+       ['Subscribe','Customer Information','Save details'],
        ['View Response','Read your replies','Done'],
        ['Contribute','Give back','Review & Pay'],
      ];
@@ -548,6 +579,11 @@ try{
        const primary=frame.getByRole(item==='Vault'||item==='Contribute'?'link':'button',{name:action,exact:true});
        await primary.waitFor();
        await check(item+' uses the exact checkout panel',async()=>{
+         if(item==='Vault'){
+           assert.equal(await primary.getAttribute('href'),'/vault/?file=fixture-private-doc');
+           assert.equal(await frame.getByText('Other order file',{exact:true}).count(),0);
+           assert.equal(await frame.locator('a[href*="fixture-unrelated"]').count(),0);
+         }
          const geometry=await frame.evaluate(el=>{
            const s=getComputedStyle(el),r=el.getBoundingClientRect();
            const table=document.querySelector('.ord-list'),parent=el.parentElement,ps=getComputedStyle(parent),available=parent.clientWidth-parseFloat(ps.paddingLeft)-parseFloat(ps.paddingRight);
@@ -565,8 +601,7 @@ try{
          const inputs=frame.locator('.osf-field input[type="text"],.osf-field textarea,.checkout-profile-grid input:not([type="hidden"]),.address-fields input:not([type="hidden"])');
          for(const field of await inputs.all()){
            if(await field.isVisible()) {
-             const skin=await field.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth];});
-             assert.deepEqual(skin,['rgb(243, 249, 224)','2px','2px','2px','2px'],item+' shared tonal field surface');
+             await checkIntegratedField(field);
            }
          }
        });
@@ -591,7 +626,7 @@ try{
       await frame.getByLabel('Their name',{exact:true}).waitFor();
       const fields=frame.locator('.osf-field input:not([type="checkbox"]),.osf-field textarea');
       assert.equal(await fields.count(),3);
-      assert.ok((await fields.evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor))).every(bg=>bg==='rgb(243, 249, 224)'));
+      for(const field of await fields.all())await checkIntegratedField(field);
     });
     const submit=frame.getByRole('button',{name:'Submit referral',exact:true});
     await submit.waitFor();
@@ -685,7 +720,9 @@ try{
         assert.equal(geometry.surface[3],'0px','Task layout has no decorative corner');
         const expectedPadding=await panel.evaluate(()=>window.innerWidth<360?'12px':(matchMedia('(max-width:767px), (max-width:1024px) and (any-pointer:coarse), (horizontal-viewport-segments:2)').matches?'16px':'24px'));
         assert.deepEqual(geometry.padding,Array(4).fill(expectedPadding),'Shared frame reserves breathing room inside the task measure');
-        assert.ok(Math.abs(geometry.width-Math.min(720,geometry.available))<2&&geometry.left>=geometry.parentLeft-1&&geometry.right<=geometry.parentRight+1,'Task fills available reading width');
+        const single=selector.startsWith('.auth-card');
+        assert.equal(await panel.getAttribute('data-public-task-size'),single?'single-field':null);
+        assert.ok(Math.abs(geometry.width-Math.min(single?400:720,geometry.available))<2&&geometry.left>=geometry.parentLeft-1&&geometry.right<=geometry.parentRight+1,'Task fills available reading width');
         assert.ok(geometry.scroll<=geometry.viewport+1,'No horizontal page overflow');
         assert.ok(geometry.controlsFit,'Visible controls stay within the task panel');
         if(hinge)assert.ok(geometry.right<=359,'Task remains in the left pane, not across the hinge');
@@ -703,12 +740,9 @@ try{
         await checkPanel('.auth-card.public-auth-task-container');
         const phone=page.getByLabel('WhatsApp number',{exact:true});
         await phone.blur();
-        assert.equal(await page.locator('.phone-control').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(243, 249, 224)','Auth idle field uses approved tonal surface');
-        assert.equal(await phone.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','Phone input does not paint over the wrapper tint');
-        // Public request fields share the same continuous surface. No submit, provider call or record.
+        await checkIntegratedField(phone);
         await phone.focus();
-        await page.waitForFunction(()=>getComputedStyle(document.querySelector('.phone-control')).borderBottomColor==='rgb(209, 244, 112)');
-        assert.deepEqual(await page.locator('.phone-control').evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle];}),['2px','2px','2px','2px','solid']);
+        await checkIntegratedField(phone,true);
         await phone.blur();
         const ordinaryTint=await page.evaluate(()=>{
           const fixture=document.createElement('div');
@@ -721,7 +755,7 @@ try{
         assert.equal(ordinaryTint,'rgb(243, 249, 224)','Ordinary public request fields match checkout');
         await phone.fill('9000000000');
         await phone.blur();
-        assert.equal(await page.locator('.phone-control').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(243, 249, 224)','Auth filled field uses approved tonal surface');
+        await checkIntegratedField(phone);
         await phone.fill('');
         await phone.blur();
         const button=page.locator('.auth-card').getByRole('button',{name:'Send code',exact:true});
@@ -742,7 +776,7 @@ try{
         await checkPanel('.cart-in.public-auth-task-container');
         await assertSharedHero();
         const fields=page.locator('.checkout-profile-grid input:not([type="hidden"]),.address-fields input:not([type="hidden"]),.address-fields .ui-select-trigger');
-        const idleColors=()=>fields.evaluateAll(els=>els.filter(el=>el.getClientRects().length).map(el=>({name:el.getAttribute('autocomplete')||el.textContent||el.getAttribute('aria-label'),color:getComputedStyle(el).backgroundColor})));
+        const idleColors=()=>fields.evaluateAll(els=>els.filter(el=>el.getClientRects().length).map(el=>({name:el.getAttribute('autocomplete')||el.textContent||el.getAttribute('aria-label'),color:getComputedStyle(el.closest('[data-public-integrated-field],.public-form-select')).backgroundColor})));
         const idle=await idleColors();
         assert.ok(idle.length>=9,'Required form controls are open and visible');
         assert.equal(await page.getByLabel('WhatsApp username',{exact:true}).count(),1);
@@ -788,8 +822,7 @@ try{
           const field=form.getByRole('textbox',{name:note,exact:true});
           assert.ok(await field.evaluate(el=>el.getBoundingClientRect().height>=116),'Request multiline control retains its minimum');
           await field.fill('Synthetic request details');
-          await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(209, 244, 112)',await field.elementHandle());
-          assert.deepEqual(await field.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle]}),['rgb(235, 245, 210)','2px','2px','2px','2px','solid']);
+          await checkIntegratedField(field,true);
           assert.equal(await form.getByText(sku,{exact:true}).count(),1);
           assert.equal(await form.locator('.receipt-items li > span').count(),0);
           assert.deepEqual(await form.locator('.receipt-charges dt').allTextContents(),['Items Subtotal','Delight','Express','Convenience Fee','GST','Amount payable']);
@@ -803,7 +836,10 @@ try{
             // The complete-profile case is covered independently in Checkout QA.
             assert.equal(await pickupAddress.inputValue(),'','No pickup default without saved details');
             await pickupAddress.fill('Synthetic address');
-            await form.locator('input[type="date"]').fill('2027-01-15');
+            const date=form.getByRole('textbox',{name:/Preferred date/});
+            await date.fill('15/01/2027');
+            await date.blur();
+            assert.equal(await date.inputValue(),'15/01/2027');
             const picker=form.getByRole('combobox',{name:'Preferred pickup window'});
             await picker.click();
             await page.getByRole('option',{name:'Morning',exact:true}).click();

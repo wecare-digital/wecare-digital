@@ -34,7 +34,7 @@ for(const source of [header,actionMenu]){
   assert.ok(has(source, 'font-size:var(--public-menu-search-size)'),'Both menus consume the same search scale');
   assert.ok(has(source, 'var(--public-menu-row-height)'),'Both menus consume the same minimum row height');
 }
-assert.ok(has(tokens, '--public-menu-row-size: 22px;')&&has(tokens, '--public-menu-row-size: 20px;')&&has(tokens, '--public-menu-row-size: 19px;'));
+assert.ok(has(tokens, '--public-menu-row-size: 1.375rem;')&&has(tokens, '--public-menu-row-size: 1.25rem;')&&has(tokens, '--public-menu-row-size: 1.1875rem;'));
 assert.ok(has(header, 'className="nav-item nav-family-label nav-section-toggle"'),'Interactive section disclosures are navigation rows');
 assert.ok(has(header, '--public-nav-heading-size:17px'),'Only genuine category labels retain the category scale');
 assert.doesNotMatch(pilot,/header\.hdr \.nav-menu/,'Navigation must be shared, not Home route-local');

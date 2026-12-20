@@ -598,6 +598,7 @@ export default function OrdersPage (): React.ReactElement {
                 keyField="key"
                 regionClassName="ord-tablewrap"
                 tableClassName="ord-table"
+                emptyMessage={ null }
                 rowClassName={ row => row.kind === 'service' ? 'ord-tr ord-service-row' : row.kind === 'due' ? 'ord-tr ord-due-row' : 'ord-tr' }
                 data={ pageRows }
                 columns={ [

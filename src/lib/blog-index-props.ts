@@ -19,6 +19,7 @@ import {
  * class of accidental public URL that /workspace/seo/page/[id] turned out to be.
  */
 export interface BlogIndexPageProps {
+  archiveLinks: Pick<BlogCard, 'slug' | 'title'>[];
   posts: BlogCard[];
   page: number;
   totalPages: number;
@@ -103,7 +104,15 @@ export async function blogIndexProps (
     if ( card.category ) categoryCounts[ card.category ] = ( categoryCounts[ card.category ] || 0 ) + 1;
   }
 
+  // Topic pages sit one link deeper than the main blog. Halve the gap
+  // between entry points and include the tail of the last partial group.
+  const isTopic = active !== categories[ 0 ];
+  const stride = isTopic ? 6 : 12;
+
   return {
+    archiveLinks: cards.slice( start + perPage )
+      .filter( ( _, index, older ) => index % stride === 0 || ( isTopic && index === older.length - 1 ) )
+      .map( ( { slug, title } ) => ( { slug, title } ) ),
     posts: cards.slice( start, start + perPage ),
     page,
     totalPages,

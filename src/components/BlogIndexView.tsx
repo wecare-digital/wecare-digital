@@ -20,6 +20,7 @@ import { usePublicShelf } from './public/usePublicShelf';
 import ContextualFeedback from './ui/ContextualFeedback';
 
 interface BlogIndexViewProps {
+  archiveLinks?: Pick<BlogCard, 'slug' | 'title'>[];
   posts: BlogCard[];
   page: number;
   totalPages: number;
@@ -36,7 +37,7 @@ export const blogPageHref = ( page: number, streamBase = '/blog/' ): string =>
   page <= 1 ? streamBase : `${streamBase}page/${page}/`;
 
 const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
-  posts, page, totalPages, totalPosts, categories, categoryCounts,
+  archiveLinks = [], posts, page, totalPages, totalPosts, categories, categoryCounts,
   activeCategory = '', defaultCategory = '',
 } ) => {
   const [ allCards, setAllCards ] = useState<BlogCard[] | null>( null );
@@ -188,10 +189,26 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
             ) }
           </>
         ) : <div className="empty" data-public-state="empty">No posts have been published yet.</div> }
+        { !searching && archiveLinks.length > 0 && (
+          <details className="archive-links">
+            <summary>Explore older articles in { activeCategory || 'the archive' }</summary>
+            <nav aria-label="Older article shortcuts">
+              <ul>
+                { archiveLinks.map( ( { slug, title } ) => (
+                  <li key={ slug }><Link prefetch={ false } href={ `/post/${slug}/` }>{ title }</Link></li>
+                ) ) }
+              </ul>
+            </nav>
+          </details>
+        ) }
         <div className="blog-rss-foot"><RssIcon /></div>
       </div>
 
       <style jsx>{`
+        .archive-links{margin-block:24px;overflow-wrap:anywhere}
+        .archive-links summary{cursor:pointer;padding-block:12px}
+        .archive-links ul{padding-inline-start:20px}
+        .archive-links li :global(a){display:inline-block;padding-block:12px;text-decoration:underline}
         .blog-shell{margin:0;min-width:0;max-width:100%;color:var(--public-text);font-family:var(--font-sans)}
         .category-switch{margin:0 0 32px}
         .blog-shelf{display:flex;flex-direction:column;min-width:0;max-width:100%;gap:0}

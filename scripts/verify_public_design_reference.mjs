@@ -73,6 +73,8 @@ const components = [
   'src/components/ui/DataLoading.tsx',
   'src/components/ui/EmptyState.tsx',
   'src/lib/scrollLock.ts',
+  'src/lib/useHydrated.ts',
+  'src/lib/scheduleRequest.ts',
   'src/lib/dialogKeyboard.ts',
   'src/lib/design-tokens.ts',
   'src/components/PublicSearchDropdown.tsx',
