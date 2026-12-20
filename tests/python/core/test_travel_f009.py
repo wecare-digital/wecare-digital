@@ -194,8 +194,9 @@ def test_in_chat_only():
                                                                     "button_reply": button}})
     doc = (ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text()
     assert "Flight 1" not in doc and "Open the link" not in doc and "here in WhatsApp" not in doc
-    assert "Find airports" in doc and "+ Add flight" in doc and "Flight planning, excluding fares" not in doc
+    assert "Search airports" in doc and "＋ Add another flight" in doc and "Flight planning, excluding fares" not in doc
     assert json.loads(doc)["screens"][0]["title"] == "Trips"
+    assert all(s["title"] == "Itinerary" for s in json.loads(doc)["screens"][1:] if s["id"] != "REVIEW")
     assert "Search reference" not in doc and "WD-FLT-" not in doc
 
 
@@ -360,3 +361,21 @@ def test_draft_launch_is_scoped_and_expires(monkeypatch):
     grant["expiresAt"] = 10000
     assert flight.session_reply(db, "test", sender=sender) is None
     assert table.put_item.call_count == 1
+
+
+def test_optional_flight_removal_preserves_only_completed_legs():
+    flow = json.loads((ROOT / "docs/whatsapp/flows/WD-F009-Flight.json").read_text())
+    for count, screen in enumerate(flow["screens"][1:7]):
+        fields = screen["layout"]["children"][-1]["children"]
+        assert json.dumps(fields).count('"EmbeddedLink"') <= 2
+        if 2 <= count < 5:
+            assert fields[-1]["on-click-action"]["payload"]["op"] == "${form.step}"
+        remove = [c for c in fields if c.get("text") == "Remove flight"]
+        assert len(remove) == int(count >= 2)
+        if remove:
+            action = remove[0]["on-click-action"]
+            assert action["name"] == "navigate"
+            assert action["next"]["name"] == "TRAVELLERS"
+            assert action["payload"] == {"trip": "${data.trip}", "history": "${data.history}", "notice": ""}
+        assert ("＋ Add another flight" in json.dumps(fields, ensure_ascii=False)) == (count < 5)
+    assert flow["screens"][-1]["layout"]["children"][2]["text"] == "Ready to explore?"
