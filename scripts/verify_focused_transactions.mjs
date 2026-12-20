@@ -187,7 +187,17 @@ try{
         const layout=root.querySelector('.rh-layout'),s=getComputedStyle(layout),first=layout.firstElementChild,next=first.nextElementSibling;
         return {top:parseFloat(s.paddingTop),bottom:parseFloat(s.paddingBottom),gap:parseFloat(s.rowGap),actualGap:next.getBoundingClientRect().top-first.getBoundingClientRect().bottom,descriptionGap:parseFloat(getComputedStyle(root.querySelector('.rh-sub')).marginTop)};
       });
-      assert.deepEqual(geometry,{top:width<768?48:80,bottom:width<768?40:48,gap:width<768?64:96,actualGap:width<768?64:96,descriptionGap:24},'Checkout must use Home geometry even when content-fit');
+      // PublicPageFoundation tightens only the first desktop fine-pointer gap.
+      // Assert the media query and the painted distance separately from row-gap.
+      const desktop=width>=1025;
+      assert.equal(await page.evaluate(()=>matchMedia('(min-width:1025px) and (pointer:fine)').matches),desktop);
+      assert.deepEqual(geometry,{
+        top:desktop||width<768?48:80,
+        bottom:width<768?40:48,
+        gap:width<768?64:96,
+        actualGap:desktop||width<768?64:96,
+        descriptionGap:24,
+      },'Checkout must use Home geometry even when content-fit');
     });
     await check('no wizard',async()=>assert.equal(await page.getByRole('navigation',{name:'Checkout progress'}).count(),0));
     await check('single item without quantity controls',async()=>{

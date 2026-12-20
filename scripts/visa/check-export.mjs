@@ -34,7 +34,7 @@ for(const p of data){
   checkLandmark(html,p.path);
   assert.equal((html.match(/<meta[^>]*name="robots"/g)||[]).length,1,p.path);
   assert.ok(html.includes('rel="canonical" href="https://wecare.digital'+p.path+'"'),p.path);
-  for(const copy of ['Get your reviewed guide in Vault via a WhatsApp link.','Document checklist','Filing instructions','Taxes and charges appear at checkout.','Documents to prepare','Fees and processing time','Where to submit','Does the kit include filing?','How do I get my guide?','Assisted filing costs extra.']) assert.ok(html.includes(copy),p.path+' '+copy);
+  for(const copy of ['Requirements for ','are pending verification. No reviewer or review date is available for this guide.', 'The guide price excludes official fees.', 'Get your reviewed guide in Vault via a WhatsApp link.','Document checklist','Filing instructions','Taxes and charges appear at checkout.','Documents to prepare','Fees and processing time','Where to submit','Does the kit include filing?','How do I get my guide?','Assisted filing costs extra.']) assert.ok(html.includes(copy),p.path+' '+copy);
   // React separates adjacent text nodes with invisible comment markers.
   const content = html.replaceAll('<!-- -->','');
   assert.ok(p.question?.trim(),p.path);
