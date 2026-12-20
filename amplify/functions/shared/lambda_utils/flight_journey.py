@@ -237,6 +237,11 @@ def _continue_trip(data, digest):
         try:
             kind, _, _ = parse(text, flight.datetime.now(flight.timezone.utc).date())
         except (KeyError, TypeError, ValueError):
+            if data.get("entry") == "itinerary":
+                # Never replay an unparseable plan on subsequent airport lookups.
+                state = _itinerary("One-way", [], "", digest)
+                state["notice"] = "We couldn’t read your trip. Choose your trip type, airports and dates."
+                return {"screen": "ITINERARY", "data": state}
             return prompt("Check the route and dates, or clear the description to enter details manually.")
         if selected and kind != selected:
             label = "Return trip" if kind == "Return" else kind

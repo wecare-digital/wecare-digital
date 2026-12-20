@@ -745,3 +745,37 @@ def test_five_step_manual_return_swap_and_confirmation(monkeypatch):
     multi = send("ITINERARY", **dict(payload, trip="Multi-city", plan=f"DEL to BOM {day:%d %b %Y}, 2 adults"))
     assert multi["screen"] == "SECOND" and multi["data"]["adults"] == "2"
     assert multi["data"]["origin"] == "BOM" and multi["data"]["destination"] == ""
+
+
+@pytest.mark.parametrize("query", [
+    "DEL to BOM 28 Jan, back 4 Feb, 2 adults.",
+    "DEL-BOM 28Jan returning 4th Feb 2 adults",
+    "DEL to BOM 28/01/2030 return 04/02/30 2 adults",
+    "Flights from DEL to BOM on January 28, 2030 return Feb 4 for 2 adults.",
+    "DEL to BOM 2030-01-28 back 2030-02-04, 2 adults",
+])
+def test_wdf1_description_punctuation_and_dates(query):
+    from lambda_utils.flight_description import parse
+    assert parse(query, TODAY) == ("Return", [
+        ["del", "bom", "2030-01-28"], ["bom", "del", "2030-02-04"]], {"adults": "2"})
+
+
+def test_wdf1_partial_and_relative_prefill(monkeypatch):
+    from lambda_utils import flight_journey as j
+    from lambda_utils.flight_description import parse
+    assert parse("Delhi to Mumbai tomorrow 2 adults and 1 child in premium economy", TODAY) == (
+        "One-way", [["delhi", "mumbai", "2030-01-02"]],
+        {"adults": "2", "children": "1", "cabin": "Premium economy"})
+    assert parse("DEL to BOM 28 Jan return trip", TODAY)[:2] == (
+        "Return", [["del", "bom", "2030-01-28"], ["bom", "del", ""]])
+    lookup = Mock(return_value=([{"id": "DEL"}], [{"id": "BOM"}, {"id": "NMI"}]))
+    monkeypatch.setattr(j, "airports", lookup)
+    data = j._continue_trip(dict(entry="itinerary", query="Delhi to Mumbai"), "owner")["data"]
+    assert (data["src"], data["destination"], data["dst"], data["departure"]) == ("DEL", "Mumbai", "", "")
+    assert not data["notice"]
+    for invalid in ("DEL to BOM 31 Feb", "not a trip", "DEL to BOM 28 Jan, 20 adults"):
+        result = j._continue_trip(dict(entry="itinerary", query=invalid), "owner")
+        assert result["screen"] == "ITINERARY"
+        assert result["data"]["notice"] and result["data"]["plan"] == ""
+        assert not result["data"]["ready"] and not result["data"]["departure"]
+    assert lookup.call_count == 1
