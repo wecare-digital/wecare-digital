@@ -95,9 +95,9 @@ export async function verifyAuthLegalControls (contextFor, origin) {
           await rows.first().waitFor({state:'visible'});
           const geometry=await rows.evaluateAll(nodes=>nodes.map(el=>{
             const r=el.getBoundingClientRect(),title=el.querySelector('.nav-result-title').getBoundingClientRect(),family=el.querySelector('.nav-result-family').getBoundingClientRect(),arrow=el.querySelector('.nav-result-arrow'),a=arrow.getBoundingClientRect();
-            return {height:r.height,contained:[title,family,a].every(b=>b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1),circle:getComputedStyle(arrow).borderRadius,top:r.top,bottom:r.bottom};
+            return {height:r.height,contained:[title,family,a].every(b=>b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1),arrowWidth:a.width,arrowHeight:a.height,radius:getComputedStyle(arrow).borderRadius,top:r.top,bottom:r.bottom};
           }));
-          assert.ok(geometry.length>0&&geometry.every((r,i)=>r.height>=48&&r.contained&&r.circle==='50%'&&(!i||r.top>=geometry[i-1].bottom-1)),JSON.stringify(geometry));
+          assert.ok(geometry.length>0&&geometry.every((r,i)=>r.height>=48&&r.contained&&r.arrowWidth===44&&r.arrowHeight===44&&r.radius==='12px'&&(!i||r.top>=geometry[i-1].bottom-1)),JSON.stringify(geometry));
           await frame.getByRole('button',{name:'Clear search'}).click();
           assert.equal(await input.inputValue(),'');
           assert.ok(await input.evaluate(el=>el===document.activeElement));
