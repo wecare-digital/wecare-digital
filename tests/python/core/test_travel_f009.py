@@ -533,6 +533,7 @@ def test_tags_across_pages_and_currency_safety():
     assert first.startswith("*Cheapest · One-way*")
     assert first.index("4,000") < first.index("4,500") < first.index("5,000")
     assert "_Cheapest · One-way · Economy_" in first and "_Cheapest" not in second
+    assert "Morning · No offers returned" in first
     assert "6,000" in second and "http" not in first + second
     usd = _offer(50)
     usd["fare"]["currency"] = "USD"
@@ -779,3 +780,47 @@ def test_wdf1_partial_and_relative_prefill(monkeypatch):
         assert result["data"]["notice"] and result["data"]["plan"] == ""
         assert not result["data"]["ready"] and not result["data"]["departure"]
     assert lookup.call_count == 1
+
+
+@pytest.mark.parametrize("text", ["KOLKATA-DEHII 28 JAN", "Calcutta → Dehli 28 Jan",
+                                  "Kolkata – New Delhi 2030-01-28", "KOLKATTA->DELHI 28/01/30"])
+def test_wdf1_city_normalisation(text):
+    from lambda_utils.flight_description import parse
+    assert parse(text, TODAY) == ("One-way", [["kolkata", "delhi", "2030-01-28"]], {})
+    assert parse("CCU-DEL 28 Jan", TODAY)[1][0][:2] == ["ccu", "del"]
+    assert parse("Port-au-Prince to New York 28 Jan", TODAY)[1][0][0] == "port-au-prince"
+
+
+def test_wdf1_prefill_and_keywords(monkeypatch):
+    from lambda_utils import flight_journey as j
+    lookup = Mock(return_value=([{"id": "CCU"}], [{"id": "DEL"}]))
+    monkeypatch.setattr(j, "airports", lookup)
+    state = j._continue_trip({"entry": "itinerary", "query": "KOLKATA-DEHII 28 JAN"}, "owner")["data"]
+    lookup.assert_called_once_with("owner", "Kolkata", "Delhi")
+    assert state["departure"].endswith("-01-28") and state["src"] == "CCU" and state["dst"] == "DEL"
+    for keyword in ("Flights!", "SEARCH   FLIGHTS", "✈️ Flight fares", "FLIGTH", "Find flights"):
+        assert flight.is_launch({"type": "text", "text": {"body": keyword}})
+    for other in ("late flight", "cancel flight", "flight status", "flights delayed"):
+        assert not flight.is_launch({"type": "text", "text": {"body": other}})
+
+
+def test_wdf1_period_minima_across_pages():
+    assert [flight._period(h) for h in (4, 5, 11, 12, 16, 17, 20, 21)] == [
+        "Night", "Morning", "Morning", "Afternoon", "Afternoon", "Evening", "Evening", "Night"]
+    db = Mock()
+    offers = []
+    for h, price in [(7, 6000), (12, 4500), (18, 5000), (8, 4000), (22, 7000)]:
+        offer = _offer(price)
+        offer["bounds"][0]["flights"][0]["departs_at"] = f"2030-01-02T{h:02d}:00:00+05:30"
+        offers.append(offer)
+    flight._results(flight.clean(BASE, TODAY), "test", _client(offers), db)
+    first, more = db.Table.return_value.put_item.call_args.kwargs["Item"]["pages"]
+    for line in ("Morning · ₹4,000 (#1)", "Afternoon · ₹4,500 (#2)",
+                 "Evening · ₹5,000 (#3)", "Night · ₹7,000 (#5)"):
+        assert line in first
+    assert "_Night_" in more and "Lowest total" not in more
+    assert max(len(first), len(more)) <= 1024
+    offers[-1]["fare"]["currency"] = "USD"
+    flight._results(flight.clean(BASE, TODAY), "test", _client(offers), db)
+    assert all("Lowest total" not in page and "Cheapest" not in page
+               for page in db.Table.return_value.put_item.call_args.kwargs["Item"]["pages"])

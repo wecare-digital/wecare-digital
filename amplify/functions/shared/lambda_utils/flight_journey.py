@@ -166,7 +166,9 @@ def _leg(screen, trip, legs, data, digest):
             routes = []
         state.update(pax)
     here = {"screen": screen, "data": state}
+    from lambda_utils.flight_description import normalise_city
     queries = [str(data.get(k) or "").strip() for k in ("q_from", "q_to")]
+    queries = [q if normalise_city(q) == q.lower() else normalise_city(q).title() for q in queries]
     swapping = data.get("op") == "swap"
     if swapping:
         queries.reverse()
