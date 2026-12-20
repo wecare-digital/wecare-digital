@@ -1,3 +1,6 @@
+import DateField from '../../../components/ui/DateField';
+import Select from '../../../components/ui/Select';
+import { whatsappKeywordLink } from '../../../config/whatsappServiceEntries';
 import PolicyDetails from '../../../components/public/PolicyDetails';
 import { productPolicyCopy } from '../../../content/productCommerce';
 import Link from 'next/link';
@@ -27,6 +30,15 @@ function Guide({product:p}:Props) {
   const name=p.name+' DIY Visa Guide';
   const [type,setType]=useState<'Tourist'|'Work'|''>('');
   const description='Choose a tourist or work guide for '+p.name+'. Receive your reviewed document checklist and filing instructions through Vault.';
+  const [passport,setPassport]=useState('India');
+  const [residence,setResidence]=useState('India');
+  const [purpose,setPurpose]=useState('');
+  const [date,setDate]=useState('');
+  const countries=products.map(({name:value})=>({label:value,value})).sort((a,b)=>a.label.localeCompare(b.label));
+  const tripPurpose=purpose || (type==='Work'?'Work':'Tourism');
+  const enquiry=['Please quote for visa form filling for '+p.name+' ('+p.sku+').',
+    'Passport country: '+passport,'Residence: '+residence,'Purpose: '+tripPurpose,
+    date?'Travel date: '+date:''].filter(Boolean).join('\n');
   const amber=PUBLIC_SHELF_CARD_PALETTE[0];
   return <main className={styles.page}>
     <div className={`${styles.flow} ${styles.country}`}>
@@ -64,6 +76,21 @@ function Guide({product:p}:Props) {
         </div>
       </section>
     </div>
+    <section className={styles.help} aria-labelledby="filing-help">
+      <h2 id="filing-help">Need form filling help?</h2>
+      <p>Quoted separately</p>
+      <details className={styles.manual}>
+        <summary>Request a quote</summary>
+        <div className={styles.fields}>
+          <Select label="Passport country" options={countries} value={passport} onChange={setPassport}/>
+          <Select label="Country of residence" options={countries} value={residence} onChange={setResidence}/>
+          <Select label="Purpose" options={['Tourism','Business visit','Transit','Study','Work','Other'].map(value=>({label:value,value}))} value={tripPurpose} onChange={setPurpose}/>
+          <DateField label="Travel date (optional)" value={date} onChange={setDate}/>
+          <p>Review your enquiry in WhatsApp before sending.</p>
+          <a href={whatsappKeywordLink(enquiry)} target="_blank" rel="noopener noreferrer">Open WhatsApp →</a>
+        </div>
+      </details>
+    </section>
     <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your reviewed guide is delivered digitally through Vault." />
     </div>
   </main>;
