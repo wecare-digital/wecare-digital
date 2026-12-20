@@ -761,11 +761,12 @@ const SupportWidget: React.FC = () => {
   useEffect( () => {
     // The dashboard is the one surface with a real BottomNav to clear, and the one with no
     // footer to park above. Detected once - a page does not change shell without remounting.
-    setAppShell( !!document.querySelector( '.layout' ) );
+
 
     let frame = 0;
     const visual = window.visualViewport;
     const compute = () => {
+      setAppShell( !!document.querySelector( '.layout' ) );
       frame = 0;
       const bar = barRef.current;
       const pill = bar?.querySelector<HTMLElement>( '.wc-pill' );
@@ -805,7 +806,7 @@ const SupportWidget: React.FC = () => {
       setPanelMax( geometry.panelMax );
     };
     const onScroll = () => { if ( !frame ) frame = requestAnimationFrame( compute ); };
-    compute();
+    onScroll();
     window.addEventListener( 'scroll', onScroll, { passive: true } );
     window.addEventListener( 'resize', onScroll );
     visual?.addEventListener( 'resize', onScroll );

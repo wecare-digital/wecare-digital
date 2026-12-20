@@ -680,8 +680,11 @@ export default function App ( { Component, pageProps }: AppProps ) {
     window.history.replaceState( window.history.state, '', '/' + suffix );
   }, [ router.pathname, router.asPath ] );
 
+  // Native plugins are initialized once per application mount, never on navigation.
+  const [ startup ] = useState( () => ( { router, isPublic } ) );
   useEffect( () => {
 
+    const { router, isPublic } = startup;
     // The web Service Worker/cache layer has been removed. Clean up any worker/cache
     // left behind in returning browsers; the customer OTP session storage is not touched.
     if ( 'serviceWorker' in navigator )
@@ -726,7 +729,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
         statusBarBackground,
       } );
     } )();
-  }, [] );
+  }, [ startup ] );
 
   // NO client-mount gate here, deliberately.
   //

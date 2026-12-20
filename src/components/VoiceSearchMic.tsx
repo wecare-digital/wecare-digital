@@ -1,3 +1,4 @@
+import { scheduleRequest } from '../lib/scheduleRequest';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { voiceSearchFailureMessage } from '../lib/publicVoiceSearch';
 import IconButton from './ui/IconButton';
@@ -67,7 +68,7 @@ const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
     transcriptHandlerRef.current = onTranscript;
   }, [ onTranscript ] );
 
-  useEffect( () => {
+  useEffect( () => scheduleRequest( () => {
     if ( previewOnly ) { setSupported( false ); setSupportChecked( true ); return; }
     if ( typeof window === 'undefined' ) return;
     const speechWindow = window as typeof window & {
@@ -136,7 +137,7 @@ const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
       try { recognition.abort?.(); } catch { /* already ended */ }
       if ( recognitionRef.current === recognition ) recognitionRef.current = null;
     };
-  }, [ previewOnly ] );
+  } ), [ previewOnly ] );
 
   const toggle = useCallback( () => {
     const recognition = recognitionRef.current;

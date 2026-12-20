@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import Router from 'next/router';
 import React, { useEffect, useRef, useState } from 'react';
 
@@ -290,10 +291,10 @@ export default function OrdersPage (): React.ReactElement {
    * `const unhandled: never = outcome` a sixth outcome compiles clean and leaves the row stuck
    * on 'busy' forever. `void unhandled` is there so the binding is not an unused local.
    */
-  const dismissAlertFor = ( source: AlertSource, key?: string ) => {
+  const dismissAlertFor = useCallback( ( source: AlertSource, key?: string ) => {
     setOrdersAlert( current => current?.source === source && ( !key || current.key === key )
       ? null : current );
-  };
+  }, [] );
 
   /**
    * The 4-second window is DERIVED, not stored. A boolean set from inside an effect is the
@@ -322,13 +323,13 @@ export default function OrdersPage (): React.ReactElement {
     window.location.replace( '/auth/' );
   };
 
-  const applyFirstPage = ( data: OrdersResponse ) => {
+  const applyFirstPage = useCallback( ( data: OrdersResponse ) => {
     const rows = data.orders || [];
     setOrders( rows );
     setCursor( String( data.cursor || '' ) );
     dismissAlertFor( 'orders' );
     setView( rows.length === 0 ? 'empty' : 'ready' );
-  };
+  }, [dismissAlertFor] );
 
   const applyFailure = ( kind: Failure ) => {
     setOrdersAlert( current => current?.source === 'service' ? current : {
@@ -408,7 +409,7 @@ export default function OrdersPage (): React.ReactElement {
       }
     } )();
     return () => { live = false; };
-  }, [] );
+  }, [applyFirstPage] );
 
   /**
    * The one-shot re-ask, in its own effect WITH a clearTimeout cleanup. Without the cleanup,
@@ -432,7 +433,7 @@ export default function OrdersPage (): React.ReactElement {
       } )();
     }, RECHECK_DELAY_MS );
     return () => { live = false; window.clearTimeout( timer ); };
-  }, [ view, rechecked, token ] );
+  }, [view, rechecked, token, applyFirstPage] );
 
   const loadMore = async (): Promise<boolean> => {
     if ( !token || !cursor || loadingMore ) return false;

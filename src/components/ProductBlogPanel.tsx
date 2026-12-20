@@ -71,7 +71,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
       if ( active ) { setAllCards( cards ); setFailed( false ); }
     } ).catch( () => { if ( active ) setFailed( true ); } );
     return () => { active = false; };
-  }, [ initialCategories, attempt, indexRequested ] );
+  }, [initialCategories, attempt, indexRequested, initialCards] );
   const cards = allCards ?? initialCards;
   // The real categories present in the data, sorted. No "All" - owner instruction.
   const categories = useMemo<string[]>( () => {

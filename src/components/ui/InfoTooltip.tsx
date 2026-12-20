@@ -9,6 +9,7 @@
  *  - closes on outside tap / Escape
  *  - matches the design tokens (white surface, lime border, soft shadow)
  */
+import { useHydrated } from '../../lib/useHydrated';
 import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { colors, radius, shadow, zIndex } from '../../lib/design-tokens';
@@ -25,7 +26,7 @@ const InfoTooltip: React.FC<InfoTooltipProps> = ( { content, children, label = '
     const tooltipId = useId();
     const publicAppearance = appearance === 'public';
     const [ open, setOpen ] = useState( false );
-    const [ mounted, setMounted ] = useState( false );
+    const mounted = useHydrated();
     const [ pos, setPos ] = useState<{ top: number; left: number; placement: 'top' | 'bottom' }>( { top: 0, left: 0, placement: 'top' } );
     const triggerRef = useRef<HTMLButtonElement>( null );
     const popRef = useRef<HTMLDivElement>( null );
@@ -45,7 +46,7 @@ const InfoTooltip: React.FC<InfoTooltipProps> = ( { content, children, label = '
     }, [ cancelClose ] );
     useEffect( () => cancelClose, [ cancelClose ] );
 
-    useEffect( () => setMounted( true ), [] );
+
 
     const reposition = useCallback( () => {
         const t = triggerRef.current;
