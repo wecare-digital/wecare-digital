@@ -120,7 +120,7 @@
     },
     {
       "id": "ITINERARY",
-      "title": "Flight Search",
+      "title": "Itinerary",
       "data": {
         "trip": {
           "type": "string",
@@ -150,7 +150,7 @@
           "__example__": [
             {
               "id": "DEL",
-              "title": "DEL · New Delhi"
+              "title": "DEL · Indira Gandhi, Delhi"
             }
           ]
         },
@@ -170,7 +170,7 @@
           "__example__": [
             {
               "id": "BOM",
-              "title": "BOM · Mumbai"
+              "title": "BOM · Chhatrapati Shivaji"
             }
           ]
         },
@@ -212,7 +212,7 @@
           },
           {
             "type": "TextBody",
-            "text": "Enter a city, airport or code, then tap Find airports."
+            "text": "Enter both cities, airport names or codes. Tap Search airports and choose a match for each."
           },
           {
             "type": "Form",
@@ -244,7 +244,7 @@
               },
               {
                 "type": "EmbeddedLink",
-                "text": "Find airports",
+                "text": "Search airports",
                 "on-click-action": {
                   "name": "data_exchange",
                   "payload": {
@@ -261,8 +261,20 @@
                 "condition": "${data.notice} != ''",
                 "then": [
                   {
-                    "type": "TextBody",
-                    "text": "${data.notice}"
+                    "type": "If",
+                    "condition": "${data.notice} == 'Choose different airports and valid dates in travel order.'",
+                    "then": [
+                      {
+                        "type": "TextBody",
+                        "text": "Choose two different airports. Dates must be in order and within the next 366 days."
+                      }
+                    ],
+                    "else": [
+                      {
+                        "type": "TextBody",
+                        "text": "${data.notice}"
+                      }
+                    ]
                   }
                 ]
               },
@@ -310,7 +322,7 @@
                 "then": [
                   {
                     "type": "EmbeddedLink",
-                    "text": "+ Add flight",
+                    "text": "＋ Add another flight",
                     "on-click-action": {
                       "name": "data_exchange",
                       "payload": {
@@ -356,7 +368,7 @@
     },
     {
       "id": "SECOND",
-      "title": "Flight Search",
+      "title": "Itinerary",
       "data": {
         "trip": {
           "type": "string",
@@ -386,7 +398,7 @@
           "__example__": [
             {
               "id": "DEL",
-              "title": "DEL · New Delhi"
+              "title": "DEL · Indira Gandhi, Delhi"
             }
           ]
         },
@@ -406,7 +418,7 @@
           "__example__": [
             {
               "id": "BOM",
-              "title": "BOM · Mumbai"
+              "title": "BOM · Chhatrapati Shivaji"
             }
           ]
         },
@@ -444,11 +456,11 @@
           },
           {
             "type": "TextHeading",
-            "text": "Next destination"
+            "text": "Where to next?"
           },
           {
             "type": "TextBody",
-            "text": "Change From if needed. Tap Find airports to choose your route."
+            "text": "Your last stop is filled in. Change it if needed, enter your destination and tap Search airports."
           },
           {
             "type": "Form",
@@ -480,7 +492,7 @@
               },
               {
                 "type": "EmbeddedLink",
-                "text": "Find airports",
+                "text": "Search airports",
                 "on-click-action": {
                   "name": "data_exchange",
                   "payload": {
@@ -497,8 +509,20 @@
                 "condition": "${data.notice} != ''",
                 "then": [
                   {
-                    "type": "TextBody",
-                    "text": "${data.notice}"
+                    "type": "If",
+                    "condition": "${data.notice} == 'Choose different airports and valid dates in travel order.'",
+                    "then": [
+                      {
+                        "type": "TextBody",
+                        "text": "Choose two different airports. Dates must be in order and within the next 366 days."
+                      }
+                    ],
+                    "else": [
+                      {
+                        "type": "TextBody",
+                        "text": "${data.notice}"
+                      }
+                    ]
                   }
                 ]
               },
@@ -534,7 +558,7 @@
                 "then": [
                   {
                     "type": "EmbeddedLink",
-                    "text": "+ Add flight",
+                    "text": "＋ Add another flight",
                     "on-click-action": {
                       "name": "data_exchange",
                       "payload": {
@@ -578,7 +602,7 @@
     },
     {
       "id": "THIRD",
-      "title": "Flight Search",
+      "title": "Itinerary",
       "data": {
         "trip": {
           "type": "string",
@@ -608,7 +632,7 @@
           "__example__": [
             {
               "id": "DEL",
-              "title": "DEL · New Delhi"
+              "title": "DEL · Indira Gandhi, Delhi"
             }
           ]
         },
@@ -628,7 +652,7 @@
           "__example__": [
             {
               "id": "BOM",
-              "title": "BOM · Mumbai"
+              "title": "BOM · Chhatrapati Shivaji"
             }
           ]
         },
@@ -666,11 +690,11 @@
           },
           {
             "type": "TextHeading",
-            "text": "Next destination"
+            "text": "Where to next?"
           },
           {
             "type": "TextBody",
-            "text": "Change From if needed. Tap Find airports to choose your route."
+            "text": "Your last stop is filled in. Change it if needed, enter your destination and tap Search airports."
           },
           {
             "type": "Form",
@@ -687,6 +711,22 @@
                 ]
               },
               {
+                "type": "EmbeddedLink",
+                "text": "Remove flight",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "TRAVELLERS"
+                  },
+                  "payload": {
+                    "trip": "${data.trip}",
+                    "history": "${data.history}",
+                    "notice": ""
+                  }
+                }
+              },
+              {
                 "type": "TextInput",
                 "name": "q_from",
                 "label": "From",
@@ -702,7 +742,7 @@
               },
               {
                 "type": "EmbeddedLink",
-                "text": "Find airports",
+                "text": "Search airports",
                 "on-click-action": {
                   "name": "data_exchange",
                   "payload": {
@@ -719,8 +759,20 @@
                 "condition": "${data.notice} != ''",
                 "then": [
                   {
-                    "type": "TextBody",
-                    "text": "${data.notice}"
+                    "type": "If",
+                    "condition": "${data.notice} == 'Choose different airports and valid dates in travel order.'",
+                    "then": [
+                      {
+                        "type": "TextBody",
+                        "text": "Choose two different airports. Dates must be in order and within the next 366 days."
+                      }
+                    ],
+                    "else": [
+                      {
+                        "type": "TextBody",
+                        "text": "${data.notice}"
+                      }
+                    ]
                   }
                 ]
               },
@@ -751,25 +803,18 @@
                 "required": true
               },
               {
-                "type": "If",
-                "condition": "${data.trip} == 'Multi-city'",
-                "then": [
+                "type": "RadioButtonsGroup",
+                "name": "step",
+                "label": "Next step",
+                "required": true,
+                "data-source": [
                   {
-                    "type": "EmbeddedLink",
-                    "text": "+ Add flight",
-                    "on-click-action": {
-                      "name": "data_exchange",
-                      "payload": {
-                        "trip": "${data.trip}",
-                        "history": "${data.history}",
-                        "q_from": "${form.q_from}",
-                        "q_to": "${form.q_to}",
-                        "departure": "${form.departure}",
-                        "src": "${form.src}",
-                        "dst": "${form.dst}",
-                        "op": "add"
-                      }
-                    }
+                    "id": "next",
+                    "title": "Continue to travellers"
+                  },
+                  {
+                    "id": "add",
+                    "title": "＋ Add another flight"
                   }
                 ]
               },
@@ -786,7 +831,7 @@
                     "departure": "${form.departure}",
                     "src": "${form.src}",
                     "dst": "${form.dst}",
-                    "op": "next"
+                    "op": "${form.step}"
                   }
                 }
               }
@@ -800,7 +845,7 @@
     },
     {
       "id": "FOURTH",
-      "title": "Flight Search",
+      "title": "Itinerary",
       "data": {
         "trip": {
           "type": "string",
@@ -830,7 +875,7 @@
           "__example__": [
             {
               "id": "DEL",
-              "title": "DEL · New Delhi"
+              "title": "DEL · Indira Gandhi, Delhi"
             }
           ]
         },
@@ -850,7 +895,7 @@
           "__example__": [
             {
               "id": "BOM",
-              "title": "BOM · Mumbai"
+              "title": "BOM · Chhatrapati Shivaji"
             }
           ]
         },
@@ -888,11 +933,11 @@
           },
           {
             "type": "TextHeading",
-            "text": "Next destination"
+            "text": "Where to next?"
           },
           {
             "type": "TextBody",
-            "text": "Change From if needed. Tap Find airports to choose your route."
+            "text": "Your last stop is filled in. Change it if needed, enter your destination and tap Search airports."
           },
           {
             "type": "Form",
@@ -909,6 +954,22 @@
                 ]
               },
               {
+                "type": "EmbeddedLink",
+                "text": "Remove flight",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "TRAVELLERS"
+                  },
+                  "payload": {
+                    "trip": "${data.trip}",
+                    "history": "${data.history}",
+                    "notice": ""
+                  }
+                }
+              },
+              {
                 "type": "TextInput",
                 "name": "q_from",
                 "label": "From",
@@ -924,7 +985,7 @@
               },
               {
                 "type": "EmbeddedLink",
-                "text": "Find airports",
+                "text": "Search airports",
                 "on-click-action": {
                   "name": "data_exchange",
                   "payload": {
@@ -941,8 +1002,20 @@
                 "condition": "${data.notice} != ''",
                 "then": [
                   {
-                    "type": "TextBody",
-                    "text": "${data.notice}"
+                    "type": "If",
+                    "condition": "${data.notice} == 'Choose different airports and valid dates in travel order.'",
+                    "then": [
+                      {
+                        "type": "TextBody",
+                        "text": "Choose two different airports. Dates must be in order and within the next 366 days."
+                      }
+                    ],
+                    "else": [
+                      {
+                        "type": "TextBody",
+                        "text": "${data.notice}"
+                      }
+                    ]
                   }
                 ]
               },
@@ -973,25 +1046,18 @@
                 "required": true
               },
               {
-                "type": "If",
-                "condition": "${data.trip} == 'Multi-city'",
-                "then": [
+                "type": "RadioButtonsGroup",
+                "name": "step",
+                "label": "Next step",
+                "required": true,
+                "data-source": [
                   {
-                    "type": "EmbeddedLink",
-                    "text": "+ Add flight",
-                    "on-click-action": {
-                      "name": "data_exchange",
-                      "payload": {
-                        "trip": "${data.trip}",
-                        "history": "${data.history}",
-                        "q_from": "${form.q_from}",
-                        "q_to": "${form.q_to}",
-                        "departure": "${form.departure}",
-                        "src": "${form.src}",
-                        "dst": "${form.dst}",
-                        "op": "add"
-                      }
-                    }
+                    "id": "next",
+                    "title": "Continue to travellers"
+                  },
+                  {
+                    "id": "add",
+                    "title": "＋ Add another flight"
                   }
                 ]
               },
@@ -1008,7 +1074,7 @@
                     "departure": "${form.departure}",
                     "src": "${form.src}",
                     "dst": "${form.dst}",
-                    "op": "next"
+                    "op": "${form.step}"
                   }
                 }
               }
@@ -1022,7 +1088,7 @@
     },
     {
       "id": "FIFTH",
-      "title": "Flight Search",
+      "title": "Itinerary",
       "data": {
         "trip": {
           "type": "string",
@@ -1052,7 +1118,7 @@
           "__example__": [
             {
               "id": "DEL",
-              "title": "DEL · New Delhi"
+              "title": "DEL · Indira Gandhi, Delhi"
             }
           ]
         },
@@ -1072,7 +1138,7 @@
           "__example__": [
             {
               "id": "BOM",
-              "title": "BOM · Mumbai"
+              "title": "BOM · Chhatrapati Shivaji"
             }
           ]
         },
@@ -1110,11 +1176,11 @@
           },
           {
             "type": "TextHeading",
-            "text": "Next destination"
+            "text": "Where to next?"
           },
           {
             "type": "TextBody",
-            "text": "Change From if needed. Tap Find airports to choose your route."
+            "text": "Your last stop is filled in. Change it if needed, enter your destination and tap Search airports."
           },
           {
             "type": "Form",
@@ -1131,6 +1197,22 @@
                 ]
               },
               {
+                "type": "EmbeddedLink",
+                "text": "Remove flight",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "TRAVELLERS"
+                  },
+                  "payload": {
+                    "trip": "${data.trip}",
+                    "history": "${data.history}",
+                    "notice": ""
+                  }
+                }
+              },
+              {
                 "type": "TextInput",
                 "name": "q_from",
                 "label": "From",
@@ -1146,7 +1228,7 @@
               },
               {
                 "type": "EmbeddedLink",
-                "text": "Find airports",
+                "text": "Search airports",
                 "on-click-action": {
                   "name": "data_exchange",
                   "payload": {
@@ -1163,8 +1245,20 @@
                 "condition": "${data.notice} != ''",
                 "then": [
                   {
-                    "type": "TextBody",
-                    "text": "${data.notice}"
+                    "type": "If",
+                    "condition": "${data.notice} == 'Choose different airports and valid dates in travel order.'",
+                    "then": [
+                      {
+                        "type": "TextBody",
+                        "text": "Choose two different airports. Dates must be in order and within the next 366 days."
+                      }
+                    ],
+                    "else": [
+                      {
+                        "type": "TextBody",
+                        "text": "${data.notice}"
+                      }
+                    ]
                   }
                 ]
               },
@@ -1195,25 +1289,18 @@
                 "required": true
               },
               {
-                "type": "If",
-                "condition": "${data.trip} == 'Multi-city'",
-                "then": [
+                "type": "RadioButtonsGroup",
+                "name": "step",
+                "label": "Next step",
+                "required": true,
+                "data-source": [
                   {
-                    "type": "EmbeddedLink",
-                    "text": "+ Add flight",
-                    "on-click-action": {
-                      "name": "data_exchange",
-                      "payload": {
-                        "trip": "${data.trip}",
-                        "history": "${data.history}",
-                        "q_from": "${form.q_from}",
-                        "q_to": "${form.q_to}",
-                        "departure": "${form.departure}",
-                        "src": "${form.src}",
-                        "dst": "${form.dst}",
-                        "op": "add"
-                      }
-                    }
+                    "id": "next",
+                    "title": "Continue to travellers"
+                  },
+                  {
+                    "id": "add",
+                    "title": "＋ Add another flight"
                   }
                 ]
               },
@@ -1230,7 +1317,7 @@
                     "departure": "${form.departure}",
                     "src": "${form.src}",
                     "dst": "${form.dst}",
-                    "op": "next"
+                    "op": "${form.step}"
                   }
                 }
               }
@@ -1244,7 +1331,7 @@
     },
     {
       "id": "SIXTH",
-      "title": "Flight Search",
+      "title": "Itinerary",
       "data": {
         "trip": {
           "type": "string",
@@ -1274,7 +1361,7 @@
           "__example__": [
             {
               "id": "DEL",
-              "title": "DEL · New Delhi"
+              "title": "DEL · Indira Gandhi, Delhi"
             }
           ]
         },
@@ -1294,7 +1381,7 @@
           "__example__": [
             {
               "id": "BOM",
-              "title": "BOM · Mumbai"
+              "title": "BOM · Chhatrapati Shivaji"
             }
           ]
         },
@@ -1332,11 +1419,11 @@
           },
           {
             "type": "TextHeading",
-            "text": "Next destination"
+            "text": "Where to next?"
           },
           {
             "type": "TextBody",
-            "text": "Change From if needed. Tap Find airports to choose your route."
+            "text": "Your last stop is filled in. Change it if needed, enter your destination and tap Search airports."
           },
           {
             "type": "Form",
@@ -1351,6 +1438,22 @@
                     "text": "${data.summary}"
                   }
                 ]
+              },
+              {
+                "type": "EmbeddedLink",
+                "text": "Remove flight",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "TRAVELLERS"
+                  },
+                  "payload": {
+                    "trip": "${data.trip}",
+                    "history": "${data.history}",
+                    "notice": ""
+                  }
+                }
               },
               {
                 "type": "TextInput",
@@ -1368,7 +1471,7 @@
               },
               {
                 "type": "EmbeddedLink",
-                "text": "Find airports",
+                "text": "Search airports",
                 "on-click-action": {
                   "name": "data_exchange",
                   "payload": {
@@ -1385,8 +1488,20 @@
                 "condition": "${data.notice} != ''",
                 "then": [
                   {
-                    "type": "TextBody",
-                    "text": "${data.notice}"
+                    "type": "If",
+                    "condition": "${data.notice} == 'Choose different airports and valid dates in travel order.'",
+                    "then": [
+                      {
+                        "type": "TextBody",
+                        "text": "Choose two different airports. Dates must be in order and within the next 366 days."
+                      }
+                    ],
+                    "else": [
+                      {
+                        "type": "TextBody",
+                        "text": "${data.notice}"
+                      }
+                    ]
                   }
                 ]
               },
@@ -1443,7 +1558,7 @@
     },
     {
       "id": "TRAVELLERS",
-      "title": "Flight Search",
+      "title": "Itinerary",
       "data": {
         "trip": {
           "type": "string",
@@ -1713,7 +1828,7 @@
               },
               {
                 "type": "Footer",
-                "label": "Review details",
+                "label": "Review trip",
                 "on-click-action": {
                   "name": "data_exchange",
                   "payload": {
@@ -1836,7 +1951,7 @@
     },
     {
       "id": "CONFIRMATION",
-      "title": "Flight Search",
+      "title": "Itinerary",
       "data": {
         "request": {
           "type": "string",
@@ -1864,11 +1979,11 @@
           },
           {
             "type": "TextHeading",
-            "text": "Your trip is ready"
+            "text": "Ready to explore?"
           },
           {
             "type": "TextBody",
-            "text": "Tap Done to check available flights and fares."
+            "text": "Discover available flights for your journey."
           },
           {
             "type": "Footer",
