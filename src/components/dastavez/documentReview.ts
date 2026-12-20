@@ -1,5 +1,5 @@
 export type Excerpt={page:number;text:string};
-export type ReviewSource={file:File;role:string;included:boolean;notes?:Excerpt[];digest?:string;pages?:number;error?:string};
+export type ReviewSource={file:File;role:string;included:boolean;notes?:Excerpt[];digest?:string;textPages?:string[];pages?:number;error?:string};
 export const MAX_BYTES=10_000_000;
 export function fileKind(file:File){
   if(!file.size||file.size>MAX_BYTES||/[\u202a-\u202e\u2066-\u2069]/u.test(file.name))return null;
@@ -15,7 +15,7 @@ function selectExcerpts(pages:string[]){
     const lines=text.split(/(?<=[.!?।])\s+|[\r\n]+/u).map(x=>x.trim()).filter(x=>x.length>2);
     if(!lines.length)throw Error('unreadable');
     const key=lines.filter(x=>/\d|shall|must|deadline|notice|payment|obligation|due|expiry|terminat|confidential/i.test(x));
-    const chosen=Array.from(new Set([lines[0],...key,lines[lines.length-1]])).slice(0,3);
+    const chosen=lines.length<=6?lines:Array.from(new Set([lines[0],...key,lines[lines.length-1]])).slice(0,3);
     for(const sentence of chosen)candidates.push({page:index+1,text:sentence.length>360?sentence.slice(0,357)+'…':sentence});
   }
   if(candidates.length<=6)return candidates;
@@ -60,5 +60,5 @@ export async function analyseSource(file:File,limit:number,signal:AbortSignal){
   signal.throwIfAborted();
   const notes=selectExcerpts(pages);
   if(!notes.length)throw Error('empty');
-  return {digest,notes,pages:pages.length};
+  return {digest,notes,pages:pages.length,textPages:pages};
 }

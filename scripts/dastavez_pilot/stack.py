@@ -1,0 +1,66 @@
+"""Render CloudFormation with the shared customer authenticator in the inline package."""
+from pathlib import Path
+import json
+import re
+
+ROOT = Path(__file__).resolve().parent
+SHARED = ROOT.parents[1] / 'amplify/functions/shared/lambda_utils'
+API = 'zllr9lrg7j'
+ACCOUNT = '775261844268'
+PATH = '/dastavez/legal/ai'
+MODEL = 'anthropic.claude-sonnet-4-6'
+
+
+def code():
+    auth = (SHARED/'customer_auth.py').read_text().split('def authorize_resource(')[0]
+    client = re.search(r'^CUSTOMER_APP_CLIENT_ID = "([a-z0-9]+)"',
+                       (SHARED/'customer_session_config.py').read_text(), re.M)[0]
+    auth = auth.replace('from lambda_utils.customer_session_config import CUSTOMER_APP_CLIENT_ID', client)
+    handler = re.sub('^from lambda_utils.customer_auth import .*$', '',
+                     (ROOT/'handler.py').read_text(), flags=re.M)
+    source = auth+'\n'+handler
+    compile(source, 'index.py', 'exec')
+    return source
+
+
+def arn(name):
+    return {'Fn::GetAtt':[name,'Arn']}
+
+
+def template():
+    resources = {}
+
+    def add(name, kind, **props):
+        resources[name] = {'Type':'AWS::'+kind,'Properties':props}
+
+    add('Usage','DynamoDB::Table', BillingMode='PAY_PER_REQUEST',
+        KeySchema=[dict(AttributeName='pk',KeyType='HASH')],
+        AttributeDefinitions=[dict(AttributeName='pk',AttributeType='S')],
+        TimeToLiveSpecification=dict(AttributeName='expires',Enabled=True))
+    resources['Usage'].update(DeletionPolicy='Retain', UpdateReplacePolicy='Retain')
+    models = [f'arn:aws:bedrock:us-east-1:{ACCOUNT}:inference-profile/us.{MODEL}'] + [
+        f'arn:aws:bedrock:{region}::foundation-model/{MODEL}'
+        for region in ('us-east-1','us-east-2','us-west-2')]
+    trust = dict(Effect='Allow',Principal={'Service':'lambda.amazonaws.com'}, Action='sts:AssumeRole')
+    grants = [
+        dict(Effect='Allow', Action=['dynamodb:'+op for op in ('ConditionCheckItem','PutItem','UpdateItem')],
+             Resource=arn('Usage')),
+        dict(Effect='Allow', Action='bedrock:InvokeModel', Resource=models)]
+    add('Role','IAM::Role', AssumeRolePolicyDocument=dict(Version='2012-10-17',Statement=[trust]),
+        Policies=[dict(PolicyName='DraftPilot',PolicyDocument=dict(Version='2012-10-17',Statement=grants))])
+    add('Draft','Lambda::Function', Runtime='python3.13',Handler='index.handler',MemorySize=512,
+        Timeout=28, Role=arn('Role'),Code={'ZipFile':code()},
+        Environment={'Variables':{'USAGE_TABLE':{'Ref':'Usage'}}})
+    add('Integration','ApiGatewayV2::Integration',ApiId=API,IntegrationType='AWS_PROXY',
+        IntegrationUri=arn('Draft'),PayloadFormatVersion='2.0',TimeoutInMillis=29500)
+    add('Invoke','Lambda::Permission',Action='lambda:InvokeFunction',FunctionName=arn('Draft'),
+        Principal='apigateway.amazonaws.com',SourceAccount=ACCOUNT,
+        SourceArn=f'arn:aws:execute-api:us-east-1:{ACCOUNT}:{API}/prod/POST{PATH}')
+    add('Route','ApiGatewayV2::Route',ApiId=API,RouteKey='POST '+PATH,
+        Target={'Fn::Join':['',['integrations/',{'Ref':'Integration'}]]})
+    resources['Route']['DependsOn']='Invoke'
+    return {'AWSTemplateFormatVersion':'2010-09-09','Resources':resources}
+
+
+if __name__=='__main__':
+    print(json.dumps(template()))
