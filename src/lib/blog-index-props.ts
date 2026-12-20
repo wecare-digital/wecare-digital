@@ -104,10 +104,14 @@ export async function blogIndexProps (
     if ( card.category ) categoryCounts[ card.category ] = ( categoryCounts[ card.category ] || 0 ) + 1;
   }
 
+  // Topic pages sit one link deeper than the main blog. Halve the gap
+  // between entry points and include the tail of the last partial group.
+  const isTopic = active !== categories[ 0 ];
+  const stride = isTopic ? 6 : 12;
+
   return {
-    // Provide entry points into older runs of articles without duplicating the search index.
     archiveLinks: cards.slice( start + perPage )
-      .filter( ( _, index ) => index % 12 === 0 )
+      .filter( ( _, index, older ) => index % stride === 0 || ( isTopic && index === older.length - 1 ) )
       .map( ( { slug, title } ) => ( { slug, title } ) ),
     posts: cards.slice( start, start + perPage ),
     page,
