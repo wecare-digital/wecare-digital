@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
 """Provider-free tests: releases use an exact SHA and need Amplify and CodeBuild success for it."""
-import json
-import subprocess
 import unittest
-from pathlib import Path
 
 import release_exact_commit as rel
 
-ROOT = Path(__file__).resolve().parents[1]
 SHA = "a" * 40
 OTHER = "b" * 40
 
@@ -31,13 +27,18 @@ class FakeCodeBuild:
     def __init__(self, builds=(), final="SUCCEEDED", sha=SHA):
         self.builds, self.final, self.sha, self.started = list(builds), final, sha, []
 
+    def batch_get_projects(self, **kw):
+        return {"projects": [{"environment": {"environmentVariables": [
+            {"name": "RELEASE_CONTRACT", "value": rel.RELEASE_CONTRACT}]}}]}
+
     def list_builds_for_project(self, **kw):
         return {"ids": [b["id"] for b in self.builds]}
 
     def batch_get_builds(self, ids):
         if ids == ["new"]:
             return {"builds": [{"id": "new", "buildStatus": self.final,
-                                "environment": {"environmentVariables": [{"name": "RELEASE_SHA", "value": self.sha}]}}]}
+                                "environment": {"environmentVariables": [{"name": "RELEASE_SHA", "value": self.sha},
+                                                                         {"name": "RELEASE_CONTRACT", "value": rel.RELEASE_CONTRACT}]}}]}
         return {"builds": [b for b in self.builds if b["id"] in ids]}
 
     def start_build(self, **kw):
@@ -92,27 +93,22 @@ class ExactCommitRelease(unittest.TestCase):
         self.assertEqual(len(codebuild.started), 1)
 
 
-class BuildspecPin(unittest.TestCase):
-    def spec(self):
-        t = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
-        return t["Resources"]["ReleaseProject"]["Properties"]["Source"]["BuildSpec"]
+    def test_legacy_project_blocks_before_amplify_start(self):
+        amplify, codebuild = FakeAmplify(), FakeCodeBuild()
+        codebuild.batch_get_projects = lambda **kw: {"projects": [{"environment": {}}]}
+        with self.assertRaisesRegex(rel.ReleaseError, "release stack must be applied"):
+            rel.release(amplify, codebuild, SHA, **FAST)
+        self.assertEqual(amplify.started, [])
 
-    def test_pinned_build_releases_only_release_sha(self):
-        spec = self.spec()
-        self.assertIn('commit="$RELEASE_SHA"; pinned=1', spec)
-        self.assertIn("refusing to release a different commit", spec)
-        self.assertIn('if [ "$pinned" = 1 ]; then break; fi', spec)
-
-    def test_pin_block_in_bash(self):
-        spec = self.spec()
-        start = spec.index('          pinned=0')
-        block = spec[start:spec.index('          if ! [[ "$commit" =~', start)]
-        def run(sha, aws_out):
-            script = f'set -euo pipefail\naws() {{ echo "{aws_out}"; }}\ncommit=""\nfor round in 1; do\n{block}\necho "$commit"\ndone\n'
-            return subprocess.run(["bash", "-c", script], capture_output=True, text=True, env={"RELEASE_SHA": sha, "PATH": "/usr/bin:/bin"})
-        self.assertEqual(run(SHA, "7").stdout.strip(), SHA)
-        self.assertNotEqual(run("HEAD", "7").returncode, 0)
-        self.assertNotEqual(run(SHA, "None").returncode, 0)
+    def test_legacy_or_dry_run_success_does_not_count(self):
+        for extra in ([], [{"name": "RELEASE_CONTRACT", "value": rel.RELEASE_CONTRACT},
+                           {"name": "DRY_RUN", "value": "1"}]):
+            with self.subTest(extra=extra):
+                old = {"id": "old", "buildStatus": "SUCCEEDED",
+                       "environment": {"environmentVariables": [{"name": "RELEASE_SHA", "value": SHA}, *extra]}}
+                codebuild = FakeCodeBuild(builds=[old])
+                rel.release(FakeAmplify(), codebuild, SHA, **FAST)
+                self.assertEqual(len(codebuild.started), 1)
 
 
 if __name__ == "__main__":

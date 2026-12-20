@@ -5,11 +5,11 @@ verbatim as ZipFile code in release-automation.json; change both together.
   the build is started with RELEASE_SHA so coverage can be matched on the exact commit).
 - Amplify job FAILED on wecare.digital -> at most one automatic retry per exact
   commit, only for an explicit transient infrastructure failure; otherwise alert.
-- Daily schedule -> start the release build (deploys anything missed, reports drift).
+- Daily schedule -> start a build pinned to the latest successful frontend (deploys anything missed, reports drift).
 - CodeBuild release or docs-image build FAILED/FAULT/TIMED_OUT -> one alarm email,
   so a build that dies before auto_release.py can report is still noticed.
 - Reconcile (every 15 minutes) -> start a release only when the newest SUCCEED Amplify
-  job finished after the last SUCCEEDED release build, nothing is running, and the
+  commit has no successful backend build, nothing is running, and the
   circuit breaker is closed. This recovers events that were dropped or lost.
 - Failure budget: at most MAX_ATTEMPTS automatic attempts per failure fingerprint,
   whatever the commit and whatever the date. Neither a new commit nor midnight resets
@@ -83,20 +83,22 @@ def circuit_open(builds, why):
 
 
 SHA_RE = re.compile(r"[0-9a-f]{40}")
-def start_release(reason, commit=""):
+def start_release(reason, commit):
+    if not SHA_RE.fullmatch(commit):
+        print("missing exact commit; no backend release", reason)
+        return False
     builds = recent_builds()
     running = sum(b["buildStatus"] == "IN_PROGRESS" for b in builds)
     if running >= 2:
-        # One build is releasing and one is already waiting behind it; the waiting
-        # build reads the newest successful Amplify job when it starts work.
-        print("a release build is already queued; it will pick up the newest commit")
+        # One build is releasing and one is already waiting behind it.
+        # Reconciliation covers a later commit if its event cannot start a build.
+        print("a release build is already queued; reconcile will cover later commits")
         return False
     if circuit_open(builds, reason):
         return False
     try:
-        env = [{"name": "RELEASE_REASON", "value": reason, "type": "PLAINTEXT"}]
-        if SHA_RE.fullmatch(str(commit)):
-            env.append({"name": "RELEASE_SHA", "value": commit, "type": "PLAINTEXT"})
+        env = [{"name": "RELEASE_REASON", "value": reason, "type": "PLAINTEXT"},
+               {"name": "RELEASE_SHA", "value": commit, "type": "PLAINTEXT"}]
         build = codebuild.start_build(projectName=PROJECT, environmentVariablesOverride=env)["build"]
     except ClientError as exc:
         err = exc.response.get("Error", {})
@@ -144,10 +146,15 @@ def refund(fp, purpose):
     except ClientError as exc:
         if exc.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
             raise
-def reconcile():
+def latest_successful_job():
     jobs = amplify.list_jobs(appId=APP, branchName=BRANCH, maxResults=10).get("jobSummaries", [])
-    done = next((j for j in jobs if j.get("status") == "SUCCEED"), None)
-    if not done:
+    return next((j for j in jobs if j.get("status") == "SUCCEED"), {})
+
+
+def reconcile():
+    done = latest_successful_job()
+    commit = str(done.get("commitId") or "")
+    if not SHA_RE.fullmatch(commit):
         print("no successful Amplify job to reconcile")
         return
     builds = recent_builds()
@@ -156,12 +163,12 @@ def reconcile():
         return
     if circuit_open(builds, "reconcile"):
         return
-    # Coverage is exact-SHA only: a SUCCEEDED build counts when it was started for this
-    # job's commit (RELEASE_SHA). Timestamps never prove which revision a build released.
-    commit = str(done.get("commitId") or "").lower()
-    released = {v.get("value") for b in builds if b["buildStatus"] == "SUCCEEDED"
-                for v in b.get("environment", {}).get("environmentVariables", []) if v.get("name") == "RELEASE_SHA"}
-    if SHA_RE.fullmatch(commit) and commit in released:
+    # Legacy builds could report success for a different commit. Only the pinned
+    # buildspec makes a successful production run proof of RELEASE_SHA coverage.
+    environments = [{v["name"]: v["value"] for v in b.get("environment", {}).get("environmentVariables", [])}
+                    for b in builds if b["buildStatus"] == "SUCCEEDED"]
+    if any(env.get("RELEASE_SHA") == commit and env.get("RELEASE_CONTRACT") == "exact-sha-v1"
+           and not env.get("DRY_RUN") for env in environments):
         print("newest successful Amplify job is already released", commit)
         return
     job_id = str(done.get("jobId"))
@@ -222,7 +229,7 @@ def maybe_retry(job_id):
         return
     commit = str(summary.get("commitId") or "").lower()
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
-        print("missing exact commit; no retry")
+        alert_amplify(commit or "missing", job_id, "Unpinned revision. Start a new release with a full Git SHA.")
         return
     reasons = " ".join((step.get("statusReason") or "") for step in job.get("steps", [])).lower()
     eligible = any(word in reasons for word in TRANSIENT) and not any(word in reasons for word in DETERMINISTIC)
@@ -241,7 +248,7 @@ def maybe_retry(job_id):
     # Claim before the call, so timeouts, duplicate delivery, and uncertain
     # StartJob outcomes cannot start a second retry for this commit.
     try:
-        new = amplify.start_job(appId=APP, branchName=BRANCH, jobType="RETRY", jobId=job_id,
+        new = amplify.start_job(appId=APP, branchName=BRANCH, jobType="RELEASE", commitId=commit,
                                 jobReason=f"auto-retry of job {job_id}")
         print("retried", job_id, "as", new["jobSummary"]["jobId"])
     except Exception:
@@ -252,7 +259,7 @@ def maybe_retry(job_id):
 def job_commit(job_id):
     try:
         summary = amplify.get_job(appId=APP, branchName=BRANCH, jobId=str(job_id))["job"]["summary"]
-        return str(summary.get("commitId") or "").lower()
+        return str(summary.get("commitId") or "") if summary.get("status") == "SUCCEED" else ""
     except Exception as exc:
         print("could not read job commit", type(exc).__name__)
         return ""
@@ -262,12 +269,15 @@ def handler(event, _context):
         if detail.get("appId") != APP or detail.get("branchName") != BRANCH:
             return
         if detail.get("jobStatus") == "SUCCEED":
-            start_release(f"amplify job {detail.get('jobId')}", job_commit(detail.get("jobId")))
+            job_id = detail.get("jobId")
+            commit = job_commit(job_id)
+            if commit and commit == latest_successful_job().get("commitId"):
+                start_release(f"amplify job {job_id}", commit)
         elif detail.get("jobStatus") == "FAILED":
             maybe_retry(detail.get("jobId"))
     elif event.get("source") == "aws.codebuild":
         alert_build(event.get("detail", {}))
     elif event.get("source") == "schedule":
-        start_release("daily")
+        start_release("daily", str(latest_successful_job().get("commitId") or ""))
     elif event.get("source") == "reconcile":
         reconcile()

@@ -151,48 +151,40 @@ class RealFleet(unittest.TestCase):
             self.assertEqual(errors, [], spec.name)
 
 
-class BuildspecRoundLoop(unittest.TestCase):
-    def spec(self):
+class PinnedReleaseBuildspec(unittest.TestCase):
+    def run_release(self, requested, frontend, outcome=0):
         template = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
-        return template["Resources"]["ReleaseProject"]["Properties"]["Source"]["BuildSpec"]
+        spec = template["Resources"]["ReleaseProject"]["Properties"]["Source"]["BuildSpec"]
+        validation = spec[spec.index('        commit='):spec.index('        export PYTHONDONTWRITEBYTECODE')]
+        release = spec[spec.index('        frontend_commit='):]
+        release = release.replace('(cd "$dir" && /tmp/venv/bin/python scripts/auto_release.py', '(fake_release')
+        script = """set -euo pipefail
+reason=test
+DRY_RUN=""
+aws() { printf '%s\n' "$FRONTEND"; }
+git() { if [[ "$*" == *'rev-parse HEAD' ]]; then printf '%s\n' "$RELEASE_SHA"; fi; }
+fake_release() { printf 'release %s\n' "$2"; return "$OUTCOME"; }
+""" + textwrap.dedent(validation) + textwrap.dedent(release)
+        return subprocess.run(["bash", "-c", script], capture_output=True, text=True,
+                              env={"PATH": "/usr/bin:/bin", "RELEASE_SHA": requested,
+                                   "FRONTEND": frontend, "OUTCOME": str(outcome)})
 
-    def test_later_clean_round_clears_failure_and_last_round_decides(self):
-        spec = self.spec()
-        self.assertNotIn("|| rc=1", spec)
-        self.assertIn("if (cd \"$dir\" && /tmp/venv/bin/python scripts/auto_release.py", spec)
-        self.assertIn("rc=0", spec)
-        self.assertIn("exit $rc", spec)
+    def test_invalid_and_superseded_revisions_cannot_deploy(self):
+        for requested in ("", "HEAD", "a" * 7, "b" * 40):
+            with self.subTest(requested=requested):
+                result = self.run_release(requested, "a" * 40)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("release ", result.stdout)
 
-    def test_round_loop_exit_code_in_bash(self):
-        spec = self.spec()
-        start = spec.index("        last=\"\"; rc=0")
-        loop = textwrap.dedent(spec[start:spec.index("        exit $rc")])
-        loop = loop.replace('git clone --quiet --filter=blob:none --no-checkout https://github.com/wecare-digital/wecare-digital.git "$dir"', "true")
-        loop = loop.replace('git -C "$dir" checkout --quiet --detach "$commit"', "true")
-        loop = loop.replace('test "$(git -C "$dir" rev-parse HEAD)" = "$commit"', "true")
-        loop = loop.replace('(cd "$dir" && /tmp/venv/bin/python scripts/auto_release.py --commit "$commit" --reason "$reason" ${DRY_RUN:+--dry-run})', "fake_release")
-        loop = loop.replace('commit=$(aws amplify list-jobs --app-id d22dm4b0jn71jw --branch-name wecare.digital --max-results 20 --query "jobSummaries[?status==\'SUCCEED\'] | [0].commitId" --output text)', "commit=$(next_commit)")
-        self.assertIn("fake_release", loop)
-        self.assertIn("next_commit", loop)
-
-        def run(commits, outcomes):
-            script = textwrap.dedent("""\
-                set -euo pipefail
-                reason=x; DRY_RUN=""
-                commits=({commits}); outcomes=({outcomes}); j=0
-                counter=$(mktemp); echo 0 > "$counter"
-                next_commit() {{ i=$(cat "$counter"); echo $((i+1)) > "$counter"; echo "${{commits[$i]:-${{commits[$((${{#commits[@]}}-1))]}}}}"; }}
-                fake_release() {{ r=${{outcomes[$j]}}; j=$((j+1)); return $r; }}
-                """).format(commits=" ".join(commits), outcomes=" ".join(map(str, outcomes)))
-            result = subprocess.run(["bash", "-c", script + loop + "\nexit $rc\n"],
-                                    capture_output=True, text=True)
-            return result.returncode
-
-        a, b = "a" * 40, "b" * 40
-        self.assertEqual(run([a, b], [1, 0]), 0)   # failed round 1, newer commit released cleanly
-        self.assertEqual(run([a, b], [0, 1]), 1)   # final commit failed: still fails closed
-        self.assertEqual(run([a], [1]), 1)         # same commit again is not retried and stays failed
-        self.assertEqual(run([a, b], [1, 1]), 1)
+    def test_only_matching_revision_can_report_success(self):
+        commit = "a" * 40
+        result = self.run_release(commit, commit)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.count(f"release {commit}"), 1)
+        self.assertIn(f"Production release verified: {commit}", result.stdout)
+        result = self.run_release(commit, commit, outcome=7)
+        self.assertEqual(result.returncode, 7)
+        self.assertNotIn("Production release verified", result.stdout)
 
 
 class BuildspecGateToken(unittest.TestCase):

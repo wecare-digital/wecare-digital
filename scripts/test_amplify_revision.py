@@ -25,14 +25,19 @@ class AmplifyRevisionTests(unittest.TestCase):
 
     def test_cli_rejects_symbolic_or_absent_revision(self):
         script = ROOT / "scripts/check_amplify_revision.py"
-        for value in (None, "HEAD", "a" * 40):
+        current = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
+                                 capture_output=True, text=True).stdout.strip() if (ROOT / ".git").exists() else "a" * 40
+        cases = [(None, 1), ("HEAD", 1), (current, 0)]
+        if (ROOT / ".git").exists():
+            cases.append(("b" * 40, 1))
+        for value, expected in cases:
             with self.subTest(value=value):
                 env = os.environ.copy()
                 env.pop("AWS_COMMIT_ID", None)
                 if value is not None:
                     env["AWS_COMMIT_ID"] = value
                 run = subprocess.run([sys.executable, str(script)], env=env, capture_output=True, text=True)
-                self.assertEqual(run.returncode, 0 if value == "a" * 40 else 1)
+                self.assertEqual(run.returncode, expected, run.stderr)
 
     def test_amplify_checks_before_expensive_work(self):
         spec = (ROOT / "amplify.yml").read_text()
