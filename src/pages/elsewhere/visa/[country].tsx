@@ -56,7 +56,7 @@ function Guide({product:p}:Props) {
       ],
     }]} />
 
-    <nav aria-label="Breadcrumb" className={styles.trail}><Link href="/">Home</Link> / <Link href="/elsewhere/visa/">Visa</Link> / <span aria-current="page">{p.name}</span></nav>
+    <nav aria-label="Breadcrumb" className={styles.trail}><Link href="/elsewhere/visa/">← All destinations</Link></nav>
     <div><h1>{p.name} <mark style={{background:PUBLIC_SHELF_CARD_PALETTE[3].fill}}>Visa</mark></h1>
       <p>India → {p.name}</p></div>
     <div className={styles.overview}>
@@ -93,13 +93,13 @@ function Guide({product:p}:Props) {
         </div>
       </details>
     </section>
-    <section>
-      <h2>Before travelling to {p.name}</h2>
+    <details className={styles.manual}>
+      <summary>Before travelling to {p.name}</summary>
       <p>This paid guide is for travellers planning a tourist or work trip from India. It does not submit an application or guarantee approval.</p>
       <p>Eligibility depends on your passport, residence, travel purpose, dates and transit stops. Keep passport details out of search fields.</p>
       <p>Local filing channel, required documents, processing time, government fees and official authority link for {p.name} are unverified. Confirm these with the destination authority before paying or booking.</p>
       <p>Reviewer and review date unavailable. <Link href="/elsewhere/visa/">Choose another destination</Link></p>
-    </section>
+    </details>
     <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your reviewed guide is delivered digitally through Vault." />
     </div>
   </main>;

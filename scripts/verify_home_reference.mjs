@@ -46,6 +46,12 @@ try {
         return box.width && (box.right>innerWidth+1||box.left< -1||el.scrollWidth>el.clientWidth+2);
       }).map(el=>el.tagName+':'+el.clientWidth+'/'+el.scrollWidth));
       if(bad.length)failures.push([width,bad]);
+      const gaps=await page.evaluate(()=>{
+        const bounds=s=>document.querySelector(s).getBoundingClientRect();
+        return [bounds('[data-home-reference] [role=search]').top-bounds('.home-sub').bottom,
+          bounds('.home-flow').top-bounds('[data-home-reference]').bottom];
+      });
+      if(gaps[0]<15||gaps[1]<16)failures.push([width,'section spacing',gaps]);
       if(width===390||width===1280){
         if(width===390)await page.addScriptTag({content:axe.source});
         const scan=await page.evaluate(()=>window.axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}));
