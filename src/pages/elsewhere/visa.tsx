@@ -80,6 +80,13 @@ export default function VisaDirectory() {
         <BlogSearch value={term} onChange={value=>{setPage(0);setTerm(value.slice(0,120));}}
           resultCount={matches.length} totalCount={products.length} action="/elsewhere/visa/"
           inputId="visa-search" label="Search destinations" placeholder="Search destination or SKU" noun="destinations" />
+        <details className={styles.manual}>
+          <summary>Enter manually</summary>
+          <label htmlFor="visa-manual">Destination or SKU</label>
+          <input id="visa-manual" type="search" autoComplete="off" maxLength={120}
+            placeholder="Singapore or EVD1F093" value={term}
+            onChange={event=>{setPage(0);setTerm(event.currentTarget.value.slice(0,120));}} />
+        </details>
         <div className={styles.tools}>
           <strong>{matches.length} {matches.length===1?'destination':'destinations'}</strong>
           <Select ariaLabel="Filter by continent" value={region} onChange={value=>{setRegion(value);setPage(0);}}
