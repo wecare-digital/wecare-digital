@@ -28,9 +28,9 @@ for (const file of files) {
   assert.ok((html.match(/data-public-field-label-row=/g) || []).length >= frames.length, path);
   totals.searchInputs += inputs.length;
 }
-const staff = files.filter(name => /global-workspace\.[a-f0-9]+\.css$/.test(name));
-assert.ok(staff.length, 'Missing workspace stylesheet');
-for (const file of [...cssFiles, ...staff]) {
+// Only check referenced assets. A repeat build can retain archived hashes.
+assert.ok([...cssFiles].some(name => name.startsWith('/vendor/global-workspace.')), 'Missing workspace stylesheet');
+for (const file of cssFiles) {
   const css = read(file);
   for (const role of ['--public-amber-edge','--public-purple-edge','--public-green-edge','--public-blue-edge',
     '--public-search-shell-radius','--public-search-field-surface','--public-title-stroke-height','--public-focus-outline']) {
