@@ -16,7 +16,7 @@ type Template = {
 };
 
 function Detail({x}:{x:Template}){
-  return <section style={{maxWidth:650,paddingBlock:30,lineHeight:1.6}}>
+  return <section style={{maxWidth:760,width:'100%',boxSizing:'border-box',marginInline:'auto',paddingInline:'var(--public-responsive-gutter, 20px)',paddingTop:'calc(var(--public-shell-header-height, 112px) + 24px)',paddingBottom:64,lineHeight:1.6,overflowWrap:'anywhere'}}>
     <Link href="/dastavez/legal/templates/#legal-drafts-bundle">← All templates</Link>
     <h1 style={{marginBlock:20}}>{x.title}</h1>
     <p>{x.category} · {x.language} · {x.format} · {x.reviewed} · {x.revision.slice(0,8)}</p>
@@ -59,7 +59,7 @@ export function TemplateCatalogue({items, sample=false}: {items: Template[]; sam
     <section style={{maxWidth:1240,width:'100%',paddingBlock:'12px 48px',lineHeight:1.55,overflowWrap:'anywhere'}}>
       <p>{sample?'Illustrative examples · Purchases and downloads are unavailable':'Catalogue review · Purchases and downloads are off.'}</p>
 
-      <h2 id="legal-drafts-bundle" tabIndex={-1}>Legal Drafts Bundle</h2>
+      <h2 id="legal-drafts-bundle" style={{scrollMarginTop:"calc(var(--public-shell-header-height, 112px) + 16px)"}} tabIndex={-1}>Legal Drafts Bundle</h2>
       <p>Browse by purpose. Each price covers one blank template. Personalised drafting is separate.</p>
       {items.length===0 ? <p role="status">No reviewed templates are available yet.</p> : <>
         <div className="public-outlined-field" data-public-integrated-field="">
