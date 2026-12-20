@@ -107,11 +107,25 @@ export async function blogIndexProps (
   // Topic pages sit one link deeper than the main blog. Halve the gap
   // between entry points and include the tail of the last partial group.
   const isTopic = active !== categories[ 0 ];
+  // These posts were six links from Home in the public HTML crawl.
+  // Match by slug within the current topic so unpublished posts drop out
+  // and new posts cannot shift these shortcuts out of the archive.
+  const extraShortcuts = new Set( [
+    'agathi-leaves-fry',
+    'approach-people-without-deciding-their-integrity-in-advance',
+    'banana-flower-dal-fry',
+    'groundnut-capsicum-subzi',
+    'jackfruit-cool-shake',
+    'pasta-salad',
+    'praise-and-criticism-are-both-evidence-to-examine',
+  ] );
   const stride = isTopic ? 6 : 12;
 
   return {
     archiveLinks: cards.slice( start + perPage )
-      .filter( ( _, index, older ) => index % stride === 0 || ( isTopic && index === older.length - 1 ) )
+      .filter( ( card, index, older ) =>
+        index % stride === 0 || ( isTopic && index === older.length - 1 ) || extraShortcuts.has( card.slug )
+      )
       .map( ( { slug, title } ) => ( { slug, title } ) ),
     posts: cards.slice( start, start + perPage ),
     page,
