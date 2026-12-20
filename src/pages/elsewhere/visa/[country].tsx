@@ -28,7 +28,7 @@ export default function VisaGuide({product}:Props) {
 function Guide({product:p}:Props) {
   const name=p.name+' DIY Visa Guide';
   const [type,setType]=useState<'Tourist'|'Work'|''>('');
-  const description='Choose a tourist or work guide for '+p.name+'. Receive your reviewed document checklist and filing instructions via WhatsApp.';
+  const description='Choose a tourist or work guide for '+p.name+'. Get a WhatsApp link to your reviewed checklist and filing instructions in Vault.';
   const released=guideReleased(p.sku);
   const transit=TRANSIT_HUBS[p.code];
   const amber=PUBLIC_SHELF_CARD_PALETTE[0];
@@ -57,7 +57,7 @@ function Guide({product:p}:Props) {
         <div className={styles.row}><BrandLockup compact iconOnly />
           <div><h2>DIY Visa Kit</h2><small data-wc-no-translate="true">SKU {p.sku}</small></div>
         </div>
-        <p>Your reviewed guide is delivered as a personalised PDF via WhatsApp.</p>
+        <p>We’ll send you a WhatsApp link to your reviewed PDF in Vault.</p>
         <ul className={styles.benefits}><li>Document checklist</li><li>Filing instructions</li></ul>
       </section>
       <section style={{'--visa-accent':amber.accent,'--visa-fill':amber.fill} as React.CSSProperties} key={p.sku} className={styles.group} aria-label="Order your guide">
@@ -87,6 +87,11 @@ function Guide({product:p}:Props) {
       <details className={styles.fold}>
         <summary>Where to submit</summary>
         <p>Your guide names the official channel to apply for {p.name}, such as an online portal, an embassy or consulate, or a visa centre, and walks you through the filing steps.</p>
+        {official&&<section className={`${styles.group} ${styles.sources}`} aria-label="Official sources">
+          <h2>Official sources</h2>
+          <ul>{official.sources.map(s=><li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<span className={styles.hidden}> (opens in a new tab)</span></a></li>)}</ul>
+          <small>{`Last reviewed ${official.lastReviewed}. Check the official source for current rules.`}</small>
+        </section>}
       </details>
       {!transit && <details className={styles.fold}>
         <summary>{p.name} travel question</summary>
@@ -94,11 +99,6 @@ function Guide({product:p}:Props) {
       </details>}
     </section>
     <p className={styles.notice}>Confirm current entry requirements with the official immigration authority for {p.name} before you pay.</p>
-    {official&&<section className={`${styles.group} ${styles.sources}`} aria-label="Official sources">
-      <h2>Official sources</h2>
-      <ul>{official.sources.map(s=><li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<span className={styles.hidden}> (opens in a new tab)</span></a></li>)}</ul>
-      <small>{`Last reviewed ${official.lastReviewed}. Check the official source for current rules.`}</small>
-    </section>}
     {transit && <a className={styles.transit} href="https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/transit-through-singapore">
       Transiting through {transit.hub}?<span aria-hidden="true">›</span>
     </a>}

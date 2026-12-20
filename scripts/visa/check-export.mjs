@@ -34,7 +34,7 @@ for(const p of data){
   checkLandmark(html,p.path);
   assert.equal((html.match(/<meta[^>]*name="robots"/g)||[]).length,1,p.path);
   assert.ok(html.includes('rel="canonical" href="https://wecare.digital'+p.path+'"'),p.path);
-  for(const copy of ['Your reviewed guide is delivered as a personalised PDF via WhatsApp.','Documents to prepare','Fees and processing time','Where to submit','Confirm current entry requirements']) assert.ok(html.includes(copy),p.path+' '+copy);
+  for(const copy of ['WhatsApp link to your reviewed PDF in Vault.','Documents to prepare','Fees and processing time','Where to submit','Confirm current entry requirements']) assert.ok(html.includes(copy),p.path+' '+copy);
   assert.ok(html.includes(p.code==='SG'?'Transiting through Changi':' travel question'),p.path);
   const graph=[...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)].map(m=>JSON.parse(m[1]));
   const trails=graph.filter(node=>node['@type']==='BreadcrumbList');
