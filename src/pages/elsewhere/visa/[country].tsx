@@ -17,24 +17,30 @@ function questionTone(index:number) {
   const {fill,accent}=PUBLIC_SHELF_CARD_PALETTE[index % PUBLIC_SHELF_CARD_PALETTE.length];
   return {'--question-fill':fill,'--question-accent':accent} as React.CSSProperties;
 }
-type Props = { product: typeof products[number] };
+type SourceEntry = {sources:{label:string;url:string}[];lastReviewed:string};
+type Props = {
+  product: typeof products[number];
+  tone: typeof PUBLIC_SHELF_CARD_PALETTE[number];
+  official: SourceEntry | null;
+};
 export const getStaticPaths:GetStaticPaths = async () => ({
   paths: products.map(p=>({params:{country:p.slug.slice(5)}})), fallback:false,
 });
 export const getStaticProps:GetStaticProps<Props> = async ({params}) => {
   const product=products.find(p=>p.slug==='visa-'+params?.country);
-  return product ? {props:{product}} : {notFound:true};
+  if (!product) return {notFound:true};
+  const tone=palette.get(product.code) ?? PUBLIC_SHELF_CARD_PALETTE[0];
+  const official=(officialSources as Record<string,SourceEntry>)[product.slug] ?? null;
+  return {props:{product,tone,official}};
 };
-export default function VisaGuide({product}:Props) {
-  return <Guide key={product.sku} product={product}/>;
+export default function VisaGuide(props:Props) {
+  return <Guide key={props.product.sku} {...props}/>;
 }
-function Guide({product:p}:Props) {
+function Guide({product:p,tone,official}:Props) {
   const name=p.name+' DIY Visa Guide';
   const [type,setType]=useState<'Tourist'|'Work'>('Tourist');
   const description='Choose a tourist or work guide for '+p.name+'. Get a WhatsApp link to your reviewed checklist and filing instructions in Vault.';
   const released=guideReleased(p.sku);
-  const tone=palette.get(p.code) ?? PUBLIC_SHELF_CARD_PALETTE[0];
-  const official=(officialSources as Record<string,{sources:{label:string;url:string}[];lastReviewed:string}>)[p.slug];
   return <main data-visa-hero="" className={styles.page}>
     <div className={`${styles.flow} ${styles.country}`}>
     <Head><meta name="robots" content="noindex, follow" /></Head>
