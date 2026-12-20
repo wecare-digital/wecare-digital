@@ -172,6 +172,14 @@ export function publicPolicyDetailsForRoute( pathname: string ): PublicPolicyCop
     || pathname === '/blog/topic/[topic]'
   ) return BLOG_INDEX_POLICY;
 
+  if ( [ 'drafting', 'case-status', 'case-law', 'sections', 'legal-dictionary', 'templates' ]
+    .some( slug => pathname === '/dastavez/legal/' + slug ) ) return {
+    shipping: 'These online examples and reference tools do not create an order or arrange delivery.',
+    returns: 'For help with an existing order, use its reference to contact customer care.',
+    refunds: 'Previewing the material creates no charge. Any applicable charges are disclosed before you authorise a purchase.',
+    disclaimer: 'This material provides general legal information. Verify the original sources and consult a qualified professional about your circumstances.',
+  };
+
   if ( pathname === '/post/[slug]' ) return BLOG_POST_POLICY;
   if ( pathname === '/orders/request' ) return PAGE_POLICY[ '/checkout' ];
 
