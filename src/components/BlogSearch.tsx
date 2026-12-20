@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
 import Button from './ui/Button';
+import React, { useRef, useState } from 'react';
 import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 
 interface BlogSearchProps {
@@ -39,6 +39,7 @@ interface BlogSearchProps {
   noun?: string;
   /** Replaces the voice mic with an icon-only submit button. Off by default so other listings are unchanged. */
   searchButton?: boolean;
+  onSearch?: () => void;
 }
 
 /**
@@ -80,7 +81,7 @@ interface BlogSearchProps {
 const BlogSearch: React.FC<BlogSearchProps> = ( {
   value, onChange, resultCount, totalCount,
   action = '/blog/', inputId = 'blog-q', label = 'Search the blog',
-  placeholder = 'Search posts', noun = 'posts', searchButton = false,
+  placeholder = 'Search posts', noun = 'posts', searchButton = false, onSearch,
 } ) => {
   const live = typeof value === 'string' && typeof onChange === 'function';
   // Announce only when a query is actually narrowing something.
@@ -111,7 +112,8 @@ const BlogSearch: React.FC<BlogSearchProps> = ( {
     <div className="bs">
       {/* action and method are set in BOTH modes on purpose: they are what the no-JS path
           falls back to, and what makes Enter meaningful before hydration. */}
-      <form ref={ formRef } className="bs-form" data-public-task-frame-exempt="Native search/navigation control; no transaction frame." role="search" action={ action } method="get">
+      <form ref={ formRef } className="bs-form" data-public-task-frame-exempt="Native search/navigation control; no transaction frame." role="search" action={ action } method="get"
+        onSubmit={live && onSearch ? event=>{event.preventDefault();onSearch();} : undefined}>
         <label className="bs-label" htmlFor={ inputId }>{ label }</label>
         <div className="bs-field" data-public-search-field="standard">
               <PublicSearchLabel>{ placeholder }</PublicSearchLabel>

@@ -1,0 +1,93 @@
+/** Read-only test on a production export or deployed origin. */
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import axe from 'axe-core';
+const origin=new URL(process.env.PUBLIC_QA_BASE || 'http://127.0.0.1:8788').origin;
+const url=origin+'/elsewhere/visa/';
+const browser=await chromium.launch({executablePath:process.env.HOME_QA_CHROME,
+  ...(process.env.HOME_QA_PROXY?{proxy:{server:process.env.HOME_QA_PROXY}}:{})});
+async function page(javaScriptEnabled=true){
+  const p=await browser.newPage({javaScriptEnabled,viewport:{width:390,height:844},reducedMotion:'reduce',
+    serviceWorkers:'block',ignoreHTTPSErrors:process.env.PUBLIC_QA_SNAPSHOT==='1'});
+  await p.route('**/*',r=>{
+    const req=r.request();
+    if(process.env.HOME_QA_LOGO&&req.url().endsWith('/wecaredigital-192-v1.svg'))return r.fulfill({path:process.env.HOME_QA_LOGO,contentType:'image/svg+xml'});
+    return new URL(req.url()).origin===origin&&['GET','HEAD'].includes(req.method())?r.continue():r.abort();
+  });
+  return p;
+}
+const findings=[];
+try{
+  for(const path of ['','singapore/','south-georgia-and-the-south-sandwich-islands/']){
+    const p=await page();
+    await p.goto(url+path,{waitUntil:'load',timeout:70000});
+    await p.waitForTimeout(700);
+    await p.addScriptTag({content:axe.source});
+    for(const width of [390,1280,160,200,240,280,320,360,375,430,540,720,768,820,960,1024,1440,1920,3840]){
+      await p.setViewportSize({width,height:width===160?200:844});
+      await p.waitForTimeout(100);
+      if(process.env.PUBLIC_QA_OUTPUT&&[160,320,390,1280].includes(width))
+        await p.screenshot({path:process.env.PUBLIC_QA_OUTPUT+'/'+(path.split('/')[0]||'index')+width+'.png'});
+      const issues=await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('main h1,main h2,main article,main [data-public-search-field],main button,main nav, main a')].filter(el=>{
+        const r=el.getBoundingClientRect();
+        return r.width>0&&(r.left< -1||r.right>innerWidth+1||el.scrollWidth>el.clientWidth+2);
+      }).map(el=>[el.tagName,el.className,el.clientWidth,el.scrollWidth]).slice(0,4));
+      if(issues.length)findings.push([path,width,issues]);
+      if(width===390||width===1280){
+        const violations=await p.evaluate(async()=> (await window.axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})).violations.map(v=>[v.id,v.nodes[0].target]));
+        if(violations.length)findings.push([path,width,violations]);
+      }
+    }
+    await p.close();
+    console.log('Layout',path,JSON.stringify(findings.filter(row=>row[0]===path)));
+  }
+  for(const scripting of [false,true]){
+    const p=await page(scripting);
+    await p.goto(url,{waitUntil:'load',timeout:70000});
+    const directory=p.locator('#guide-directory');
+    assert.equal(await directory.locator('a').count(),250);
+    await directory.locator('summary').first().click();
+    await directory.locator('summary').filter({hasText:/^Z /}).click();
+    const z=directory.locator('a[href$="/zimbabwe/"]');
+    await z.click();await p.waitForURL(url+'zimbabwe/');
+    console.log('Direct guide',scripting);
+    if(!scripting){await p.close();continue;}
+    await p.goBack();await p.waitForTimeout(800);
+    assert.ok(await z.evaluate(el=>document.activeElement===el));
+    await directory.locator('summary').first().click();
+    const pager=p.getByRole('navigation',{name:'Destinations',exact:true});
+    await pager.getByLabel('Next page').click();
+    assert.match(await pager.innerText(),/5\s*–\s*8/);
+    await pager.getByLabel('Previous page').click();
+    await p.getByLabel('Sort destinations',{exact:true}).click();
+    await p.getByRole('option',{name:'A-Z',exact:true}).click();
+    await p.getByLabel('Filter by continent',{exact:true}).click();
+    await p.getByRole('option',{name:'Asia',exact:true}).click();
+    const input=p.locator('#visa-search');
+    await p.getByText('Enter manually',{exact:true}).click();
+    const manual=p.locator('#visa-manual');
+    await manual.fill('zz-no-such-country');await p.getByText(/No destinations found/).waitFor();
+    await manual.press('Escape');assert.equal(await input.inputValue(),'');
+    await input.fill('EVD1F093');assert.equal(await manual.inputValue(),'EVD1F093');
+    await input.press('Enter');
+    assert.ok(await p.getByRole('region',{name:'Destination results'}).evaluate(el=>el===document.activeElement));
+    const sg=p.getByRole('link',{name:'Open Singapore',exact:true});
+    await sg.click();await p.waitForURL(url+'singapore/');
+    for(const name of ['Tourist','Work']){
+      const tab=p.getByRole('tab',{name:new RegExp('^'+name)});
+      await tab.click();assert.equal(await tab.getAttribute('aria-selected'),'true');
+    }
+    assert.match(await p.locator('a').filter({hasText:'Transiting through Changi'}).getAttribute('href'),/^https:\/\/www\.ica\.gov\.sg\//);
+    for(const name of ['Documents to prepare','Fees and processing time','Where to submit']){
+      const summary=p.locator('summary').filter({hasText:name});
+      await summary.click();assert.ok(await summary.evaluate(el=>el.parentElement.open));
+    }
+    await p.goBack();await p.waitForTimeout(800);
+    assert.equal(await input.inputValue(),'EVD1F093');assert.ok(await sg.evaluate(el=>document.activeElement===el));
+    await p.getByRole('button',{name:'Reset filters'}).click();
+    assert.equal(await input.inputValue(),'');assert.match(await pager.innerText(),/250/);
+    console.log('Search, sorting, continent, reset, pagination, Back focus, tabs, transit and disclosures passed');
+    await p.close();
+  }
+  assert.deepEqual(findings,[]);
+}finally{await browser.close();}

@@ -16,11 +16,15 @@ assert.equal(data.length,250);
 assert.match(directory,/data-public-search-field="standard"/);
 assert.ok(!directory.includes('All destinations A–Z'));
 assert.match(directory,/Filter by continent/);
-const index = directory.match(/<section[^>]*id="guide-directory"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+assert.ok(isIndexableHtml(directory,'/elsewhere/visa'), 'The parent directory remains discoverable');
+assert.ok(sitemap.includes('<loc>https://wecare.digital/elsewhere/visa/</loc>'));
+const index = directory.replace(/<noscript[\s\S]*?<\/noscript>/g,'').split('id="guide-directory"')[1];
 assert.ok(index, 'Missing server-rendered alphabetical directory');
-const targets = [...index.matchAll(/<a\b[^>]* href="([^"]+)"/g)].map(m=>m[1]);
+const targets = [...index.matchAll(/<a\b[^>]* href="([^"]+)"/g)].map(m=>m[1]).filter(href=>href.startsWith('/elsewhere/visa/'));
 assert.deepEqual(targets.sort(),data.map(p=>p.path).sort(),'One direct link per destination, independent of the pager');
 assert.match(directory,/data-workspace-pagination/);
+assert.match(directory,/<nav[^>]*aria-label="Destinations"/);
+for (const label of ['Previous page','Next page','Sort destinations','Filter by continent']) assert.ok(directory.includes(label),label);
 assert.equal((directory.match(/data-shop-slug="visa-/g)||[]).length,4);
 for (const key of ['path','sku','slug','productId','title','meta']) {
   assert.equal(new Set(data.map(row=>row[key])).size,250,key);
@@ -28,6 +32,10 @@ for (const key of ['path','sku','slug','productId','title','meta']) {
 for(const p of data){
   const html=read('out'+p.path+'index.html');
   checkLandmark(html,p.path);
+  assert.equal((html.match(/<meta[^>]*name="robots"/g)||[]).length,1,p.path);
+  assert.ok(html.includes('rel="canonical" href="https://wecare.digital'+p.path+'"'),p.path);
+  for(const copy of ['WhatsApp link to your reviewed PDF in Vault.','Documents to prepare','Fees and processing time','Where to submit','Confirm current entry requirements']) assert.ok(html.includes(copy),p.path+' '+copy);
+  assert.ok(html.includes(p.code==='SG'?'Transiting through Changi':' travel question'),p.path);
   const graph=[...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)].map(m=>JSON.parse(m[1]));
   const trails=graph.filter(node=>node['@type']==='BreadcrumbList');
   assert.equal(trails.length,1,p.path);
