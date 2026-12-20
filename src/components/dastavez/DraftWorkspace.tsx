@@ -1,4 +1,7 @@
+import Link from 'next/link';
 import React,{useRef,useState,useEffect} from 'react';
+import DraftPrint from './DraftPrint';
+import SonnetReview from './SonnetReview';
 import Button from '../ui/Button';
 import Checkbox from '../ui/Checkbox';
 import Select from '../ui/Select';
@@ -15,6 +18,7 @@ const group:React.CSSProperties={display:'flex',flexWrap:'wrap',gap:10,marginBlo
 const modes=['Generate draft','Summarise documents','Draft a response'];
 
 export default function DraftWorkspace(){
+  const [sending,lock]=useState(false);
   const [sources,save]=useState<ReviewSource[]>([]),[mode,task]=useState(0),[picked,choose]=useState<string[]>([]);
   const [message,say]=useState(''),[busy,wait]=useState(false),[review,accept]=useState(false);
   const [facts,edit]=useState(''),[result,write]=useState(''),[info,setInfo]=useState(['','','']);
@@ -43,7 +47,7 @@ export default function DraftWorkspace(){
       for(const [i,s] of sources.entries()){
         if(!s.included)continue;
         try{
-          const data=s.notes&&s.digest&&s.pages?{notes:s.notes,digest:s.digest,pages:s.pages}:await analyseSource(s.file,50-total,controller.signal);
+          const data=s.notes&&s.digest&&s.pages&&s.textPages?{textPages:s.textPages,notes:s.notes,digest:s.digest,pages:s.pages}:await analyseSource(s.file,50-total,controller.signal);
           if(controller.signal.aborted)return;
           if(seen.has(data.digest)){next[i]={...s,notes:undefined,error:'Duplicate content. Remove or deselect one copy.'};continue;}
           if(total+data.pages>50)throw Error('limit');
@@ -69,9 +73,11 @@ export default function DraftWorkspace(){
     say('');
   }
   return <section style={{width:'100%',maxWidth:760,lineHeight:1.6,paddingBlock:18,overflowWrap:'anywhere'}} data-wc-no-translate="true" className="ph-no-capture ph-mask" translate="no">
+    <fieldset disabled={sending} style={{border:0,padding:0,margin:0,minWidth:0}}>
     <h2>Prepare a document</h2>
     <div style={group}>{modes.map((label,i)=><Button key={label} size="sm" disabled={busy} variant={mode===i?'primary':'secondary'} aria-pressed={mode===i} onClick={()=>{reset();task(i);}}>{label}</Button>)}</div>
     <h3>Add documents</h3>
+    <p>For optional Claude summaries and clauses, <Link href="/auth/?return=%2F&menu=%2Fdastavez%2Flegal%2Fdrafting%2F">sign in</Link> before adding files. Analyse your documents and review the excerpts to unlock the pilot.</p>
     <p>Use fictional examples only. Do not enter confidential information. This tool reads files in your browser. Select up to five text PDFs (10 MB each) or UTF-8 TXT files (500 KB each), 50 pages total. Scans and locked PDFs are unsupported.</p>
     <input ref={input} type="file" hidden multiple accept=".pdf,.txt" aria-label="Choose documents" disabled={busy} onChange={e=>{add(Array.from(e.target.files||[]));e.target.value='';}}/>
     <div style={group}><Button disabled={busy} onClick={()=>input.current?.click()}>Add documents</Button>
@@ -95,10 +101,16 @@ export default function DraftWorkspace(){
       <h3 style={{marginTop:20}}>Optional clauses</h3>
       {clauses.map(([name])=><label key={name} style={{display:'block',paddingBlock:8}}><Checkbox checked={picked.includes(name)} onChange={()=>{choose(picked.includes(name)?picked.filter(x=>x!==name):[...picked,name]);write('');}}/> {name}</label>)}
     </>}
-    <p>Creates an editable outline or extractive summary in this browser. No legal advice or automated legal assessment.</p>
+    {ready&&review&&<SonnetReview key={active.map(s=>s.digest+s.role).join(':')}
+      source={active.flatMap((s,i)=>s.textPages?.map((page,j)=>'[Document '+(i+1)+', page '+(j+1)+'] '+page)||[]).join('\n\n')}
+      choices={picked} summaryOnly={mode===1} write={write} lock={lock}/>}
+    <h3>Local drafting</h3>
+    <p>Prepare a new outline or extractive summary in this browser. This replaces your working copy. No legal advice or automated legal assessment.</p>
     {message&&<p role="alert">{message}</p>}
     <div style={group}><Button variant="primary" disabled={busy|| (!!active.length&&(!ready||!review))} onClick={prepare}>{['Prepare outline','Combine summaries','Prepare response'][mode]}</Button>
       <Button variant="ghost" disabled={busy} onClick={()=>{change([]);edit('');choose([]);setInfo(['','','']);task(0);}}>Clear all</Button></div>
     {result&&<div className="public-outlined-field" data-public-integrated-field=""><label htmlFor="working-copy">Working copy</label><textarea id="working-copy" data-public-form-field="" rows={14} value={result} onChange={e=>write(e.target.value)}/></div>}
+    {result&&<DraftPrint text={result} title={mode===1?'Document summary':info[0]||'Working draft'}/>}
+    </fieldset>
   </section>;
 }

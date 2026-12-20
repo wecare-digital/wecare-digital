@@ -940,7 +940,7 @@
     "rows": [
       {
         "label": "Draft outlines",
-        "text": "Use fictional examples only. The drafting tool processes selected PDF and text files in your browser. Review excerpts against the originals and check deadlines before use. Clear all removes the working copy from the form."
+        "text": "Use fictional examples only. Files stay in your browser. With separate consent for each request, the signed-in Claude pilot sends the selected text or summary and clause choices to Amazon Bedrock in the US. The pilot stores usage counts, token totals and fingerprints with expiry set within 48 hours. WECARE.DIGITAL pays. Review excerpts against the originals and check deadlines before use. Clear all removes the working copy from the form."
       }
     ]
   },
