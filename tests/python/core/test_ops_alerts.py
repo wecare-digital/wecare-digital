@@ -74,7 +74,7 @@ class OpsAlertsTest(unittest.TestCase):
         meta = lambda **e: {"error": {"error": {"type": "OAuthException", **e}}}  # noqa: E731  (the sender wraps Meta's envelope and returns HTTP 400)
         for fake in (FakeLambda(status=500), FakeLambda(status=429), FakeLambda(status=408), FakeLambda(error=True),
                      FakeLambda(status=400), FakeLambda(status=400, body=meta(code=2, message="temporarily unavailable")),
-                     FakeLambda(status=400, body=meta(code=131016)), FakeLambda(status=400, body=meta(code=80007)),
+                     FakeLambda(status=400, body=meta(code=131016)), FakeLambda(status=400, body=meta(code=131000, message="Something went wrong")), FakeLambda(status=400, body=meta(code=80007)),
                      FakeLambda(status=400, body=meta(code=999, is_transient=True)), FakeLambda(status=400, body="not an envelope"),
                      FakeLambda(status=400, body={"error": {"message": "bad gateway", "code": 502}})):
             with self.assertRaises(ops.SendFailed):

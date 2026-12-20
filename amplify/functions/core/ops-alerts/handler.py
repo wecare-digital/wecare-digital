@@ -37,7 +37,7 @@ PHONE_ID = re.compile(r"^[0-9]{10,20}$")
 TRANSIENT_STATUS = {408, 425, 429}
 # Meta error codes that are temporary (server trouble, throttling). The sender turns EVERY Graph
 # error into HTTP 400 with Meta's envelope in the body, so the body decides, not the status.
-TRANSIENT_META_CODES = {1, 2, 4, 17, 32, 341, 613, 80007, 130429, 131016, 131056, 133004}
+TRANSIENT_META_CODES = {1, 2, 4, 17, 32, 341, 613, 80007, 130429, 131000, 131016, 131056, 133004}
 SENDER_FUNCTION = os.environ.get("OPS_ALERT_SENDER_FUNCTION", "wecare-whatsapp-business-api:live")
 TEMPLATE = os.environ.get("OPS_ALERT_TEMPLATE", "wecare_ops_alert_v1")
 LANGUAGE = "en"
