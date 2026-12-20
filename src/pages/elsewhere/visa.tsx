@@ -1,3 +1,4 @@
+import Button from '../../components/ui/Button';
 import PolicyDetails from '../../components/public/PolicyDetails';
 import { productPolicyCopy } from '../../content/productCommerce';
 import Link from 'next/link';
@@ -43,10 +44,10 @@ export default function VisaDirectory() {
         </article>;
       })}</div>
       {last>0 && <nav className={styles.pager} aria-label="Destinations">
-        <button type="button" disabled={!page} aria-label="Previous destinations" onClick={()=>setPage(page-1)}>←</button>
+        <Button variant="bare" type="button" disabled={!page} aria-label="Previous destinations" onClick={()=>setPage(page-1)}>←</Button>
         <input type="range" aria-label="Destination page" min={1} max={last+1} value={page+1} onChange={e=>setPage(Number(e.target.value)-1)} />
         <span aria-live="polite">{page+1}/{last+1}</span>
-        <button type="button" disabled={page===last} aria-label="Next destinations" onClick={()=>setPage(page+1)}>→</button>
+        <Button variant="bare" type="button" disabled={page===last} aria-label="Next destinations" onClick={()=>setPage(page+1)}>→</Button>
       </nav>}
       <p>Kit price only. Taxes, official fees and filing help are separate.</p>
     <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your personalised guide and optional assisted filing quote are delivered digitally via WhatsApp." />
