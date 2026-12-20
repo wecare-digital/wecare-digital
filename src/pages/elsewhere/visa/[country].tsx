@@ -21,7 +21,7 @@ export const getStaticProps:GetStaticProps<Props> = async ({params}) => {
 export default function VisaGuide({product:p}:Props) {
   const name=p.name+' DIY Visa Guide';
   const message='I would like help with the '+name+' ('+p.sku+'). Please confirm the route and tell me what details you need.';
-  return <div className={styles.page}>
+  return <main className={styles.page}>
     <PageMeta title={p.title} description={p.meta} path={p.path} jsonLd={[{
       '@context':'https://schema.org','@type':'Service',name,description:p.description,
       url:'https://wecare.digital'+p.path,identifier:p.sku,provider:{'@type':'Organization',name:'WECARE.DIGITAL'},
@@ -47,5 +47,5 @@ export default function VisaGuide({product:p}:Props) {
     <ProductBuyBox slug={p.slug} offerNote="One personalised guide and an optional filing quote" />
     {guideReleased(p.sku) && <p><a href={whatsappKeywordLink('I ordered '+name+' ('+p.sku+'). Please send my guide and assisted filing quote here on WhatsApp. My order number is ')}>Already paid? Share your order number on WhatsApp</a></p>}
     <PolicyDetails {...productPolicyCopy('elsewhere-visa', 'DIY Visa Guide')} shipping="Your personalised guide and optional assisted filing quote are delivered digitally via WhatsApp." />
-  </div>;
+  </main>;
 }
