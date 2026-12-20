@@ -50,11 +50,13 @@ export default function PublicPageFoundation(): React.ReactElement {
               margin-block-end:calc(var(--public-hero-next-gap) - var(--public-hero-section-gap))
             }
             .nc-v15-hero-frame,.mc-hero .rh-layout{--public-hero-section-gap:var(--public-hero-next-gap)}
+            .nc-v13-hero-copy .rh-layout > :first-child{margin-block-end:0}
+          }
+          @media(max-width:767px),(min-width:1025px) and (pointer:fine){
             /* Hilos splits the gap between its hero and the next section. */
             .rh-shell:has(+ #touchpoint) .rh-layout:has(> .rh-split:only-child){
               padding-bottom:calc(var(--public-hero-next-gap) - var(--public-hero-section-gap) / 2)
             }
-            .nc-v13-hero-copy .rh-layout > :first-child{margin-block-end:0}
           }
           @media(prefers-reduced-motion:no-preference){
             [data-home-motion-replay="alternate"]{--hero-rise:home-readable-rise-replay}

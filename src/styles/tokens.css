@@ -912,6 +912,7 @@ textarea:focus {
     --public-hero-top: var(--public-mobile-hero-top);
     --public-page-bottom: 40px;
     --public-hero-section-gap: var(--public-mobile-section-gap);
+    --public-hero-next-gap: var(--public-hero-section-gap);
     --public-feature-heading-size: var(--public-mobile-card-size);
     --public-responsive-cta-size: var(--public-mobile-cta-font-size);
     --public-mobile-hero-size: clamp(min(34px,calc((100vw - 2 * var(--public-mobile-page-gutter)) / 6.75)),9.75vw,40px);
