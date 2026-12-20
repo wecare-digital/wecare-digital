@@ -119,9 +119,10 @@ def _itinerary(trip, legs, plan, digest):
         return state
     from lambda_utils.flight_description import parse
     kind, routes, pax = parse(plan, flight.datetime.now(flight.timezone.utc).date())
-    if kind != trip:
-        raise ValueError
     state.update(pax)
+    if kind != trip:
+        # A new multi-city leg starts at the last chosen airport, not a discarded return.
+        return state
     if index >= len(routes):
         return state
     origin, dest, day = routes[index]
@@ -162,16 +163,21 @@ def _leg(screen, trip, legs, data, digest):
         from lambda_utils.flight_description import parse
         kind, routes, pax = parse(plan, flight.datetime.now(flight.timezone.utc).date())
         if kind != trip:
-            raise ValueError
+            routes = []
         state.update(pax)
     here = {"screen": screen, "data": state}
     queries = [str(data.get(k) or "").strip() for k in ("q_from", "q_to")]
+    swapping = data.get("op") == "swap"
+    if swapping:
+        queries.reverse()
     state.update(origin=queries[0], destination=queries[1])
     if not all(2 <= len(q) <= 30 for q in queries):
         state["notice"] = "Enter at least two letters for each airport."
         return here
     selected = [data.get("src"), data.get("dst")]
-    lookup = data.get("op") == "find" or not all(selected)
+    if swapping:
+        selected.reverse()
+    lookup = data.get("op") == "find" or swapping or not all(selected)
     if not lookup and not all(isinstance(x, str) and re.fullmatch("[A-Z]{3}", x) for x in selected):
         state["notice"] = "Choose both airports from the list."
         return here
@@ -182,6 +188,10 @@ def _leg(screen, trip, legs, data, digest):
             state["notice"] = "Airport search is unavailable. Try again shortly."
             return here
         _set_options(state, digest, origins, destinations)
+        if swapping:
+            for key, q, code in zip(("src", "dst"), queries, selected):
+                if isinstance(code, str) and _matches(digest, q, code):
+                    state[key] = code
         if lookup or not state["ready"]:
             return here
         if not all(_matches(digest, q, code) for q, code in zip(queries, selected)):
@@ -218,6 +228,8 @@ def _continue_trip(data, digest):
 
     if selected and selected not in flight.TRIPS:
         return prompt("Choose a trip type.")
+    if not text and data.get("entry") == "itinerary":
+        return {"screen": "ITINERARY", "data": _itinerary("One-way", [], "", digest)}
     if not selected and not text:
         return prompt("Choose a trip type or describe your trip.")
     kind = selected
@@ -236,7 +248,12 @@ def _single_review(result):
     # A terminal footer submits the validated request directly. Edits always stay on REVIEW.
     if result["screen"] != "CHECK":
         raise ValueError("Unexpected review action")
-    return {"screen": "REVIEW", "data": result["data"]}
+    fields = result["data"]
+    outward, _, inward = fields["journey"].partition("\n\n")
+    fields["outward"] = outward if fields["trip"] == "Return" else fields["journey"]
+    fields["inward"] = inward if fields["trip"] == "Return" else ""
+    fields["actions"][0]["title"] = "View confirmation"
+    return {"screen": "REVIEW", "data": fields}
 
 
 def route(action, screen, data, token):
@@ -260,7 +277,7 @@ def route(action, screen, data, token):
         if screen == "PREFILL":
             return _edited(data, digest)
         if screen == "TRIP":
-            if data.get("entry") == "unified":
+            if data.get("entry") in ("unified", "itinerary"):
                 return _continue_trip(data, digest)
             if data.get("inline"):
                 from lambda_utils.flight_description import parse
