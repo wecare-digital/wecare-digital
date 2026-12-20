@@ -748,6 +748,38 @@ const HomePage: React.FC = () => {
            only Home's band, so other routes stay untouched until their own migration.
            The closing heading also balances at every width. The sitewide balance rule stops at
            767px, so tablets and desktop got the greedy break, which left "today." alone. */
+        /* Keep the shared ClosingBand unchanged on product pages. */
+        :global(.cb.home-close .home-close-panel){
+          display:grid;grid-template-columns:minmax(0,1fr);row-gap:14px;align-items:start
+        }
+        :global(.cb.home-close .home-close-panel > *){margin:0;min-width:0}
+        :global(.cb.home-close .home-close-rule){margin-block:6px;height:2px}
+        :global(.cb.home-close .home-close-points){gap:14px}
+        :global(.cb.home-close .home-close-cta[data-wc-action]){justify-self:start;margin-block-start:10px}
+        @media(min-width:900px){
+          :global(.cb.home-close .home-close-panel){
+            grid-template-columns:minmax(0,1.15fr) 2px minmax(0,1fr);
+            grid-template-areas:"label rule points" "title rule points" "lead rule points" "action rule points";
+            column-gap:clamp(24px,4vw,60px)
+          }
+          :global(.cb.home-close .home-close-eyebrow){grid-area:label}
+          :global(.cb.home-close .home-close-title){grid-area:title}
+          :global(.cb.home-close .home-close-lead){grid-area:lead}
+          :global(.cb.home-close .home-close-cta){grid-area:action}
+          :global(.cb.home-close .home-close-rule){grid-area:rule;align-self:stretch;height:auto;margin:0}
+          :global(.cb.home-close .home-close-points){grid-area:points;align-self:center;gap:20px}
+        }
+        @media(prefers-reduced-motion:no-preference){
+          :global(.cb.home-close .home-close-eyebrow[data-home-motion-in] ~ .home-close-title),
+          :global(.cb.home-close .home-close-eyebrow[data-home-motion-in] ~ .home-close-lead){
+            animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) .07s backwards
+          }
+          :global(.cb.home-close .home-close-eyebrow[data-home-motion-in] ~ .home-close-lead){animation-delay:.13s}
+          :global(.cb.home-close .home-close-points > li[data-home-motion-in]:nth-child(1)){animation-delay:.18s}
+          :global(.cb.home-close .home-close-points > li[data-home-motion-in]:nth-child(2)){animation-delay:.25s}
+          :global(.cb.home-close .home-close-points > li[data-home-motion-in]:nth-child(3)){animation-delay:.32s}
+          :global(.cb.home-close .home-close-cta[data-home-motion-in]:not(:focus)){animation-delay:.38s}
+        }
         :global(.cb.home-close .home-close-cta){font-size:18px;max-width:100%;min-width:0;justify-content:center;text-align:center;overflow-wrap:anywhere}
         :global(.cb.home-close .home-close-title){text-wrap:balance;overflow-wrap:anywhere}
         :global(.cb.home-close .home-close-lead),

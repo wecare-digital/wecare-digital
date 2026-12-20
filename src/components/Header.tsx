@@ -982,7 +982,17 @@ const Header: React.FC = () => {
            heights the outer panel can also scroll, so no control becomes trapped.
            The common data-public-search-field skin owns surface, perimeter,
            microphone, focus and clear states; do not add a local underline. */
-        .nav-search-header{flex:0 0 auto;min-width:0;padding-block-end:10px;margin-block-end:10px;border-block-end:0}
+        .nav-search-header{position:relative;flex:0 0 auto;min-width:0;padding-block-end:10px;margin-block-end:10px;border-block-end:0}
+        .nav-search-header::after{
+          content:"";position:absolute;inset-inline:0;inset-block-end:0;height:1px;
+          background:var(--public-hairline);transform-origin:left center;pointer-events:none
+        }
+        .nav-search-header:dir(rtl)::after{transform-origin:right center}
+        .nav-search-header:focus-within::after{background:var(--public-brand-lime)}
+        @media(prefers-reduced-motion:no-preference){
+          .nav-menu.open .nav-search-header::after{animation:nav-search-draw .65s ease-out;transition:background-color .2s ease}
+          @keyframes nav-search-draw{from{transform:scaleX(0);background-color:var(--public-brand-lime)}65%{transform:scaleX(1);background-color:var(--public-brand-lime)}to{transform:scaleX(1)}}
+        }
         .nav-search-field{min-width:0;margin:0}
         .nav-search{width:0;flex:1 1 96px;min-width:0;margin:0;min-height:var(--public-search-compact-height);box-sizing:border-box;border:0;border-radius:var(--public-search-field-radius);background:transparent;padding-block:0;padding-inline:10px 2px;font-size:var(--public-menu-search-size);font-weight:400;line-height:1.3;color:var(--public-body);font-family:inherit}
         .nav-search::-webkit-search-cancel-button,.nav-search::-webkit-search-decoration{display:none;-webkit-appearance:none}
