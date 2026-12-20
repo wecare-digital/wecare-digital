@@ -110,15 +110,63 @@ def _route_data(trip, legs, notice=""):
                 summary="\n".join(f"{a} → {b} · {day}" for a, b, day in legs))
 
 
+def _itinerary(trip, legs, plan, digest):
+    """Use the same airport fields for a typed route and a manual route."""
+    state = _route_data(trip, legs)
+    state.update(plan=plan, destination="", src="", dst="", departure="", return_date="", **DEFAULTS)
+    index = len(legs)
+    if not plan:
+        return state
+    from lambda_utils.flight_description import parse
+    kind, routes, pax = parse(plan, flight.datetime.now(flight.timezone.utc).date())
+    if kind != trip:
+        raise ValueError
+    state.update(pax)
+    if index >= len(routes):
+        return state
+    origin, dest, day = routes[index]
+    if index and origin == routes[index-1][1]:
+        origin = legs[-1][1]
+    state.update(origin=origin.upper() if len(origin) == 3 else origin.title(),
+                 destination=dest.upper() if len(dest) == 3 else dest.title(),
+                 departure=day, return_date=routes[1][2] if trip == "Return" else "")
+    try:
+        origins, destinations = airports(digest, state["origin"], state["destination"])
+    except Exception:
+        state["notice"] = "Airport search is unavailable. Try again shortly."
+        return state
+    _set_options(state, digest, origins, destinations)
+    return state
+
+
+def _set_options(state, digest, origins, destinations):
+    state.update(origins=origins, destinations=destinations, ready=bool(origins and destinations))
+    for key, query, rows in (("src", state["origin"], origins), ("dst", state["destination"], destinations)):
+        _remember(digest, query, rows)
+        state[key] = rows[0]["id"] if len(rows) == 1 else ""
+    if not state["ready"]:
+        state["notice"] = "No airports found. Try another city or airport code."
+
+
 def _leg(screen, trip, legs, data, digest):
     i = LEGS.index(screen)
     if len(legs) != i or (i and trip != "Multi-city"):
         raise ValueError("Invalid step")
     if legs:
         _form("One-way" if i == 1 else "Multi-city", legs, DEFAULTS)
-    state = _route_data(trip, legs)
+    plan = data.get("plan") or ""
+    state = _itinerary(trip, legs, "", digest)
+    state.update(plan=plan, departure=data.get("departure") or "", return_date=data.get("return_date") or "")
+    routes = []
+    if plan:
+        from lambda_utils.flight_description import parse
+        kind, routes, pax = parse(plan, flight.datetime.now(flight.timezone.utc).date())
+        if kind != trip:
+            raise ValueError
+        state.update(pax)
     here = {"screen": screen, "data": state}
     queries = [str(data.get(k) or "").strip() for k in ("q_from", "q_to")]
+    state.update(origin=queries[0], destination=queries[1])
     if not all(2 <= len(q) <= 30 for q in queries):
         state["notice"] = "Enter at least two letters for each airport."
         return here
@@ -133,14 +181,8 @@ def _leg(screen, trip, legs, data, digest):
         except Exception:
             state["notice"] = "Airport search is unavailable. Try again shortly."
             return here
-        state.update(origin=queries[0], origins=origins, destinations=destinations,
-                     ready=bool(origins and destinations))
-        for q, rows in zip(queries, (origins, destinations)):
-            _remember(digest, q, rows)
-        if not state["ready"]:
-            state["notice"] = "No airports found. Try another city or airport code."
-            return here
-        if lookup:
+        _set_options(state, digest, origins, destinations)
+        if lookup or not state["ready"]:
             return here
         if not all(_matches(digest, q, code) for q, code in zip(queries, selected)):
             state["notice"] = "Your route changed. Choose the matching airports again."
@@ -152,11 +194,14 @@ def _leg(screen, trip, legs, data, digest):
     try:
         _form("One-way" if len(updated) == 1 else trip, updated, DEFAULTS)
     except ValueError:
+        for key, value in (("src", src), ("dst", dst)):
+            state[key] = value
+        state.update(ready=True, origins=[{"id": src, "title": src}], destinations=[{"id": dst, "title": dst}])
         state["notice"] = "Choose different airports and valid dates in travel order."
         return here
-    if trip == "Multi-city" and i < 5 and (not i or data.get("op") == "add"):
-        return {"screen": LEGS[i + 1], "data": _route_data(trip, updated)}
-    return {"screen": "TRAVELLERS", "data": dict(trip=trip, history=json.dumps(updated), notice="")}
+    if trip == "Multi-city" and i < 5 and (not i or i + 1 < len(routes) or data.get("op") == "add"):
+        return {"screen": LEGS[i + 1], "data": _itinerary(trip, updated, plan, digest)}
+    return {"screen": "TRAVELLERS", "data": dict(trip=trip, history=json.dumps(updated), notice="", **{k: state[k] for k in PAX})}
 
 
 DEFAULTS = dict(adults="1", children="0", infants="0", infant_seats="0", cabin="Economy")
@@ -183,6 +228,14 @@ def route(action, screen, data, token):
         if screen == "PREFILL":
             return _edited(data, digest)
         if screen == "TRIP":
+            if data.get("inline"):
+                from lambda_utils.flight_description import parse
+                try:
+                    plan = data.get("query")
+                    kind, _, _ = parse(plan, flight.datetime.now(flight.timezone.utc).date())
+                    return {"screen": "ITINERARY", "data": _itinerary(kind, [], plan, digest)}
+                except (KeyError, TypeError, ValueError):
+                    return {"screen": "TRIP", "data": {"notice": "Check cities, dates and travellers."}}
             return _describe(data.get("query"), digest)
         if screen == "CHECK":
             return _check(data, digest)
@@ -200,7 +253,8 @@ def route(action, screen, data, token):
                 form = _form(trip, legs, data)
             except ValueError:
                 return {"screen": screen, "data": dict(trip=trip, history=data["history"],
-                        notice="Choose up to 9 seats and at most one infant per adult.")}
+                        notice="Choose up to 9 seats and at most one infant per adult.",
+                        **{k: data.get(k) or DEFAULTS[k] for k in PAX})}
             return _review(form, trip, legs, digest)
     except (KeyError, ValueError, TypeError):
         return start
