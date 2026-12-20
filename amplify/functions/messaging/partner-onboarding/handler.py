@@ -401,9 +401,41 @@ def _do_list(event: dict, origin: str):
     (scoped by the custom:partner_waba_id Cognito attribute)."""
     ctx = _auth_ctx(event)
     tenants = _list_tenants()  # records contain no tokens/secrets
+    for tenant in tenants:
+        tenant.pop('partnerSubject', None)
     if not ctx['isAdmin']:
         tenants = [t for t in tenants if t.get('wabaId') and t.get('wabaId') == ctx['wabaId']]
     return cors_response(200, {'tenants': tenants, 'count': len(tenants), 'scope': ctx['role']}, origin)
+
+
+def _account_read(event, origin, resource):
+    """Partner is never staff. Require a matching server-managed assignment on each read."""
+    if resource not in ('me', 'messages', 'billing', 'billing/analytics'):
+        return cors_response(404, {'error': 'Not found'}, origin)
+    auth = require_auth(event, partner_read=True)
+    if auth is not None:
+        return auth
+    principal = event.get('_auth') or {}
+    if principal.get('role') in ('Admin', 'Operator', 'Viewer'):
+        return None
+    attrs = principal.get('attributes') or {}
+    subject = attrs.get('sub')
+    waba = _auth_ctx(event)['wabaId']
+    denied = cors_response(403, {'error': 'Partner account unavailable'}, origin)
+    if (principal.get('role') != 'Partner' or not waba or not isinstance(subject, str)
+            or not subject.strip() or principal.get('groups') != ['Partner']):
+        return denied
+    try:
+        tenant = _existing_tenant(waba)
+    except Exception:
+        return cors_response(503, {'error': 'Partner account unavailable'}, origin)
+    if (not isinstance(tenant, dict) or tenant.get('status') != 'CONNECTED'
+            or tenant.get('wabaId') != waba or tenant.get('partnerSubject') != subject):
+        return denied
+    if resource == 'me':
+        profile = {k: tenant[k] for k in ('wabaId', 'details', 'status', 'connectedAt') if k in tenant}
+        return cors_response(200, {'tenant': profile, 'linked': True, 'readOnly': True}, origin)
+    return None
 
 
 def _do_me(event: dict, origin: str):
@@ -419,6 +451,7 @@ def _do_me(event: dict, origin: str):
     except Exception:
         return cors_response(500, {'error': 'Partner profile unavailable'}, origin)
     if isinstance(tenant, dict) and tenant.get('wabaId') == ctx['wabaId']:
+        tenant.pop('partnerSubject', None)
         return cors_response(200, {'tenant': tenant, 'linked': True}, origin)
     return cors_response(200, {'tenant': None, 'linked': False}, origin)
 
@@ -798,7 +831,7 @@ def handler(event, context):
             return cors_response(404, {'error': 'Not found'}, origin)
         if method != 'GET':
             return cors_response(405, {'error': 'Method not allowed'}, origin)
-        auth = require_auth(event)
+        auth = _account_read(event, origin, resource)
         if auth is not None:
             return auth
         if resource == 'me':
@@ -820,8 +853,10 @@ def handler(event, context):
 
     # Billing: analytics / settings / top-up / customer-service order / view wallets
     if '/partners/billing' in path:
+        if method == 'GET' and resource not in ('billing', 'billing/analytics'):
+            return cors_response(404, {'error': 'Not found'}, origin)
         if '/analytics' in path and method == 'GET':
-            auth = require_auth(event)
+            auth = _account_read(event, origin, resource)
             if auth is not None:
                 return auth
             return _do_analytics(event, origin)
@@ -853,7 +888,7 @@ def handler(event, context):
                 return cors_response(400, {'error': 'Invalid JSON body'}, origin)
             return _do_topup(event, body, origin)
         if method == 'GET':
-            auth = require_auth(event)
+            auth = _account_read(event, origin, resource)
             if auth is not None:
                 return auth
             return _do_billing_get(event, origin)

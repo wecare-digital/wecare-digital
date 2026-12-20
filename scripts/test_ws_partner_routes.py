@@ -8,7 +8,8 @@ import sys
 source = Path(__file__).resolve().parents[1] / 'amplify/functions/messaging/partner-onboarding/handler.py'
 tree = ast.parse(source.read_text())
 tree.body = [n for n in tree.body if isinstance(n, ast.FunctionDef)
-             and n.name in ('handler', '_do_messages', '_auth_ctx', '_do_me', '_owns_partner_message')]
+             and n.name in ('handler', '_do_messages', '_auth_ctx', '_do_me', '_owns_partner_message',
+                           '_account_read', '_do_billing_get', '_do_analytics')]
 
 
 class PartnerFixture(TestCase):
@@ -25,7 +26,7 @@ class PartnerFixture(TestCase):
     def get(self, path, tenant='own', method='GET'):
         return self.env['handler']({
             'requestContext': {'http': {'method': method, 'path': path}},
-            '_auth': {'role': 'Partner', 'attributes': {'custom:partner_waba_id': tenant}},
+            '_auth': {'role': 'Viewer', 'attributes': {'custom:partner_waba_id': tenant}},
             'queryStringParameters': {'wabaId': 'other'},
         }, None)
 
@@ -111,11 +112,27 @@ class PartnerRoutes(PartnerFixture):
 class AuthenticatedReads(PartnerFixture):
     """Exercise the real middleware decision with an offline Cognito boundary."""
 
+    def test_assignment_required_for_every_partner_read(self):
+        event = {'_auth': {'role': 'Partner', 'groups': ['Partner'],
+                           'attributes': {'sub': 'a', 'custom:partner_waba_id': 'one'}}}
+        valid = {'wabaId': 'one', 'status': 'CONNECTED', 'partnerSubject': 'a'}
+        for row in (None, {}, {**valid, 'status': 'DISCONNECTED'}, {**valid, 'partnerSubject': 'b'},
+                    {**valid, 'wabaId': 'two'}, {'status': 'CONNECTED', 'wabaId': 'one'}):
+            self.env['_existing_tenant'].side_effect = lambda _: row
+            for route in ('me', 'messages', 'billing', 'billing/analytics'):
+                self.assertEqual(self.env['_account_read'](event, '', route)[0], 403)
+        self.env['_existing_tenant'].side_effect = RuntimeError('private')
+        self.assertEqual(self.env['_account_read'](event, '', 'me'),
+                         (503, {'error': 'Partner account unavailable'}))
+
     def test_role_and_tenant_matrix(self):
         sys.path.insert(0, str(source.parents[2] / 'shared'))
         from lambda_utils import middleware
         self.env['require_auth'] = middleware.require_auth
         provider = Mock()
+        self.env['_existing_tenant'].side_effect = lambda key: {
+            'wabaId': key, 'partnerSubject': 'subject-' + key, 'status': 'CONNECTED'}
+        self.env['billing'] = billing = Mock()
         with patch.multiple(middleware, cognito=provider,
                             _plausible_access_token=lambda _: True,
                             _unverified_issuer=lambda _: middleware.staff_pool_issuer(),
@@ -124,11 +141,13 @@ class AuthenticatedReads(PartnerFixture):
                 for tenant, foreign in [('one', 'two'), ('two', 'one')]:
                     provider.get_user.return_value = {
                         'Username': 'fixture',
-                        'UserAttributes': [{'Name': 'custom:partner_waba_id', 'Value': tenant}]}
+                        'UserAttributes': [{'Name': 'sub', 'Value': 'subject-' + tenant},
+                                           {'Name': 'custom:partner_waba_id', 'Value': tenant}]}
                     provider.admin_list_groups_for_user.return_value = {'Groups': [{'GroupName': group}]}
                     self.table.query.return_value = {'Items': [
                         {'id': key, 'partnerWabaId': key} for key in (tenant, foreign)]}
-                    for route in ('me', 'messages'):
+                    for route in ('me', 'messages', 'billing', 'billing/analytics'):
+                        billing.reset_mock()
                         with self.subTest(group=group, tenant=tenant, route=route):
                             self.db.reset_mock()
                             self.env['_existing_tenant'].reset_mock()
@@ -138,22 +157,64 @@ class AuthenticatedReads(PartnerFixture):
                                 'headers': {'authorization': 'Bearer offline-fixture'},
                                 'queryStringParameters': {'wabaId': foreign},
                             }, None)
-                            if group in ('Partner', 'unknown'):
+                            if group == 'unknown':
+                                self.assertFalse(billing.mock_calls)
                                 self.assertEqual(result['statusCode'], 403)
                                 self.db.Table.assert_not_called()
                                 self.env['_existing_tenant'].assert_not_called()
                                 continue
                             status, data = result
                             self.assertEqual(status, 200)
-                            if route == 'me':
-                                if group == 'Viewer':
+                            scoped = group in ('Viewer', 'Partner')
+                            expected = tenant if scoped else foreign
+                            if route == 'billing':
+                                if scoped:
+                                    billing.get_wallet.assert_called_once_with(tenant)
+                                    billing.recent_ledger.assert_called_once_with(tenant, limit=20)
+                                    billing.list_wallets.assert_not_called()
+                                else:
+                                    billing.list_wallets.assert_called_once_with()
+                            elif route == 'billing/analytics':
+                                billing.analytics.assert_called_once_with(expected, days=30)
+                            elif route == 'me':
+                                if scoped:
                                     self.assertEqual(data['tenant']['wabaId'], tenant)
+                                    if group == 'Partner':
+                                        self.assertTrue(data['readOnly'])
+                                        self.assertNotIn('partnerSubject', data['tenant'])
                                 else:
                                     self.assertTrue(data['isAdmin'])
                                     self.assertIsNone(data['tenant'])
                             else:
-                                expected = tenant if group == 'Viewer' else foreign
                                 self.assertEqual([m['id'] for m in data['messages']], [expected])
+                    if group == 'Partner':
+                        for method, route in [('GET','tenants'), ('POST','send'), ('POST','billing/topup-order'),
+                                              ('DELETE','tenants'), ('POST','billing/settings')]:
+                            event = {'requestContext': {'apiId': 'fixture', 'http': {
+                                'method': method, 'path': '/partners/' + route}},
+                                'headers': {'authorization': 'Bearer offline-fixture'}}
+                            self.assertEqual(self.env['handler'](event, None)['statusCode'], 403)
+                        event = {'requestContext': {'apiId': 'fixture', 'stage': 'qa', 'http': {
+                            'method': 'GET', 'path': '/qa/partners/me/'}},
+                            'headers': {'authorization': 'Bearer offline-fixture'}}
+                        self.assertEqual(middleware.require_auth(event)['statusCode'], 403)
+                        self.assertEqual(middleware.require_auth(event, required_role='Viewer',
+                                                                 partner_read=True)['statusCode'], 403)
+                        self.assertEqual(self.env['handler'](event, None)[0], 200)
+                        provider.admin_list_groups_for_user.return_value['NextToken'] = 'more'
+                        self.assertEqual(self.env['handler'](event, None)['statusCode'], 403)
+                        del provider.admin_list_groups_for_user.return_value['NextToken']
+                        provider.get_user.return_value['UserAttributes'][1]['Value'] = foreign
+                        for route in ('me', 'billing', 'billing/analytics', 'messages'):
+                            billing.reset_mock()
+                            self.db.reset_mock()
+                            result = self.env['handler']({
+                                'requestContext': {'apiId': 'fixture', 'http': {
+                                    'method': 'GET', 'path': '/partners/' + route}},
+                                'headers': {'authorization': 'Bearer offline-fixture'}}, None)
+                            self.assertEqual(result[0], 403)
+                            self.assertFalse(billing.mock_calls)
+                            self.db.Table.assert_not_called()
 
 
 if __name__ == '__main__':
