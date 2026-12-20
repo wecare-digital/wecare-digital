@@ -483,7 +483,6 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
         .orm-section .orm-section-icon-fill{fill:currentColor;stroke:none}
         .orm-entries{padding:0 6px 6px}
         .orm-entries[data-searching=true] .orm-item{min-height:var(--public-picker-option-height);padding:10px 8px;background:var(--public-bg)} .orm-entries[data-searching=true] :global([data-wcs="components-orders-orderactionsmenu"].orm-item){min-height:var(--public-picker-option-height);padding:10px 8px;background:var(--public-bg)}
-        .orm-entries[data-searching=true] .orm-title{font-size:16px;font-weight:600}
         .orm-entries[data-searching=true] .orm-item::after{display:none} .orm-entries[data-searching=true] :global([data-wcs="components-orders-orderactionsmenu"].orm-item)::after{display:none}
         .orm-entries[data-searching=true] .orm-item:not(:disabled):is(:hover,:focus-visible){background:var(--public-brand-lime)} .orm-entries[data-searching=true] :global([data-wcs="components-orders-orderactionsmenu"].orm-item:not(:disabled):is(:hover,:focus-visible)){background:var(--public-brand-lime)}
         .orm-local-action{width:100%;box-sizing:border-box;appearance:none;border:0;background:transparent;font:inherit;text-align:start;cursor:pointer} :global([data-wcs="components-orders-orderactionsmenu"].orm-local-action){width:100%;box-sizing:border-box;appearance:none;border:0;background:transparent;font:inherit;text-align:start;cursor:pointer}
