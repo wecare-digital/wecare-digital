@@ -325,7 +325,21 @@ def parse(text, today):
                 raise ValueError
             # Split after extracting dates. Preserve hyphenated city names around an explicit "to".
             places = match[1] if match else route
-            pair = places.split(" to ")
+            # Explicit direction in conversational descriptions is deterministic.
+            # Only rewrite two recognised whole places; do not guess at unknown
+            # words, routes with extra destinations, or ambiguous directions.
+            reverse = re.fullmatch(
+                r"(?:(?:i (?:want|need) to (?:go|fly|travel)|heading|going|flying|travelling|traveling|fly|travel) )?"
+                r"to (.+?) from (.+)", places)
+            forward = re.fullmatch(
+                r"(?:(?:i (?:want|need) to (?:go|fly|travel)|heading|going|flying|travelling|traveling|fly|travel) )"
+                r"from (.+?) to (.+)", places)
+            if reverse and all(known(p) for p in reverse.groups()):
+                pair = [reverse[2], reverse[1]]
+            elif forward and all(known(p) for p in forward.groups()):
+                pair = list(forward.groups())
+            else:
+                pair = places.split(" to ")
             if len(pair) == 1 and not part.startswith("then "):
                 pair = re.split(r"\s*(?:->|[/‐‑–—→>-])\s*", places)
             if len(pair) == 1:
