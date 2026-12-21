@@ -9,6 +9,7 @@ import BlogSearch from './BlogSearch';
 import { PublicProgressSlider } from './PublicProgress';
 import { usePublicShelf } from './public/usePublicShelf';
 import BrandLockup from './BrandLockup';
+import Button from './ui/Button';
 import { PUBLIC_SHELF_CARD_PALETTE as SHOP_CARD_PALETTE, PUBLIC_TASK_HERO_WORDS } from '../lib/publicHeroRotation';
 import { type ShopListing } from '../content/shopProducts';
 import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
@@ -219,7 +220,7 @@ export function ShopCard({listing,query,palette,description,price,detail,actionH
                 { registeredShopSku(listing) && <p className="shop-card-sku" data-wc-no-translate="true">SKU: <strong>{ registeredShopSku(listing) }</strong></p> }
                 { reference && <p className="shop-card-sku" data-wc-no-translate="true">REF: <span>{reference}</span></p> }
                 <div className="shop-card-actions">
-                  {pending ? <button className="shop-card-action" data-wc-action="primary" data-wc-action-arrow="" type="button" disabled>Coming soon</button>
+                  {pending ? <Button variant="bare" className="shop-card-action" data-wc-action="primary" data-wc-action-arrow="" type="button" disabled>Coming soon</Button>
                     : <Link className="shop-card-action" data-wc-action="primary" data-wc-action-arrow="" href={ actionHref || listing.href } prefetch={ false } aria-label={ ( listing.href.startsWith('/orders/') ? 'Open in Orders: ' : 'Open ' ) + listing.name }>Open</Link>}
                 </div>
               <style jsx>{`
