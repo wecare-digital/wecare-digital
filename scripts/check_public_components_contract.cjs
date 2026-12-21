@@ -37,7 +37,8 @@ const required = [
   ['src/components/ui/ActionDisclosure.tsx', 'data-public-disclosure-chevron=""'],
   ['src/components/mattercount/FormFields.tsx', '<ActionDisclosure className="gl-help"'],
   ['src/components/LegalDocument.tsx', 'data-public-disclosure="navigation"'],
-  ['src/components/orders/OrderServiceForm.tsx', 'type="file" data-public-file-field=""'],
+  // Order service delegates recovery to Drop Docs; the native picker is owned by that journey.
+  ['src/components/orders/OrderServiceForm.tsx', '<DropDocsUploadJourney recoveryOnly'],
   ['src/components/orders/DropDocsUploadJourney.tsx', 'type="file" data-public-file-field=""'],
   ['src/components/mattercount/GlTable.tsx', 'appearance="public"'],
   ['src/components/ui/IconButton.tsx', "appearance = 'workspace'"],
