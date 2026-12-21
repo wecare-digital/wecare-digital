@@ -2,9 +2,9 @@ name: Auto-merge
 # Merge eligible same-repository PRs on activity, with a scheduled fallback.
 # Workflow, release and infrastructure changes are reserved for manual merges.
 on:
-  pull_request_target:
-    branches: [wecare.digital]
-    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_run:
+    workflows: [CI]
+    types: [requested]
   push:
     branches: [wecare.digital]
   schedule:
@@ -18,17 +18,12 @@ jobs:
       group: verified-production-merge-writer
       cancel-in-progress: false
     if: >-
-      github.event_name != 'pull_request_target' ||
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: wecare.digital
-          persist-credentials: false
       - name: Merge every eligible PR
         env:
           GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}

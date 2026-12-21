@@ -284,10 +284,11 @@ class WorkflowShapeTest(unittest.TestCase):
         self.assertIn('test "$(git rev-parse HEAD^2)" = "$BASE"', self.text)
         self.assertNotIn("continue-on-error", ci)
     def test_pr_activity_merges_without_waiting_for_ci(self):
-        self.assertIn("pull_request_target:", self.merge_workflow)
+        self.assertIn("types: [requested]", self.merge_workflow)
+        self.assertNotIn("actions/checkout", self.merge_workflow)
         self.assertIn(' --match-head-commit "$head"', self.merge_workflow)
         self.assertNotIn("check-runs", self.merge_workflow)
-        self.assertNotIn("pull_request_target:", self.repair_workflow)
+        self.assertNotIn("workflow_run:", self.repair_workflow)
         self.assertNotIn("needs.repair.outputs.head", self.merge_workflow)
 
 class RepairHarnessTest(unittest.TestCase):
