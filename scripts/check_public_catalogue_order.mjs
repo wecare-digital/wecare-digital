@@ -283,3 +283,27 @@ test('Arogya Yatra keeps its UUID, SKU and public URL under the canonical slug, 
   assert.match(snap,/id:'032039ce-c4ec-5d44-8fdb-d4d9ffb91f02', name:'Arogya Yatra', slug:'elsewhere-arogya-yatra'/);
   assert.match(snap,/canonicalPath:'\/elsewhere\/arogya-yatra\/'/);
 });
+
+
+test('pending menu leaves are discoverable, uniquely referenced and remain disabled until a route is added',()=>{
+  const tree=[{sections:[{heading:'Products',links:[{label:'Elsewhere',children:[{label:'Rail',children:[{label:'PNR Status',pending:true},{label:'Journey Planner',href:'/elsewhere/rail/'}]}]}]}]}];
+  const pending=catalogue.buildPublicShopShelf(tree,[],[],resolve);
+  assert.equal(pending[0].discoveryStatus,'Coming soon');
+  assert.equal(pending[0].sku,undefined);
+  assert.equal(catalogueDisplaySku(pending[0]),browseCatalogueSku('/elsewhere/rail/pnr-status/'));
+  assert.deepEqual([...catalogue.cataloguePaletteBySlug(pending,[1,2,3,4,5]).values()],[1,2,3]);
+  tree[0].sections[0].links[0].children[0].children[0]={label:'PNR Status',href:'/elsewhere/rail/pnr-status/'};
+  const active=catalogue.buildPublicShopShelf(tree,[],[],resolve);
+  assert.equal(active[0].discoveryStatus,'Pricing not listed');
+  assert.equal(catalogueDisplaySku(active[0]),catalogueDisplaySku(pending[0]));
+});
+test('all Visa destination names and SKUs resolve from the manifest without adding separate Shop cards',()=>{
+  const guides=JSON.parse(readFileSync(new URL('../src/content/visaProducts.json',import.meta.url),'utf8'));
+  for(const guide of guides){
+    assert.ok(catalogue.findVisaDestinations(guides,guide.name).some(match=>match.sku===guide.sku),guide.name);
+    assert.deepEqual(catalogue.findVisaDestinations(guides,guide.sku),[guide]);
+  }
+  const tree=[{sections:[{heading:'Products',links:[{label:'Elsewhere',children:[{label:'Visa',children:guides.map(guide=>({label:guide.name,href:guide.path}))}]}]}]}];
+  const result=catalogue.buildPublicShopShelf(tree,[],[],resolve);
+  assert.deepEqual(result.map(row=>row.href),['/elsewhere/visa/','/shop/contribute/']);
+});

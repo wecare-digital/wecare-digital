@@ -30,6 +30,7 @@ const {origin, snapshot} = qaOrigin();
 const startRevision = await verifyQaRevision(origin);
 const catalogue = JSON.parse(await readFile(new URL('../src/content/cataloguePricing20261207.json',import.meta.url),'utf8'));
 const shopDraftSkus = new Map(catalogue.filter(row=>row.status==='draft').map(row=>[row.slug,row.sku]));
+shopDraftSkus.set('browse:/orders/#service=subscribe','SUB7Q4M2');
 const engine = process.env.PUBLIC_QA_ENGINE || 'chromium';
 if (!['chromium', 'firefox', 'webkit'].includes(engine)) throw new Error('Unsupported engine');
 const profiles = {
@@ -525,6 +526,7 @@ try {
             slug:el.getAttribute('data-shop-slug'),sku:el.getAttribute('data-shop-sku'),displaySku:el.getAttribute('data-shop-display-sku'),visibleSku:el.querySelector('.shop-card-sku strong')?.textContent||null,
             fill:getComputedStyle(el).backgroundColor,border:getComputedStyle(el).borderTopColor,
             titleAccent:el.querySelector('.shop-card-name')?getComputedStyle(el.querySelector('.shop-card-name'),'::after').backgroundColor:null,
+            discovery:el.getAttribute('data-shop-discovery'),reference:el.getAttribute('data-shop-reference'),visibleReference:el.querySelector('.shop-card-sku[data-wc-no-translate] span')?.textContent||null,actionDisabled:!!el.querySelector('.shop-card-action:disabled'),
             actionFill:el.querySelector('.shop-card-action')?getComputedStyle(el.querySelector('.shop-card-action')).backgroundColor:null,
             actionGlyph:el.querySelector('.shop-card-action')?getComputedStyle(el.querySelector('.shop-card-action'),'::after').backgroundColor:null,
           }));
@@ -546,7 +548,9 @@ try {
         if(shop.cards.some((c,i)=>c.fill!==fills[i%5]||c.border!==borders[i%5]))result.failures.push('Shop five-colour fill/border sequence is interrupted');
         if(shop.cards.some((c,i)=>c.titleAccent!==borders[i%5]||(c.href&&(c.actionFill!==borders[i%5]||c.actionGlyph!==glyphs[i%5]))))result.failures.push('Shop heading, Open or glyph differs from its five-colour pair');
         const shownSkus=shop.cards.map(c=>c.displaySku).filter(Boolean);
-        if(shop.cards.some(c=>{const expected=c.sku||shopDraftSkus.get(c.slug)||null;return c.visibleSku!==expected||c.displaySku!==expected||(expected&&!/^[A-Y0-9][A-Z0-9]{7}$/.test(expected));})||new Set(shownSkus).size!==shownSkus.length)result.failures.push('Shop visible SKU differs from registered product code or a non-product shows a fabricated reference');
+        if(shop.cards.some(c=>{const expected=c.sku||shopDraftSkus.get(c.slug)||null;return c.visibleSku!==expected||c.displaySku!==expected||(expected&&!/^[A-Y0-9][A-Z0-9]{7}$/.test(expected));})||new Set(shownSkus).size!==shownSkus.length)result.failures.push('Shop visible SKU differs from registered product code');
+        if(shop.cards.some(c=>c.displaySku ? c.reference : !/^Z[A-Z0-9]{7}$/.test(c.reference||'')||c.reference!==c.visibleReference)||new Set(shop.cards.map(c=>c.displaySku||c.reference)).size!==shop.cards.length)result.failures.push('Shop display reference is missing, duplicated or confused with a canonical SKU');
+        if(shop.cards.some(c=>c.discovery==='Coming soon' ? c.href||!c.actionDisabled : !c.href))result.failures.push('Pending Shop services must be disabled and real destinations must remain linked');
         if(shop.cards.findIndex(c=>c.href==='/elsewhere/flight/')!==shop.cards.findIndex(c=>c.href==='/elsewhere/trip/')+1)result.failures.push('Flight must immediately follow Trip');
       }
       if(route.path==='/atmos/mattercount/'){

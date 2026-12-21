@@ -1,4 +1,5 @@
 import bharatCatalogue from '../content/bharatSearchCatalogue.json' with { type: 'json' };
+import { SUBSCRIBE_SKU } from '../config/subscribe.ts';
 
 /** Reserved Z-prefixed public reference codes are NOT commerce/variant IDs.
  * Stable across menu insertion, deletion and reordering. Keep the existing
@@ -24,6 +25,7 @@ const REGISTERED_DRAFT_SKUS: Readonly<Record<string,string>> = {
   'elsewhere-rail':'ERL5K8Q2', 'elsewhere-cruise':'ECR9Q4M6',
   'niji-setu-parichay':'NJP7M4Q2', 'niji-setu-khata':'NJK6Q8M3',
   'udyam-bids':'UDB7K4Q9', 'get-kosh':'GTK8M5Q2',
+  'browse:/orders/#service=subscribe': SUBSCRIBE_SKU,
 };
 /** Genuine registered product codes only. Non-product actions show no SKU. */
 export function registeredShopSku(row: {slug?:string;sku?:string;displaySku?:string}): string | undefined {

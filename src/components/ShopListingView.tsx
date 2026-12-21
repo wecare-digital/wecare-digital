@@ -2,19 +2,20 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ORDER_REQUESTS, orderRequestMenuHref } from '../lib/orderRequestSelection';
 import { PUBLIC_NAV_COLUMNS } from '../lib/publicNavigation';
-import { buildPublicShopShelf, bharatSearchDiscoveryListings, cataloguePaletteBySlug, pinContributionLast, type ShopDisplayListing } from '../lib/publicCatalogueOrder';
+import { buildPublicShopShelf, bharatSearchDiscoveryListings, cataloguePaletteBySlug, pinContributionLast, findVisaDestinations, visaDestinationQuery, VISA_DIRECTORY_HREF, type VisaSearchDestination, type ShopDisplayListing } from '../lib/publicCatalogueOrder';
 import RotatingHero from './RotatingHero';
 import PageShell from './public/PageShell';
 import BlogSearch from './BlogSearch';
 import { PublicProgressSlider } from './PublicProgress';
 import { usePublicShelf } from './public/usePublicShelf';
 import BrandLockup from './BrandLockup';
+import Button from './ui/Button';
 import { PUBLIC_SHELF_CARD_PALETTE as SHOP_CARD_PALETTE, PUBLIC_TASK_HERO_WORDS } from '../lib/publicHeroRotation';
 import { type ShopListing } from '../content/shopProducts';
 import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
 import SearchMatchText from './SearchMatchText';
 import { MATTERCOUNT_TOOL_SEARCH_TERMS } from '../content/mattercountTools';
-import { registeredShopSku } from '../lib/catalogueDisplaySku';
+import { catalogueDisplaySku, registeredShopSku } from '../lib/catalogueDisplaySku';
 import { shopCardPrice } from '../content/shopCatalogueDisplay';
 import { shopCardDescription } from '../content/shopCardCopy';
 
@@ -61,11 +62,12 @@ const REQUEST_LISTINGS: ShopListing[] = ORDER_REQUESTS.map(item => ({
 interface ShopListingViewProps {
   /** The whole shelf, for the search box's denominator and for filtering. */
   allListings: ShopListing[];
+  visaDestinations: readonly VisaSearchDestination[];
 }
 const SHOP_LISTING_DESCRIPTION =
   'Every WECARE.DIGITAL product and service on one page, each linking to its own page.';
 
-const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings } ) => {
+const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, visaDestinations } ) => {
   /**
    * READ ?q= ON FIRST RENDER, because BlogSearch's no-JavaScript path is a GET form that
    * navigates to /shop/?q=... and because a search result page should be linkable. Done in a
@@ -100,13 +102,19 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings } ) => {
    * The menu controls membership; catalogue metadata still owns direct routes
    * and commerce. Search retains relevance, with Contribute always last if matched.
    */
+  const visaMatches = useMemo(() => filtering ? findVisaDestinations(visaDestinations, query) : [], [filtering, visaDestinations, query]);
   const visible = useMemo( () => {
     if ( !filtering ) return shelfListings;
-    return pinContributionLast( rankPublicContent( shelfListings, query, listing => listing.name, listing => {
+    const exact = shelfListings.find(listing => (registeredShopSku(listing) || catalogueDisplaySku(listing)).toLowerCase() === query.trim().toLowerCase());
+    if (exact) return [exact];
+    const visa = visaMatches.length ? shelfListings.find(listing => listing.href === VISA_DIRECTORY_HREF) : undefined;
+    if (visa && visaMatches.some(match => match.sku.toLowerCase() === query.trim().toLowerCase())) return [visa];
+    const ranked = rankPublicContent( shelfListings, query, listing => listing.name, listing => {
       const leaf = listing.name.split( '·' ).pop()?.trim() || listing.name;
-      return [ listing.blurb, shopCardDescription(listing), shopCategory(listing), registeredShopSku(listing) || '', listing.sku || '', ...( NAV_DISCOVERY[ leaf ] || [] ), ...(listing.href === '/atmos/mattercount/' ? MATTERCOUNT_TOOL_SEARCH_TERMS : []) ];
-    } ) );
-  }, [ filtering, query, shelfListings ] );
+      return [ listing.blurb, shopCardDescription(listing), shopCategory(listing), registeredShopSku(listing) || catalogueDisplaySku(listing), listing.sku || '', ...( NAV_DISCOVERY[ leaf ] || [] ), ...(listing.href === '/atmos/mattercount/' ? MATTERCOUNT_TOOL_SEARCH_TERMS : []) ];
+    } );
+    return pinContributionLast(visa ? [visa, ...ranked.filter(row => row.slug !== visa.slug)] : ranked);
+  }, [ filtering, query, shelfListings, visaMatches ] );
 
   const { shelfRef, shelfProgress, canScrollShelf, measureShelf, scrollShelf } = usePublicShelf<HTMLElement>( visible );
 
@@ -135,7 +143,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings } ) => {
           action="/shop/"
           inputId="shop-q"
           label="Search the shop"
-          placeholder="Search services"
+          placeholder="Search services, destinations or SKU"
           noun="products"
         />
 
@@ -150,9 +158,17 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings } ) => {
             onScroll={ measureShelf }
             data-progress-ready={ canScrollShelf ? 'true' : undefined }
           >
-            { visible.map( listing => (
-              <ShopCard key={listing.slug} listing={listing} query={query} palette={cardPaletteBySlug.get(listing.slug)} />
-            ) ) }
+            { visible.map( listing => {
+              const isVisa = listing.href === VISA_DIRECTORY_HREF;
+              const destinationQuery = isVisa && visaMatches.length
+                ? (visaMatches.length === 1 ? visaMatches[0].sku : visaDestinationQuery(query)) : '';
+              return <ShopCard key={listing.slug} listing={listing} query={query} showReference palette={cardPaletteBySlug.get(listing.slug)}
+                description={isVisa ? `Visa preparation · ${visaDestinations.length} destinations` : undefined}
+                detail={isVisa && visaMatches.length ? (visaMatches.length === 1
+                  ? `${visaMatches[0].name} · ${visaMatches[0].sku}`
+                  : `${visaMatches.length} matching destinations`) : undefined}
+                actionHref={destinationQuery ? VISA_DIRECTORY_HREF + '?q=' + encodeURIComponent(destinationQuery) : undefined} />;
+            } ) }
           </section>
           { canScrollShelf && <div className="shop-progress" data-public-shelf-progress="">
             <PublicProgressSlider value={ shelfProgress } step={ 0.1 } onChange={ scrollShelf }
@@ -168,6 +184,10 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings } ) => {
           .shop-in :global(.bs){margin:0}
           .shop-shelf{display:flex;flex-direction:column;min-width:0;max-width:100%;gap:0}
           .shop-price-note{margin:0;font-size:var(--public-meta-size);color:var(--public-muted)}
+          @keyframes shopReveal{from{opacity:.65}to{opacity:1}}
+          @media(prefers-reduced-motion:no-preference){
+            .shop-grid :global(.shop-card){animation:shopReveal .28s ease both}
+          }
           @media(forced-colors:active){.shop-grid:focus-visible{outline-color:Highlight}}
         `}</style>
       </div>
@@ -177,25 +197,31 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings } ) => {
 
 export default ShopListingView;
 
-export function ShopCard({listing,query,palette,description,price}:{
+export function ShopCard({listing,query,palette,description,price,detail,actionHref,showReference = false}:{
   listing:ShopDisplayListing; query:string; palette?:{fill:string;accent:string};
-  description?:string; price?:string;
+  description?:string; price?:string; detail?:string; actionHref?:string; showReference?:boolean;
 }) {
+  const reference = showReference && !registeredShopSku(listing) ? catalogueDisplaySku(listing) : undefined;
+  const pending = listing.discoveryStatus === 'Coming soon';
   return (
               <article className="shop-card" data-public-shelf-card="" data-public-shelf-palette="commerce"
                 data-shop-discovery={ listing.discoveryStatus || undefined }
                 data-shop-sku={ listing.displaySku || listing.sku }
                 data-shop-slug={ listing.slug }
                 data-shop-display-sku={ registeredShopSku(listing) }
+                data-shop-reference={reference}
                 style={ { '--shop-card-fill': palette?.fill, '--shop-card-accent': palette?.accent, '--shop-card-glyph-fill': palette?.accent === 'var(--public-brand-lime)' ? 'var(--public-action-primary-glyph-fill)' : palette?.fill } as React.CSSProperties }>
                 <div className="shop-card-mark" aria-hidden="true"><BrandLockup compact iconOnly /></div>
                 <h2 className="shop-card-name"><SearchMatchText text={ listing.name } query={ query } /></h2>
                 <p className="shop-card-tag">{ description ?? shopCardDescription(listing) }</p>
+                {detail && <p className="shop-card-sku shop-card-match"><SearchMatchText text={detail} query={query} /></p>}
                 { (price ?? shopCardPrice(listing.slug, registeredShopSku(listing))) && <p className="shop-card-price">{ (price ?? shopCardPrice(listing.slug, registeredShopSku(listing))) }</p> }
                 { listing.discoveryStatus === 'Free tool' && <p className="shop-card-sku">Free public information tools</p> }
                 { registeredShopSku(listing) && <p className="shop-card-sku" data-wc-no-translate="true">SKU: <strong>{ registeredShopSku(listing) }</strong></p> }
+                { reference && <p className="shop-card-sku" data-wc-no-translate="true">REF: <span>{reference}</span></p> }
                 <div className="shop-card-actions">
-                  <Link className="shop-card-action" data-wc-action="primary" data-wc-action-arrow="" href={ listing.href } prefetch={ false } aria-label={ ( listing.href.startsWith('/orders/') ? 'Open in Orders: ' : 'Open ' ) + listing.name }>Open</Link>
+                  {pending ? <Button variant="bare" className="shop-card-action" data-wc-action="primary" data-wc-action-arrow="" type="button" disabled>Coming soon</Button>
+                    : <Link className="shop-card-action" data-wc-action="primary" data-wc-action-arrow="" href={ actionHref || listing.href } prefetch={ false } aria-label={ ( listing.href.startsWith('/orders/') ? 'Open in Orders: ' : 'Open ' ) + listing.name }>Open</Link>}
                 </div>
               <style jsx>{`
           .shop-card{
@@ -209,7 +235,8 @@ export function ShopCard({listing,query,palette,description,price}:{
 
           .shop-card-price{margin:0;font-size:var(--public-supporting-size);font-weight:600;color:var(--public-brand-green);overflow-wrap:anywhere}
           .shop-card-sku{margin:0;font-size:var(--public-meta-size);font-weight:400;line-height:1.35;color:var(--public-brand-green);overflow-wrap:anywhere}
-          .shop-card-sku strong{font-weight:600}
+          .shop-card-sku strong,.shop-card-sku span{font-weight:600}
+          .shop-card-match{overflow-wrap:anywhere}
           .shop-card-actions{display:flex;align-items:center;min-width:0;margin-top:auto;padding-top:0}
           .shop-card .shop-card-actions :global(.shop-card-action){
             /* Shop-only palette exception through the shared V6 action geometry. */
@@ -219,10 +246,12 @@ export function ShopCard({listing,query,palette,description,price}:{
             display:inline-flex;align-items:center;box-sizing:border-box;min-height:var(--public-form-control-height);min-width:0;max-width:100%;width:100%;
             overflow-wrap:anywhere;white-space:normal;text-decoration:none;
           }
+          @media(prefers-reduced-motion:no-preference){.shop-card :global(.shop-card-action){transition:transform .18s ease}}
+          .shop-card :global(.shop-card-action:disabled){cursor:default;opacity:.65;transform:none}
           @media(hover:hover) and (pointer:fine){
-            .shop-card .shop-card-actions :global(.shop-card-action:hover){text-decoration:underline;box-shadow:none}
+            .shop-card .shop-card-actions :global(.shop-card-action:not(:disabled):hover){text-decoration:underline;box-shadow:none}
           }
-          .shop-card .shop-card-actions :global(.shop-card-action:active){transform:scale(.98);box-shadow:none}
+          .shop-card .shop-card-actions :global(.shop-card-action:not(:disabled):active){transform:scale(.98);box-shadow:none}
           .shop-card .shop-card-actions :global(.shop-card-action:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px}
           @media(forced-colors:active){
             .shop-card-name::after{background:CanvasText}
