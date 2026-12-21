@@ -1,4 +1,5 @@
 """F009a data exchange. Only the inbound completion can trigger a fare request."""
+from functools import lru_cache
 import hashlib
 import json
 import re
@@ -52,15 +53,86 @@ def _matches(digest, query, code):
     return expiry > time.monotonic() and code in codes
 
 
-def _places(client, digest, query):
+# Public airport choices only. The existing TTL table expires rows on lastUpdatedAt.
+# Selection evidence stays separate and sender-bound. Never persist free-text input.
+_AIRPORT_TABLE = "stack-wecare-digital-RateLimitTable"
+_AIRPORT_TTL = 86400
+
+
+@lru_cache(maxsize=2)
+def _airport_client(service):
+    return boto3.client(service, config=Config(connect_timeout=0.5,
+                        read_timeout=5 if service == "lambda" else 0.5,
+                        retries={"total_max_attempts": 1}))
+
+
+def _charge_airport_hit(db, digest):
+    # Same atomic counter as travel-flights._enforce_ip_rate_limit("wa-places").
+    # Cache misses are already charged there. Fail closed on counter errors.
+    now = int(time.time())
+    visitor = hashlib.sha256(("wa-" + digest).encode()).hexdigest()[:32]
+    key = f"wa-places:ipmin:{visitor}:{now // 60}"
+    db.update_item(TableName=_AIRPORT_TABLE, Key={"id": {"S": key}},
+                   UpdateExpression="SET lastUpdatedAt = :exp, expiresAt = :exp, channel = :ch ADD messageCount :one",
+                   ConditionExpression="attribute_not_exists(messageCount) OR messageCount < :limit",
+                   ExpressionAttributeValues={":exp": {"N": str(now + 600)}, ":one": {"N": "1"},
+                                              ":limit": {"N": "24"}, ":ch": {"S": "travel-flights"}})
+
+
+def _cached_airports(db, key):
+    try:
+        item = db.get_item(TableName=_AIRPORT_TABLE, Key=key).get("Item", {})
+        if not time.time() < int(item["lastUpdatedAt"]["N"]) <= time.time() + _AIRPORT_TTL:
+            return None
+        rows = json.loads(item["airports"]["S"])
+        if (isinstance(rows, list) and 1 <= len(rows) <= 8 and
+                all(isinstance(row, dict) and set(row) <= {"iataCode", "cityName", "name"}
+                    and re.fullmatch("[A-Z]{3}", row["iataCode"])
+                    and all(isinstance(v, str) and len(v) <= 150 for v in row.values()) for row in rows)):
+            return rows
+    except Exception:
+        # An unavailable cache must still go through the normal limited lookup.
+        return None
+    return None
+
+
+def _lookup(client, digest, query):
+    folded = query.strip().casefold()
+    if (not query.isascii() or not re.fullmatch("[0-9a-f]{64}", digest) or
+            not (intent.known(folded) or re.fullmatch("[a-z]{3}", folded))):
+        return _places(client, digest, query)
+    db = _airport_client("dynamodb")
+    key = {"id": {"S": "wdf1:airports:v1:" + hashlib.sha256(folded.encode()).hexdigest()}}
+    rows = _cached_airports(db, key)
+    if rows:
+        _charge_airport_hit(db, digest)
+        return _airport_choices(rows, query)
+    return _places(client, digest, query, cache=(db, key))
+
+
+def _places(client, digest, query, cache=None):
     event = {"f009SenderDigest": digest, "queryStringParameters": {"keyword": query, "subType": "AIRPORT"}}
     result = client.invoke(FunctionName="wecare-travel-flights:live", InvocationType="RequestResponse",
                            Payload=json.dumps(event).encode())
     response = json.load(result["Payload"])
     if response.get("statusCode") != 200:
         raise ValueError("Airport lookup unavailable")
+    rows = json.loads(response["body"])["places"][:8]
+    choices = _airport_choices(rows, query)
+    if choices and cache:
+        db, key = cache
+        public = [{field: row.get(field) or "" for field in ("iataCode", "cityName", "name")} for row in rows]
+        try:
+            db.put_item(TableName=_AIRPORT_TABLE, Item={**key, "airports": {"S": json.dumps(public)},
+                        "lastUpdatedAt": {"N": str(int(time.time()) + _AIRPORT_TTL)}})
+        except Exception:
+            pass  # The provider already returned validated choices.
+    return choices
+
+
+def _airport_choices(rows, query):
     matches = {}
-    for place in json.loads(response["body"])["places"][:8]:
+    for place in rows:
         code = place.get("iataCode") or ""
         if re.fullmatch("[A-Z]{3}", code):
             name = place.get("name") or place.get("cityName") or code
@@ -77,10 +149,10 @@ def _places(client, digest, query):
 
 
 def airports(digest, origin, destination):
-    client = boto3.client("lambda", config=Config(connect_timeout=1, read_timeout=5,
-                                                   retries={"total_max_attempts": 1}))
+    client = _airport_client("lambda")
+    _airport_client("dynamodb")  # Initialise the SDK session before starting worker threads.
     with ThreadPoolExecutor(max_workers=2) as pool:
-        jobs = [pool.submit(_places, client, digest, q) for q in (origin, destination)]
+        jobs = [pool.submit(_lookup, client, digest, q) for q in (origin, destination)]
         return [job.result() for job in jobs]
 
 
@@ -440,9 +512,10 @@ def _summary(legs, digest):
         try:
             client = boto3.client("lambda", config=Config(connect_timeout=1, read_timeout=2,
                                                            retries={"total_max_attempts": 1}))
+            _airport_client("dynamodb")
             with ThreadPoolExecutor(max_workers=7) as pool:
                 for code in missing[:7]:
-                    pool.submit(_places, client, digest, code)
+                    pool.submit(_lookup, client, digest, code)
         except Exception:
             pass
     rows = []
@@ -600,8 +673,9 @@ def _describe(query, digest, selection=None, existing=None):
             raise ValueError
         selected = selection.get("airport") if selection else None
         codes = {}
+        _airport_client("dynamodb")
         with ThreadPoolExecutor(max_workers=7) as pool:
-            jobs = {p: pool.submit(_places, client, digest, p) for p in places}
+            jobs = {p: pool.submit(_lookup, client, digest, p) for p in places}
             for p, job in jobs.items():
                 found = job.result()
                 exact = [x for x in found if x["id"] == p.upper()]
@@ -666,8 +740,9 @@ def _verify_codes(codes, digest):
     try:
         client = boto3.client("lambda", config=Config(connect_timeout=1, read_timeout=3,
                                                        retries={"total_max_attempts": 1}))
+        _airport_client("dynamodb")
         with ThreadPoolExecutor(max_workers=7) as pool:
-            jobs = {code: pool.submit(_places, client, digest, code) for code in codes}
+            jobs = {code: pool.submit(_lookup, client, digest, code) for code in codes}
             for code, job in jobs.items():
                 if not any(row["id"] == code for row in job.result()):
                     return False
