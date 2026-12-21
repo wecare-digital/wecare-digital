@@ -470,7 +470,9 @@ try {
         result.failures.push('Policy details reversed Checkout colour mismatch: '+JSON.stringify(result.policySurfaces));
       const reachedPath = new URL(page.url()).pathname;
       const policyForReachedPath = policyForPublicPath(reachedPath);
-      if (policyForReachedPath) {
+      if (reachedPath === '/') {
+        if (await page.locator('details.wc-policy,.public-policy-tail').count()) result.failures.push('Unexpected Home policy disclosure');
+      } else if (policyForReachedPath) {
         const details = page.locator('details.wc-policy');
         const count = await details.count();
         if (count !== 1) result.failures.push('Expected exactly one legal/service Policy details disclosure, found '+count);

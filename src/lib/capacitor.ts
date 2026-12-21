@@ -12,7 +12,6 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { Browser } from '@capacitor/browser';
-import { Keyboard } from '@capacitor/keyboard';
 import { publicNativeDestination, closePublicNativeOverlay } from './publicNativeDestination';
 
 /* ── Helpers ── */
@@ -126,9 +125,9 @@ export async function requestPushPermission(
 /* ── Status Bar ── */
 async function configureStatusBar(dark = true, backgroundColor = '#1a1a1a') {
   if (!isNative()) return;
-  await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light });
+  await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => {});
   if (isAndroid()) {
-    await StatusBar.setBackgroundColor({ color: backgroundColor });
+    await StatusBar.setBackgroundColor({ color: backgroundColor }).catch(() => {});
   }
 }
 
@@ -214,22 +213,6 @@ function initBackButton(goBack: () => void, publicShell = false) {
   });
 }
 
-/* ── Keyboard ── */
-function initKeyboard(
-  onShow?: (height: number) => void,
-  onHide?: () => void,
-) {
-  if (!isNative()) return;
-
-  Keyboard.addListener('keyboardWillShow', (info) => {
-    onShow?.(info.keyboardHeight);
-  });
-
-  Keyboard.addListener('keyboardWillHide', () => {
-    onHide?.();
-  });
-}
-
 /* ── Master Init ── */
 interface InitCapacitorOptions {
   push: (path: string) => void;
@@ -255,14 +238,15 @@ export async function initCapacitor(opts: InitCapacitorOptions) {
   if (!isNative()) return;
 
   await configureStatusBar(true, opts.statusBarBackground || '#1a1a1a');
-  await hideSplash();
+  await hideSplash().catch(() => {});
   const info = await App.getInfo().catch(() => undefined);
   const staffShell = info?.id === 'wecare.digital' || info?.id === 'digital.wecare.stackcrm';
   const publicShell = !staffShell && info?.name === 'WECARE.DIGITAL' && !!info.id;
-  if (publicShell) await initPublicDeepLinks((path) => opts.push(path));
+  if (publicShell) await initPublicDeepLinks((path) => opts.push(path)).catch(() => {});
   else if (staffShell) initDeepLinks((path) => opts.push(path));
   initBackButton(() => opts.back(), publicShell);
-  initKeyboard();
+  // Native keyboard resize is configured by Capacitor. No empty bridge listeners.
+  // Consumers may opt into keyboard events when they actually need callbacks.
 
   // Push: only armed when the caller supplies a token sink, and only for a device that already
   // granted permission - initPushNotifications never shows the OS prompt (see its note).

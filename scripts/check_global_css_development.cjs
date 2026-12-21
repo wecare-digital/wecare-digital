@@ -104,13 +104,13 @@ test('public-lite also excludes explicitly staff-only authenticated surface root
   assert.match(result.css, /:not\(\.contacts-auth-modal\)/);
 });
 
-test('public policy tail stays dynamically split with SSR; Home and transaction pages share the tail', () => {
+test('public policy tail stays dynamically split with SSR; Home is excluded and transaction pages retain the tail', () => {
   const app=readFileSync(join(__dirname,'..','src/pages/_app.tsx'),'utf8');
   assert.match(app,/const PublicPolicyDetails = dynamic\( \(\) => import\( '\.\.\/components\/public\/PublicPolicyDetails' \) \);/);
-  assert.match(app,/<Component \{ \.\.\.pageProps \} \/>[^<]*<ErrorBoundary fallback=\{ null \}><PublicPolicyDetails \/><\/ErrorBoundary>/);
-  assert.doesNotMatch(app,/\{ router\.pathname !== '\/' && <ErrorBoundary fallback=\{ null \}><PublicPolicyDetails/);
+  assert.match(app,/<Component \{ \.\.\.pageProps \} \/>[^<]*\{ router\.pathname !== '\/' && <ErrorBoundary fallback=\{ null \}><PublicPolicyDetails \/><\/ErrorBoundary> \}/);
   const resolver=readFileSync(join(__dirname,'..','src/content/publicPolicyDetails.ts'),'utf8');
   assert.match(resolver,/if \( pathname === '\/404' \) return null;/);
+  assert.match(resolver,/if \( pathname === '\/' \) return null;/);
   const policies=JSON.parse(readFileSync(join(__dirname,'..','src/content/productDataPolicies.json'),'utf8'));
   assert.equal(policies['/'].commerce,false);
   assert.deepEqual(policies['/'].rows.map(row=>row.label),['Applicable policies']);

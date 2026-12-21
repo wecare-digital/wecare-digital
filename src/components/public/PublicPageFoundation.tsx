@@ -20,9 +20,8 @@ export default function PublicPageFoundation(): React.ReactElement {
     // Browser scrolling can otherwise leave keyboard focus behind the fixed
     // header or dock. Do not intervene inside a modal or move pointer focus.
     let frame = 0;
-    const reveal = ( event: FocusEvent ) => {
-      const target = event.target;
-      if ( !( target instanceof HTMLElement ) || !target.matches( ':focus-visible' ) ) return;
+    const revealTarget = ( target: EventTarget | null, keyboardResize = false ) => {
+      if ( !( target instanceof HTMLElement ) || ( !keyboardResize && !target.matches( ':focus-visible' ) ) ) return;
       cancelAnimationFrame( frame );
       frame = requestAnimationFrame( () => {
         if ( document.activeElement !== target || target.closest( 'header.hdr,.wc-langbar,.lgd-return-to-contents,dialog,[role="dialog"]' ) ) return;
@@ -40,8 +39,19 @@ export default function PublicPageFoundation(): React.ReactElement {
         }
       } );
     };
+    const reveal = ( event: FocusEvent ) => revealTarget( event.target );
+    let lastHeight = window.visualViewport?.height || window.innerHeight;
+    const keyboardResize = () => {
+      const height = window.visualViewport?.height || window.innerHeight;
+      const shrank = height < lastHeight - 40;
+      lastHeight = height;
+      const active = document.activeElement;
+      // Touch keyboard opening can obscure an editable even when focus-visible is false.
+      if ( shrank && active?.matches( 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),textarea,[contenteditable=true]' ) ) revealTarget( active, true );
+    };
     document.addEventListener( 'focusin', reveal );
-    return () => { cancelAnimationFrame( frame ); document.removeEventListener( 'focusin', reveal ); };
+    window.visualViewport?.addEventListener( 'resize', keyboardResize );
+    return () => { cancelAnimationFrame( frame ); document.removeEventListener( 'focusin', reveal ); window.visualViewport?.removeEventListener( 'resize', keyboardResize ); };
   }, [] );
   return <>
     <style jsx global>{`

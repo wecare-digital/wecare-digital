@@ -166,8 +166,8 @@ const BLOG_POST_POLICY: PublicPolicyCopy = {
 
 export function publicPolicyDetailsForRoute( pathname: string ): PublicPolicyCopy | null {
   if ( pathname === '/404' ) return null;
-  // Home uses only the non-commerce Applicable policies row and its registered links.
-  if ( pathname === '/' ) return { shipping: '', returns: '', refunds: '', disclaimer: '' };
+  // Owner-approved Home exception: the legal destinations remain in the registry and navigation.
+  if ( pathname === '/' ) return null;
   if ( pathname === '/orders' ) return ORDERS_POLICY_DETAILS;
   if ( pathname === '/elsewhere/visa' || pathname === '/elsewhere/visa/[country]' ) return VISA_POLICY_DETAILS;
   if ( pathname === '/shop/[slug]' || EMBEDDED_POLICY_ROUTES.has( pathname ) ) return null;

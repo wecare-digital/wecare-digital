@@ -981,9 +981,9 @@ try {
           }
           {
             const policies = page.locator('details.wc-policy');
-            assert.equal(await policies.count(), 1, name + ': missing or duplicate Policy details');
+            assert.equal(await policies.count(), route.path === '/' ? 0 : 1, name + ': Home-only policy exclusion');
             assert.equal(await page.locator('.public-share').count(), 1, name + ': shared action rail');
-            {
+            if (route.path !== '/') {
               assert.equal((await policies.locator('summary').innerText()).trim(), 'Policy details',
                 name + ': incorrect policy summary');
               const policySummary=policies.locator('summary');
