@@ -44,3 +44,32 @@ def test_wdf_asset_identity():
         assert capabilities[plan] == capability
         assert CANONICAL_FLOWS[capability][:2] == (flow_id, meta_status)
     assert "2684704509047883" not in {row[2] for row in assets}
+
+
+def test_unified_audit_snapshot():
+    """The dated exports must agree even when later plans are appended."""
+    import csv
+    from collections import Counter
+    from html import unescape
+
+    folder = ROOT / "docs/whatsapp"
+    audit = folder / "audit-2026-12-21"
+    master = (folder / "WDF-UNIFIED.md").read_text()
+    with (audit / "flows.csv").open(encoding="utf-8-sig", newline="") as source:
+        rows = list(csv.DictReader(source))
+    cards = (audit / "register.html").read_text().split("<article ")[1:]
+    table = [line for line in master.splitlines() if line.startswith("| WDF-")]
+    assert len(rows) == len(cards) == len(table) == 52
+    assert Counter(row["Plan stage"] for row in rows) == {
+        "Published": 1, "Proposed": 39, "Migration review": 8, "Protected review": 4}
+    assert sum(int(row["New Flow candidates"]) for row in rows) == 39
+    assert len({row["Meta ID (text)"] for row in rows if row["Meta ID (text)"].isdigit()}) == 9
+    for i, (row, card, line) in enumerate(zip(rows, cards, table), 1):
+        assert row["Plan"] == f"WDF-{i}"
+        assert [cell.strip() for cell in line.strip("|").split("|")] == [
+            row[key] for key in ("Plan", "Product or service", "Plan stage", "New Flow candidates",
+                                 "Keyword candidate only", "Recommendation")]
+        content = unescape(card.split("</article>")[0])
+        assert all(value in content for value in row.values())
+    for name in ("README.md", "WDF-STANDARD.md"):
+        assert "(WDF-UNIFIED.md)" in (folder / name).read_text()
