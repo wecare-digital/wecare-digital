@@ -139,7 +139,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         </ul>
                         <h3 style={ { fontSize: fontSize.h3, marginBlock: space[3] } }>Share acceptance checklist</h3>
                         <ul style={ { paddingInlineStart: space[5], display: 'grid', gap: space[2] } }>
-                            <li>Keep the approved three circular Contribute, Subscribe and Share actions, with 48px targets and real accessible names.</li>
+                            <li>Keep the approved four circular Contribute, Subscribe, Review and Share actions, with 48px targets and real accessible names.</li>
                             <li>Share only the public canonical URL and validated mode/tool/tab/state where supported; discard unrelated query values and fragments. Never expose customer or staff data.</li>
                             <li>Test WhatsApp handoff, successful and denied copy, unavailable Clipboard, native-share support, user cancellation and actual failure; show one truthful contextual result with recovery.</li>
                             <li>Check menu anchors, logical direction, focus restoration, long labels and reflow; no provider calls or sharing actions from this reference.</li>
