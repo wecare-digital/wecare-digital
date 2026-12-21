@@ -96,6 +96,8 @@ const Header: React.FC = () => {
   const [ open, setOpen ] = useState( false );
   const [ query, setQuery ] = useState( '' );
   const [ familyOverrides, setFamilyOverrides ] = useState<Record<string, boolean>>( {} );
+  // undefined follows the current page; null explicitly closes every product family.
+  const [ productFamilyOverride, setProductFamilyOverride ] = useState<string | null | undefined>( undefined );
   const [ showProductsMore, setShowProductsMore ] = useState( false );
   const [ productsOverflowing, setProductsOverflowing ] = useState( false );
   const [ localizedSearchText, setLocalizedSearchText ] = useState<Record<string, string>>( {} );
@@ -171,6 +173,7 @@ const Header: React.FC = () => {
     setOpen( false );
     setQuery( '' );
     setFamilyOverrides( {} );
+    setProductFamilyOverride( undefined );
     setLocalizedSearchText( {} );
     setShowProductsMore( false );
     setProductsOverflowing( false );
@@ -341,7 +344,7 @@ const Header: React.FC = () => {
   useEffect( () => {
     if ( !open || searching || typeof window === 'undefined' ) return;
     const scroller = rootRef.current?.querySelector<HTMLElement>( '.nav-products-scroll' );
-    const active = scroller?.querySelector<HTMLElement>( '.nav-item.active' );
+    const active = Array.from( scroller?.querySelectorAll<HTMLElement>( '.nav-item.active' ) || [] ).find( item => !item.closest( '[inert]' ) );
     if ( !scroller || !active ) return;
     const box = scroller.getBoundingClientRect();
     const row = active.getBoundingClientRect();
@@ -386,8 +389,13 @@ const Header: React.FC = () => {
           const limitPx = Math.min( mobile ? 364 : 322, Math.max( mobile ? 104 : 92, budget + 6 ) );
           const origin = scroller.getBoundingClientRect().top - scroller.scrollTop;
           let fit = 0;
+          const panels = Array.from( scroller.querySelectorAll<HTMLElement>( '[data-nav-product-panel]' ) )
+            .map( panel => ({ panel, bottom: panel.getBoundingClientRect().bottom }) );
           for ( const item of Array.from( scroller.querySelectorAll<HTMLElement>( '.nav-item' ) ) ) {
+            if ( item.closest( '[inert]' ) ) continue;
             const row = item.getBoundingClientRect();
+            // Animated panels may still clip their expanded rows.
+            if ( panels.some( ({ panel, bottom }) => panel.contains( item ) && row.bottom > bottom + 1 ) ) continue;
             if ( !row.height ) continue;
             const edge = Math.ceil( row.bottom - origin );
             if ( edge > limitPx ) break;
@@ -405,7 +413,7 @@ const Header: React.FC = () => {
     const frame = window.requestAnimationFrame( () => {
       update();
       // The existing active-row reveal must use the fitted rail, not the old ceiling.
-      const active = scroller.querySelector<HTMLElement>( '.nav-item.active' );
+      const active = Array.from( scroller.querySelectorAll<HTMLElement>( '.nav-item.active' ) ).find( item => !item.closest( '[inert]' ) );
       if ( active ) {
         const box = scroller.getBoundingClientRect();
         const row = active.getBoundingClientRect();
@@ -418,14 +426,14 @@ const Header: React.FC = () => {
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver( update ) : null;
     if ( content ) observer?.observe( content );
     if ( panel ) observer?.observe( panel );
-    scroller.querySelectorAll( '.nav-item' ).forEach( item => observer?.observe( item ) );
+    scroller.querySelectorAll( '.nav-item,[data-nav-product-panel]' ).forEach( item => observer?.observe( item ) );
     return () => {
       observer?.disconnect();
       window.cancelAnimationFrame( frame );
       scroller.removeEventListener( 'scroll', update );
       window.removeEventListener( 'resize', update );
     };
-  }, [ currentPath, familyOverrides, open, searching ] );
+  }, [ currentPath, familyOverrides, productFamilyOverride, open, searching ] );
 
   const scrollProductsForward = useCallback( () => {
     if ( typeof window === 'undefined' ) return;
@@ -667,8 +675,19 @@ const Header: React.FC = () => {
                           )
                         );
 
+                        const selectedProductFamily = isProducts
+                          ? ( productFamilyOverride === undefined ? section.links.find( link => link.children?.some( isActive ) )?.label : productFamilyOverride )
+                          : undefined;
+                        const renderPanel = ( id: string, expanded: boolean, children: React.ReactNode, nested = false ) => (
+                          <div id={id} className={isProducts ? 'nav-family-children nav-product-panel' : 'nav-family-children'}
+                            hidden={isProducts ? undefined : !expanded} data-nav-product-panel={isProducts ? '' : undefined}
+                            data-expanded={isProducts ? expanded : undefined} inert={isProducts ? !expanded : undefined}
+                            aria-hidden={isProducts ? !expanded : undefined} style={nested ? {paddingInlineStart: 12} : undefined}>
+                            {isProducts ? <div className="nav-product-panel-inner">{children}</div> : children}
+                          </div>
+                        );
                         const items = section.links.map( link => {
-                          const familyOpen = familyOverrides[ link.label ] ?? Boolean( link.children?.some( isActive ) );
+                          const familyOpen = isProducts ? selectedProductFamily === link.label : ( familyOverrides[ link.label ] ?? Boolean( link.children?.some( isActive ) ) );
                           const familyId = `nav-family-${columnIndex}-${sectionIndex}-${link.label.toLowerCase().replace( /[^a-z0-9]+/g, '-' )}`;
                           return (
                           <div
@@ -710,7 +729,9 @@ const Header: React.FC = () => {
                             ) : (
                               <Button data-wcs="components-header" variant="bare" className="nav-item nav-family-label"
                                 aria-expanded={ familyOpen } aria-controls={ familyId }
-                                onClick={ () => setFamilyOverrides( previous => ( { ...previous, [ link.label ]: !familyOpen } ) ) }>
+                                onClick={ () => isProducts
+                                  ? setProductFamilyOverride( familyOpen ? null : link.label )
+                                  : setFamilyOverrides( previous => ( { ...previous, [ link.label ]: !familyOpen } ) ) }>
                                 { (
                                   <svg
                                     className={ `nav-row-icon ${FILLED_NAV_ICON_LABELS.has( link.label ) ? 'nav-row-icon-material' : ''}`.trim() }
@@ -730,8 +751,7 @@ const Header: React.FC = () => {
                               </Button>
                             ) }
 
-                            { link.children?.length ? <div className="nav-family-children" id={ familyId } hidden={ !familyOpen }>
-                            { link.children.map( function renderChild( child: NavLink ): React.ReactNode {
+                            { link.children?.length ? renderPanel( familyId, familyOpen, link.children.map( function renderChild( child: NavLink ): React.ReactNode {
                               if ( child.children ) {
                                 const id = familyId + '-' + child.label;
                                 const expanded = familyOverrides[id] ?? isActive(child);
@@ -744,9 +764,7 @@ const Header: React.FC = () => {
                                       <path d={ROW_CHEVRON_PATH} />
                                     </svg>
                                   </Button>
-                                  <div id={id} className="nav-family-children" hidden={!expanded} style={{paddingInlineStart: 12}}>
-                                    {child.children.map(renderChild)}
-                                  </div>
+                                  {renderPanel(id, expanded, child.children.map(renderChild), true)}
                                 </div>;
                               }
                               if (child.pending && !child.href) return (
@@ -779,8 +797,7 @@ const Header: React.FC = () => {
                                 <span className="nav-item-label">{ child.label }</span>
                               </a>
                               );
-                            } ) }
-                            </div> : null }
+                            } ) ) : null }
                           </div>
                           );
                         } );
@@ -1221,6 +1238,14 @@ const Header: React.FC = () => {
         .nav-family-label[aria-expanded='true'] .nav-row-chevron,.nav-section-toggle[aria-expanded='true'] .nav-row-chevron{transform:rotate(90deg)} :global([data-wcs="components-header"].nav-family-label[aria-expanded='true']) .nav-row-chevron, :global([data-wcs="components-header"].nav-section-toggle[aria-expanded='true']) .nav-row-chevron{transform:rotate(90deg)}
         :global([dir='rtl']) .nav-family-label:not([aria-expanded='true']) .nav-row-chevron,:global([dir='rtl']) .nav-section-toggle:not([aria-expanded='true']) .nav-row-chevron{transform:scaleX(-1)} :global([dir='rtl']) :global([data-wcs="components-header"].nav-family-label:not([aria-expanded='true'])) .nav-row-chevron, :global([dir='rtl']) :global([data-wcs="components-header"].nav-section-toggle:not([aria-expanded='true'])) .nav-row-chevron{transform:scaleX(-1)}
         .nav-family-children[hidden],.nav-section-children[hidden]{display:none}
+        /* Products-only accordion: the existing arrows and rows retain their exact styling.
+           Inert blocks interaction immediately, even while the closing panel is animated. */
+        .nav-product-panel{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .28s cubic-bezier(.2,.75,.25,1),opacity .2s ease,visibility 0s linear .28s}
+        .nav-product-panel[data-expanded='true']{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .28s cubic-bezier(.2,.75,.25,1),opacity .2s ease,visibility 0s}
+        .nav-product-panel-inner{min-height:0;overflow:hidden}
+        .nav-product-panel[inert] :global(.nav-item){scroll-snap-align:none}
+        .nav-group-products :global(.nav-row-chevron){transition:transform .28s cubic-bezier(.2,.75,.25,1)}
+        @media(prefers-reduced-motion:reduce){.nav-product-panel,.nav-product-panel[data-expanded='true'],.nav-group-products :global(.nav-row-chevron){transition:none}}
         .nav-section-toggle{width:100%;box-sizing:border-box;background:none;border:0;border-radius:var(--public-nav-radius);font-family:inherit;text-align:start;cursor:pointer} :global([data-wcs="components-header"].nav-section-toggle){width:100%;box-sizing:border-box;background:none;border:0;border-radius:var(--public-nav-radius);font-family:inherit;text-align:start;cursor:pointer}
         .nav-section-toggle span{flex:1;min-width:0;overflow-wrap:anywhere} :global([data-wcs="components-header"].nav-section-toggle) span{flex:1;min-width:0;overflow-wrap:anywhere}
         .nav-section-toggle:not(.active):hover{background:var(--public-nav-hover)} :global([data-wcs="components-header"].nav-section-toggle:not(.active):hover){background:var(--public-nav-hover)}
