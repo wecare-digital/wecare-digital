@@ -122,22 +122,50 @@ const Header: React.FC = () => {
     stopProductAnchor();
     const rail = button.closest<HTMLElement>( '.nav-products-scroll' );
     if ( !rail ) { toggle(); return; }
-    const offset = button.getBoundingClientRect().top - rail.getBoundingClientRect().top;
+    const content = menuContentRef.current;
+    const panel = menuRef.current;
+    const heading = rail.closest( '.nav-group-products' )?.querySelector<HTMLElement>( '.nav-group-label' );
+    // Anchor to the actual screen position, not merely to the inner rail. The
+    // menu body can scroll independently at short heights or on fold covers.
+    const initialTop = button.getBoundingClientRect().top;
     const anchor = { frame: 0 };
     productScrollAnchorRef.current = anchor;
     toggle();
     const duration = window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ? 0 : 340;
     const started = performance.now();
+    let settleFrames = 0;
     const sync = ( now: number ) => {
       if ( productScrollAnchorRef.current !== anchor ) return;
       if ( !button.isConnected || button.closest( '[inert]' ) ) { stopProductAnchor(); return; }
       const row = button.getBoundingClientRect();
       const railBox = rail.getBoundingClientRect();
-      const target = Math.max( 0, Math.min( offset, rail.clientHeight - row.height ) );
-      const delta = row.top - railBox.top - rail.clientTop - target;
-      if ( Math.abs( delta ) > 1 ) rail.scrollTop += delta;
-      if ( now - started < duration ) anchor.frame = window.requestAnimationFrame( sync );
-      else productScrollAnchorRef.current = null;
+      const contentBox = content?.getBoundingClientRect();
+      const panelBox = panel?.getBoundingClientRect();
+      const headingBox = heading?.getBoundingClientRect();
+      const visibleTop = Math.max( railBox.top + rail.clientTop, contentBox?.top ?? 0, panelBox?.top ?? 0, headingBox?.bottom ?? 0 );
+      const visibleBottom = Math.min( railBox.bottom, contentBox?.bottom ?? window.innerHeight, panelBox?.bottom ?? window.innerHeight );
+      const target = visibleBottom - visibleTop >= row.height
+        ? Math.max( visibleTop, Math.min( initialTop, visibleBottom - row.height ) ) : initialTop;
+      const delta = row.top - target;
+      if ( Math.abs( delta ) > .5 ) rail.scrollTop += delta;
+      // If native scroll bounds clamp the rail, leave a visible row alone; use
+      // the outer menu only when it is actually obscured by its scrollport.
+      const after = button.getBoundingClientRect();
+      if ( content && contentBox && ( after.top < visibleTop - 1 || after.bottom > visibleBottom + 1 ) ) {
+        const remainder = after.top - target;
+        if ( Math.abs( remainder ) > 1 ) content.scrollTop += remainder;
+      }
+      if ( now - started >= duration ) {
+        if ( settleFrames === 0 ) {
+          // Commit the More products cue only once the accordion is settled;
+          // otherwise it appears/disappears as the scroll range animates.
+          const overflow = rail.scrollHeight - rail.clientHeight > 2;
+          setProductsOverflowing( overflow );
+          setShowProductsMore( overflow && rail.scrollHeight - rail.scrollTop - rail.clientHeight > 2 );
+        }
+        if ( ++settleFrames >= 3 ) { productScrollAnchorRef.current = null; return; }
+      }
+      anchor.frame = window.requestAnimationFrame( sync );
     };
     anchor.frame = window.requestAnimationFrame( sync );
   }, [ stopProductAnchor ] );
@@ -406,6 +434,8 @@ const Header: React.FC = () => {
     const content = menuContentRef.current;
     const panel = menuRef.current;
     const update = () => {
+      // Keep the scrollport and continuation cue stable throughout a disclosure.
+      if ( productScrollAnchorRef.current ) return;
       // Fit the rail and its continuation into the visible menu budget, while
       // keeping the existing seven-row ceiling. Use the panel's max-height,
       // not its current content height, so shrinking the rail cannot feed back
@@ -446,7 +476,8 @@ const Header: React.FC = () => {
       }
     } );
     scroller.addEventListener( 'scroll', update, { passive: true } );
-    window.addEventListener( 'resize', update );
+    const resize = () => { stopProductAnchor(); update(); };
+    window.addEventListener( 'resize', resize );
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver( update ) : null;
     if ( content ) observer?.observe( content );
     if ( panel ) observer?.observe( panel );
@@ -455,9 +486,9 @@ const Header: React.FC = () => {
       observer?.disconnect();
       window.cancelAnimationFrame( frame );
       scroller.removeEventListener( 'scroll', update );
-      window.removeEventListener( 'resize', update );
+      window.removeEventListener( 'resize', resize );
     };
-  }, [ currentPath, familyOverrides, productFamilyOverride, open, searching ] );
+  }, [ currentPath, familyOverrides, productFamilyOverride, open, searching, stopProductAnchor ] );
 
   const scrollProductsForward = useCallback( () => {
     if ( typeof window === 'undefined' ) return;
@@ -593,7 +624,7 @@ const Header: React.FC = () => {
                 <PublicSearchAccessories query={ query } onClear={ () => applySearchQuery( '' ) } onTranscript={ applySearchQuery } />
               </div>
               </div>
-              <div className="nav-content" ref={ menuContentRef }>
+              <div className="nav-content" ref={ menuContentRef } onWheel={stopProductAnchor} onTouchStart={stopProductAnchor} onPointerDown={stopProductAnchor} onKeyDown={stopProductAnchor}>
               {/* Rank real destinations first, then group the matches by their source family. */}
               { searching && (
                 <>
@@ -837,7 +868,7 @@ const Header: React.FC = () => {
                             { isProducts
                               ? (
                                 <>
-                                  <div className="nav-products-scroll" onWheel={stopProductAnchor} onTouchStart={stopProductAnchor} onPointerDown={stopProductAnchor}>{ items }</div>
+                                  <div className="nav-products-scroll">{ items }</div>
                                   { productsOverflowing && (
                                     <div className={ `nav-products-cue-row ${showProductsMore ? '' : 'is-hidden'}`.trim() }>
                                       <Button data-wcs="components-header" variant="bare"
