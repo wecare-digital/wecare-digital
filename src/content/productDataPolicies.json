@@ -620,6 +620,142 @@
     ],
     "footer": "Rail planning does not guarantee tickets, fares, seats or schedules."
   },
+  "/elsewhere/rail/coach-position": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Service availability",
+        "text": "Coach Position is a planned information lookup. Live railway data is not retrieved on this page and no booking or purchase is initiated."
+      },
+      {
+        "label": "Railway operator records",
+        "text": "When supported, railway information must be obtained from an authorized data source. Confirm time-sensitive information with the relevant railway operator."
+      },
+      {
+        "label": "Personal information",
+        "text": "This information page does not accept enquiry inputs or passenger details."
+      }
+    ]
+  },
+  "/elsewhere/rail/live-station-status": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Service availability",
+        "text": "Live Station Status is a planned information lookup. Live railway data is not retrieved on this page and no booking or purchase is initiated."
+      },
+      {
+        "label": "Railway operator records",
+        "text": "When supported, railway information must be obtained from an authorized data source. Confirm time-sensitive information with the relevant railway operator."
+      },
+      {
+        "label": "Personal information",
+        "text": "This information page does not accept enquiry inputs or passenger details."
+      }
+    ]
+  },
+  "/elsewhere/rail/live-train-status": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Service availability",
+        "text": "Live Train Status is a planned information lookup. Live railway data is not retrieved on this page and no booking or purchase is initiated."
+      },
+      {
+        "label": "Railway operator records",
+        "text": "When supported, railway information must be obtained from an authorized data source. Confirm time-sensitive information with the relevant railway operator."
+      },
+      {
+        "label": "Personal information",
+        "text": "This information page does not accept enquiry inputs or passenger details."
+      }
+    ]
+  },
+  "/elsewhere/rail/pnr-status": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Service availability",
+        "text": "PNR Status is a planned information lookup. Live railway data is not retrieved on this page and no booking or purchase is initiated."
+      },
+      {
+        "label": "Railway operator records",
+        "text": "When supported, railway information must be obtained from an authorized data source. Confirm time-sensitive information with the relevant railway operator."
+      },
+      {
+        "label": "Personal information",
+        "text": "Do not share your PNR or passenger details on this information page. It does not accept enquiry inputs."
+      }
+    ]
+  },
+  "/elsewhere/rail/seat-availability": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Service availability",
+        "text": "Seat Availability is a planned information lookup. Live railway data is not retrieved on this page and no booking or purchase is initiated."
+      },
+      {
+        "label": "Railway operator records",
+        "text": "When supported, railway information must be obtained from an authorized data source. Confirm time-sensitive information with the relevant railway operator."
+      },
+      {
+        "label": "Personal information",
+        "text": "This information page does not accept enquiry inputs or passenger details."
+      }
+    ]
+  },
+  "/elsewhere/rail/train-fare": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Service availability",
+        "text": "Train Fare is a planned information lookup. Live railway data is not retrieved on this page and no booking or purchase is initiated."
+      },
+      {
+        "label": "Railway operator records",
+        "text": "When supported, railway information must be obtained from an authorized data source. Confirm time-sensitive information with the relevant railway operator."
+      },
+      {
+        "label": "Personal information",
+        "text": "This information page does not accept enquiry inputs or passenger details."
+      }
+    ]
+  },
+  "/elsewhere/rail/train-schedule": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Service availability",
+        "text": "Train Schedule is a planned information lookup. Live railway data is not retrieved on this page and no booking or purchase is initiated."
+      },
+      {
+        "label": "Railway operator records",
+        "text": "When supported, railway information must be obtained from an authorized data source. Confirm time-sensitive information with the relevant railway operator."
+      },
+      {
+        "label": "Personal information",
+        "text": "This information page does not accept enquiry inputs or passenger details."
+      }
+    ]
+  },
+  "/elsewhere/rail/trains-between-stations": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Service availability",
+        "text": "Trains Between Stations is a planned information lookup. Live railway data is not retrieved on this page and no booking or purchase is initiated."
+      },
+      {
+        "label": "Railway operator records",
+        "text": "When supported, railway information must be obtained from an authorized data source. Confirm time-sensitive information with the relevant railway operator."
+      },
+      {
+        "label": "Personal information",
+        "text": "This information page does not accept enquiry inputs or passenger details."
+      }
+    ]
+  },
   "/elsewhere/trip": {
     "commerce": true,
     "delivery": "Trip planning covers the agreed itinerary and coordination services.",
