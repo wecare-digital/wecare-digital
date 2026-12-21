@@ -277,8 +277,9 @@ const vaultPolicies = loadTypeScript('src/content/publicPolicyDetails.ts',
   name => { throw Error('Unexpected Vault policy import: ' + name); });
 assert.ok(vaultPolicies.publicPolicyDetailsForRoute('/vault'),
   'Exact-file Vault must have a shared policy disclosure');
-assert.equal(vaultPolicies.publicPolicyDetailsForRoute('/'), null,
-  'Home alone is exempt from the ordinary public Policy details tail');
+for (const route of ['/', '/checkout', '/orders', '/orders/request']) {
+  assert.ok(vaultPolicies.publicPolicyDetailsForRoute(route), route + ' receives the shared policy disclosure');
+}
 assert.ok(vaultPolicies.publicPolicyDetailsForRoute('/auth'), 'Auth retains its policy disclosure');
 assert.ok(vaultPolicies.publicPolicyDetailsForRoute('/contact'), 'Contact retains its policy disclosure');
 assert.equal(vaultPolicies.publicPolicyDetailsForRoute('/404'), null,
@@ -534,8 +535,8 @@ const v6ActionCss = read('src/styles/public-button-theme.css');
 assert.match(v6ActionCss, /\[data-wc-action-size="sm"\]:not\(\[data-wc-action="icon"\]\)\s*\{[^}]*min-block-size:44px!important/);
 assert.match(v6ActionCss, /\[data-wc-action="icon"\]\[data-wc-action-size="sm"\]\s*\{[^}]*min-inline-size:44px!important[^}]*min-block-size:44px!important/);
 
-assert.equal((orders.match(/<PolicyDetails\b/g) || []).length, 1, 'One embedded canonical Orders policy');
-assert.match(orders, /<PolicyDetails \{ \.\.\.ORDERS_POLICY_DETAILS \} \/>/, 'Orders uses canonical policy copy');
+assert.doesNotMatch(orders, /<PolicyDetails\b/, 'Orders must not duplicate the shared disclosure');
+assert.equal(vaultPolicies.publicPolicyDetailsForRoute('/orders'), vaultPolicies.ORDERS_POLICY_DETAILS, 'Orders uses canonical policy copy');
 assert.match(read('src/components/CheckoutAction.tsx'), /<Button variant="primary" className="checkout-action"[\s\S]*loading=\{ busy \}/, 'Checkout uses shared V6 action');
 assert.doesNotMatch(read('src/components/CheckoutAction.tsx'), /checkout-action-icon/, 'No legacy leading checkout glyph');
 assert.doesNotMatch(read('src/pages/checkout/status.tsx'), /@keyframes co-spin/, 'Checkout uses shared progress');

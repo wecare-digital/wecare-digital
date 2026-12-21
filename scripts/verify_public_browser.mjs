@@ -777,11 +777,11 @@ try {
             assert.match(viewport, /viewport-fit=cover/, name + ': missing safe-area viewport');
             assert.doesNotMatch(viewport, /user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?:[.,\s]|$)/i, name + ': zoom disabled');
             assert.equal(await page.locator('header.hdr').count(), 1, name + ': shared header');
-            const focusedCheckout = ['/checkout','/orders'].includes(new URL(page.url()).pathname.replace(/\/$/, ''));
-            assert.equal(await page.locator('footer.ft-footer').count(), focusedCheckout ? 0 : 1, name + ': shared footer');
-            assert.equal(await page.locator('.public-share').count(), focusedCheckout ? 0 : 1, name + ': shared action rail');
-            assert.equal(await page.locator('details.wc-policy').count(), focusedCheckout || new URL(page.url()).pathname === '/' ? 0 : 1, name + ': policy count');
-            if (!focusedCheckout) {
+            const focusedCheckout = ['/checkout','/orders','/orders/request'].includes(new URL(page.url()).pathname.replace(/\/$/, ''));
+            assert.equal(await page.locator('footer.ft-footer').count(), 1, name + ': shared footer');
+            assert.equal(await page.locator('.public-share').count(), 1, name + ': shared action rail');
+            assert.equal(await page.locator('details.wc-policy').count(), 1, name + ': policy count');
+            {
               const chrome = await page.evaluate(() => ({
                 insets: [...document.querySelectorAll('.public-action-tail,.ft-in')].map(el => [getComputedStyle(el).paddingLeft,getComputedStyle(el).paddingRight]),
                 tagline: getComputedStyle(document.querySelector('.ft-tagline')).fontSize,
@@ -789,7 +789,8 @@ try {
               assert.equal(chrome.tagline, route.path === '/' && width>=280 && (width<768 || (touch && width<=1024)) ? '20px' : width < 768 ? '18px' : '16px', name + ': footer typography');
               assert.ok(chrome.insets.length >= 2, name + ': missing shared gutter');
               for (const [left,right] of chrome.insets) assert.ok(parseFloat(left) >= (width < 768 ? 16 : 24) && parseFloat(right) >= (width < 768 ? 16 : 24), name + ': shared gutter');
-            } else {
+            }
+            if (focusedCheckout) {
               assert.equal(await page.locator('.wc-langbar').count(),0,name + ': focused checkout dock');
             }
             await page.screenshot({path: join(output, name + '-baseline.png')});
@@ -940,15 +941,14 @@ try {
             assert.ok(['none','matrix(1, 0, 0, 1, 0, 0)'].includes(motion.transform),name+': settled brand mark geometry (identity transform), got '+motion.transform);
           }
 
-          if (['/checkout','/orders'].includes(new URL(page.url()).pathname.replace(/\/$/, ''))) {
-            assert.equal(await page.locator('details.wc-policy,footer.ft-footer,.public-share,.wc-langbar').count(),0,name + ': focused checkout tail');
-          } else {
-            // Home alone omits the ordinary public disclosure; shared footer remains.
+          if (['/checkout','/orders','/orders/request'].includes(new URL(page.url()).pathname.replace(/\/$/, ''))) {
+            assert.equal(await page.locator('.wc-langbar').count(),0,name + ': focused checkout dock');
+          }
+          {
             const policies = page.locator('details.wc-policy');
-            const home = new URL(page.url()).pathname === '/';
-            assert.equal(await policies.count(), home ? 0 : 1,
-              name + ': missing or duplicate Policy details');
-            if (!home) {
+            assert.equal(await policies.count(), 1, name + ': missing or duplicate Policy details');
+            assert.equal(await page.locator('.public-share').count(), 1, name + ': shared action rail');
+            {
               assert.equal((await policies.locator('summary').innerText()).trim(), 'Policy details',
                 name + ': incorrect policy summary');
               const policySummary=policies.locator('summary');

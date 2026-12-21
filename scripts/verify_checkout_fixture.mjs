@@ -417,7 +417,10 @@ async function runScenario(browser,width,mode) {
     assert.equal(await page.locator('.cart-payment-panel .receipt-items').count(),0,'Cart already lists items');
     assert.equal(await page.getByRole('button',{name:'Refresh prices',exact:true}).count(),0);
     assert.equal(await page.getByRole('link',{name:'Check existing payment',exact:true}).count(),0);
-    assert.equal(await page.locator('.cart-assurance,footer.ft-footer,.public-share,details.wc-policy,.wc-langbar').count(),0);
+    assert.equal(await page.locator('.cart-assurance,.wc-langbar').count(),0);
+    for (const selector of ['footer.ft-footer','.public-share','details.wc-policy']) {
+      assert.equal(await page.locator(selector).count(),1,selector);
+    }
     assert.ok(await page.evaluate(()=>{
       const total=document.querySelector('.cart-payment-panel .receipt-total');
       const pay=document.querySelector('.cart-pay-website');

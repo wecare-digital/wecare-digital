@@ -34,11 +34,8 @@ export const EMBEDDED_POLICY_ROUTES = new Set<string>( [
   '/niji-setu/khata',
   '/get-kosh',
   '/udyam-bids',
-  '/orders',
 ] );
 
-/** Orders renders its disclosure beneath the history inside the page. Keep the
- * same four canonical policy statements without a second global tail. */
 export const ORDERS_POLICY_DETAILS: PublicPolicyCopy = {
   shipping: 'Delivery, collection or service fulfilment follows your confirmed order, booking or request.',
   returns: 'Request a return or replacement under the conditions disclosed for your purchase. Statutory remedies remain available for faulty, misdescribed or deficient goods and services.',
@@ -168,8 +165,10 @@ const BLOG_POST_POLICY: PublicPolicyCopy = {
 
 
 export function publicPolicyDetailsForRoute( pathname: string ): PublicPolicyCopy | null {
-  // Home has no Policy details disclosure. The redirect-only 404 has no content policy.
-  if ( pathname === '/' || pathname === '/404' ) return null;
+  if ( pathname === '/404' ) return null;
+  // Home uses only the non-commerce Applicable policies row and its registered links.
+  if ( pathname === '/' ) return { shipping: '', returns: '', refunds: '', disclaimer: '' };
+  if ( pathname === '/orders' ) return ORDERS_POLICY_DETAILS;
   if ( pathname === '/elsewhere/visa' || pathname === '/elsewhere/visa/[country]' ) return VISA_POLICY_DETAILS;
   if ( pathname === '/shop/[slug]' || EMBEDDED_POLICY_ROUTES.has( pathname ) ) return null;
 

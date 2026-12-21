@@ -5,7 +5,7 @@ import { publicPolicyDetailsForRoute } from '../../content/publicPolicyDetails';
 
 /**
  * One shared tail disclosure for public pages that do not already render PolicyDetails
- * inside their own commerce block. The resolver excludes Home, the redirect-only
+ * inside their own commerce block. The resolver excludes the redirect-only
  * 404 and routes with embedded policy details.
  */
 const PublicPolicyDetails: React.FC = () => {

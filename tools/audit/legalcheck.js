@@ -148,15 +148,15 @@ function loadTs ( relative ) {
     } else bad( `missing or misleading tool pricing policy: ${route}` );
   }
   const home = productDataPolicyForRoute( '/' );
-  if ( publicPolicyDetailsForRoute( '/' ) === null && home?.commerce === false && home.rows.length === 1 && home.rows[0].label === 'Applicable policies' && home.rows[0].links?.map( link => link.href ).join( ',' ) === '/terms/,/privacy/' && publicPolicyDetailsForRoute( '/hilos' ) === null ) ok( 'Home disclosure excluded; policy registry and embedded exclusions preserved' );
-  else bad( 'unexpected Home disclosure, missing legal registry or duplicate embedded policy disclosure' );
+  if ( publicPolicyDetailsForRoute( '/' ) && home?.commerce === false && home.rows.length === 1 && home.rows[0].label === 'Applicable policies' && home.rows[0].links?.map( link => link.href ).join( ',' ) === '/terms/,/privacy/' && publicPolicyDetailsForRoute( '/hilos' ) === null ) ok( 'Home disclosure enabled; policy registry and embedded exclusions preserved' );
+  else bad( 'missing Home disclosure, missing legal registry or duplicate embedded policy disclosure' );
   const { pages } = require( path.join( REPO, 'config/public-pages.json' ) );
   for ( const { path: route } of pages ) {
     const policy = productDataPolicyForRoute( route );
     const base = publicPolicyDetailsForRoute( route );
     const embedded = EMBEDDED_POLICY_ROUTES.has( route );
     const hasRows = policy && Array.isArray( policy.rows ) && policy.rows.every( row => row.label.trim() && row.text.trim() );
-    const valid = route === '/' ? hasRows && base === null : hasRows && ( policy.commerce
+    const valid = hasRows && ( policy.commerce
       ? ( embedded ? base === null : base && [ 'shipping', 'returns', 'refunds', 'disclaimer' ].every( key => typeof base[key] === 'string' && base[key].trim() ) )
       : policy.rows.length > 0 && ( embedded ? base === null : Boolean( base ) ) );
     if ( valid ) ok( `public route policy: ${route}` );
