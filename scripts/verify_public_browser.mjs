@@ -23,7 +23,6 @@ const startRevision = await verifyQaRevision(origin);
 import { policyForPublicPath } from './product_policy_expectations.mjs';
 const shopDraftSkus = new Map(JSON.parse(await readFile(new URL('../src/content/cataloguePricing20261207.json',import.meta.url),'utf8')).filter(row=>row.status==='draft').map(row=>[row.slug,row.sku]));
 for(const row of JSON.parse(await readFile(new URL('../src/content/bharatSearchCatalogue.json',import.meta.url),'utf8')))shopDraftSkus.set('bharat-search-'+row.pageId,row.sku);
-shopDraftSkus.set('browse:/orders/#service=subscribe','SUB7Q4M2');
 const shopDisplayRows=new Map(JSON.parse(await readFile(new URL('../src/content/shopCatalogueDisplay.json',import.meta.url),'utf8')).map(row=>[row.slug,row]));
 if (!['http:', 'https:'].includes(origin.protocol)) throw new Error('HTTP(S) base required');
 const output = process.env.PUBLIC_QA_OUTPUT || join(tmpdir(), 'wecare-public-qa-' + Date.now());

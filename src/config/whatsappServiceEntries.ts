@@ -11,8 +11,8 @@ export const WHATSAPP_SERVICE_ENTRIES = [
   { slug: 'shipments-track', label: 'Track', keyword: 'Shipment Track', messageLink: 'https://wa.me/message/WGN4NMFLFSJVB1', flowId: '', state: 'Chat entry only; replacement Flow not activated' },
   { slug: 'leave-review', label: 'Leave Review', keyword: 'Leave Review', messageLink: REVIEW_ENTRY_URL, flowId: '', state: 'Chat entry only; replacement Flow not activated' },
   // This explicit WhatsApp keyword entry retains its dedicated Meta short link.
-  // Public Subscribe bell/Header use an authenticated Orders invitation instead;
-  // keep this link byte-equal to SUBSCRIBE_CTA_HREF for other chat entry integrations.
+  // The Stay connected bell is the only public Subscribe entry. Opening chat
+  // does not publish or immediately send a draft Flow.
   { slug: 'subscribe', label: 'Subscribe', keyword: 'Subscribe', messageLink: 'https://wa.me/message/WUDPTMYSO6XII1', flowId: '', state: 'Chat entry only; replacement Flow not activated' },
   { slug: 'anew', label: 'Anew', keyword: 'Start a conversation', messageLink: 'https://wa.me/message/F2D7PVR5Q45MP1', flowId: '', state: 'Public Anew conversation entry' },
   // No Meta short link exists for this entry; the empty messageLink makes whatsappServiceLink

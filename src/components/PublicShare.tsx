@@ -4,6 +4,7 @@ import { usePublicMotionReveal } from '../hooks/usePublicMotionReveal';
 import { CUSTOMER_MENU_HREFS } from '../lib/customerMenuActions';
 import { requestHref } from '../lib/orderActionRoute';
 import { whatsappShareHref } from '../config/share';
+import { whatsappServiceLink, whatsappKeywordLink } from '../config/whatsappServiceEntries';
 import { PUBLIC_CONTROL_SELECTION_EVENT, publicControlShareUrl } from '../lib/publicControlRoutes';
 import { CopyAnnouncer } from './ui/ContextualFeedback';
 import { FieldGlyph } from './ui/FieldFeedback';
@@ -17,7 +18,8 @@ import { glyphs } from '../lib/iconGlyphs';
  * Preserve the owner-approved Stay connected layout and Contribute dropdown.
  * Contribute enters the existing server-priced website checkout. Only the
  * explicit checkout review/payment controls can modify a cart or initiate payment.
- * Subscribe and Review open the existing authenticated website customer forms; sharing retains its existing WhatsApp option.
+ * Subscribe uses the existing WhatsApp chat entry, never a retired web form or draft Flow.
+ * Review and sharing retain their existing behavior.
  */
 export interface PublicShareProps {
   /** Override the shared URL. Defaults to the clean current URL after hydration. */
@@ -219,7 +221,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
 
         <a
           className="ps-action ps-subscribe" data-public-dock-action="subscribe" data-public-ui="" data-dock-pressed={ pressedAction === 'subscribe' ? 'true' : undefined }
-          href={ requestHref( { action: 'subscribe' } ) }
+          href={ whatsappServiceLink( 'subscribe' ) || whatsappKeywordLink( 'Subscribe' ) }
           aria-label="Subscribe"
         >
           <svg className="ps-vector" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 20h4M3 9a9 9 0 0 1 2-5m16 5a9 9 0 0 0-2-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>

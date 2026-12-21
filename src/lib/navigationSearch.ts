@@ -209,7 +209,6 @@ export const NAV_DISCOVERY: Readonly<Record<string, readonly [string, string]>> 
   Track: [ 'Track a shipment', 'ट्रैक पार्सल ट्रैकिंग ট্র্যাক পার্সেল' ],
   'Pickup Request': [ 'Request collection or pickup', 'पिकअप संग्रह পিকআপ সংগ্রহ' ],
   'Leave Review': [ 'Share feedback', 'समीक्षा प्रतिक्रिया পর্যালোচনা মতামত' ],
-  Subscribe: [ 'Update your profile', 'सदस्यता প্রোফাইল সাবস্ক্রাইব' ],
   Referral: [ 'Refer and earn', 'रेफरल রেফারেল' ],
   Merchandise: [ 'Partner merchandise', 'सामान পণ্য' ],
   Kiosk: [ 'Partner kiosk', 'कियोस्क কিয়স্ক' ],

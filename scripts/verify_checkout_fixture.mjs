@@ -574,7 +574,7 @@ async function runScenario(browser,width,mode) {
     assert.ok(await menu.getByRole('group',{name:'Receipts',exact:true}).getByRole('button',{name:'Order receipt',exact:true}).isEnabled());
     assert.ok(await menu.getByRole('group',{name:'Receipts',exact:true}).getByRole('button',{name:'Download all receipts (ZIP)',exact:true}).isEnabled());
     assert.equal(await menu.locator('.orm-section').count(),0,'No separate Request/Actions labels');
-    assert.deepEqual(await menu.locator('.orm-title').allTextContents(),['Submit Request','Request Amendment','Drop Docs','Vault','Track','Pickup Request','Submit Application','Leave Review','Subscribe','Referral','View Response','Contribute','Order receipt','Download all receipts (ZIP)']);
+    assert.deepEqual(await menu.locator('.orm-title').allTextContents(),['Submit Request','Request Amendment','Drop Docs','Vault','Track','Pickup Request','Submit Application','Leave Review','Referral','View Response','Contribute','Order receipt','Download all receipts (ZIP)']);
     assert.deepEqual(await menu.locator('.orm-family-title span').allTextContents(),['Shipments','Receipts']);
     assert.equal(await menu.evaluate(el=>getComputedStyle(el).borderRadius),'8px','Orders menu panel radius');
     const searchActions = menu.getByRole('searchbox',{name:'Search order actions'});
@@ -1717,7 +1717,7 @@ async function verifyMenuAuthentication() {
           await page.getByRole('button',{name:'Open navigation',exact:true}).click();
           const nav=page.getByRole('navigation',{name:'Public navigation'});
           await nav.getByRole('searchbox',{name:'Search navigation'}).fill(label);
-          const href={Visa:'/elsewhere/visa/',Home:'/',Orders:'/orders/',Subscribe:'/orders/#service=subscribe'}[label];
+          const href={Visa:'/elsewhere/visa/',Home:'/',Orders:'/orders/'}[label];
           assert.ok(href,'Known synthetic menu target');
           const result=nav.locator('.nav-results a[href="'+href+'"]');
           await result.waitFor({state:'visible'});
@@ -1778,19 +1778,23 @@ async function verifyMenuAuthentication() {
         assert.equal(authReads,challenges,'Already signed-in customer does not bootstrap Auth');
         assert.ok(!visited.slice(navigationStart).includes('/auth/'),'Already signed-in customer never visits Auth');
         await home();
-        const subscribeStart=visited.length;
-        await select('Subscribe');
-        await page.waitForURL(url=>url.pathname==='/orders/request/'&&url.hash==='#action=subscribe');
+        const profileStart=visited.length;
+        assert.equal(await page.locator('[data-public-dock-action="subscribe"]').count(),1);
+        assert.equal(await page.locator('[data-public-dock-action="subscribe"]').getAttribute('href'),'https://wa.me/message/WUDPTMYSO6XII1');
+        await page.getByRole('button',{name:'Open navigation',exact:true}).click();
+        const menu=page.getByRole('navigation',{name:'Public navigation'});
+        await menu.getByRole('searchbox',{name:'Search navigation'}).fill('Subscribe');
+        assert.equal(await menu.locator('.nav-results a[href="/orders/#service=subscribe"]').count(),0);
+        await page.goto(new URL('/orders/request/#action=customer-information',origin).href,{waitUntil:'domcontentloaded'});
         await page.getByRole('heading',{name:'Customer Information',exact:true}).waitFor();
-        await page.getByText(/Subscribe · ₹25/).waitFor();
         await page.getByRole('button',{name:'Save details',exact:true}).waitFor();
         assert.ok(profileReads>before,'Protected service navigation verifies the owned profile');
-        assert.ok(!visited.slice(subscribeStart).some(path=>path==='/auth/'||path==='/orders/'),'Signed-in Subscribe opens its exact request directly');
-        await page.goto(new URL('/auth/?return=/orders/#action=subscribe',origin).href,{waitUntil:'domcontentloaded'});
-        await page.waitForURL(url=>url.pathname==='/orders/request/'&&url.hash==='#action=subscribe');
+        assert.ok(!visited.slice(profileStart).some(path=>path==='/auth/'||path==='/orders/'),'Signed-in customer information opens directly');
+        await page.goto(new URL('/auth/?return=/orders/#action=customer-information',origin).href,{waitUntil:'domcontentloaded'});
+        await page.waitForURL(url=>url.pathname==='/orders/request/'&&url.hash==='#action=customer-information');
         await page.getByRole('button',{name:'Save details',exact:true}).waitFor();
         assert.equal(await page.getByRole('button',{name:'Save & continue',exact:true}).count(),0,'Existing complete profile need not repeat Auth review');
-        // Signed-out legacy Subscribe links go straight to Auth, not Request.
+        // Signed-out legacy links retain the existing gate; retired direct form goes Home.
         authenticated=false;
         await page.evaluate(()=>localStorage.removeItem('wecare.customer.sessionHint'));
         await context.clearCookies();
@@ -1799,7 +1803,7 @@ async function verifyMenuAuthentication() {
         await page.waitForURL(url=>url.pathname==='/auth/'&&url.hash==='#action=subscribe');
         assert.ok(!visited.slice(signedOutStart).includes('/orders/request/'),'No pre-auth subscription request navigation');
         await page.goto(new URL('/orders/request/#action=subscribe',origin).href,{waitUntil:'domcontentloaded'});
-        await page.waitForURL(url=>url.pathname==='/auth/'&&url.hash==='#action=subscribe');
+        await page.waitForURL(url=>url.pathname==='/'&&!url.hash);
         assert.equal(await page.locator('.osf-frame').count(),0,'No request form on unauthenticated direct entry');
         console.log(JSON.stringify({engine,viewport,refusedReadPaths,unexpectedOperations,syntheticOnly:true}));
         assert.equal(mutations,0,'No real OTP, profile write or payment operation: '+JSON.stringify(unexpectedOperations));
