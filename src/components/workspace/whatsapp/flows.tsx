@@ -10,7 +10,8 @@ import SEO from '../../../components/SEO';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { WHATSAPP_PHONES } from '../../../config/constants';
-import { publishedFlowById } from '../../../lib/canonicalFlows';
+import FlightRoutingStatus from './flight-routing-status';
+import { canonicalFlowId, publishedFlowById } from '../../../lib/canonicalFlows';
 
 import Button from '../../../components/ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
@@ -104,6 +105,7 @@ const FlowsPage: React.FC<PageProps> = ({ signOut, user, embedded = false }) => 
                 <Button variant="secondary" size="sm" style={ { marginTop: 10 } } type="button" onClick={() => void viewDetails(flow)}>
                   Details
                 </Button>
+                {String(flow.id) === canonicalFlowId('flight_search') && <FlightRoutingStatus />}
               </div>
             ))}
           </div>
