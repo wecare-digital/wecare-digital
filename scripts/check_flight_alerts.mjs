@@ -41,6 +41,8 @@ test('consent text and version match the subscribe Lambda, and the component is 
   const joined = [...handler.matchAll(/WA_TEXT = \(([\s\S]*?)\)\n/g)][0][1].match(/"([^"]*)"/g).map(s => s.slice(1, -1)).join('');
   assert.equal(joined, ALERT_CONSENT_TEXT);
   const ui = readFileSync(new URL('../src/components/flight/AlertMe.tsx', import.meta.url), 'utf8');
+  assert.ok(ui.includes('Change target') && ui.includes('window.clearTimeout') && ui.includes('600000'));
+  assert.ok(ui.includes('30 days') && ui.includes('9 AM IST'));
   assert.ok(!ui.includes('type="email"') && ui.includes('Continue in WhatsApp'));
   assert.ok(ui.includes("useState( false )") && ui.includes('if ( !enabled || !search ) return null;'));
   assert.ok(/const \[ consent, setConsent \] = useState\( false \)/.test(ui));
