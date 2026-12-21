@@ -67,9 +67,22 @@ export default function DraftWorkspace(){
     if(mode===1&&!ready)return say('Select a readable source before summarising.');
     if(mode===2&&!active.some(s=>s.role==='Notice'))return say('Select the notice and set its role to Notice.');
     if(mode!==1&&(!facts.trim()||info.some(x=>!x.trim())))return say('Complete the document details and your instructions.');
-    const prompts=picked.map(k=>clauses.find(c=>c[0]===k)).map(c=>c?.join(' · ')).join('\n');
-    const lead=mode===2?'Response to [notice] · [date]\nTo [recipient]\nI am writing about [issue]. My response is set out below.':'[Parties] · [date]\nScope and agreed terms';
-    write(mode===1?'Selected source excerpts\n'+notes:[info.join(' · '),lead,'Your instructions\n'+facts,prompts?'Clauses to complete\n'+prompts:'',active.length?'Source notes to verify\n'+notes:''].filter(Boolean).join('\n\n'));
+    if(mode===1){write('Selected source excerpts\n'+notes);say('');return;}
+    const [kind,jurisdiction,purpose]=info.map(value=>value.trim());
+    const response=mode===2;
+    const sections=[
+      ['Document details','Document type: '+kind+'\nJurisdiction: '+jurisdiction+'\nPurpose: '+purpose],
+      response?['Notice and parties','From: [INSERT]\nTo: [INSERT]\nNotice date and reference: [INSERT]']:
+        ['Parties and date','Parties and their roles: [INSERT]\nDocument date: [INSERT]'],
+      [response?'Response to the notice':'Background and instructions',facts.trim()],
+      [response?'Requested action':'Scope and obligations',response?
+        'Action requested: [INSERT]\nResponse deadline, if applicable: [INSERT]':
+        'Agreed scope: [INSERT]\nResponsibilities and deadlines: [INSERT]'],
+      ...picked.map(name=>[name,'[INSERT] '+clauses.find(c=>c[0]===name)![1]]),
+      ['Review and signature','Name and capacity: [INSERT]\nSignature: [INSERT]\nDate: [INSERT]'],
+    ];
+    const outline=sections.map(([heading,body],i)=>(i+1)+'. '+heading+'\n'+body).join('\n\n');
+    write(outline+(active.length?'\n\nSource notes to verify\n'+notes:''));
     say('');
   }
   return <section style={{width:'100%',maxWidth:760,lineHeight:1.6,paddingBlock:18,overflowWrap:'anywhere'}} data-wc-no-translate="true" className="ph-no-capture ph-mask" translate="no">
