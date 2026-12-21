@@ -274,8 +274,10 @@ try{
         assert.equal(calls.filter(c=>c.action==='profile').length,before,'Public destinations do not require a profile');
         await nav.getByRole('button',{name:'Open navigation',exact:true}).click();
         await nav.getByRole('searchbox',{name:'Search navigation'}).fill('Subscribe');
-        await nav.locator('.nav-results a[href="/orders/#service=subscribe"]').click();
-        await nav.waitForURL(url=>url.pathname==='/orders/request/'&&url.hash==='#action=subscribe');
+        await nav.getByRole('searchbox',{name:'Search navigation'}).waitFor();
+        assert.equal(await nav.locator('.nav-results a[href="/orders/#service=subscribe"]').count(),0);
+        await nav.goto(new URL('/orders/request/#action=customer-information',origin).href,{waitUntil:'domcontentloaded'});
+        await nav.getByRole('heading',{name:'Customer Information',exact:true}).waitFor();
         assert.ok(calls.filter(c=>c.action==='profile').length>before,'Protected service requires owned profile read');
         assert.equal(calls.filter(c=>c.action==='prepare').length,0);
       } finally { await nav.close(); }
@@ -553,7 +555,8 @@ try{
      await check('Every paid-order action and submenu uses shared menu roles',async()=>{
        const menu=await inspect(row.locator('.orm-more'));
        const labels=await menu.locator('.orm-title').allTextContents();
-       for(const label of ['Submit Request','Request Amendment','Drop Docs','Vault','Track','Pickup Request','Leave Review','Subscribe','Referral','View Response','Review & Pay','Contribute'])assert.ok(labels.includes(label),label);
+       for(const label of ['Submit Request','Request Amendment','Drop Docs','Vault','Track','Pickup Request','Leave Review','Referral','View Response','Review & Pay','Contribute'])assert.ok(labels.includes(label),label);
+       assert.ok(!labels.includes('Subscribe'));
        await menu.getByRole('searchbox',{name:'Search order actions'}).fill('Pickup Request');
        const pickup=menu.locator('.orm-title').filter({hasText:'Pickup Request'});await pickup.waitFor();
        assert.equal(await pickup.evaluate(el=>getComputedStyle(el).fontSize),expected);
@@ -576,7 +579,6 @@ try{
        ['Vault','Access your files','Open secure access'],
        ['Track','Tracking details','Submit request'],
        ['Leave Review',"What would you love us to make possible?",'Submit idea'],
-       ['Subscribe','Customer Information','Save details'],
        ['View Response','Read your replies','Done'],
        ['Contribute','Give back','Review & Pay'],
      ];

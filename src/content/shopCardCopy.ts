@@ -50,7 +50,6 @@ const SHOP_CARD_COPY: ReadonlyMap<string,string> = new Map(Object.entries({
 const SHOP_ACTION_COPY: ReadonlyMap<string,string> = new Map(Object.entries({
   "/orders/": "View your order history",
   "/orders/#service=leave-review": "Share your experience",
-  "/orders/#service=subscribe": "Manage your subscription",
   "/orders/#service=referral": "Referral enquiry"
 }));
 

@@ -30,7 +30,6 @@ const {origin, snapshot} = qaOrigin();
 const startRevision = await verifyQaRevision(origin);
 const catalogue = JSON.parse(await readFile(new URL('../src/content/cataloguePricing20261207.json',import.meta.url),'utf8'));
 const shopDraftSkus = new Map(catalogue.filter(row=>row.status==='draft').map(row=>[row.slug,row.sku]));
-shopDraftSkus.set('browse:/orders/#service=subscribe','SUB7Q4M2');
 const engine = process.env.PUBLIC_QA_ENGINE || 'chromium';
 if (!['chromium', 'firefox', 'webkit'].includes(engine)) throw new Error('Unsupported engine');
 const profiles = {

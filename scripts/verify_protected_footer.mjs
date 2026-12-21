@@ -9,7 +9,7 @@ const {origin,snapshot}=qaOrigin();
 const token='synthetic-footer-session';
 const cases=[
   ['/orders/', 'Your orders', 'Corrections'],
-  ['/orders/request/#action=subscribe','Customer Information','Service requests'],
+  ['/orders/request/#action=customer-information','Customer Information','Service requests'],
   ['/orders/request/#action=vault','Access your files','Document access'],
   ['/orders/request/#action=vault','Access your files','Document access','empty'],
   ['/checkout/status/?a=qa-replaced','Checkout replaced','Payment confirmation'],
@@ -73,6 +73,8 @@ try {
           bottom=rect.bottom;
         }
         assert.equal(await page.locator('.ps-kicker').innerText(),'Stay connected');
+        assert.equal(await page.locator('[data-public-dock-action="subscribe"]').count(),1);
+        assert.equal(await page.getByRole('link',{name:'Subscribe',exact:true}).count(),1);
         const policy=page.locator('details.wc-policy');
         await policy.locator('summary').click();
         const labels=await policy.locator('tbody th').allTextContents();

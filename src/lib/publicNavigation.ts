@@ -185,7 +185,6 @@ export const PUBLIC_NAV_COLUMNS: NavColumn[] = [
             ],
           },
           { label: 'Leave Review', href: CUSTOMER_MENU_HREFS['leave-review'], match: '/orders' },
-          { label: 'Subscribe', href: CUSTOMER_MENU_HREFS.subscribe, match: '/orders' },
         ],
       },
     ],

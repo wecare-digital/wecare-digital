@@ -17,7 +17,7 @@ import useOverlay from '../../hooks/useOverlay';
 /**
  * The Orders history's per-row service navigation. Actions open the
  * authenticated Orders hub, without opening any individual order/receipt UI.
- * Subscribe, Review and Referral use a one-time explicit-click intent; no order ID or
+ * Review and Referral use a one-time explicit-click intent; no order ID or
  * phone is sent from the browser. Payment and ownership decisions remain server-owned.
  *
  * Reuse the public Header icon paths, optical crops and design tokens.
@@ -33,7 +33,6 @@ const ICONS = {
   shipments: sharedIcon( 'Shipments' ),
   subnav: { path: SUBNAV_ICON_PATH, viewBox: SUBNAV_ICON_VIEW_BOX, filled: false },
   review: sharedIcon( 'Leave Review' ),
-  subscribe: sharedIcon( 'Subscribe' ),
   referral: { path: SECTION_ICON_PATHS['Refer & Earn'], viewBox: sectionIconViewBox( 'Refer & Earn' ), filled: true },
   response: { path: 'M4 4h16v12H9l-5 4V4m4 4h8M8 12h6', viewBox: '0 0 24 24', filled: false },
   invoice: { path: '', viewBox: '0 0 48 48', filled: true },
@@ -79,8 +78,6 @@ const OTHER_ACTIONS: readonly Action[] = [
     icon: 'submit', keywords: 'application custom form assigned submit' },
   { label: 'Leave Review', subtitle: 'Share feedback', href: CUSTOMER_MENU_HREFS['leave-review'],
     icon: 'review', keywords: 'review feedback rating' },
-  { label: 'Subscribe', subtitle: 'Open customer details form', href: CUSTOMER_MENU_HREFS.subscribe,
-    icon: 'subscribe', keywords: 'profile address account' },
   { label: 'Referral', subtitle: 'Refer & earn', href: CUSTOMER_MENU_HREFS.referral,
     icon: 'referral', keywords: 'refer referral partner earn reward' },
   { label: 'View Response', subtitle: 'Read your replies', href: '/orders/',

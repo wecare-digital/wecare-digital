@@ -10,7 +10,7 @@ const row=(slug,name,href,extra={})=>({slug,name,href,blurb:name,source:'catalog
 const menu=[{sections:[
   {heading:'',links:[{label:'Home',href:'/'}]},
   {heading:'Products',links:[{label:'New service',href:'/new/'},{label:'Atmos',children:[{label:'Nano Climate',href:'/climate/'},{label:'MatterCount',href:'/matter/'}]},{label:'Paid',href:'/paid/'}]},
-  {heading:'Request',links:[{label:'Track',href:'/orders/'},{label:'Subscribe',href:'/orders/'}]},
+  {heading:'Request',links:[{label:'Track',href:'/orders/'}]},
   {heading:'Refer & Earn',links:[{label:'Partner',children:[{label:'Referral',href:'/orders/'},{label:'Merchandise',href:'/merch/'}]}]},
   {heading:'Extras',links:[{label:'External',href:'https://example.com/',external:true}]}
 ]}];
@@ -20,10 +20,10 @@ const discovery=[row('matter','MatterCount','/matter/',{discoveryStatus:'Pricing
 test('catalogue follows menu and includes new products, requests and contribution, not loose tools',()=>{
   assert.equal(typeof catalogue.buildPublicShopShelf,'function');
   const result=catalogue.buildPublicShopShelf(menu,paid,discovery,resolve);
-  assert.deepEqual(result.map(r=>r.href),['/new/','/climate/','/matter/','/paid/','/orders/#service=track','/orders/#service=subscribe','/orders/#service=referral','/merch/','/shop/contribute/']);
+  assert.deepEqual(result.map(r=>r.href),['/new/','/climate/','/matter/','/paid/','/orders/#service=track','/orders/#service=referral','/merch/','/shop/contribute/']);
   assert.equal(result.find(r=>r.href==='/new/').discoveryStatus,'Pricing not listed');
   assert.equal(result.find(r=>r.href==='/new/').sku,undefined);
-  assert.equal(result.find(r=>r.href==='/orders/#service=subscribe').discoveryStatus,'Sign-in required');
+  assert.ok(!result.some(r=>r.href==='/orders/#service=subscribe'),'Subscribe only appears in Stay connected');
   assert.deepEqual(result.find(r=>r.slug==='paid'),paid[0]);
   assert.equal(result.find(r=>r.slug==='climate').formattedPrice,'₹99.00');
   assert.ok(!result.some(r=>r.slug==='stale'));
@@ -217,7 +217,7 @@ test('Shop card descriptions are concise display-only copy for every registered 
   assert.equal(shopCardDescription({slug:'new',href:'/new/',blurb:'New service'}),'New service');
   assert.equal(shopCardDescription({slug:'new',href:'/new/',blurb:'x'.repeat(50)}),'x'.repeat(50));
   assert.equal(shopCardDescription({slug:'new',href:'/new/',blurb:'x'.repeat(51)}),'View details and availability');
-  for(const href of ['/orders/','/orders/#service=leave-review','/orders/#service=subscribe','/orders/#service=referral']){
+  for(const href of ['/orders/','/orders/#service=leave-review','/orders/#service=referral']){
     const label=shopCardDescription({slug:'browse:'+href,href,blurb:''});
     assert.ok(label&&label.length<=50,href);
   }
