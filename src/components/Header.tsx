@@ -107,6 +107,42 @@ const Header: React.FC = () => {
   const triggerRef = useRef<HTMLButtonElement | null>( null );
   const menuRef = useRef<HTMLElement | null>( null );
   const menuContentRef = useRef<HTMLDivElement | null>( null );
+  const productScrollAnchorRef = useRef<{ frame: number } | null>( null );
+
+  const stopProductAnchor = useCallback( () => {
+    const anchor = productScrollAnchorRef.current;
+    if ( anchor ) window.cancelAnimationFrame( anchor.frame );
+    productScrollAnchorRef.current = null;
+  }, [] );
+
+  // A closing sibling above the tapped row can move it by several screen heights.
+  // Keep that row at its current position (or nearest visible edge) during the
+  // disclosure animation; a new gesture always takes priority over compensation.
+  const anchorProductDisclosure = useCallback( ( button: HTMLButtonElement, toggle: () => void ) => {
+    stopProductAnchor();
+    const rail = button.closest<HTMLElement>( '.nav-products-scroll' );
+    if ( !rail ) { toggle(); return; }
+    const offset = button.getBoundingClientRect().top - rail.getBoundingClientRect().top;
+    const anchor = { frame: 0 };
+    productScrollAnchorRef.current = anchor;
+    toggle();
+    const duration = window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ? 0 : 340;
+    const started = performance.now();
+    const sync = ( now: number ) => {
+      if ( productScrollAnchorRef.current !== anchor ) return;
+      if ( !button.isConnected || button.closest( '[inert]' ) ) { stopProductAnchor(); return; }
+      const row = button.getBoundingClientRect();
+      const railBox = rail.getBoundingClientRect();
+      const target = Math.max( 0, Math.min( offset, rail.clientHeight - row.height ) );
+      const delta = row.top - railBox.top - rail.clientTop - target;
+      if ( Math.abs( delta ) > 1 ) rail.scrollTop += delta;
+      if ( now - started < duration ) anchor.frame = window.requestAnimationFrame( sync );
+      else productScrollAnchorRef.current = null;
+    };
+    anchor.frame = window.requestAnimationFrame( sync );
+  }, [ stopProductAnchor ] );
+
+  useEffect( () => stopProductAnchor, [ stopProductAnchor ] );
 
   const term = query.trim().toLocaleLowerCase();
   const searching = term.length > 0;
@@ -163,12 +199,14 @@ const Header: React.FC = () => {
   }, [] );
 
   const applySearchQuery = useCallback( ( value: string ) => {
+    stopProductAnchor();
     syncLocalizedSearchText();
     if ( menuContentRef.current ) menuContentRef.current.scrollTop = 0;
     setQuery( value.slice( 0, 120 ) );
-  }, [ syncLocalizedSearchText ] );
+  }, [ syncLocalizedSearchText, stopProductAnchor ] );
 
   const close = useCallback( ( restoreFocus = false ) => {
+    stopProductAnchor();
     if ( restoreFocus ) triggerRef.current?.focus( { preventScroll: true } );
     setOpen( false );
     setQuery( '' );
@@ -177,7 +215,7 @@ const Header: React.FC = () => {
     setLocalizedSearchText( {} );
     setShowProductsMore( false );
     setProductsOverflowing( false );
-  }, [] );
+  }, [ stopProductAnchor ] );
 
   // Measure the visible viewport, not just window.innerWidth/innerHeight. Mobile
   // browser chrome, WebView keyboards, pinch zoom and orientation can all change
@@ -383,25 +421,11 @@ const Header: React.FC = () => {
           const cue = panel.querySelector<HTMLElement>( '.nav-products-cue-row:not(.is-hidden)' );
           const cueHeight = cue ? cue.getBoundingClientRect().height + Number.parseFloat( window.getComputedStyle( cue ).marginTop ) : 60;
           const budget = Math.max( 0, Math.floor( limit - chrome - railOffset - Math.max( 60, cueHeight ) - 8 ) );
-          // Account for family gaps, translated labels and expanded child rows.
-          // Measure from the scroll origin so scrolling cannot resize the rail.
+          // Use a stable viewport budget, not the animated positions of child rows.
+          // Partial rows may be visible while scrolling; the seven-row ceiling remains.
           const mobile = window.matchMedia( '(max-width: 767px)' ).matches;
           const limitPx = Math.min( mobile ? 364 : 322, Math.max( mobile ? 104 : 92, budget + 6 ) );
-          const origin = scroller.getBoundingClientRect().top - scroller.scrollTop;
-          let fit = 0;
-          const panels = Array.from( scroller.querySelectorAll<HTMLElement>( '[data-nav-product-panel]' ) )
-            .map( panel => ({ panel, bottom: panel.getBoundingClientRect().bottom }) );
-          for ( const item of Array.from( scroller.querySelectorAll<HTMLElement>( '.nav-item' ) ) ) {
-            if ( item.closest( '[inert]' ) ) continue;
-            const row = item.getBoundingClientRect();
-            // Animated panels may still clip their expanded rows.
-            if ( panels.some( ({ panel, bottom }) => panel.contains( item ) && row.bottom > bottom + 1 ) ) continue;
-            if ( !row.height ) continue;
-            const edge = Math.ceil( row.bottom - origin );
-            if ( edge > limitPx ) break;
-            fit = edge;
-          }
-          scroller.style.setProperty( '--nav-products-fit-height', `${fit || limitPx}px` );
+          scroller.style.setProperty( '--nav-products-fit-height', `${limitPx}px` );
         }
       }
       const overflow = scroller.scrollHeight - scroller.clientHeight > 2;
@@ -414,7 +438,7 @@ const Header: React.FC = () => {
       update();
       // The existing active-row reveal must use the fitted rail, not the old ceiling.
       const active = Array.from( scroller.querySelectorAll<HTMLElement>( '.nav-item.active' ) ).find( item => !item.closest( '[inert]' ) );
-      if ( active ) {
+      if ( active && !productScrollAnchorRef.current && productFamilyOverride === undefined && Object.keys( familyOverrides ).length === 0 ) {
         const box = scroller.getBoundingClientRect();
         const row = active.getBoundingClientRect();
         if ( row.top < box.top ) scroller.scrollTop -= box.top - row.top;
@@ -437,6 +461,7 @@ const Header: React.FC = () => {
 
   const scrollProductsForward = useCallback( () => {
     if ( typeof window === 'undefined' ) return;
+    stopProductAnchor();
     const scroller = rootRef.current?.querySelector<HTMLElement>( '.nav-products-scroll' );
     if ( !scroller ) return;
 
@@ -447,7 +472,7 @@ const Header: React.FC = () => {
       top: Math.max( rowHeight, scroller.clientHeight - rowHeight ),
       behavior: reduceMotion ? 'auto' : 'smooth',
     } );
-  }, [] );
+  }, [ stopProductAnchor ] );
 
   // Owner-approved: public product, information and shop navigation stays public.
   // Only owned transaction menu destinations use the verified session/profile gate.
@@ -729,8 +754,8 @@ const Header: React.FC = () => {
                             ) : (
                               <Button data-wcs="components-header" variant="bare" className="nav-item nav-family-label"
                                 aria-expanded={ familyOpen } aria-controls={ familyId }
-                                onClick={ () => isProducts
-                                  ? setProductFamilyOverride( familyOpen ? null : link.label )
+                                onClick={ event => isProducts
+                                  ? anchorProductDisclosure( event.currentTarget, () => setProductFamilyOverride( familyOpen ? null : link.label ) )
                                   : setFamilyOverrides( previous => ( { ...previous, [ link.label ]: !familyOpen } ) ) }>
                                 { (
                                   <svg
@@ -758,7 +783,11 @@ const Header: React.FC = () => {
                                 return <div className="nav-tree-item has-children" key={id}>
                                   <Button data-wcs="components-header" variant="bare" className="nav-item nav-child nav-family-label"
                                     aria-expanded={expanded} aria-controls={id}
-                                    onClick={() => setFamilyOverrides(prev => ({ ...prev, [id]: !expanded }))}>
+                                    onClick={ event => {
+                                      const toggle = () => setFamilyOverrides( prev => ( { ...prev, [id]: !expanded } ) );
+                                      if ( isProducts ) anchorProductDisclosure( event.currentTarget, toggle );
+                                      else toggle();
+                                    } }>
                                     <span className="nav-item-label">{child.label}</span>
                                     <svg className="nav-row-chevron" viewBox={ROW_CHEVRON_VIEW_BOX} aria-hidden="true">
                                       <path d={ROW_CHEVRON_PATH} />
@@ -808,7 +837,7 @@ const Header: React.FC = () => {
                             { isProducts
                               ? (
                                 <>
-                                  <div className="nav-products-scroll">{ items }</div>
+                                  <div className="nav-products-scroll" onWheel={stopProductAnchor} onTouchStart={stopProductAnchor} onPointerDown={stopProductAnchor}>{ items }</div>
                                   { productsOverflowing && (
                                     <div className={ `nav-products-cue-row ${showProductsMore ? '' : 'is-hidden'}`.trim() }>
                                       <Button data-wcs="components-header" variant="bare"
@@ -1042,7 +1071,7 @@ const Header: React.FC = () => {
            within the visible viewport on all routes. Use physical coordinates
            deliberately: the geometry already accounts for RTL and safe areas.
            The popup owns vertical scrolling and never widens the document. */
-        .nav-menu{position:fixed;top:var(--nav-panel-top,100px);left:var(--nav-panel-left,16px);right:auto;z-index:1002;width:var(--nav-panel-width,min(760px,calc(100vw - 32px)));max-height:var(--nav-panel-max-height,calc(100vh - 120px));box-sizing:border-box;min-width:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scroll-padding-block:8px;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#fcfdfb;border:1px solid var(--public-hairline);border-top:4px solid var(--public-brand-lime);border-radius:24px;padding:14px;visibility:hidden;content-visibility:hidden;transform:translateY(4px);transition:transform var(--public-form-motion),visibility 0s;box-shadow:0 8px 28px rgba(0,0,0,.10)}
+        .nav-menu{position:fixed;top:var(--nav-panel-top,100px);left:var(--nav-panel-left,16px);right:auto;z-index:1002;width:var(--nav-panel-width,min(760px,calc(100vw - 32px)));max-height:var(--nav-panel-max-height,calc(100vh - 120px));box-sizing:border-box;min-width:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;overflow-anchor:none;scroll-padding-block:8px;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#fcfdfb;border:1px solid var(--public-hairline);border-top:4px solid var(--public-brand-lime);border-radius:24px;padding:14px;visibility:hidden;content-visibility:hidden;transform:translateY(4px);transition:transform var(--public-form-motion),visibility 0s;box-shadow:0 8px 28px rgba(0,0,0,.10)}
         .nav-menu.open{visibility:visible;content-visibility:visible;transform:translateY(0);transition:transform var(--public-form-motion),visibility 0s}
 
         /* Owner-approved shared lime search: the header is stationary while the
@@ -1066,7 +1095,7 @@ const Header: React.FC = () => {
         .nav-search::-webkit-search-cancel-button,.nav-search::-webkit-search-decoration{display:none;-webkit-appearance:none}
         .nav-search::-ms-clear{display:none}
         .nav-search::placeholder{color:var(--public-muted)}
-        .nav-content{flex:1 1 auto;min-width:0;min-height:64px;overflow-y:auto;overflow-x:hidden;scroll-padding-block:8px;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch}
+        .nav-content{flex:1 1 auto;min-width:0;min-height:64px;overflow-y:auto;overflow-x:hidden;overflow-anchor:none;scroll-padding-block:8px;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch}
 
         /* Three equal columns with minmax(0,1fr) rather than 1fr: a bare 1fr uses
            min-content as its floor, so "Request Amendment" would force its column
@@ -1122,10 +1151,11 @@ const Header: React.FC = () => {
            scroll container's top; the #fcfdfb backer stops list rows showing through the
            label as they pass under it. z-index clears the rows. */
         .nav-group-products .nav-group-label{position:sticky;top:0;z-index:2;background:#fcfdfb}
-        .nav-products-scroll :global(.nav-item){scroll-snap-align:end}
         .nav-products-scroll{
-          scroll-snap-type:y mandatory;
-          /* Include the bottom inset so the last row snaps to the actual end. */
+          /* Native continuous scrolling avoids re-snapping to a different row
+             when an accordion changes the scrollable content height. */
+          scroll-snap-type:none;
+          overflow-anchor:none;
           scroll-padding-block-end:4px;
           /* Seven desktop rows. Mobile overrides only the row-height-derived ceiling
              (7 x 52px = 364px); the same overflow rail and continuation cue stay active. */
@@ -1243,7 +1273,6 @@ const Header: React.FC = () => {
         .nav-product-panel{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .28s cubic-bezier(.2,.75,.25,1),opacity .2s ease,visibility 0s linear .28s}
         .nav-product-panel[data-expanded='true']{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .28s cubic-bezier(.2,.75,.25,1),opacity .2s ease,visibility 0s}
         .nav-product-panel-inner{min-height:0;overflow:hidden}
-        .nav-product-panel[inert] :global(.nav-item){scroll-snap-align:none}
         .nav-group-products :global(.nav-row-chevron){transition:transform .28s cubic-bezier(.2,.75,.25,1)}
         @media(prefers-reduced-motion:reduce){.nav-product-panel,.nav-product-panel[data-expanded='true'],.nav-group-products :global(.nav-row-chevron){transition:none}}
         .nav-section-toggle{width:100%;box-sizing:border-box;background:none;border:0;border-radius:var(--public-nav-radius);font-family:inherit;text-align:start;cursor:pointer} :global([data-wcs="components-header"].nav-section-toggle){width:100%;box-sizing:border-box;background:none;border:0;border-radius:var(--public-nav-radius);font-family:inherit;text-align:start;cursor:pointer}
