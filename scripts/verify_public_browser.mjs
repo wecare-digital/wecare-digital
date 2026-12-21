@@ -280,6 +280,38 @@ async function verifyMenu(page, name, width, height, touch) {
     await family.click();
     assert.notEqual(await family.getAttribute('aria-expanded'), before, name + ': submenu did not toggle');
   }
+  if (width === 844 && height === 390) {
+    // A landscape rail can show fewer than two complete rows. Direct pointer
+    // coordinates (not locator.click's automatic reveal) reproduce the reported
+    // scroll jump, including native focus and a closing sibling above the target.
+    const rail = nav.locator('.nav-products-scroll');
+    await page.waitForTimeout(400);
+    for (const [label, tap] of [['Dastavez', touch], ['Elsewhere', false]]) {
+      const target = rail.getByRole('button', {name: label, exact: true});
+      await target.evaluate(el => {
+        const rail = el.closest('.nav-products-scroll');
+        const content = rail.closest('.nav-content');
+        content.scrollTop += rail.getBoundingClientRect().top - content.getBoundingClientRect().top - 12;
+        const row = el.getBoundingClientRect(), box = rail.getBoundingClientRect();
+        rail.scrollTop += row.top + row.height / 2 - box.top - box.height / 2;
+      });
+      await page.waitForTimeout(100);
+      const before = await target.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        const x = box.left + box.width / 2, y = box.top + box.height / 2;
+        return {x, y, top: box.top, hit: document.elementFromPoint(x, y)?.closest('button') === el};
+      });
+      assert.ok(before.hit, name + ': landscape product row must be tappable: ' + label);
+      if (tap) await page.touchscreen.tap(before.x, before.y);
+      else await page.mouse.click(before.x, before.y);
+      await target.waitFor({state: 'visible'});
+      await page.waitForTimeout(450);
+      const after = await target.evaluate(el => el.getBoundingClientRect().top);
+      assert.ok(Math.abs(after - before.top) <= 1.5, name + ': landscape disclosure moved ' + (after - before.top) + 'px: ' + label);
+      assert.equal(await target.getAttribute('aria-expanded'), 'true');
+      assert.equal(await rail.locator(':scope > .nav-tree-item > button[aria-expanded="true"]').count(), 1);
+    }
+  }
   await field.fill('Drafting');
   await nav.getByRole('link', {name: /Drafting/i}).first().waitFor({state: 'visible'});
   await assertBounds();
