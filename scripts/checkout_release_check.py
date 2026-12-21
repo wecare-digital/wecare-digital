@@ -201,10 +201,9 @@ def check_html(path, html, export_dir=None):
             if not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest() != sheets[0].split('.')[1]:
                 failures.append(f'{path}: missing or mismatched exported public stylesheet')
         return failures
-    # Only canonical Checkout and Orders omit promotional chrome.
-    # Legacy routes and other public pages retain their existing contracts.
+    # Transactions share the footer but keep the floating widget disabled.
     focused_checkout = path in ('/checkout/', '/orders/', '/orders/request/')
-    required_tags = ('header', 'h1', 'main') if focused_checkout else ('header', 'footer', 'h1', 'main')
+    required_tags = ('header', 'footer', 'h1', 'main')
     failures = [f'{path}: missing {tag}' for tag in required_tags if tag not in page.tags]
     if path == '/shop/':
         failures.extend(check_shop_cards(html, retired_shop_slugs()))
@@ -213,8 +212,10 @@ def check_html(path, html, export_dir=None):
             failures.append(f'{path}: expected one static busy checkout shell')
         if page.public_theme_markers != 1:
             failures.append(f'{path}: expected exactly one active public theme marker')
-        if 'footer' in page.tags or page.classes.intersection({'ft-footer', 'public-action-tail', 'public-share', 'wc-policy', 'wc-langbar'}):
-            failures.append(f'{path}: unexpected promotional checkout chrome')
+        if not {'ft-footer', 'public-action-tail', 'public-share', 'wc-policy'} <= page.classes:
+            failures.append(f'{path}: missing shared footer sections')
+        if 'wc-langbar' in page.classes:
+            failures.append(f'{path}: unexpected floating language bar')
         for href in ('/contact/', '/terms/', '/privacy/'):
             if href not in page.links:
                 failures.append(f'{path}: required legal/support destination missing: {href}')
@@ -269,28 +270,29 @@ def check_focused_checkout_contract():
     main = '<main data-checkout-route-loading="" aria-busy="true"><h1>Checkout</h1></main>'
     tail = '<footer><a class="wc-wa" href="https://wa.me/message/APDM5HUWH26SG1">Support</a></footer>'
     ai_header = header.replace('</header>', '<nav><a class="nav-item nav-child" href="https://wa.me/message/APDM5HUWH26SG1">WhatsApp</a></nav></header>')
-    focused = header + marker + main
+    shared = '<details class="wc-policy"></details><div class="public-action-tail"><div class="public-share"></div></div><footer class="ft-footer"></footer>'
+    focused = header + marker + main + shared
     cases = [
         ('focused checkout', '/checkout/', focused, None),
-        ('focused checkout with AI menu link', '/checkout/', ai_header + marker + main, None),
-        ('focused orders with AI menu link', '/orders/', ai_header + marker + main, None),
+        ('focused checkout with AI menu link', '/checkout/', ai_header + marker + main + shared, None),
+        ('focused orders with AI menu link', '/orders/', ai_header + marker + main + shared, None),
         ('menu link does not stand in for actual widget', '/checkout/status/', ai_header + main + '<footer></footer>', 'default WhatsApp widget missing'),
         ('menu and widget coexist', '/checkout/status/', ai_header + main + tail, None),
         ('non-menu support link outside header', '/checkout/', focused + '<a class="nav-item nav-child" href="https://wa.me/message/APDM5HUWH26SG1">Support</a>', 'unexpected default WhatsApp widget'),
         ('floating widget wrong URL', '/checkout/', focused + '<a class="wc-wa" href="https://wa.me/message/OTHER">Support</a>', 'unexpected default WhatsApp widget'),
         ('missing theme', '/checkout/', header + main, 'expected exactly one active public theme marker'),
         ('duplicate theme', '/checkout/', focused + marker, 'expected exactly one active public theme marker'),
-        ('footer returned', '/checkout/', focused + tail, 'unexpected promotional checkout chrome'),
+        ('footer missing', '/checkout/', header + marker + main, 'missing shared footer sections'),
         ('floating widget returned', '/checkout/', focused + '<a href="https://wa.me/message/APDM5HUWH26SG1">Support</a>', 'unexpected default WhatsApp widget'),
         ('missing terms', '/checkout/', focused.replace('href="/terms/"', 'href="/other/"'), 'required legal/support destination missing: /terms/'),
         ('missing busy state', '/checkout/', focused.replace('aria-busy="true"', 'aria-busy="false"'), 'expected one static busy checkout shell'),
-        ('focused orders', '/orders/', header + marker + '<main><h1>Orders</h1></main>', None),
-        ('orders footer returned', '/orders/', focused + tail, 'unexpected promotional checkout chrome'),
+        ('focused orders', '/orders/', header + marker + '<main><h1>Orders</h1></main>' + shared, None),
+        ('orders footer missing', '/orders/', header + marker + main, 'missing shared footer sections'),
         ('orders missing theme', '/orders/', header + main, 'expected exactly one active public theme marker'),
         ('focused request', '/orders/request/', focused, None),
         ('legacy checkout keeps chrome', '/checkout/status/', header + main + tail, None),
-        ('legacy missing footer', '/checkout/success/', focused, 'missing footer'),
-        ('request footer returned', '/orders/request/', focused + tail, 'unexpected promotional checkout chrome'),
+        ('legacy missing footer', '/checkout/success/', header + main, 'missing footer'),
+        ('request footer missing', '/orders/request/', header + marker + main, 'missing shared footer sections'),
     ]
     failures = []
     for label, path, html, expected in cases:

@@ -60,7 +60,7 @@ for (const route of ['/hilos','/elsewhere/visa','/elsewhere/trip','/expo-week',
 assert.deepEqual(policyForPublicPath('/shop/guided-resolution/'), policies['/shop/[slug]']);
 assert.deepEqual(policyForPublicPath('/blog/topic/example/'), policies['/blog/topic/[topic]']);
 assert.deepEqual(policyForPublicPath('/post/example/'), policies['/post/[slug]']);
-assert.equal(policyForPublicPath('/'), undefined, 'Home has no rendered Policy details');
+assert.deepEqual(policyForPublicPath('/'), policies['/'], 'Home uses the registered policy links');
 assert.deepEqual(policyForPublicPath('/auth/'), policies['/auth']);
 assert.deepEqual(policyForPublicPath('/vault/'), policies['/vault']);
 assert.equal(policyForPublicPath('/404/'), undefined);

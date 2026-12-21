@@ -404,8 +404,11 @@ try{
     await check('no empty promotions',async()=>{
       assert.equal(await page.getByText('No orders yet',{exact:true}).count(),0);
       assert.equal(await page.getByRole('button',{name:/Review & Pay/}).count(),0);
-      assert.equal(await page.locator('footer.ft-footer,.public-share,.wc-langbar,.ord-list details.wc-policy').count(),0);
-      assert.equal(await page.locator('.ord-policy-section details.wc-policy').count(),1);
+      assert.equal(await page.locator('.wc-langbar,.ord-list details.wc-policy').count(),0);
+      for (const selector of ['footer.ft-footer','.public-share','details.wc-policy']) {
+        assert.equal(await page.locator(selector).count(),1,selector);
+      }
+      assert.equal(await page.locator('.public-policy-tail details.wc-policy').count(),1);
     });
     await check('read dues without opening panel',async()=>{
       for(let i=0;i<80&&!calls.some(c=>c.action==='customer-dues-list');i++)await new Promise(r=>setTimeout(r,50));

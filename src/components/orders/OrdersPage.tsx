@@ -19,8 +19,6 @@ import { PAYMENT_STATUS_LABEL, PAYMENT_STATUS_NOTE } from '../../lib/orderStatus
 import Table from '../ui/Table';
 import Pagination from '../ui/Pagination';
 import WorkspaceSearchField from '../ui/WorkspaceSearchField';
-import PolicyDetails from '../public/PolicyDetails';
-import { ORDERS_POLICY_DETAILS } from '../../content/publicPolicyDetails';
 import OrderActionIcon from './OrderActionIcon';
 import OrderActionsMenu from './OrderActionsMenu';
 import CustomerAccountActions from './CustomerAccountActions';
@@ -740,7 +738,6 @@ export default function OrdersPage (): React.ReactElement {
               </div>
             </div>
           ) }
-          <div className="ord-policy-section"><PolicyDetails { ...ORDERS_POLICY_DETAILS } /></div>
         </div>
 
         <style jsx>{`
@@ -771,7 +768,6 @@ export default function OrdersPage (): React.ReactElement {
            .ord-service-row .ord-subdate{display:block;overflow-wrap:anywhere}
 
           /* A separate card below the Orders history, inside the same page measure. */
-          .ord-policy-section{inline-size:100%;min-inline-size:0}
           .ord-pager{width:100%;margin-top:4px}
           .ord-pager .ord-quiet{margin-top:12px} .ord-pager :global([data-wcs="components-orders-orderspage"].ord-quiet){margin-top:12px}
 

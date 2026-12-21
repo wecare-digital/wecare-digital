@@ -631,7 +631,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
     || Object.prototype.hasOwnProperty.call( PUBLIC_PAGE_META, router.pathname )
     || isContentPublic;
 
-  // Keep transaction screens focused; legal/support navigation remains in Header.
+  // Transaction screens use the shared footer but omit the floating support widget.
   const focusedCheckout = router.pathname === '/checkout' || router.pathname === '/orders' || router.pathname === '/orders/request';
 
   // trailingSlash is set in next.config.js, so the canonical form of every route except
@@ -1010,21 +1010,17 @@ export default function App ( { Component, pageProps }: AppProps ) {
             request log shows it. */}
         <PublicPageFoundation />
         <Header />
-        {/* The shared form/button theme must not depend on mounting promotional chrome. */}
-        { focusedCheckout && <span hidden aria-hidden="true" data-public-auth-button-theme="active" /> }
         <span id="public-content-start" tabIndex={ -1 } />
         <ActionFeedbackSlot className="wc-public-feedback-slot" />
         <Component { ...pageProps } />
         {/* The widgets get their own boundary with no fallback (audit WEB-10): if one of them
             throws, it disappears and the page around it stays, instead of the error card
             replacing checkout or the article. */}
-        { !focusedCheckout && <>
         <ErrorBoundary fallback={ null }><PublicPolicyDetails /></ErrorBoundary>
         <div className="public-action-tail" data-public-auth-button-theme={ router.pathname === '/' ? undefined : 'active' }>
           <ErrorBoundary fallback={ null }><PublicShare managedMotion={ router.pathname === '/' } /></ErrorBoundary>
         </div>
         <Footer managedMotion={ router.pathname === '/' } />
-        </> }
         {/* WhatsApp contact + page translation. This comment used to read "translation +
             read-aloud, public pages only, and deliberately not on the authenticated
             dashboard" and both halves are now wrong, which is why it is rewritten rather

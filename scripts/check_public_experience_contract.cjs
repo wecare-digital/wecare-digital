@@ -27,7 +27,7 @@ const required = [
   [forms, 'outline: var(--public-form-focus-width) solid var(--public-form-focus-color);'],
   [forms, 'outline-offset: var(--public-form-focus-offset);'],
   [read('src/pages/_app.tsx'), "data-public-auth-button-theme={ router.pathname === '/' ? undefined : 'active' }"],
-  [read('src/pages/_app.tsx'), 'focusedCheckout && <span hidden aria-hidden="true" data-public-auth-button-theme="active" />'],
+  [read('src/pages/_app.tsx'), '<div className="public-action-tail" data-public-auth-button-theme='],
   [read('src/components/orders/SubmitRequestForm.tsx'), 'border-bottom:2px solid var(--public-hairline)'],
   [forms, 'border:var(--public-outlined-stroke) solid var(--public-outlined-border);'],
   [forms, '--public-outlined-stroke:2px;'],

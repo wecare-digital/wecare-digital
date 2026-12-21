@@ -459,8 +459,6 @@ try {
         if (metadata.descriptions.length !== 1 || !metadata.descriptions[0]?.trim()) result.failures.push('Missing or duplicate description');
         if (metadata.canonicals.length !== 1 || metadata.canonicals[0] !== new URL(route.path, canonicalOrigin).href) result.failures.push('Unexpected canonical');
       }
-      // Embedded and shared-tail policies use one disclosure surface. Do not
-      // require a new disclosure on Home, redirect or focused transaction routes.
       stage = 'policy-disclosure-surface';
       result.policySurfaces = await page.locator('details.wc-policy > summary').evaluateAll(nodes=>nodes.map(el=>{
         const style=getComputedStyle(el);
@@ -471,8 +469,7 @@ try {
         result.failures.push('Policy details reversed Checkout colour mismatch: '+JSON.stringify(result.policySurfaces));
       const reachedPath = new URL(page.url()).pathname;
       const policyForReachedPath = policyForPublicPath(reachedPath);
-      if (reachedPath === '/' && result.policySurfaces.length !== 0) result.failures.push('Home must not render Policy details');
-      if (policyForReachedPath && !['/checkout','/orders','/orders/request'].includes(reachedPath.replace(/\/$/, ''))) {
+      if (policyForReachedPath) {
         const details = page.locator('details.wc-policy');
         const count = await details.count();
         if (count !== 1) result.failures.push('Expected exactly one legal/service Policy details disclosure, found '+count);
