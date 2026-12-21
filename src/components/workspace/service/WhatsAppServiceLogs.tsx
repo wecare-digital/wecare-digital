@@ -13,6 +13,7 @@ import Link from 'next/link';
 import * as api from '../../../api/client';
 import Table from '../../ui/Table';
 import FlowResponseDetails from '../../FlowResponseDetails';
+import { wsFlightSubmissionPath } from '../../../lib/recordIdentity';
 import Button from '../../ui/Button';
 
 const TEMPLATE_NAMES = new Set( [ 'service_details', 'wecare_leave_review', 'wecare_referal_update' ] );
@@ -80,7 +81,7 @@ export default function WhatsAppServiceLogs ({inboxHref = '/ws/operations/engage
       <div className="sl-head">
         <div>
           <h2>WhatsApp Logs</h2>
-          <p>Subscribe, Leave Review and Referral sends, delivery updates and submitted Flow answers.</p>
+          <p>Subscribe, Leave Review and Referral sends, delivery updates, and Flight search and other submitted Flow answers.</p>
         </div>
         <div className="sl-actions">
           <Button data-wcs="components-workspace-service-whatsappservicelogs" variant="secondary" size="sm" onClick={ () => void reload() } disabled={ loading }>
@@ -109,6 +110,7 @@ export default function WhatsAppServiceLogs ({inboxHref = '/ws/operations/engage
             { key: 'details', header: 'Details', render: message => kind( message ) === 'response' ? (
               <details>
                 <summary>View answers</summary>
+                {message.flowCode === 'WD-F009-FLIGHT' && message.flowSubmissionId && <Link href={wsFlightSubmissionPath(message.flowSubmissionId)}>View Flight submission</Link> }
                 <FlowResponseDetails flowAnswers={ message.flowAnswers }
                   flowAttachments={ message.flowAttachments } />
               </details>
