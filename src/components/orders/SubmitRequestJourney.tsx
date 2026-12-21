@@ -9,6 +9,7 @@ import { getSession } from '../../lib/customerAuth';
 import { CHECKOUT_RECOVERY, validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import SubmitRequestForm, { type SubmitRequestPaymentState, type SubmitRequestQuote, type PaymentCheck, type PickupFields } from './SubmitRequestForm';
 import Button from '../ui/Button';
+import RetiredRequestNotFound from './RetiredRequestNotFound';
 import { recordLegalAcceptance } from '../../lib/legalAcceptance';
 import { scrollBehavior } from '../../lib/motion';
 
@@ -33,7 +34,7 @@ function parseOptions ( value: unknown, amount: number ): GatewayOptions | null 
     || o.currency !== 'INR' || o.amountPaise !== amount ) return null;
   return o as GatewayOptions;
 }
-type Props = { orderNumber: string; service?: PaidOrderService; accessToken: string; onDone: () => void; onExpired: () => void; onSaved?: () => void };
+type Props = { orderNumber: string; service?: PaidOrderService; accessToken: string; onDone: () => void; onExpired: () => void; onSaved?: () => void; recoveryOnly?: boolean };
 
 function parseState ( reply: Reply, orderNumber: string ): State | null {
   const phase = reply.state;
@@ -56,7 +57,7 @@ function parseState ( reply: Reply, orderNumber: string ): State | null {
   };
 }
 
-export default function SubmitRequestJourney ( { orderNumber, service = 'submit-request', accessToken, onDone, onExpired, onSaved }: Props ): React.ReactElement {
+export default function SubmitRequestJourney ( { orderNumber, service = 'submit-request', accessToken, onDone, onExpired, onSaved, recoveryOnly = true }: Props ): React.ReactElement {
   const config = PAID_ORDER_SERVICES[ service ];
   const isAmendment = service === 'request-amendment';
   const isPickup = service === 'request-pickup';
@@ -70,7 +71,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
   // Reuse only the signed-in customer's current address; never overwrite an
   // explicit pickup edit or write back a delivery address merely by opening.
   useEffect( () => {
-    if ( !isPickup || !accessToken ) return;
+    if ( recoveryOnly || !isPickup || !accessToken ) return;
     let controller: AbortController | undefined;
     const refresh = () => {
       controller?.abort();
@@ -96,7 +97,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
       window.removeEventListener( 'focus', refresh );
       window.removeEventListener( 'storage', accountChanged );
     };
-  }, [ isPickup, accessToken, generation ] );
+  }, [ isPickup, accessToken, generation, recoveryOnly ] );
   const [ failureReason, setFailureReason ] = useState( '' );
   const [ attemptAmount, setAttemptAmount ] = useState( 0 );
   const [ supportReference, setSupportReference ] = useState( '' );
@@ -274,7 +275,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
   }, [ checkStatus, paymentState, canSubmitAnother ] );
 
   const review = useCallback( async () => {
-    if ( quoting.current || starting.current || ambiguous.current ) return;
+    if ( recoveryOnly || quoting.current || starting.current || ambiguous.current ) return;
     quoting.current = true;
     // A definitive failure permits a fresh, reviewed click, not a resend of
     // the old immutable key.
@@ -297,13 +298,13 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     }
     catch { if ( mounted.current ) setQuoteUnavailable( true ); }
     finally { quoting.current = false; }
-  }, [ applyState, call, orderNumber ] );
+  }, [ applyState, call, orderNumber, recoveryOnly ] );
 
   useEffect( () => {
-    if ( !ready || ( paymentState !== 'idle' && paymentState !== 'failed' ) ) return undefined;
+    if ( recoveryOnly || !ready || ( paymentState !== 'idle' && paymentState !== 'failed' ) ) return undefined;
     const timer = window.setTimeout( () => { void review(); }, 0 );
     return () => window.clearTimeout( timer );
-  }, [ ready, generation, paymentState, review ] );
+  }, [ ready, generation, paymentState, review, recoveryOnly ] );
 
   const openGateway = async ( value: unknown, amount: number ) => {
     const options = parseOptions( value, amount );
@@ -375,7 +376,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     // Async callbacks and changePhase mutate this ref. Read the current value
     // at reconciliation time, outside TypeScript's initial idle/failed narrowing.
     const needsPendingRecheck = () => phaseRef.current === 'pending';
-    if ( ( phaseRef.current !== 'idle' && phaseRef.current !== 'failed' )
+    if ( recoveryOnly || ( phaseRef.current !== 'idle' && phaseRef.current !== 'failed' )
       || starting.current || checking.current || quoting.current || ambiguous.current
       || !requestKey.current || !quote || quote.orderNumber !== orderNumber
       || input.orderNumber !== orderNumber || input.expectedTotalPaise !== quote.totalPayablePaise ) return;
@@ -487,7 +488,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
   };
 
   const newRequest = () => {
-    if ( !canSubmitAnother ) return;
+    if ( recoveryOnly || !canSubmitAnother ) return;
     previousKey.current = acceptedKey.current;
     acceptedKey.current = '';
     requestKey.current = '';
@@ -511,11 +512,11 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
       { gatewayFailed && <p ref={ gatewayAlertRef } className="sr-journey-alert" role="alert" aria-live="assertive">
         Couldn&apos;t complete. Try again.
       </p> }
-      { ready ? <>
+      { ready ? recoveryOnly && ( paymentState === 'idle' || paymentState === 'failed' ) ? <RetiredRequestNotFound /> : <>
         <SubmitRequestForm key={ generation } orderNumber={ orderNumber } service={ service } quote={ quote } savedPickupAddress={ savedPickup?.token === accessToken ? savedPickup.address : '' }
           quoteUnavailable={ quoteUnavailable } paymentState={ paymentState } failureReason={ failureReason }
           onReview={ () => { void review(); } } onPay={ input => { void pay( input ); } }
-          onDone={ onDone } onNewRequest={ newRequest } canSubmitAnother={ canSubmitAnother }
+          onDone={ onDone } onNewRequest={ newRequest } canSubmitAnother={ !recoveryOnly && canSubmitAnother }
           attemptAmount={ attemptAmount } supportReference={ supportReference }
           paymentCheck={ paymentCheck } recoveryBusy={ resumeBusy || modalOpen }
           resumeAvailable={ resumeAvailable } onResume={ () => { void resume(); } } />

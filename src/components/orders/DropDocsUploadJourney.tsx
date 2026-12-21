@@ -1,3 +1,4 @@
+import RetiredRequestNotFound from './RetiredRequestNotFound';
 import React, { useEffect, useRef, useState } from 'react';
 import CheckoutReceipt from '../cart/CheckoutReceipt';
 import { useAutomaticPaymentRead } from '../../hooks/useAutomaticPaymentRead';
@@ -36,7 +37,7 @@ function optionsFrom ( raw: unknown, p: Payment ): Options | null {
     ? r as Options : null;
 }
 type Draft = { key: string; note: string; metadata: DocumentMetadata[]; files: File[]; ids?: string[]; sent: Set<string> };
-type Props = { token: string; orderNumber: string; onExpired: () => void; onClose: () => void; preview: React.ReactNode };
+type Props = { token: string; orderNumber: string; onExpired: () => void; onClose: () => void; preview: React.ReactNode; recoveryOnly?: boolean };
 class UploadError extends Error { constructor ( readonly code: string ) { super( code ); } }
 const WAITING = new Set( [ 'DOCUMENT_SCAN_PENDING_OR_UNAVAILABLE', 'MALWARE_SCAN_NOT_CLEAN', 'DOCUMENT_NOT_UPLOADED', 'UPLOAD_VERIFICATION_RETRY' ] );
 const MESSAGE: Record<string, string> = {
@@ -64,7 +65,7 @@ function receiptFrom ( raw: unknown, orderNumber: string ): CheckoutQuote {
   return result;
 }
 
-export default function DropDocsUploadJourney ( { token, orderNumber, onExpired, onClose, preview }: Props ): React.ReactElement {
+export default function DropDocsUploadJourney ( { token, orderNumber, onExpired, onClose, preview, recoveryOnly = true }: Props ): React.ReactElement {
   const [ ready, setReady ] = useState( false );
   const [ note, setNote ] = useState( '' );
   const [ rows, setRows ] = useState<Row[]>( [ { id: 1, name: '' } ] );
@@ -105,13 +106,14 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
         if ( controller.signal.aborted ) return;
         if ( recovery.status === 401 ) { expired.current(); return; }
         // Older backend: never proceed to data collection when recovery is uncertain.
-        if ( !recovery.ok ) return;
+        if ( !recovery.ok ) { if ( recoveryOnly ) setMessage( 'Could not verify your existing payment. Try again.' ); return; }
         const previous = paymentFrom( await recovery.json(), orderNumber );
         if ( controller.signal.aborted ) return;
-        if ( previous.state !== 'idle' && previous.state !== 'received' ) {
+        if ( previous.state !== 'idle' && ( recoveryOnly || previous.state !== 'received' ) ) {
           setPayment( previous ); setLocked( true ); setReady( true ); paymentStarted.current = true;
           return;
         }
+        if ( recoveryOnly ) { setReady( true ); return; }
         const response = await fetch( ENDPOINT, {
           method: 'POST', cache: 'no-store', signal: controller.signal,
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -123,10 +125,10 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
         if ( !controller.signal.aborted && response.ok && r.contract === F003_CONTRACT && r.available === true
           && r.maxFiles === MAX_DOCS && r.maxFileBytes === MAX_FILE_BYTES && r.maxTotalBytes === MAX_TOTAL_BYTES
           && window.crypto?.subtle ) setReady( true );
-      } catch { /* Remain a disabled preview. Never collect files without readiness. */ }
+      } catch { if ( recoveryOnly && !controller.signal.aborted ) setMessage( 'Could not verify your existing payment. Try again.' ); }
     } )();
     return () => controller.abort();
-  }, [ token, orderNumber ] );
+  }, [ token, orderNumber, recoveryOnly ] );
 
   const total = rows.reduce( ( sum, row ) => sum + ( row.file?.size || 0 ), 0 );
   const valid = Boolean( note.trim() && note.length <= 300 && total <= MAX_TOTAL_BYTES
@@ -137,7 +139,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
     setRows( old => old.map( row => row.id === id ? { ...row, ...patch } : row ) );
   }
   async function run () {
-    if ( running.current || !ready || !lifecycle.current || ( !draft.current && !valid ) ) return;
+    if ( recoveryOnly || running.current || !ready || !lifecycle.current || ( !draft.current && !valid ) ) return;
     running.current = true;
     const signal = lifecycle.current.signal;
     setBusy( true ); setMessage( '' ); setRetryScan( false );
@@ -386,6 +388,8 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
       </> : <Button variant="secondary" className="osf-action" disabled={ busy || gatewayBusy } onClick={ onClose }>Done</Button> }
     </div>
   </div>;
+  if ( recoveryOnly && !ready ) return <div className="osf-fields"><p role="status">{ message || 'Checking existing payment…' }</p>{ message && <Button variant="secondary" className="osf-action" onClick={ () => window.location.reload() }>Try again</Button> }<Button variant="ghost" className="osf-action" onClick={ onClose }>Back to orders</Button></div>;
+  if ( recoveryOnly ) return <RetiredRequestNotFound />;
   if ( !ready ) return <>{ preview }</>;
   const verifiedCount = status?.documents.filter( d => d.verified ).length ?? 0;
   // A successful/conditional PUT is not a security verification. Only the
