@@ -5,7 +5,7 @@ import { validateShelfDisplaySkus } from './catalogueDisplaySku.ts';
 import directory from '../content/bharatSearch.json' with { type: 'json' };
 
 export type ShopDisplayListing = ShopListing & {
-  discoveryStatus?: 'Pricing not listed' | 'Free tool' | 'Sign-in required';
+  discoveryStatus?: 'Pricing not listed' | 'Free tool' | 'Sign-in required' | 'Coming soon';
 };
 
 /** Information destinations use the same product metadata as their public pages. */
@@ -25,6 +25,22 @@ const keyFor = (href: string): string => {
   const path = index < 0 ? href : href.slice(0,index);
   return path.replace(/\/+$/, '') + (index < 0 ? '' : href.slice(index));
 };
+
+export const VISA_DIRECTORY_HREF = '/elsewhere/visa/';
+export type VisaSearchDestination = { name: string; sku: string; path: string };
+
+const normalizeVisaSearch = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+export function visaDestinationQuery(query: string): string {
+  return query.trim().replace(/^visa\s+/i, '').replace(/\s+visa$/i, '').trim();
+}
+export function findVisaDestinations(destinations: readonly VisaSearchDestination[], query: string): VisaSearchDestination[] {
+  const term = normalizeVisaSearch(visaDestinationQuery(query));
+  if (!term || term === 'visa') return [];
+  const exactSku = destinations.find(row => normalizeVisaSearch(row.sku) === term);
+  return exactSku ? [exactSku] : destinations.filter(row =>
+    normalizeVisaSearch(row.name).includes(term) || normalizeVisaSearch(row.sku).includes(term));
+}
+const pendingPathPart = (label: string): string => label.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 
 const isContribution = (row: ShopDisplayListing): boolean =>
   row.slug === 'contribute' || keyFor(row.href) === '/shop/contribute';
@@ -67,15 +83,29 @@ export function buildPublicShopShelf(
     }
   }
   const visit = (link: NavLink, family: string[], request: boolean) => {
+    // Pending leaf entries have a stable reference identity but NO interactive destination.
+    // Once the menu gains a real link, normal catalogue projection owns the card.
+    if (link.pending && !link.children?.length) {
+      const referencePath = '/' + [...family, link.label].map(pendingPathPart).join('/') + '/';
+      if (!referencePath.startsWith(VISA_DIRECTORY_HREF)) add({
+        slug: 'pending:' + keyFor(referencePath),
+        name: [...family.slice(-1), link.label].join(' · '),
+        href: referencePath, source: 'catalogue',
+        blurb: 'Service not available yet', discoveryStatus: 'Coming soon',
+      });
+      return;
+    }
     if (link.href && !link.external && link.href.startsWith('/') && !link.href.startsWith('//')) {
-      const href = resolveHref(link.label, link.href);
+      const resolved = resolveHref(link.label, link.href);
+      const visaChild = resolved.startsWith(VISA_DIRECTORY_HREF) && keyFor(resolved) !== keyFor(VISA_DIRECTORY_HREF);
+      const href = visaChild ? VISA_DIRECTORY_HREF : resolved;
       const key = keyFor(href);
       // Contribute always uses the existing detail page, never a menu checkout link.
       if (key !== '/shop/contribute' && link.label !== 'Contribute' && !isMatterCountToolPath(href)) {
         const matches = known.filter(row => keyFor(row.href) === key && !isContribution(row));
-        if (matches.length) matches.forEach(add);
+        if (matches.length) (key === keyFor(VISA_DIRECTORY_HREF) ? matches.slice(0,1) : matches).forEach(add);
         else add({
-          slug: 'browse:' + key, name: [...family,link.label].join(' · '),
+          slug: 'browse:' + key, name: visaChild ? 'Elsewhere · Visa' : [...family,link.label].join(' · '),
           href, source:'catalogue',
           blurb: request || href.startsWith('/orders') ? 'Open the existing customer action. Sign in to continue.' : 'Open the product page for details and availability.',
           discoveryStatus: request || href.startsWith('/orders') ? 'Sign-in required' : 'Pricing not listed',
