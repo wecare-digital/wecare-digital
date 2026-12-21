@@ -27,8 +27,8 @@ const server=createServer(async(req,res)=>{
 await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});
 const origin='http://127.0.0.1:'+server.address().port;
 const profiles=[{name:'desktop',width:1440,height:900,touch:false,body:20,code:16},{name:'mobile',width:390,height:844,touch:true,body:22,code:18},{name:'fold',width:280,height:653,touch:true,body:22,code:18},{name:'desktop-short',width:1440,height:420,touch:false,body:20,code:16}];
-const roles=['headline','description','flow-title','flow-lead','feature1','feature2','feature3','closing-eyebrow','closing-rule','closing1','closing2','closing3','closing-cta','dock-label','dock1','dock2','dock3','footer-sweep'];
-const timings=[[480,0],[450,120],[480,0],[450,120],[480,0],[480,120],[480,240],[480,0],[620,0],[500,180],[500,250],[500,320],[240,380],[480,0],[450,120],[450,240],[450,360],[1150,420]];
+const roles=['headline','description','flow-title','flow-lead','feature1','feature2','feature3','closing-eyebrow','closing-rule','closing1','closing2','closing3','closing-cta','dock-label','dock1','dock2','dock3','dock4','footer-sweep'];
+const timings=[[480,0],[450,120],[480,0],[450,120],[480,0],[480,120],[480,240],[480,0],[620,0],[500,180],[500,250],[500,320],[240,380],[480,0],[450,120],[450,240],[450,360],[450,480],[1150,420]];
 let browser;
 try{
   browser=await chromium.launch({headless:true,executablePath:process.env.HOME_QA_CHROME,args:['--disable-background-networking']});
@@ -39,8 +39,8 @@ try{
   };
   const install=page=>page.addInitScript(()=>{
     window.__homeMotionEvents=[];
-    const selectors=['.home-head-line','.home-sub','.home-flow-title','.home-flow-lead','.home-flow-list > li:nth-child(1)','.home-flow-list > li:nth-child(2)','.home-flow-list > li:nth-child(3)','.home-close .cb-eyebrow','.home-close .cb-rule','.home-close .cb-points > li:nth-child(1)','.home-close .cb-points > li:nth-child(2)','.home-close .cb-points > li:nth-child(3)','.home-close .cb-cta','.ps-kicker','.ps-contribute','.ps-subscribe','.ps-share-trigger','.ft-tagline'];
-    const names=['headline','description','flow-title','flow-lead','feature1','feature2','feature3','closing-eyebrow','closing-rule','closing1','closing2','closing3','closing-cta','dock-label','dock1','dock2','dock3','footer-sweep'];
+    const selectors=['.home-head-line','.home-sub','.home-flow-title','.home-flow-lead','.home-flow-list > li:nth-child(1)','.home-flow-list > li:nth-child(2)','.home-flow-list > li:nth-child(3)','.home-close .cb-eyebrow','.home-close .cb-rule','.home-close .cb-points > li:nth-child(1)','.home-close .cb-points > li:nth-child(2)','.home-close .cb-points > li:nth-child(3)','.home-close .cb-cta','.ps-kicker','.ps-contribute','.ps-subscribe','.ps-review','.ps-share-trigger','.ft-tagline'];
+    const names=['headline','description','flow-title','flow-lead','feature1','feature2','feature3','closing-eyebrow','closing-rule','closing1','closing2','closing3','closing-cta','dock-label','dock1','dock2','dock3','dock4','footer-sweep'];
     document.addEventListener('animationstart',e=>{
       if(!(e.target instanceof HTMLElement)||!(/home-readable-rise|cb-eyebrow-enter|cb-home-rule-enter|cb-home-point-enter|cb-home-action-rise|ps-eyebrow-enter|ps-icon-enter|ft-run/.test(e.animationName)))return;
       const i=selectors.findIndex(s=>e.target.matches(s));
@@ -66,7 +66,7 @@ try{
     ...[1,2,3].map(i=>['.home-flow-list > li:nth-child('+i+')','feature'+i]),
     ['.home-close .cb-eyebrow','closing-eyebrow'],['.home-close .cb-rule','closing-rule'],
     ...[1,2,3].map(i=>['.home-close .cb-points > li:nth-child('+i+')','closing'+i]),
-    ['.home-close .cb-cta','closing-cta'],['.ps-kicker','dock-label'],['.ps-contribute','dock1'],['.ps-subscribe','dock2'],['.ps-share-trigger','dock3'],['.ft-tagline','footer-sweep']
+    ['.home-close .cb-cta','closing-cta'],['.ps-kicker','dock-label'],['.ps-contribute','dock1'],['.ps-subscribe','dock2'],['.ps-review','dock3'],['.ps-share-trigger','dock4'],['.ft-tagline','footer-sweep']
   ];
   const pass=async(page,n)=>{
     for(const [selector,role] of arrivals){
@@ -110,7 +110,12 @@ try{
     near(m.beforeDock,mobile?64:92,'Closing-band to dock spacing');
     near(m.afterDock,mobile?89:113,'Dock to footer spacing');
     assert.ok(m.tipHeight>=32,'Keep reserved tooltip line');
-    assert.equal(m.iconSizes.length,3);
+    assert.equal(m.iconSizes.length,4);
+    assert.deepEqual(await page.locator('.ps-row [data-public-dock-action]').evaluateAll(nodes=>nodes.map(node=>node.dataset.publicDockAction)),['contribute','subscribe','review','share']);
+    assert.equal(await page.locator('.ps-review').getAttribute('href'),'/orders/request/#action=leave-review');
+    await page.locator('.ps-review').focus();
+    assert.equal(await page.locator('.ps-tip').innerText(),'Review');
+    await page.locator('.ps-review').blur();
     for(const [w,h,border] of m.iconSizes){near(w,48,'Icon width');near(h,48,'Icon height');assert.equal(border,2);}
     for(const left of m.alignment)near(left,m.alignment[0],'Shared start alignment');
     assert.ok(m.fit&&m.tagWidth<=m.available+2,'No footer overflow');
