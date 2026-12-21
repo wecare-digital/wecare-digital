@@ -10,7 +10,8 @@ import Table from '../../../components/ui/Table';
 import { StatusBadge, MaskedPhone } from '../../../components/wa';
 import MaybeLayout from '../../../components/MaybeLayout';
 import FlowFunnel from './flow-funnel';
-import { CANONICAL_CONTRACTS, contractForFlowId, publishedFlowById } from '../../../lib/canonicalFlows';
+import { CANONICAL_CONTRACTS, contractForFlowId } from '../../../lib/canonicalFlows';
+import { approvedFlowAsset, approvedFlowCount, approvedFlowOrder } from '../../../lib/whatsappFlowAssets';
 import { WHATSAPP_PHONES } from '../../../config/constants';
 import { useUserRole } from '../../../hooks/useUserRole';
 import { staffReferralResponse } from '../../../lib/staffReferralResponse';
@@ -68,8 +69,9 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
   const [ registry, setRegistry ] = useState<api.FlowRegistryItem[]>( [] );
   const [ registryLoading, setRegistryLoading ] = useState( false );
   const [ metaSyncing, setMetaSyncing ] = useState( false );
-  // Only canonical customer Flows belong in the operational registry view.
-  const visibleRegistry = registry.filter( f => !!publishedFlowById( String( f.flowId || '' ) ) );
+  // Current approved inventory includes drafts. Historical rows remain in the original registry for submission filters.
+  const visibleRegistry = registry.filter( f => f.status !== 'DEPRECATED' && !!approvedFlowAsset( String( f.flowId || '' ) ) )
+    .sort( ( a, b ) => approvedFlowOrder( a.flowId ) - approvedFlowOrder( b.flowId ) );
 
   // Submissions state
   const [ submissions, setSubmissions ] = useState<api.FlowSubmissionItem[]>( [] );
@@ -293,7 +295,7 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
       { activeTab === 'registry' && (
         <div>
           <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' } }>
-            <span style={ { fontSize: '0.85rem', color: 'var(--text-muted)' } }>{ visibleRegistry.length } retained customer Flows</span>
+            <span style={ { fontSize: '0.85rem', color: 'var(--text-muted)' } }>{ visibleRegistry.length } of { approvedFlowCount } approved customer Flows</span>
             <div style={ { display: 'flex', gap: '0.5rem' } }>
               <Button variant="secondary" size="sm" type="button" onClick={ syncMeta } disabled={ metaSyncing || registryLoading }>
                 { metaSyncing ? 'Syncing Meta...' : 'Sync live Meta status' }
@@ -405,7 +407,7 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                   ) },
                   { key: 'entry', header: 'Entry', render: ( f: any ) => (
                     <>
-                      <div style={ { fontWeight: 600 } }>{ f.entryMode === 'none' ? 'Template / service route' : f.entryMode || 'none' }</div>
+                      <div style={ { fontWeight: 600 } }>{ f.status === 'DRAFT' ? 'Not activated' : f.entryMode === 'none' ? 'Template / service route' : f.entryMode || 'none' }</div>
                       { f.entryTemplateName && <div style={ { color: 'var(--text-muted)', fontSize: '0.7rem' } }>{ f.entryTemplateName }</div> }
                     </>
                   ) },

@@ -431,6 +431,12 @@ def _is_retained_customer_flow(flow_id: str) -> bool:
     return bool(canonical_flows.published_flow_by_id(str(flow_id or '').strip()))
 
 
+def _is_current_flow_asset(flow_id: str) -> bool:
+    """Read-only inventory allowlist, independent of historical launch contracts."""
+    from lambda_utils.flow_asset_inventory import is_current
+    return is_current(flow_id)
+
+
 def _list_flows(waba_id: str) -> Dict:
     if not waba_id:
         return _resp(400, {'error': 'wabaId required'})
@@ -448,7 +454,7 @@ def _list_flows(waba_id: str) -> Dict:
             return _resp(400, result)
         rows.extend(
             flow for flow in (result.get('data') or [])
-            if isinstance(flow, dict) and _is_retained_customer_flow(flow.get('id'))
+            if isinstance(flow, dict) and _is_current_flow_asset(flow.get('id'))
         )
         paging = result.get('paging') or {}
         if not paging.get('next'):
@@ -5030,7 +5036,7 @@ def _sync_flows(params: Dict, body: Dict) -> Dict:
     not_registered = 0
     for f in flows:
         flow_id = str(f.get('id') or '')
-        if not _is_retained_customer_flow(flow_id):
+        if not _is_current_flow_asset(flow_id) or str(waba_id) != str(WABA1_ID):
             # Meta retains deprecated and unknown designs indefinitely. Do not
             # import them, even if an old registry entry already exists.
             not_registered += 1
@@ -5081,6 +5087,9 @@ def _sync_flows(params: Dict, body: Dict) -> Dict:
             update['previewExpiresAt'] = Decimal(str(now + 600))
         update.setdefault('createdAt', Decimal(str(now)))
         if not existing:
+            # New inventory assets start with no launch permission or payment gate.
+            update.setdefault('entryMode', 'none')
+            update.setdefault('requiresPayment', False)
             # A first-seen canonical Flow starts from its launch contract (still DRAFT in
             # the registry), so the row is never created in a contradictory state.
             from lambda_utils import canonical_flows
@@ -7475,7 +7484,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             flow_id = params.get('flowId') or body.get('flowId')
             if method == 'GET':
                 if flow_id:
-                    if not _is_retained_customer_flow(flow_id):
+                    if not _is_current_flow_asset(flow_id):
                         return _resp(404, {'error': 'Not a retained customer Flow'})
                     return _get_flow(flow_id)
                 return _list_flows(waba_id or '')

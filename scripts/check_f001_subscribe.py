@@ -1145,43 +1145,46 @@ def _() -> None:
     expect(status == 409, f'lost update not detected: {status}')
 
 
-@check('E2 Meta sync records metaStatus and never changes the registry status')
+@check('E2 current draft Meta sync never changes registry status or enables entry')
 def _() -> None:
     FAKE_DB.reset()
     biz = M['bizapi']
-    biz._graph_api = lambda *a, **k: {'data': [{'id': F001_ID(), 'name': 'WD-F001-SUBSCRIBE-PROFILE',
-                                                 'status': 'PUBLISHED', 'json_version': '7.3'}]}
+    draft_id = '1725230865948051'
+    name = '2-WA-WD-Hilos'
+    biz._graph_api = lambda *a, **k: {'data': [{'id': draft_id, 'name': name,
+                                                 'status': 'DRAFT', 'json_version': '7.3'}]}
     status, body = _resp(biz._sync_flows({'wabaId': '2094615664435155'}, {}))
     expect(status == 200 and body['synced'] == 1, f'sync: {body}')
-    row = registry().items[F001_ID()]
-    expect(row['status'] == 'DRAFT' and row['metaStatus'] == 'PUBLISHED', f'new row status {row["status"]}')
-    expect(row['entryMode'] == 'keyword_interactive' and row['submissionPrefix'] == 'WD-SUB', 'seeded from contract')
-    row['status'] = 'DRAFT'
-    biz._graph_api = lambda *a, **k: {'data': [{'id': F001_ID(), 'name': 'WD-F001-SUBSCRIBE-PROFILE',
-                                                 'status': 'DEPRECATED'},
-                                                {'id': '1557815099200456', 'name': 'WD_Flow_Subscribe_01',
+    row = registry().items[draft_id]
+    expect(row['status'] == 'DRAFT' and row['metaStatus'] == 'DRAFT', 'draft status changed')
+    expect(row['entryMode'] == 'none' and row['requiresPayment'] is False, 'draft launch policy')
+    # A metadata update is not permission to publish or activate a registry row.
+    biz._graph_api = lambda *a, **k: {'data': [{'id': draft_id, 'name': name, 'status': 'PUBLISHED'},
+                                                {'id': F001_ID(), 'name': 'WD-F001-SUBSCRIBE-PROFILE',
                                                  'status': 'DEPRECATED'}]}
     status, body = _resp(biz._sync_flows({'wabaId': '2094615664435155'}, {}))
-    row = registry().items[F001_ID()]
-    expect(row['status'] == 'DRAFT' and row['metaStatus'] == 'DEPRECATED', 'sync overwrote registry status')
-    expect('1557815099200456' not in registry().items and body['notRegistered'] == 1 and body['synced'] == 1,
-           f'a first-seen deprecated Flow was registered: {body}')
+    row = registry().items[draft_id]
+    expect(row['status'] == 'DRAFT' and row['metaStatus'] == 'PUBLISHED', 'sync overwrote registry status')
+    expect(F001_ID() not in registry().items and body['notRegistered'] == 1 and body['synced'] == 1,
+           f'a retired Flow was registered: {body}')
 
 
 @check('E2b provider history never enters operational Flow inventory or registry')
 def _() -> None:
     FAKE_DB.reset()
     biz, middleware = M['bizapi'], M['middleware']
-    calls: List[str] = []
     old_id = '1557815099200456'
     unknown_id = '9999999999999001'
+    draft_id = '1725230865948051'
+    flight_id = '1829483885020943'
 
     def fake_graph(endpoint: str, *a: Any, **k: Any) -> Dict[str, Any]:
-        calls.append(endpoint)
         return {'data': [
             {'id': old_id, 'name': 'Old subscribe design', 'status': 'DEPRECATED'},
-            {'id': F001_ID(), 'name': 'WD-F001-SUBSCRIBE-PROFILE', 'status': 'PUBLISHED'},
-            {'id': unknown_id, 'name': 'Unknown draft replacement', 'status': 'PUBLISHED'},
+            {'id': F001_ID(), 'name': 'WD-F001-SUBSCRIBE-PROFILE', 'status': 'DEPRECATED'},
+            {'id': draft_id, 'name': '2-WA-WD-Hilos', 'status': 'DRAFT'},
+            {'id': flight_id, 'name': '1-WA-WD-Flight', 'status': 'PUBLISHED'},
+            {'id': unknown_id, 'name': 'Unknown design', 'status': 'PUBLISHED'},
         ]}
 
     saved = (biz._graph_api, biz.require_auth, middleware.require_auth)
@@ -1189,7 +1192,7 @@ def _() -> None:
     biz.require_auth = middleware.require_auth = _role_gate
     try:
         status, body = _resp(biz._list_flows('2094615664435155'))
-        expect(status == 200 and [f['id'] for f in body['flows']] == [F001_ID()],
+        expect(status == 200 and {f['id'] for f in body['flows']} == {draft_id, flight_id},
                f'operational inventory leaked historic IDs: {body}')
         status, body = _resp(biz._list_flows('2513394156072604'))
         expect(status == 200 and body['flows'] == [], 'secondary design inventory leaked')
@@ -1199,9 +1202,9 @@ def _() -> None:
             status, body = _resp(biz.handler(event, None))
             expect(status == 404, f'historical direct Flow lookup exposed: {uri} {status} {body}')
         status, body = _resp(biz._sync_flows({'wabaId': '2094615664435155'}, {}))
-        expect(status == 200 and body['synced'] == 1 and body['notRegistered'] == 2,
+        expect(status == 200 and body['synced'] == 2 and body['notRegistered'] == 3,
                f'provider sync admitted unknown designs: {body}')
-        expect(set(registry().items) == {F001_ID()},
+        expect(set(registry().items) == {draft_id, flight_id},
                f'historical design re-created in registry: {list(registry().items)}')
     finally:
         biz._graph_api, biz.require_auth, middleware.require_auth = saved
