@@ -162,12 +162,12 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, visaDes
               const isVisa = listing.href === VISA_DIRECTORY_HREF;
               const destinationQuery = isVisa && visaMatches.length
                 ? (visaMatches.length === 1 ? visaMatches[0].sku : visaDestinationQuery(query)) : '';
-              return <ShopCard key={listing.slug} listing={listing} query={query} showReference palette={cardPaletteBySlug.get(listing.slug)}
+              const cardListing = destinationQuery ? {...listing, href: VISA_DIRECTORY_HREF + '?q=' + encodeURIComponent(destinationQuery)} : listing;
+              return <ShopCard key={listing.slug} listing={cardListing} query={query} showReference palette={cardPaletteBySlug.get(listing.slug)}
                 description={isVisa ? `Visa preparation · ${visaDestinations.length} destinations` : undefined}
                 detail={isVisa && visaMatches.length ? (visaMatches.length === 1
                   ? `${visaMatches[0].name} · ${visaMatches[0].sku}`
-                  : `${visaMatches.length} matching destinations`) : undefined}
-                actionHref={destinationQuery ? VISA_DIRECTORY_HREF + '?q=' + encodeURIComponent(destinationQuery) : undefined} />;
+                  : `${visaMatches.length} matching destinations`) : undefined} />;
             } ) }
           </section>
           { canScrollShelf && <div className="shop-progress" data-public-shelf-progress="">
@@ -197,9 +197,9 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, visaDes
 
 export default ShopListingView;
 
-export function ShopCard({listing,query,palette,description,price,detail,actionHref,showReference = false}:{
+export function ShopCard({listing,query,palette,description,price,detail,showReference = false}:{
   listing:ShopDisplayListing; query:string; palette?:{fill:string;accent:string};
-  description?:string; price?:string; detail?:string; actionHref?:string; showReference?:boolean;
+  description?:string; price?:string; detail?:string; showReference?:boolean;
 }) {
   const reference = showReference && !registeredShopSku(listing) ? catalogueDisplaySku(listing) : undefined;
   const pending = listing.discoveryStatus === 'Coming soon';
@@ -221,7 +221,7 @@ export function ShopCard({listing,query,palette,description,price,detail,actionH
                 { reference && <p className="shop-card-sku" data-wc-no-translate="true">REF: <span>{reference}</span></p> }
                 <div className="shop-card-actions">
                   {pending ? <Button variant="primary" glyph={false} className="shop-card-action" type="button" disabled>Coming soon</Button>
-                    : <Link className="shop-card-action" data-wc-action="primary" data-wc-action-arrow="" href={ actionHref || listing.href } prefetch={ false } aria-label={ ( listing.href.startsWith('/orders/') ? 'Open in Orders: ' : 'Open ' ) + listing.name }>Open</Link>}
+                    : <Link className="shop-card-action" data-wc-action="primary" data-wc-action-arrow="" href={ listing.href } prefetch={ false } aria-label={ ( listing.href.startsWith('/orders/') ? 'Open in Orders: ' : 'Open ' ) + listing.name }>Open</Link>}
                 </div>
               <style jsx>{`
           .shop-card{
