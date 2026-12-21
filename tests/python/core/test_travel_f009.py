@@ -1001,3 +1001,31 @@ def test_local_language_flight_description(query, origin, destination, day, peop
     result = resolve(query, date(2026,12,21))
     assert result["legs"] == [[origin,destination,day]] and result["pax"] == people
     assert result["assisted"] is False
+
+
+@pytest.mark.parametrize('query,origin,destination', [
+    ("मुंबईहून दिल्लीला उद्या २ प्रौढ", "mumbai", "delhi"),
+    ("અમદાવાદ થી Mumbai આવતીકાલે ૨ adults", "ahmedabad", "mumbai"),
+    ("ਦਿੱਲੀ ਤੋਂ ਮੁੰਬਈ ਭਲਕੇ ੨ ਬਾਲਗ", "delhi", "mumbai"),
+    ("சென்னையிலிருந்து மும்பைக்கு நாளை 2 adults", "chennai", "mumbai"),
+    ("హైదరాబాద్ నుంచి Delhi రేపు ౨ పెద్దలు", "hyderabad", "delhi"),
+    ("ಬೆಂಗಳೂರಿನಿಂದ ದೆಹಲಿಗೆ ನಾಳೆ ೨ ವಯಸ್ಕರು", "bengaluru", "delhi"),
+    ("കൊച്ചി നിന്ന് Mumbai നാളെ 2 മുതിർന്നവർ", "kochi", "mumbai"),
+    ("ଭୁବନେଶ୍ୱର ରୁ Delhi ଆସନ୍ତାକାଲି ୨ ବୟସ୍କ", "bhubaneswar", "delhi"),
+    ("গুৱাহাটী পৰা Kolkata কাইলৈ ২ adults", "guwahati", "kolkata"),
+    ("دہلی سے ممبئی 22 Dec ۲ بالغ", "delhi", "mumbai"),
+    ("Delhi se Mumbai kal do adults", "delhi", "mumbai"),
+])
+def test_f009_additional_indian_language_description(query, origin, destination):
+    from lambda_utils.flight_description import resolve
+    result = resolve(query, date(2026, 12, 21))
+    assert result['legs'] == [[origin, destination, '2026-12-22']]
+    assert result['pax'] == {'adults': '2'}
+    assert result['assisted'] is False
+
+
+def test_f009_multilingual_infant_and_privacy():
+    from lambda_utils.flight_description import baby_question, safe_prompt
+    assert baby_question('मुंबई से दिल्ली 22 dec 1 शिशु')
+    assert safe_prompt('heading to kolkata from delhi 1234567890', date(2026, 12, 21)) is None
+    assert safe_prompt('heading to kolkata from delhi tomorrow morning', date(2026, 12, 21))[0] == 'heading to A from B DATE'
