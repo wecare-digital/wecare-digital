@@ -1,5 +1,9 @@
 # WDF-1 Flight acceptance
 
+## 21 December 2026 · Fare alert removal
+
+[PR 3904](https://github.com/wecare-digital/wecare-digital/pull/3904) merged as `a17cf9c5a`. Amplify 1837 and CodeBuild 729 succeeded. Live browser checks at 390 and 1440 px found no alert form, signup copy or alert requests. WhatsApp sharing remained available. [PR 3905](https://github.com/wecare-digital/wecare-digital/pull/3905) was closed without merging. Preserve privacy disclosures and existing unsubscribe handling. This website verification does not close handset or latency acceptance.
+
 ## 21 December 2026 · Airport lookup release
 
 **Handset acceptance remains open. Keep WDF-2 paused.** [PR 3900](https://github.com/wecare-digital/wecare-digital/pull/3900) merged as 5d5b66a15. Amplify 1833 and CodeBuild 725 succeeded. Live inbound WhatsApp 314 and business API 532 matched the merged journey, response and description modules. Travel flights stayed on version 24. No Meta asset or keyword change.
