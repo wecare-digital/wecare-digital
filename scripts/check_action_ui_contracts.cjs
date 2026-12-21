@@ -277,7 +277,8 @@ const vaultPolicies = loadTypeScript('src/content/publicPolicyDetails.ts',
   name => { throw Error('Unexpected Vault policy import: ' + name); });
 assert.ok(vaultPolicies.publicPolicyDetailsForRoute('/vault'),
   'Exact-file Vault must have a shared policy disclosure');
-for (const route of ['/', '/checkout', '/orders', '/orders/request']) {
+assert.equal(vaultPolicies.publicPolicyDetailsForRoute('/'), null, 'Home only excludes the shared policy tail');
+for (const route of ['/checkout', '/orders', '/orders/request']) {
   assert.ok(vaultPolicies.publicPolicyDetailsForRoute(route), route + ' receives the shared policy disclosure');
 }
 assert.ok(vaultPolicies.publicPolicyDetailsForRoute('/auth'), 'Auth retains its policy disclosure');
