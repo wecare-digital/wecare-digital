@@ -104,6 +104,7 @@ const FlowsPage: React.FC<PageProps> = ({ signOut, user, embedded = false }) => 
                   <span style={{ color: statusColor(String(flow.status || '')) }}>{flow.status}</span>
                 </div>
                 <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 4 }}>ID: {flow.id}</div>
+                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 4 }}>{approvedFlowAsset(String(flow.id))?.skuKind === 'reference' ? 'REF' : 'SKU'}: {approvedFlowAsset(String(flow.id))?.displaySku}</div>
                 <Button variant="secondary" size="sm" style={ { marginTop: 10 } } type="button" onClick={() => void viewDetails(flow)}>
                   Details
                 </Button>

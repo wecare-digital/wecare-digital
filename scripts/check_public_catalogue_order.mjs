@@ -326,3 +326,28 @@ test('Rail submenu links all resolve to registered static service pages without 
   assert.ok(view.includes('Live enquiry not yet available'));
   for (const forbidden of ['<form', '<input', '<button', 'fetch(']) assert.ok(!view.includes(forbidden), forbidden);
 });
+
+test('all approved WhatsApp Flows have a unique catalogue SKU or non-commerce reference', () => {
+  const assets = JSON.parse(readFileSync(new URL('../src/content/whatsappFlowAssets.json', import.meta.url), 'utf8')).current;
+  assert.equal(assets.length, 59);
+  assert.equal(new Set(assets.map(asset => asset.displaySku)).size, 59);
+  assert.equal(assets.filter(asset => asset.skuKind === 'registered').length, 42);
+  const source = readFileSync(new URL('../src/content/shopProducts.ts', import.meta.url), 'utf8')
+    + readFileSync(new URL('../src/config/services.ts', import.meta.url), 'utf8')
+    + readFileSync(new URL('../src/components/ShopListingView.tsx', import.meta.url), 'utf8')
+    + readFileSync(new URL('../src/config/subscribe.ts', import.meta.url), 'utf8');
+  for (const asset of assets) {
+    assert.match(asset.displaySku, /^[A-Z0-9]{8}$/);
+    if (asset.skuKind === 'reference') {
+      assert.equal(asset.displaySku, browseCatalogueSku(asset.referencePath));
+      assert.equal(registeredShopSku({ slug: 'browse:' + asset.referencePath }), undefined);
+    } else {
+      assert.equal(asset.skuKind, 'registered');
+      assert.ok(!asset.displaySku.startsWith('Z'));
+      assert.ok(source.includes("'" + asset.displaySku + "'"), asset.flowName);
+      assert.equal(asset.referencePath, undefined);
+    }
+  }
+  assert.equal(assets[0].status, 'PUBLISHED');
+  assert.ok(assets.slice(1).every(asset => asset.status === 'DRAFT'));
+});

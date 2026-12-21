@@ -391,6 +391,10 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
               <Table<any> ariaLabel="Flow registry" keyField="flowId" data={ visibleRegistry } columns={ [
                   { key: 'flowCode', header: 'Code', render: ( f: any ) => <span style={ { fontFamily: 'monospace', fontWeight: 600 } }>{ f.flowCode }</span> },
                   { key: 'flowName', header: 'Name' },
+                  { key: 'displaySku', header: 'SKU / Ref', render: ( f: any ) => {
+                    const asset = approvedFlowAsset( String( f.flowId || '' ) );
+                    return asset ? <span style={ { fontFamily: 'monospace', whiteSpace: 'nowrap' } }>{ asset.skuKind === 'reference' ? 'REF: ' : '' }{ asset.displaySku }</span> : '—';
+                  } },
                   { key: 'flowType', header: 'Type', render: ( f: any ) => <span style={ { background: '#e0e7ff', color: '#3730a3', padding: '2px 8px', borderRadius: '9999px', fontSize: '0.7rem' } }>{ f.flowType }</span> },
                   { key: 'flowVersion', header: 'Version', render: ( f: any ) => <span style={ { fontFamily: 'monospace' } }>{ f.flowVersion || '—' }</span> },
                   { key: 'status', header: 'Registry', render: ( f: any ) => <StatusBadge status={ f.status } /> },
