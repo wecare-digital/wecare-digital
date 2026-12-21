@@ -4,7 +4,7 @@ Start with the [complete master prompt](WDF-MASTER.md) or paste the [short start
 
 Consult the [unified website and WhatsApp implementation guide](WDF-UNIFIED.md) and [current register](README.md). Use this document for WhatsApp integration details. WDF-2 stays paused pending Flight acceptance and explicit owner approval.
 
-Act as the senior product designer and implementation engineer for WECARE.DIGITAL. Build a separate WhatsApp Flow for the product below. Use published WDF-1 (1701410018383986) as a read-only reference for behaviour and F008 for visual consistency. Keep WDF-1 and its FLIGHT keyword unchanged.
+Act as the senior product designer and implementation engineer for WECARE.DIGITAL. Build a separate WhatsApp Flow for the product below. Use the WDF-1 product's published replacement 1-WA-WD-Flight (1829483885020943) as a read-only reference for behaviour and F008 for visual consistency. The previous ID 1701410018383986 is deprecated; never launch it. Verify live cutover acceptance before reuse. Keep WDF-1 and its FLIGHT keyword unchanged.
 
 ## Replace these inputs
 

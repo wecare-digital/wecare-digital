@@ -26,7 +26,7 @@ The live registry read returned ten rows. Nine have published Meta status, match
 
 | Plan | Canonical capability | Meta Flow ID | Registry metaStatus | Registry status |
 | --- | --- | --- | --- | --- |
-| WDF-1 | flight_search | 1701410018383986 | PUBLISHED | PUBLISHED |
+| WDF-1 | flight_search | 1829483885020943 | PUBLISHED | Cutover pending |
 | WDF-30 | drop_docs | 39581903361452878 | PUBLISHED | DRAFT |
 | WDF-37 | leave_review | 993862443003108 | PUBLISHED | DRAFT |
 | WDF-44 | referral | 1933489271340286 | PUBLISHED | DRAFT |
@@ -37,7 +37,7 @@ The live registry read returned ten rows. Nine have published Meta status, match
 | WDF-49 | subscribe | 2413873616105042 | PUBLISHED | DRAFT |
 | Historical draft | no new plan | 2684704509047883 | DRAFT | DRAFT |
 
-Both flight rows use WD-F009-FLIGHT. Keep the historical draft separate. Never route by code alone. The [master prompt](WDF-STANDARD.md#integration-and-isolation) defines the shared Lambda and table responsibilities, per-Flow contract and isolation tests. No additional Lambda or table is allocated by this plan.
+The replacement 1-WA-WD-Flight (1829483885020943) is published in Meta. The prior WDF-1 (1701410018383986) is deprecated in Meta; retain historic records only. The table's Flight entry is the target source mapping, not a claim of live registry/deployment acceptance. See [the guarded migration](FLIGHT-CUTOVER-2026-12-21.md). All Flight rows use WD-F009-FLIGHT. Keep the historical draft separate. Never route by code alone. The [master prompt](WDF-STANDARD.md#integration-and-isolation) defines the shared Lambda and table responsibilities, per-Flow contract and isolation tests. No additional Lambda or table is allocated by this plan.
 
 [WDF-1 Flight release and acceptance evidence](WDF-1.md)
 

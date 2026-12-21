@@ -15,6 +15,7 @@ from lambda_utils import canonical_flows, flow_completion, flow_launch, subscrib
 CAPABILITY = "flight_search"
 CONTRACT = canonical_flows.canonical_contract(CAPABILITY)
 FLOW_ID = canonical_flows.canonical_flow_id(CAPABILITY)
+FLOW_NAME = canonical_flows.CANONICAL_FLOWS[CAPABILITY][2]
 FLOW_CODE = CONTRACT["flowCode"]
 TRIPS = {"One-way", "Return", "Multi-city"}
 CABINS = {"Economy", "Premium economy", "Business", "First"}
@@ -105,7 +106,7 @@ def save(form, contact, phone, sender_name, message_id, request_id, launch=None)
         flow_type=CAPABILITY, phone=phone, contact_id=contact_id, sender_name=sender_name,
         form_data=form, reference_prefix=CONTRACT["submissionPrefix"], requires_payment=False,
         status="open", request_id=request_id, channel=flow_completion.CHANNEL_WHATSAPP,
-        extra={"flowId": FLOW_ID, "flowName": "WDF-1", "flowVersion": "7.3",
+        extra={"flowId": FLOW_ID, "flowName": FLOW_NAME, "flowVersion": "7.3",
                "schemaVersion": "1", "whatsappMessageId": message_id, "source": "whatsapp",
                "subject": form["subject"], "description": form["description"],
                "customerName": sender_name, "whatsappDisplayName": sender_name,

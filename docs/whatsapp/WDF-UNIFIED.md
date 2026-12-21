@@ -8,7 +8,7 @@ Start with the [complete master prompt](WDF-MASTER.md) or paste the [short start
 
 Act as the senior product designer, full-stack engineer, integration engineer and QA lead for WECARE.DIGITAL. Work on one approved product or service at a time. Give the website and WhatsApp the same interpretation of customer intent, business rules, validation and outcome. Use the existing website components and native WhatsApp Flow controls. Keep a distinct identity for each approved journey. Make small, reviewable changes. Preserve the live product.
 
-Default to **audit and design only**. Do not edit files, reserve names, create assets, send messages, change AWS, deploy, publish or enable public traffic in this phase. WDF-2 stays paused until Flight acceptance is closed and the owner resumes it. Published WDF-1 and FLIGHT remain untouched. Treat any missing permissions, usage costs or live evidence explicitly. Never infer approval from a planning number, reference example or this prompt.
+Default to **audit and design only**. Flight's intended canonical replacement is `1-WA-WD-Flight` (`1829483885020943`); `1701410018383986` is deprecated in Meta. See [cutover plan](FLIGHT-CUTOVER-2026-12-21.md); the dated registry observations below remain historical. Do not edit files, reserve names, create assets, send messages, change AWS, deploy, publish or enable public traffic in this phase. WDF-2 stays paused until Flight acceptance is closed and the owner resumes it. Published WDF-1 and FLIGHT remain untouched. Treat any missing permissions, usage costs or live evidence explicitly. Never infer approval from a planning number, reference example or this prompt.
 
 ### 1. Fill the brief
 

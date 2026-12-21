@@ -53,7 +53,7 @@ Verify before use. These identifiers locate existing resources and do not author
 | Repository and default branch | wecare-digital/wecare-digital · wecare.digital |
 | AWS region and API | us-east-1 · wecare-digital-api |
 | Amplify | d22dm4b0jn71jw |
-| Behaviour | WDF-1 · 1701410018383986 · FLIGHT |
+| Behaviour | WDF-1 / 1-WA-WD-Flight · 1829483885020943 · FLIGHT (cutover acceptance pending) |
 | Visual design | F008 and current published Flows |
 | WhatsApp functions | wecare-inbound-whatsapp · wecare-whatsapp-business-api |
 | Flight provider wrapper | wecare-travel-flights |

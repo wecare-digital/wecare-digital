@@ -25,7 +25,9 @@ def test_published_wdf1_contract():
     assert action["name"] == "complete" and "request" in action["payload"]
     assert doc["screens"][-1]["terminal"] and doc["screens"][-1]["success"]
     assert action["payload"]["flow_key"] == BASE["flow_key"]
-    assert flight.FLOW_ID == "1701410018383986"
+    assert flight.FLOW_ID == "1829483885020943"
+    assert flight.canonical_flows.published_flow_by_id("1701410018383986") is None
+    assert flight.canonical_flows.published_flow_by_id("2684704509047883") is None
     assert flight.canonical_flows.canonical_flow_status(flight.CAPABILITY) == "PUBLISHED"
     assert flight.payload({"type": "interactive", "interactive": {
         "type": "nfm_reply", "nfm_reply": {"response_json": json.dumps(BASE)}}}) == BASE
@@ -67,7 +69,7 @@ def test_persistence(monkeypatch):
     card = flight.save(*args)
     row = table.put_item.call_args.kwargs["Item"]
     assert row["phone"] == "sender" and row["contactId"] == "owner"
-    assert (row["flowId"], row["flowName"]) == ("1701410018383986", "WDF-1")
+    assert (row["flowId"], row["flowName"]) == ("1829483885020943", "1-WA-WD-Flight")
     assert "spoof" not in row["formData"] and "marketingOptIn" not in row["formData"]
     assert card["flowSubmissionId"] == row["submissionId"] and len(card["flowAnswers"]) == 7
     assert table.put_item.call_args.kwargs["ConditionExpression"]
@@ -81,7 +83,7 @@ def test_persistence(monkeypatch):
 @pytest.fixture
 def published_flight(monkeypatch):
     monkeypatch.setitem(flight.canonical_flows.CANONICAL_FLOWS, flight.CAPABILITY,
-                        (flight.FLOW_ID, "PUBLISHED", "WDF-1"))
+                        (flight.FLOW_ID, "PUBLISHED", "1-WA-WD-Flight"))
 
 
 def test_launch_controls(published_flight):
