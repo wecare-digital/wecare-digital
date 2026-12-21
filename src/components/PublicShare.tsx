@@ -17,7 +17,7 @@ import { glyphs } from '../lib/iconGlyphs';
  * Preserve the owner-approved Stay connected layout and Contribute dropdown.
  * Contribute enters the existing server-priced website checkout. Only the
  * explicit checkout review/payment controls can modify a cart or initiate payment.
- * Subscribe opens the authenticated website customer form; sharing retains its existing WhatsApp option.
+ * Subscribe and Review open the existing authenticated website customer forms; sharing retains its existing WhatsApp option.
  */
 export interface PublicShareProps {
   /** Override the shared URL. Defaults to the clean current URL after hydration. */
@@ -31,6 +31,7 @@ export interface PublicShareProps {
 }
 
 type OpenMenu = 'contribute' | 'share' | null;
+type DockAction = 'contribute' | 'subscribe' | 'review' | 'share';
 
 const cleanUrl = ( href: string ): string => {
   try {
@@ -51,10 +52,10 @@ const PublicShare: React.FC<PublicShareProps> = ( {
   const [ resolvedUrl, setResolvedUrl ] = useState( url || '' );
   const [ resolvedTitle, setResolvedTitle ] = useState( title || '' );
   const [ openMenu, setOpenMenu ] = useState<OpenMenu>( null );
-  const [ hoveredAction, setHoveredAction ] = useState<'contribute' | 'subscribe' | 'share' | null>( null );
-  const [ focusedAction, setFocusedAction ] = useState<'contribute' | 'subscribe' | 'share' | null>( null );
+  const [ hoveredAction, setHoveredAction ] = useState<DockAction | null>( null );
+  const [ focusedAction, setFocusedAction ] = useState<DockAction | null>( null );
   const tipAction = openMenu ? null : hoveredAction || focusedAction;
-  const tipLabel = tipAction === 'contribute' ? 'Contribute' : tipAction === 'subscribe' ? 'Subscribe' : tipAction === 'share' ? label : '';
+  const tipLabel = tipAction === 'contribute' ? 'Contribute' : tipAction === 'subscribe' ? 'Subscribe' : tipAction === 'review' ? 'Review' : tipAction === 'share' ? label : '';
   const [ canNativeShare, setCanNativeShare ] = useState( false );
   const [ canCopy, setCanCopy ] = useState( false );
 
@@ -156,7 +157,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
   return (
     <section
       className="public-share has-contribute"
-      aria-label="Contribute, subscribe and share"
+      aria-label="Contribute, subscribe, review and share"
       ref={ rootRef }
       data-dock-menu-open={ openMenu ? 'true' : 'false' }
     >
@@ -164,9 +165,9 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           retired PublicFooterBand so the app-owned dock keeps the same visible label on every public route. */}
       <span className="ps-kicker">Stay connected</span>
       <div className="ps-row"
-        onPointerOver={ event => { if ( event.pointerType !== 'mouse' && event.pointerType !== 'pen' ) return; const action = ( event.target as HTMLElement ).closest<HTMLElement>( '[data-public-dock-action]' )?.dataset.publicDockAction; if ( action === 'contribute' || action === 'subscribe' || action === 'share' ) setHoveredAction( action ); } }
+        onPointerOver={ event => { if ( event.pointerType !== 'mouse' && event.pointerType !== 'pen' ) return; const action = ( event.target as HTMLElement ).closest<HTMLElement>( '[data-public-dock-action]' )?.dataset.publicDockAction; if ( action === 'contribute' || action === 'subscribe' || action === 'review' || action === 'share' ) setHoveredAction( action ); } }
         onPointerLeave={ () => setHoveredAction( null ) }
-        onFocus={ event => { const action = ( event.target as HTMLElement ).closest<HTMLElement>( '[data-public-dock-action]' )?.dataset.publicDockAction; if ( action === 'contribute' || action === 'subscribe' || action === 'share' ) setFocusedAction( action ); } }
+        onFocus={ event => { const action = ( event.target as HTMLElement ).closest<HTMLElement>( '[data-public-dock-action]' )?.dataset.publicDockAction; if ( action === 'contribute' || action === 'subscribe' || action === 'review' || action === 'share' ) setFocusedAction( action ); } }
         onBlur={ () => setFocusedAction( null ) }>
         <section className="contribute" aria-labelledby="ps-contribute-heading">
             <h2 className="ps-sr-only" id="ps-contribute-heading">Contribute</h2>
@@ -188,6 +189,15 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           aria-label="Subscribe"
         >
           <svg className="ps-vector" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 20h4M3 9a9 9 0 0 1 2-5m16 5a9 9 0 0 0-2-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </a>
+
+        <a
+          className="ps-action ps-review" data-public-dock-action="review" data-public-ui=""
+          href={ requestHref( { action: 'leave-review' } ) }
+          aria-label="Review"
+        >
+          {/* Google Material Symbols Outlined: star_rate, FILL 0, wght 400, GRAD 0, opsz 24 (Apache-2.0). */}
+          <svg className="ps-vector" viewBox="0 -960 960 960" width="25" height="25" aria-hidden="true" focusable="false"><path fill="currentColor" d="m384-334 96-74 96 74-36-122 90-64H518l-38-124-38 124H330l90 64-36 122ZM233-120l93-304L80-600h304l96-320 96 320h304L634-424l93 304-247-188-247 188Zm247-369Z" /></svg>
         </a>
 
         <Button data-wcs="components-publicshare" variant="bare"
@@ -312,14 +322,14 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         .ps-kicker{
           /* flex (not inline-flex) + width:max-content keeps the pill shrink-wrapped to its
              text while forcing it onto its own line, so the margin below reliably opens a gap
-             between the eyebrow and the Contribute/Subscribe/Share icon row. */
+             between the eyebrow and the Contribute/Subscribe/Review/Share icon row. */
           display:flex;width:max-content;max-width:100%;align-items:center;
           min-height:32px;padding:0 14px;margin:0 0 18px;
           border-radius:999px;background:var(--public-brand-lime);color:var(--public-brand-green);
           font-size:17px;font-weight:700;line-height:1;
         }
-        /* flex-wrap only takes effect when three 48px buttons cannot fit, which is a 200%-zoom
-           layout on a 320px phone (128px of row): the third button sat 16px off-screen. */
+        /* Four 48px buttons retain their touch targets and wrap rather than overflow
+           on narrow or highly zoomed viewports. */
         .ps-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;width:max-content;max-width:100%}
         .contribute{margin:0;padding:0;border:0;position:static}
         .ps-action{
@@ -341,7 +351,8 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           .public-share .ps-kicker[data-home-motion-in],.public-share[data-public-motion-in] .ps-kicker{animation:ps-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) backwards;transform-origin:left center}
           .public-share .ps-action[data-home-motion-in],.public-share[data-public-motion-in] .ps-action{animation:ps-icon-enter .45s cubic-bezier(.16,1,.3,1) .12s backwards} .public-share :global([data-wcs="components-publicshare"].ps-action[data-home-motion-in]), .public-share[data-public-motion-in] :global([data-wcs="components-publicshare"].ps-action){animation:ps-icon-enter .45s cubic-bezier(.16,1,.3,1) .12s backwards}
           .public-share .ps-subscribe[data-home-motion-in],.public-share[data-public-motion-in] .ps-subscribe{animation-delay:.24s}
-          .public-share .ps-share-trigger[data-home-motion-in],.public-share[data-public-motion-in] .ps-share-trigger{animation-delay:.36s} .public-share :global([data-wcs="components-publicshare"].ps-share-trigger[data-home-motion-in]), .public-share[data-public-motion-in] :global([data-wcs="components-publicshare"].ps-share-trigger){animation-delay:.36s}
+          .public-share .ps-review[data-home-motion-in],.public-share[data-public-motion-in] .ps-review{animation-delay:.36s}
+          .public-share .ps-share-trigger[data-home-motion-in],.public-share[data-public-motion-in] .ps-share-trigger{animation-delay:.48s} .public-share :global([data-wcs="components-publicshare"].ps-share-trigger[data-home-motion-in]), .public-share[data-public-motion-in] :global([data-wcs="components-publicshare"].ps-share-trigger){animation-delay:.48s}
           @keyframes ps-eyebrow-enter{from{opacity:.75;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
           @keyframes ps-icon-enter{from{opacity:.75;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
         }
@@ -356,9 +367,11 @@ const PublicShare: React.FC<PublicShareProps> = ( {
            or delayed. Keep the icon's box stable, including on the smallest layout. */
         .ps-vector{display:block;flex:0 0 auto;max-width:100%;pointer-events:none}
         /* Bottom labels consume the existing dock tail, never the heading-to-icon gap. */
-        .ps-tip-slot{display:flex;align-items:flex-start;inline-size:min(168px,100%);min-block-size:32px;min-inline-size:0;max-inline-size:100%;padding-block-start:5px;box-sizing:border-box}
+        .ps-tip-slot{display:flex;align-items:flex-start;inline-size:min(228px,100%);min-block-size:32px;min-inline-size:0;max-inline-size:100%;padding-block-start:5px;box-sizing:border-box}
         .ps-tip-slot[hidden]{display:none}
-        .ps-tip-slot[data-tip-action='subscribe']{justify-content:center}
+        .ps-tip-slot[data-tip-action='subscribe'],.ps-tip-slot[data-tip-action='review']{justify-content:center}
+        .ps-tip-slot[data-tip-action='subscribe'] .ps-tip{margin-inline-end:60px}
+        .ps-tip-slot[data-tip-action='review'] .ps-tip{margin-inline-start:60px}
         .ps-tip-slot[data-tip-action='share']{justify-content:flex-end}
         .ps-tip{
           display:block;max-inline-size:100%;min-inline-size:0;box-sizing:border-box;
@@ -389,7 +402,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         }
         .ps-contribute-menu::before{inset-inline-start:18px}
         .ps-share-menu::before{inset-inline-start:78px}
-        .ps-share-menu.has-contribute::before{inset-inline-start:138px}
+        .ps-share-menu.has-contribute::before{inset-inline-start:198px}
         .ps-menu-head{padding:9px 11px 10px;border-bottom:1px solid #f0f1ed}
         .ps-menu-title{margin:0;color:var(--public-heading);font-size:var(--public-data-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading)}
         .ps-menu-sub{margin:4px 0 0;color:var(--public-muted);font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading)}
@@ -436,19 +449,21 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         }
         @media(max-width:390px){
           .ps-row{gap:8px}
-          .ps-tip-slot{inline-size:min(160px,100%)}
+          .ps-tip-slot{inline-size:min(216px,100%)}
+          .ps-tip-slot[data-tip-action='subscribe'] .ps-tip{margin-inline-end:56px}
+          .ps-tip-slot[data-tip-action='review'] .ps-tip{margin-inline-start:56px}
           .ps-menu{width:100%}
         }
         @media(max-width:279px){
+          .ps-tip-slot[data-tip-action='subscribe'] .ps-tip,.ps-tip-slot[data-tip-action='review'] .ps-tip{margin-inline:0}
           .ps-menu-item{grid-template-columns:28px minmax(0,1fr);gap:6px;padding:7px 4px} :global([data-wcs="components-publicshare"].ps-menu-item){grid-template-columns:28px minmax(0,1fr);gap:6px;padding:7px 4px}
           .ps-menu-icon{width:28px;height:28px}
           .ps-chevron{display:none}
           .ps-menu-head{padding-inline:4px}
           .ps-kicker{min-width:0;box-sizing:border-box;padding-inline:8px;overflow-wrap:anywhere}
         }
-        /* Below 192px the three 48px buttons and their 8px gaps no longer fit in one row and
-           Share wraps under Contribute, so the arrows' fixed offsets would point at the wrong
-           button or past the menu's edge. The menu still opens directly under the row. */
+        /* Extremely narrow layouts wrap the action row; hide fixed menu arrows
+           rather than pointing past the edge. The menu opens below the wrapping row. */
         @media(max-width:191.98px){
           .ps-menu::before{display:none}
         }
