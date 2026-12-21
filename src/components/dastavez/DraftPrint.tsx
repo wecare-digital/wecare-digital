@@ -84,11 +84,10 @@ export default function DraftPrint({text,title}:{text:string;title:string}){
       }
       const footer=add('footer','');
       add('h3','Disclaimer',footer);
-      add('span','This working draft does not provide legal advice. AI-assisted text may contain errors or omit important details. Check names, dates, amounts and obligations against the originals. Ask a qualified lawyer to review the draft before signing or filing it.',footer);
+      add('span','For review only. This draft does not provide legal advice.',footer);
       const policies=add('nav','',footer);
       for(const [label,path] of [
         ['Terms of Service · wecare.digital/terms/','terms/'],
-        ['Automated tools (§ 46)','terms/#s46'],
         ['Privacy Policy','privacy/'],
       ]){
         const policy=doc.createElement('a');
