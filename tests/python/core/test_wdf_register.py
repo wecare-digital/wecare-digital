@@ -73,3 +73,30 @@ def test_unified_audit_snapshot():
         assert all(value in content for value in row.values())
     for name in ("README.md", "WDF-STANDARD.md"):
         assert "(WDF-UNIFIED.md)" in (folder / name).read_text()
+
+
+def test_master_prompt_and_baseline_identities():
+    import csv
+
+    folder = ROOT / "docs/whatsapp"
+    index = (folder / "README.md").read_text()
+    master = (folder / "WDF-MASTER.md").read_text()
+    starter = (folder / "WDF-STARTER.md").read_text()
+    assert re.findall(r"^## (\d+)\. ", master, re.M) == [str(i) for i in range(1, 30)]
+    for name in ("WDF-MASTER.md", "WDF-STARTER.md"):
+        assert f"]({name})" in index
+    for name in ("README.md", "WDF-MASTER.md", "WDF-UNIFIED.md", "WDF-STANDARD.md", "WDF-1.md"):
+        assert f"docs/whatsapp/{name}" in starter and (folder / name).is_file()
+    for doc in (master, starter, index):
+        for target in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", doc):
+            if "://" not in target:
+                assert (folder / target).is_file(), target
+
+    # Preserve baseline identities while allowing status changes and additional plans.
+    plans = index.split("## Scope and status", 1)[1]
+    keys = {cells[0]: cells[2] for cells in
+            ([s.strip() for s in line.strip("|").split("|")]
+             for line in plans.splitlines() if line.startswith("| WDF-"))}
+    with (folder / "audit-2026-12-21/flows.csv").open(encoding="utf-8-sig") as fh:
+        for row in csv.DictReader(fh):
+            assert keys[row["Plan"]] == row["Source key"]

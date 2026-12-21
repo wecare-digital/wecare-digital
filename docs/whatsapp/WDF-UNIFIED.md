@@ -1,6 +1,8 @@
 # WECARE.DIGITAL • Website and WhatsApp master prompt
 
-**Copy from “Assignment” through “Stop conditions” into a new chat.** Supply the WDF number and desired phase. Read the [current register](README.md) and [WhatsApp integration standard](WDF-STANDARD.md). Everything after the prompt is audit evidence and planning guidance. It does not authorise implementation.
+Start with the [complete master prompt](WDF-MASTER.md) or paste the [short starter](WDF-STARTER.md). Check [current decisions](README.md#operational-status-and-evidence) before using historical examples.
+
+**Use this guide for implementation details alongside the master prompt.** Supply the WDF number and desired phase. Read the [current register](README.md) and [WhatsApp integration standard](WDF-STANDARD.md). Everything after the prompt is audit evidence and planning guidance. It does not authorise implementation.
 
 ## Assignment
 

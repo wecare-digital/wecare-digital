@@ -4,11 +4,11 @@
 
 ## Start a future chat
 
-Replace WDF-N with the requested register number and paste this instruction.
+Use the [short starter prompt](WDF-STARTER.md) with the number and product name from [the register](#scope-and-status). The [complete 29-section master prompt](WDF-MASTER.md) covers website, WhatsApp, Workspace, AWS, release and acceptance.
 
-> In wecare-digital/wecare-digital on branch wecare.digital, read docs/whatsapp/README.md, docs/whatsapp/WDF-UNIFIED.md, docs/whatsapp/WDF-STANDARD.md and the relevant product brief. Use the WDF-N register row. Audit both website and WhatsApp, verify current routing and review the approval gates. Show screen copy, fields, edits, shared components, APIs, example results, costs, tests and gaps first. Design only. Keep WDF-2 paused until Flight passes acceptance and the owner resumes Activities.
+> Read `docs/whatsapp/WDF-STARTER.md` from `wecare-digital/wecare-digital` on branch `wecare.digital`. Follow it for WDF-[NUMBER] — [PRODUCT NAME]. Start with read-only audit and design. Honour the current holds in `docs/whatsapp/README.md`.
 
-- [Complete unified master prompt and 52-journey audit](WDF-UNIFIED.md)
+- [Shared implementation guide and 52-journey audit](WDF-UNIFIED.md)
 - [Invoice and common document layouts](WDF-UNIFIED.md#document-layouts)
 - [WhatsApp integration standard](WDF-STANDARD.md)
 - [Current product and service register](#scope-and-status)
@@ -43,7 +43,7 @@ Both flight rows use WD-F009-FLIGHT. Keep the historical draft separate. Never r
 
 ## Scope and status
 
-This is a planning register. WDF-1 is the published reference. Later numbers are proposed in travel-first order. Each represents a separate future Flow. No proposed keyword is reserved or activated here. Check aliases and collisions across live triggers, legacy routes and natural-language intents before assigning keywords. An existing entry keyword can already open another journey.
+This is a planning register. WDF-1 is the published reference. Later numbers are proposed in travel-first order. Each identifies a customer journey. Assess reuse and protected routes before proposing a new asset. No proposed keyword is reserved or activated here. Check aliases and collisions across live triggers, legacy routes and natural-language intents before assigning keywords. An existing entry keyword can already open another journey.
 
 Sources include the [shop catalogue](../../src/content/shopCatalogueDisplay.json), [shop listings](../../src/content/shopProducts.ts), [service entries](../../src/config/whatsappServiceEntries.ts), [public pages](../continuity/PRODUCT-STATUS.json) and [canonical capabilities](../../amplify/functions/shared/lambda_utils/canonical_flows.py). These cover catalogue and customer-service journeys, including entries outside the public shelf. Availability requires separate verification. Countries, variants and individual inventory items stay within their parent Flow. Home, editorial pages, navigation, authentication, policies and transaction screens are outside this register.
 
@@ -103,6 +103,18 @@ For a migration, inspect the named existing capability and retain its current ro
 | WDF-50 | Track Request | track-request | TRACK REQUEST | Protected review | track_request |
 | WDF-51 | UdyamBids | udyam-bids | UDYAM BIDS | Proposed | — |
 | WDF-52 | Vault | vault | VAULT | Protected review | vault |
+
+## Operational status and evidence
+
+The table above owns planning identities. Read its Stage column alongside these operational decisions. A proposed row does not prove a deployed website, reserved keyword or new Meta asset.
+
+| Plans | Operational decision | Evidence or next step |
+|---|---|---|
+| Flight (WDF-1) | Published, acceptance pending | [Flight evidence](WDF-1.md). Verify post-cache handset submission, distinct More options results, Meta latency recovery and owner acceptance. |
+| Activities (WDF-2) | **Paused** | No draft, trigger, implementation or launch work until Flight closes and the owner resumes Activities. |
+| Plans WDF-3 through WDF-52 | Planning or review only under this register | Consult the [per-product scope](WDF-UNIFIED.md#product-register) and [source and route evidence](audit-2026-12-21/flows.csv). Preserve existing capabilities. Verify live state before proposing changes. |
+
+For each plan use the [operational fields](WDF-MASTER.md#24-master-product-and-flow-register) and [acceptance checklist](WDF-MASTER.md#26-acceptance-and-closure) in its linked brief. Treat missing deployment or ownership evidence as unknown. Keep IDs as text. Preserve the dated baseline when a current status changes.
 
 ## Maintain this register
 
