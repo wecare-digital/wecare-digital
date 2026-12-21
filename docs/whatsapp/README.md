@@ -1,10 +1,19 @@
-# WhatsApp Flow register
+# Website and WhatsApp Flow register
 
-Start a new chat with this instruction.
+**WDF-2 Activities is paused.** Keep it paused until [WDF-1 Flight](WDF-1.md) passes final acceptance and the owner explicitly resumes Activities. A proposed keyword or published asset does not authorise a launch.
 
-> Read docs/whatsapp/README.md and docs/whatsapp/WDF-STANDARD.md in wecare-digital/wecare-digital on wecare.digital. Prepare WDF-2 from its register row. Audit the current product and existing WhatsApp routes. Show all five steps, copy, rules and example replies for approval. Do not create, publish or deploy anything yet.
+## Start a future chat
 
-Replace WDF-2 with any row. [Shared design and implementation prompt](WDF-STANDARD.md) applies to every product and service.
+Replace WDF-N with the requested register number and paste this instruction.
+
+> In wecare-digital/wecare-digital on branch wecare.digital, read docs/whatsapp/README.md, docs/whatsapp/WDF-UNIFIED.md, docs/whatsapp/WDF-STANDARD.md and the relevant product brief. Use the WDF-N register row. Audit both website and WhatsApp, verify current routing and review the approval gates. Show screen copy, fields, edits, shared components, APIs, example results, costs, tests and gaps first. Design only. Keep WDF-2 paused until Flight passes acceptance and the owner resumes Activities.
+
+- [Complete unified master prompt and 52-journey audit](WDF-UNIFIED.md)
+- [WhatsApp integration standard](WDF-STANDARD.md)
+- [Current product and service register](#scope-and-status)
+- [21 December 2026 audit CSV](audit-2026-12-21/flows.csv) and [interactive register](audit-2026-12-21/register.html) (download and open locally)
+
+The 21 December baseline includes one retained Flight journey, 39 proposed candidates, eight reviews for reuse and four protected reviews. The dated audit preserves the evidence available then. Maintain the current register below as products change. Check the canonical maps, live registry, Meta and launch controls before any implementation.
 
 ## Coverage on 20 December 2026
 
