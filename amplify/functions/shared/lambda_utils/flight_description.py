@@ -94,6 +94,7 @@ def prepare(text, today):
     text = "".join(str(unicodedata.decimal(c)) if c.isdecimal() else c for c in text)
     text = " ".join(WORDS.get(w, w) for w in text.split())
     text = re.sub(r"\b(?:tomoorw|tomorow|tommorow|tommorrow|tomorrw|tmrw|tmr)\b", "tomorrow", text)
+    text = re.sub(r"^(?:please )?(?:find |show me |book )?(?:a )?flights? (?:from )?", "", text)
     text = re.sub(r"\b(?:cheapest|cheap|flight tickets?|flights?|please|find|show me|one[ -]way)\b", " ", text)
     text = re.sub(r"\b(?:round[ -]trip|return trip)\b", "return", text)
     filters = {}
@@ -114,6 +115,7 @@ def prepare(text, today):
         if 100 <= value <= 10000000:
             filters["maxPrice"] = value
         text = text[:budget.start()] + " " + text[budget.end():]
+    text = re.sub(r"\bnext week\b", "monday", text)
     weekdays = [day.lower() for day in calendar.day_name]
     names = set(weekdays) | {"tomorrow", "today"}
     text = re.sub(r"\b[a-z]{5,10}\b", lambda m: _repair(m[0], names), text)
@@ -126,7 +128,6 @@ def prepare(text, today):
     text = re.sub(r"\b(?:next )?(" + "|".join(weekdays) + r")\b", weekday, text)
     text = " ".join(text.split()).strip(" ,")
     text = re.sub(r"^(today|tomorrow|day after tomorrow) (.+?)(?=,| return |$)", r"\2 \1", text)
-    text = re.sub(r"\bnext week\b", "", text).strip()
     text = re.sub(r",\s*(?:,\s*)+", ", ", text)
     return text, filters
 

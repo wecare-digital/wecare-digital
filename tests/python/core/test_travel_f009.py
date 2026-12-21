@@ -904,3 +904,10 @@ def test_intent_safe_direction():
     for guess in ("UNKNOWN", "AB", "DEL"):
         with pytest.raises(ValueError):
             d.resolve(q, TODAY, lambda _: guess)
+
+
+@pytest.mark.parametrize("prefix", ["book flights from", "please find a flight from"])
+def test_flight_prefix_and_next_week(prefix):
+    from lambda_utils.flight_description import resolve
+    result = resolve(prefix + " delhi to mumbai next week", date(2026, 12, 19))
+    assert result["legs"] == [["delhi", "mumbai", "2026-12-21"]]

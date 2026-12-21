@@ -24,7 +24,10 @@ export async function sharedIntent( endpoint: string, text: string, local: Parse
     if ( !Array.isArray( data.legs ) || !data.legs.length || data.legs.length > 6 ) return local;
     const trip = ( { 'One-way': 'oneway', Return: 'return', 'Multi-city': 'multi' } as const )[ data.trip ];
     const legs = data.legs.slice( 0, trip === 'return' ? 1 : 6 ).map( ( [ from, to, date ] ) => ( { from, to, date } ) );
-    const returnDate = trip === 'return' ? data.legs[ 1 ][ 2 ] : '';
+    const sameRoute = trip === local.trip && legs.length === local.legs.length && legs.every( ( leg, i ) =>
+      leg.from.toLowerCase() === local.legs[ i ].from.toLowerCase() && leg.to.toLowerCase() === local.legs[ i ].to.toLowerCase() );
+    if ( sameRoute ) legs.forEach( ( leg, i ) => { leg.date ||= local.legs[ i ].date; } );
+    const returnDate = trip === 'return' ? data.legs[ 1 ][ 2 ] || ( sameRoute ? local.returnDate : '' ) : '';
     const missing = new Set<string>();
     for ( const leg of legs ) {
       if ( !leg.from ) missing.add( 'From' );
