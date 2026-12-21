@@ -10,7 +10,7 @@ This change prepares 250 individual guides. The directory replaces the generic b
 - Treat quoted DIY guide prices as base prices by default. Add applicable taxes and checkout charges on top unless the owner explicitly requests an inclusive price. The product price of INR 899 is a subtotal. For one guide the existing price resolver returns INR 1,137.10 including GST, Express, Delight and convenience charges. The full basket is priced on the server.
 ## Verify in a checkout
 
-Run npm run typecheck, npm run lint, npm run build and node scripts/visa/check-export.mjs from the repository root. The export check checks all 250 order panels and canonical links. Install scripts/visa/requirements.txt in a Python virtual environment. Run the following offline checks.
+Run npm run typecheck, npm run lint, npm run build and node scripts/visa/check-export.mjs from the repository root. The export check checks all 250 order panels and canonical links. Install scripts/visa/requirements.txt in a Python virtual environment. For the shared PDF renderer, install the repository Node development dependencies with `npm ci` and Chromium with `npx playwright install chromium`. Run the following offline checks.
 
 ```sh
 PYTHONPATH=amplify/functions/shared python scripts/visa/test_visa.py

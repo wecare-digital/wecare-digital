@@ -23,7 +23,7 @@ interface Props {
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onDownloadJson: () => void;
   onDownloadCsv: ( table: CsvTable ) => void;
-  onPrint: () => void;
+  onPrint: React.MouseEventHandler<HTMLButtonElement>;
   onEdit: () => void;
 }
 

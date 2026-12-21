@@ -14,6 +14,7 @@
  * Built only from the shared foundation: ui/Button, ui/ActionLink, ui/Select, ui/ContextualFeedback,
  * the public form-field skin (data-public-form-field) and the MatterCount report/table components.
  */
+import {printReport} from '../documents/DocumentPrint';
 import React from 'react';
 import { ConfirmProvider } from '../../contexts/ConfirmContext';
 import CloudCasesPanel from './CloudCasesPanel';
@@ -366,7 +367,7 @@ const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pend
             <AssessmentReport model={ model } headingRef={ reportHeading }
               onDownloadJson={ () => download( exportFileName( model, 'json' ), 'application/json', exportJson( model ) ) }
               onDownloadCsv={ () => download( exportFileName( model, 'csv' ), 'text/csv', exportCsv( model ) ) }
-              onPrint={ () => window.print() } onEdit={ () => setShowReport( false ) } />
+              onPrint={ printReport } onEdit={ () => setShowReport( false ) } />
           ) : null }
 
           <fieldset className="gl-fieldset"><legend>3. Evidence</legend>

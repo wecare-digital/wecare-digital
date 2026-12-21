@@ -1,3 +1,4 @@
+import {printReport} from '../documents/DocumentPrint';
 import React from 'react';
 import type { RebuiltRecord } from '../../lib/mattercount/recordModel';
 import Button from '../ui/Button';
@@ -83,7 +84,7 @@ export default function ResourceLedger({profile,initialForm,onPrepareRecord,onUs
         {header:'Gaps',render:r=>[...(report.missing.find(x=>x.id===r.id)?.items??[]),...(report.duplicateIds.includes(r.id)?['Possible duplicate']:[]),...(report.outsidePeriod.includes(r.id)?['Outside period']:[])].join('; ')||'No missing fields detected'},
       ]}/>
       <p>{report.limits}</p><p className="gl-hint">Inputs checksum: {report.inputsHash}</p>
-      <div className="gl-actions gl-no-print">{onPrepareRecord&&<Button variant="primary" onClick={()=>onPrepareRecord(report)}>Prepare private save</Button>}{onUseIndustrial&&<Button variant="secondary" onClick={()=>onUseIndustrial(report)}>Use in industrial dashboard</Button>}<Button variant="secondary" onClick={()=>download('mattercount-resources.json','application/json',JSON.stringify(report,null,2))}>Download JSON</Button><Button variant="secondary" onClick={()=>download('mattercount-resources.csv','text/csv',resourcesCsv(report))}>Download CSV</Button><Button variant="secondary" onClick={()=>window.print()}>Print or save as PDF</Button></div>
+      <div className="gl-actions gl-no-print">{onPrepareRecord&&<Button variant="primary" onClick={()=>onPrepareRecord(report)}>Prepare private save</Button>}{onUseIndustrial&&<Button variant="secondary" onClick={()=>onUseIndustrial(report)}>Use in industrial dashboard</Button>}<Button variant="secondary" onClick={()=>download('mattercount-resources.json','application/json',JSON.stringify(report,null,2))}>Download JSON</Button><Button variant="secondary" onClick={()=>download('mattercount-resources.csv','text/csv',resourcesCsv(report))}>Download CSV</Button><Button variant="secondary" onClick={printReport}>Print or save as PDF</Button></div>
     </article>}
   </div>;
 }

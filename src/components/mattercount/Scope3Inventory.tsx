@@ -1,3 +1,4 @@
+import {printReport} from '../documents/DocumentPrint';
 import React from 'react';
 import {scope3Draft} from '../../lib/mattercount/estimateHandoff';
 import type {EstimateForm} from '../../lib/mattercount/factorEstimate';
@@ -192,7 +193,7 @@ export default function Scope3Inventory({initialForm,onReport,profile,onPrepareR
         {onPrepareRecord&&<Button variant="primary" onClick={()=>onPrepareRecord(report)}>Prepare private save</Button>}
         <Button variant="secondary" onClick={()=>download('mattercount-scope3.json','application/json',exportScope3Json(report))}>Download JSON</Button>
         <Button variant="secondary" onClick={()=>download('mattercount-scope3.csv','text/csv',exportScope3Csv(report))}>Download CSV</Button>
-        <Button variant="secondary" onClick={()=>window.print()}>Print or save as PDF</Button>
+        <Button variant="secondary" onClick={printReport}>Print or save as PDF</Button>
       </div>
     </article>}
   </div>;

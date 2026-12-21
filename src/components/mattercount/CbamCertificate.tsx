@@ -1,3 +1,4 @@
+import {printReport} from '../documents/DocumentPrint';
 import React from 'react';
 import Button from '../ui/Button';
 import Select from '../ui/Select';
@@ -46,5 +47,5 @@ export default function CbamCertificate({initialForm,onPrepareRecord}:{initialFo
  {report.issues.length>0&&<ul className="gl-list">{report.issues.map(x=><li key={x}>{x}</li>)}</ul>}
  <GlTable label="Certificate calculation" data={[{k:'Default mark-up (%)',v:report.markupPct},{k:'Specific embedded emissions (tCO2e/tonne)',v:report.specific},{k:'Imported embedded emissions (tCO2e)',v:report.embedded},{k:'Free allocation adjustment (tCO2e)',v:report.freeTotal},{k:'Carbon-price adjustment (tCO2e)',v:report.creditTotal},{k:'Estimated certificates (unrounded)',v:report.certificates},{k:'Official quarter price (EUR)',v:report.priceEUR},{k:'Indicative cost (EUR)',v:report.costEUR}]} columns={[{header:'Metric',rowHeader:true,render:r=>r.k},{header:'Result',render:r=>r.v??'UNKNOWN'}]}/>
  <p>{report.priceNote} {report.limits}</p><p className="gl-hint">Input checksum: {report.inputsHash}</p>
- <div className="gl-actions gl-no-print">{onPrepareRecord&&<Button variant="primary" onClick={()=>onPrepareRecord(report)}>Prepare private certificate save</Button>}<Button variant="secondary" onClick={()=>download(report)}>Download certificate JSON</Button><Button variant="secondary" onClick={()=>{try{downloadWorkbook('mattercount-cbam-certificates.xlsx',certificateWorkbook(report));}catch(e){setNotice(e instanceof Error?e.message:'Export failed.');}}}>Download certificate Excel</Button><Button variant="secondary" onClick={()=>window.print()}>Print or save as PDF</Button></div></article>}</section>;
+ <div className="gl-actions gl-no-print">{onPrepareRecord&&<Button variant="primary" onClick={()=>onPrepareRecord(report)}>Prepare private certificate save</Button>}<Button variant="secondary" onClick={()=>download(report)}>Download certificate JSON</Button><Button variant="secondary" onClick={()=>{try{downloadWorkbook('mattercount-cbam-certificates.xlsx',certificateWorkbook(report));}catch(e){setNotice(e instanceof Error?e.message:'Export failed.');}}}>Download certificate Excel</Button><Button variant="secondary" onClick={printReport}>Print or save as PDF</Button></div></article>}</section>;
 }

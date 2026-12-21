@@ -14,6 +14,7 @@
  * src/styles/*.css declares unscoped rules for generic names. Colour pairs are checked by
  * scripts/check_green_ledger_ui.mjs, which reads the --gl-* variables declared below.
  */
+import {printReport} from '../documents/DocumentPrint';
 import React from 'react';
 import Button from '../ui/Button';
 import ActionDisclosure from '../ui/ActionDisclosure';
@@ -296,7 +297,7 @@ const EnergyCalculator: React.FC<{ onPrepareCase?: ( report: ReportModel ) => vo
           headingRef={ reportHeadingRef }
           onEdit={ onEdit }
           onPrepareCase={ onPrepareCase && ( () => onPrepareCase( report ) ) }
-          onPrint={ () => window.print() }
+          onPrint={ printReport }
           onDownloadJson={ () => download( exportFileName( report, 'json' ), 'application/json', exportJson( report ) ) }
           onDownloadCsv={ () => download( exportFileName( report, 'csv' ), 'text/csv', exportCsv( report ) ) }
         />
