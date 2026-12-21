@@ -18,8 +18,10 @@ async function openDocument(props:Parameters<typeof renderDocument>[1]){
 }
 
 export function printReport(event:React.MouseEvent<HTMLElement>){
-  const report=event.currentTarget.closest('.gl-report');
+  const button=event.currentTarget;
+  const report=button.closest('.gl-report');
   if(!report)return;
+  report.querySelector('[data-print-error]')?.remove();
   const copy=report.cloneNode(true) as HTMLElement;
   copy.querySelectorAll('.gl-no-print,.gl-actions,button,input,select,textarea,script,style,[hidden]').forEach(el=>el.remove());
   const heading=copy.querySelector('h2,h3');
@@ -27,7 +29,15 @@ export function printReport(event:React.MouseEvent<HTMLElement>){
   heading?.remove();
   void openDocument({category:'MatterCount',title,report:copy,
     notice:'Check the inputs, assumptions and limits before using this report.'})
-    .catch(()=>window.alert('Print preview could not open. Please try again.'));
+    .catch(()=>{
+      if(!button.isConnected||report.querySelector('[data-print-error]'))return;
+      const error=document.createElement('p');
+      error.dataset.printError='true';
+      error.className='gl-no-print';
+      error.setAttribute('role','alert');
+      error.textContent='Print preview could not open. Check browser printing permissions and try again.';
+      button.after(error);
+    });
 }
 
 export default function DocumentPrint(props:DocumentInput){
