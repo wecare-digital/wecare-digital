@@ -1,5 +1,5 @@
 import React from 'react';
-import { useRouter } from 'next/router';
+import { usePolicyPath } from './CheckoutPolicy';
 import { productDataPolicyForRoute } from '../../content/productDataPolicies';
 import { PRODUCT_REFUNDS } from '../../content/productCommerce';
 import ActionDisclosure from '../ui/ActionDisclosure';
@@ -32,7 +32,7 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
   refunds = PRODUCT_REFUNDS,
   labels = ['Delivery and fulfilment', 'Returns', 'Refunds and cancellations', 'Important information'],
 } ) => {
-  const { pathname } = useRouter();
+  const pathname = usePolicyPath();
   const dataPolicy = productDataPolicyForRoute(pathname);
   const commerce = dataPolicy?.commerce ?? true;
   const footer = dataPolicy?.footer ?? (commerce ? disclaimer : '');
