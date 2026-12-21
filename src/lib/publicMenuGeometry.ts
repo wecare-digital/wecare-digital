@@ -42,8 +42,9 @@ export function publicMenuGeometry( { viewport, anchor, headerBottom, direction,
   const usableWidth = Math.max( 1, rightEdge - leftEdge );
   const rtl = direction === 'rtl';
   const anchoredRoom = rtl ? anchor.right - leftEdge : rightEdge - anchor.left;
-  const width = Math.floor( compact ? usableWidth : Math.min( 760, usableWidth, Math.max( 500, anchoredRoom ) ) );
-  const idealLeft = compact ? leftEdge : rtl ? anchor.right - width : anchor.left;
+  const fullWidth = compact || v.width <= 1024;
+  const width = Math.floor( fullWidth ? Math.min( 760, usableWidth ) : Math.min( 760, usableWidth, Math.max( 500, anchoredRoom ) ) );
+  const idealLeft = fullWidth ? leftEdge : rtl ? anchor.right - width : anchor.left;
   const left = Math.min( Math.max( idealLeft, leftEdge ), rightEdge - width );
   const topEdge = v.top + Math.min( 8, v.height / 4 );
   const bottom = v.top + v.height - Math.min( Math.max( 16, safeBottom + 8 ), v.height / 4 );
@@ -51,6 +52,6 @@ export function publicMenuGeometry( { viewport, anchor, headerBottom, direction,
   const preferredTop = Math.max( topEdge, compact ? headerBottom + 4 : anchor.bottom + 8 );
   const top = Math.min( preferredTop, bottom - minimumHeight );
   const maxHeight = Math.max( 0, Math.floor( bottom - top ) );
-  const columns = compact || width < 460 ? 1 : v.width <= 1024 || width < 680 ? 2 : 3;
+  const columns = compact || width < 460 ? 1 : width < 680 ? 2 : 3;
   return { left, top, width, maxHeight, columns, tight: width < 240 };
 }

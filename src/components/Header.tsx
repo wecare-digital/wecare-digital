@@ -94,6 +94,11 @@ const PUBLIC_NAV_ID = 'public-navigation-menu';
 
 const Header: React.FC = () => {
   const [ open, setOpen ] = useState( false );
+  const [ closing, setClosing ] = useState( false );
+  const [ menuColumns, setMenuColumns ] = useState( 3 );
+  const [ categoryOverrides, setCategoryOverrides ] = useState<Record<string, boolean>>( {} );
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>( null );
+  const paintMenu = open || closing;
   const [ query, setQuery ] = useState( '' );
   const [ familyOverrides, setFamilyOverrides ] = useState<Record<string, boolean>>( {} );
   // undefined follows the current page; null explicitly closes every product family.
@@ -195,7 +200,7 @@ const Header: React.FC = () => {
 
   const term = query.trim().toLocaleLowerCase();
   const searching = term.length > 0;
-  if ( !open || searching ) {
+  if ( ( !open && !closing ) || searching ) {
     if ( showProductsMore ) setShowProductsMore( false );
     if ( productsOverflowing ) setProductsOverflowing( false );
   }
@@ -254,17 +259,30 @@ const Header: React.FC = () => {
     setQuery( value.slice( 0, 120 ) );
   }, [ syncLocalizedSearchText, stopProductAnchor ] );
 
-  const close = useCallback( ( restoreFocus = false ) => {
-    stopProductAnchor();
-    if ( restoreFocus ) triggerRef.current?.focus( { preventScroll: true } );
-    setOpen( false );
+  const resetMenu = useCallback( () => {
     setQuery( '' );
     setFamilyOverrides( {} );
     setProductFamilyOverride( undefined );
     setLocalizedSearchText( {} );
     setShowProductsMore( false );
     setProductsOverflowing( false );
-  }, [ stopProductAnchor ] );
+    setCategoryOverrides( {} );
+  }, [] );
+
+  const close = useCallback( ( restoreFocus = false ) => {
+    stopProductAnchor();
+    if ( restoreFocus ) triggerRef.current?.focus( { preventScroll: true } );
+    setOpen( false );
+    if ( closeTimer.current !== null ) clearTimeout( closeTimer.current );
+    if ( window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) {
+      setClosing( false ); resetMenu(); closeTimer.current = null; return;
+    }
+    setClosing( true );
+    closeTimer.current = setTimeout( () => {
+      setClosing( false ); resetMenu(); closeTimer.current = null;
+    }, 180 );
+  }, [ resetMenu, stopProductAnchor ] );
+  useEffect( () => () => { if ( closeTimer.current !== null ) clearTimeout( closeTimer.current ); }, [] );
 
   // Measure the visible viewport, not just window.innerWidth/innerHeight. Mobile
   // browser chrome, WebView keyboards, pinch zoom and orientation can all change
@@ -307,6 +325,8 @@ const Header: React.FC = () => {
     root.style.setProperty( '--nav-panel-max-height', `${geometry.maxHeight}px` );
     root.style.setProperty( '--nav-columns', String( geometry.columns ) );
     root.dataset.navTight = String( geometry.tight );
+    root.dataset.navColumns = String( geometry.columns );
+    setMenuColumns( geometry.columns );
   }, [] );
 
   useEffect( () => {
@@ -456,7 +476,7 @@ const Header: React.FC = () => {
     const panel = menuRef.current;
     const update = () => {
       // Keep the scrollport and continuation cue stable throughout a disclosure.
-      if ( productScrollAnchorRef.current ) return;
+      if ( productScrollAnchorRef.current || scroller.closest( '[inert]' ) ) return;
       // Fit the rail and its continuation into the visible menu budget, while
       // keeping the existing seven-row ceiling. Use the panel's max-height,
       // not its current content height, so shrinking the rail cannot feed back
@@ -474,8 +494,8 @@ const Header: React.FC = () => {
           const budget = Math.max( 0, Math.floor( limit - chrome - railOffset - Math.max( 60, cueHeight ) - 8 ) );
           // Use a stable viewport budget, not the animated positions of child rows.
           // Partial rows may be visible while scrolling; the seven-row ceiling remains.
-          const mobile = window.matchMedia( '(max-width: 767px)' ).matches;
-          const limitPx = Math.min( mobile ? 364 : 322, Math.max( mobile ? 104 : 92, budget + 6 ) );
+          const mobile = menuColumns === 1;
+          const limitPx = Math.min( mobile ? 208 : 322, Math.max( mobile ? 104 : 92, budget + 6 ) );
           scroller.style.setProperty( '--nav-products-fit-height', `${limitPx}px` );
         }
       }
@@ -509,7 +529,7 @@ const Header: React.FC = () => {
       scroller.removeEventListener( 'scroll', update );
       window.removeEventListener( 'resize', resize );
     };
-  }, [ currentPath, familyOverrides, productFamilyOverride, open, searching, stopProductAnchor ] );
+  }, [ currentPath, familyOverrides, productFamilyOverride, categoryOverrides, menuColumns, open, searching, stopProductAnchor ] );
 
   const scrollProductsForward = useCallback( () => {
     if ( typeof window === 'undefined' ) return;
@@ -610,9 +630,12 @@ const Header: React.FC = () => {
               onClick={ () => {
                 if ( open ) close( true );
                 else {
+                  if ( closeTimer.current !== null ) clearTimeout( closeTimer.current );
+                  closeTimer.current = null;
+                  setClosing( false );
+                  resetMenu();
                   syncMenuGeometry();
                   setOpen( true );
-                  setQuery( '' );
                 }
               } }
             >
@@ -620,7 +643,7 @@ const Header: React.FC = () => {
                 <path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z" />
               </svg>
             </Button>
-            <nav ref={ menuRef } id={ PUBLIC_NAV_ID } className={ `nav-menu ${open ? 'open' : ''}` } aria-label="Public navigation" data-public-nav-scale="unified-v1">
+            <nav ref={ menuRef } id={ PUBLIC_NAV_ID } className={ `nav-menu ${open ? 'open' : closing ? 'closing' : ''}` } inert={ !open } aria-label="Public navigation" data-public-nav-scale="unified-v1">
               {/* The closed menu retains its crawlable links and translation text.
                   Decorative SVG paths mount only while open; content-visibility skips
                   closed-panel layout/paint without changing the open design. */}
@@ -640,12 +663,28 @@ const Header: React.FC = () => {
                   aria-label="Search navigation"
                   onFocus={ syncLocalizedSearchText }
                   onChange={ event => applySearchQuery( event.target.value ) }
-                  onKeyDown={ event => { if ( event.nativeEvent.isComposing ) return; if ( event.key === 'Escape' && query ) { event.preventDefault(); event.stopPropagation(); applySearchQuery( '' ); } } }
+                  onKeyDown={ event => {
+                    if ( event.nativeEvent.isComposing ) return;
+                    if ( event.key === 'Escape' && query ) { event.preventDefault(); event.stopPropagation(); applySearchQuery( '' ); }
+                    else if ( event.key === 'ArrowDown' && searching ) {
+                      const first = menuRef.current?.querySelector<HTMLAnchorElement>( '.nav-results a[href]' );
+                      if ( first ) { event.preventDefault(); first.focus(); }
+                    }
+                  } }
                 />
                 <PublicSearchAccessories query={ query } onClear={ () => applySearchQuery( '' ) } onTranscript={ applySearchQuery } />
               </div>
               </div>
-              <div className="nav-content" ref={ menuContentRef } onWheel={stopProductAnchor} onTouchStart={stopProductAnchor} onPointerDown={stopProductAnchor} onKeyDown={stopProductAnchor}>
+              <div className="nav-content" ref={ menuContentRef } onWheel={stopProductAnchor} onTouchStart={stopProductAnchor} onPointerDown={stopProductAnchor} onKeyDown={ event => {
+                stopProductAnchor();
+                if ( !searching || !['ArrowDown','ArrowUp'].includes( event.key ) ) return;
+                const links = Array.from( event.currentTarget.querySelectorAll<HTMLAnchorElement>( '.nav-results a[href]' ) );
+                const index = links.indexOf( document.activeElement as HTMLAnchorElement );
+                if ( index < 0 ) return;
+                event.preventDefault();
+                if ( index === 0 && event.key === 'ArrowUp' ) menuRef.current?.querySelector<HTMLInputElement>( '.nav-search' )?.focus();
+                else links[ Math.max( 0, Math.min( links.length - 1, index + ( event.key === 'ArrowDown' ? 1 : -1 ) ) ) ]?.focus();
+              } }>
               {/* Rank real destinations first, then group the matches by their source family. */}
               { searching && (
                 <>
@@ -694,6 +733,8 @@ const Header: React.FC = () => {
                         const sectionIconPath = SECTION_ICON_PATHS[ section.heading ];
                         const sectionId = `nav-section-${columnIndex}-${sectionIndex}`;
                         const sectionOpen = familyOverrides[ sectionId ] ?? section.links.some( isActive );
+                        const mobileCategory = menuColumns === 1 && Boolean( section.heading && !section.headingHref && !section.collapsible );
+                        const categoryOpen = !mobileCategory || ( categoryOverrides[ sectionId ] ?? ( isProducts || section.links.some( isActive ) ) );
                         const label = section.heading && ( section.headingHref
                           ? (
                             <a
@@ -710,7 +751,7 @@ const Header: React.FC = () => {
                                   aria-hidden="true"
                                   focusable="false"
                                 >
-                                  { open && <path d={ sectionIconPath } /> }
+                                  { paintMenu && <path d={ sectionIconPath } /> }
                                 </svg>
                               ) : null }
                               <span className="nav-item-label">{ section.heading }</span>
@@ -727,14 +768,21 @@ const Header: React.FC = () => {
                                   aria-hidden="true"
                                   focusable="false"
                                 >
-                                  { open && <path d={ sectionIconPath } /> }
+                                  { paintMenu && <path d={ sectionIconPath } /> }
                                 </svg>
                               ) : null }
                               <span className="nav-item-label">{ section.heading }</span>
                               <svg className="nav-row-chevron" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true" focusable="false">
-                                { open && <path d={ ROW_CHEVRON_PATH } /> }
+                                { paintMenu && <path d={ ROW_CHEVRON_PATH } /> }
                               </svg>
                             </Button>
+                          ) : mobileCategory ? (
+                            <button type="button" className="nav-group-label nav-category-toggle" aria-expanded={ categoryOpen } aria-controls={ sectionId }
+                              onClick={ () => { stopProductAnchor(); setCategoryOverrides( previous => ( { ...previous, [ sectionId ]: !categoryOpen } ) ); } }>
+                              { sectionIconPath && <svg className={ `nav-section-icon ${MATERIAL_SECTION_ICON_LABELS.has( section.heading ) ? 'nav-section-icon-material' : ''}`.trim() } viewBox={ sectionIconViewBox( section.heading ) } aria-hidden="true" focusable="false">{ paintMenu && <path d={ sectionIconPath } /> }</svg> }
+                              <span>{ section.heading }</span>
+                              <svg className="nav-row-chevron" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true" focusable="false">{ paintMenu && <path d={ ROW_CHEVRON_PATH } /> }</svg>
+                            </button>
                           ) : (
                             <span className="nav-group-label">
                               { sectionIconPath ? (
@@ -744,7 +792,7 @@ const Header: React.FC = () => {
                                   aria-hidden="true"
                                   focusable="false"
                                 >
-                                  { open && <path d={ sectionIconPath } /> }
+                                  { paintMenu && <path d={ sectionIconPath } /> }
                                 </svg>
                               ) : null }
                               <span>{ section.heading }</span>
@@ -756,11 +804,11 @@ const Header: React.FC = () => {
                           ? ( productFamilyOverride === undefined ? section.links.find( link => link.children?.some( isActive ) )?.label : productFamilyOverride )
                           : undefined;
                         const renderPanel = ( id: string, expanded: boolean, children: React.ReactNode, nested = false ) => (
-                          <div id={id} className={isProducts ? 'nav-family-children nav-product-panel' : 'nav-family-children'}
-                            hidden={isProducts ? undefined : !expanded} data-nav-product-panel={isProducts ? '' : undefined}
-                            data-expanded={isProducts ? expanded : undefined} inert={isProducts ? !expanded : undefined}
-                            aria-hidden={isProducts ? !expanded : undefined} style={nested ? {paddingInlineStart: 12} : undefined}>
-                            {isProducts ? <div className="nav-product-panel-inner">{children}</div> : children}
+                          <div id={id} className="nav-family-children nav-product-panel"
+                            data-nav-product-panel={isProducts ? '' : undefined}
+                            data-expanded={expanded} inert={!expanded}
+                            aria-hidden={!expanded} style={nested ? {paddingInlineStart: 12} : undefined}>
+                            <div className="nav-product-panel-inner">{children}</div>
                           </div>
                         );
                         const items = section.links.map( link => {
@@ -783,8 +831,8 @@ const Header: React.FC = () => {
                               >
                                 { section.nestedLinks ? (
                                   <svg className="nav-sub-icon" viewBox={ SUBNAV_ICON_VIEW_BOX } aria-hidden="true" focusable="false">
-                                    { open && <path d={ SUBNAV_ICON_PATH } /> }
-                                    { open && <path className="nav-sub-dots" d={ SUBNAV_DOT_PATH } /> }
+                                    { paintMenu && <path d={ SUBNAV_ICON_PATH } /> }
+                                    { paintMenu && <path className="nav-sub-dots" d={ SUBNAV_DOT_PATH } /> }
                                   </svg>
                                 ) : (
                                   <svg
@@ -793,13 +841,13 @@ const Header: React.FC = () => {
                                     aria-hidden="true"
                                     focusable="false"
                                   >
-                                    { open && <path d={ NAV_ICON_PATHS[ link.label ] || FALLBACK_NAV_ICON_PATH } /> }
+                                    { paintMenu && <path d={ NAV_ICON_PATHS[ link.label ] || FALLBACK_NAV_ICON_PATH } /> }
                                   </svg>
                                 ) }
                                 <span className="nav-item-label">{ link.label }</span>
                                 { link.children?.length ? (
                                   <svg className="nav-row-chevron" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true" focusable="false">
-                                    { open && <path d={ ROW_CHEVRON_PATH } /> }
+                                    { paintMenu && <path d={ ROW_CHEVRON_PATH } /> }
                                   </svg>
                                 ) : null }
                               </a>
@@ -819,13 +867,13 @@ const Header: React.FC = () => {
                                     aria-hidden="true"
                                     focusable="false"
                                   >
-                                    { open && <path d={ NAV_ICON_PATHS[ link.label ] || FALLBACK_NAV_ICON_PATH } /> }
+                                    { paintMenu && <path d={ NAV_ICON_PATHS[ link.label ] || FALLBACK_NAV_ICON_PATH } /> }
                                   </svg>
                                 ) }
                                 <span className="nav-item-label">{ link.label }</span>
                                 { link.children?.length ? (
                                   <svg className="nav-row-chevron" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true" focusable="false">
-                                    { open && <path d={ ROW_CHEVRON_PATH } /> }
+                                    { paintMenu && <path d={ ROW_CHEVRON_PATH } /> }
                                   </svg>
                                 ) : null }
                               </Button>
@@ -859,8 +907,8 @@ const Header: React.FC = () => {
                                   aria-label={child.label + ' — not available yet'} title="Not available yet"
                                   style={{cursor: 'default', opacity: 0.65}}>
                                   <svg className="nav-sub-icon" viewBox={SUBNAV_ICON_VIEW_BOX} aria-hidden="true" focusable="false">
-                                    {open && <path d={SUBNAV_ICON_PATH} />}
-                                    {open && <path className="nav-sub-dots" d={SUBNAV_DOT_PATH} />}
+                                    {paintMenu && <path d={SUBNAV_ICON_PATH} />}
+                                    {paintMenu && <path className="nav-sub-dots" d={SUBNAV_DOT_PATH} />}
                                   </svg>
                                   <span className="nav-item-label">{child.label}</span>
                                 </span>
@@ -878,8 +926,8 @@ const Header: React.FC = () => {
                                 onClick={ event => handleNavClick( event, child ) }
                               >
                                 <svg className="nav-sub-icon" viewBox={ SUBNAV_ICON_VIEW_BOX } aria-hidden="true" focusable="false">
-                                  { open && <path d={ SUBNAV_ICON_PATH } /> }
-                                  { open && <path className="nav-sub-dots" d={ SUBNAV_DOT_PATH } /> }
+                                  { paintMenu && <path d={ SUBNAV_ICON_PATH } /> }
+                                  { paintMenu && <path className="nav-sub-dots" d={ SUBNAV_DOT_PATH } /> }
                                 </svg>
                                 <span className="nav-item-label">{ child.label }</span>
                               </a>
@@ -889,10 +937,7 @@ const Header: React.FC = () => {
                           );
                         } );
 
-                        return (
-                          <div key={ section.heading || sectionIndex } className={ `nav-group ${isProducts ? 'nav-group-products' : ''}`.trim() }>
-                            { label }
-                            { isProducts
+                        const sectionItems = isProducts
                               ? (
                                 <>
                                   <div className="nav-products-scroll">{ items }</div>
@@ -914,7 +959,7 @@ const Header: React.FC = () => {
                                             aria-hidden="true"
                                             focusable="false"
                                           >
-                                            { open && <path d={ ROW_CHEVRON_PATH } /> }
+                                            { paintMenu && <path d={ ROW_CHEVRON_PATH } /> }
                                           </svg>
                                         </span>
                                       </Button>
@@ -922,7 +967,11 @@ const Header: React.FC = () => {
                                   ) }
                                 </>
                               )
-                              : section.collapsible ? <div className="nav-section-children" id={ sectionId } hidden={ !sectionOpen }>{ items }</div> : items }
+                              : section.collapsible ? renderPanel( sectionId, sectionOpen, items ) : items;
+                        return (
+                          <div key={ section.heading || sectionIndex } className={ `nav-group ${isProducts ? 'nav-group-products' : ''}`.trim() }>
+                            { label }
+                            { mobileCategory ? <div className="nav-category-panel nav-product-panel" id={ sectionId } data-expanded={ categoryOpen } inert={ !categoryOpen } aria-hidden={ !categoryOpen }><div className="nav-product-panel-inner">{ sectionItems }</div></div> : sectionItems }
                           </div>
                         );
                       } ) }
@@ -1130,7 +1179,10 @@ const Header: React.FC = () => {
            deliberately: the geometry already accounts for RTL and safe areas.
            The popup owns vertical scrolling and never widens the document. */
         .nav-menu{position:fixed;top:var(--nav-panel-top,100px);left:var(--nav-panel-left,16px);right:auto;z-index:1002;width:var(--nav-panel-width,min(760px,calc(100vw - 32px)));max-height:var(--nav-panel-max-height,calc(100vh - 120px));box-sizing:border-box;min-width:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;overflow-anchor:none;scroll-padding-block:8px;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#fcfdfb;border:1px solid var(--public-hairline);border-top:4px solid var(--public-brand-lime);border-radius:24px;padding:14px;visibility:hidden;content-visibility:hidden;transform:translateY(4px);transition:transform var(--public-form-motion),visibility 0s;box-shadow:0 8px 28px rgba(0,0,0,.10)}
-        .nav-menu.open{visibility:visible;content-visibility:visible;transform:translateY(0);transition:transform var(--public-form-motion),visibility 0s}
+        .nav-menu.open{visibility:visible;content-visibility:visible;transform:translateY(0);transition:transform var(--public-form-motion),visibility 0s;animation:nav-panel-enter .25s cubic-bezier(.2,.8,.2,1) both}
+        .nav-menu.closing{visibility:visible;content-visibility:visible;pointer-events:none;animation:nav-panel-exit .18s ease both}
+        @keyframes nav-panel-enter{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+        @keyframes nav-panel-exit{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-5px)}}
 
         /* Owner-approved shared lime search: the header is stationary while the
            actual results/catalogue body scrolls. At extreme keyboard or zoom
@@ -1160,6 +1212,11 @@ const Header: React.FC = () => {
            wider than a third and push the others narrow. */
         .nav-cols{display:grid;grid-template-columns:repeat(var(--nav-columns,3),minmax(0,1fr));gap:8px 20px;align-items:start}
         .nav-col{display:flex;flex-direction:column;gap:10px;min-width:0}
+        .nav-dropdown[data-nav-columns='2'] .nav-col:first-child{grid-row:span 2}
+        .nav-menu.open .nav-col{animation:nav-column-enter .25s ease both}
+        .nav-menu.open .nav-col:nth-child(2){animation-delay:35ms}
+        .nav-menu.open .nav-col:nth-child(3){animation-delay:70ms}
+        @keyframes nav-column-enter{from{opacity:0}to{opacity:1}}
         /* Compact search results are a separate presentation from the full navigation.
            Preserve ranked groups, accessible names and real current-page state. */
         .nav-results{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:4px;background:var(--public-search-result-surface)}
@@ -1189,6 +1246,13 @@ const Header: React.FC = () => {
            touch more tracking so the caps stay legible. */
         .nav-group-label{display:flex;align-items:center;gap:9px;min-height:var(--tap-min);box-sizing:border-box;padding:6px 12px;font-family:inherit;font-size:var(--public-nav-heading-size);font-weight:var(--public-nav-heading-weight);line-height:var(--public-nav-heading-leading);letter-spacing:.025em;color:var(--public-brand-green);text-transform:uppercase}
         .nav-group-label span{min-width:0;overflow-wrap:anywhere}
+        .nav-category-toggle{width:100%;border:0;background:var(--public-nav-hover);border-radius:var(--public-nav-radius);text-align:start;cursor:pointer;min-height:44px}
+        .nav-category-toggle span{flex:1}
+        .nav-category-toggle:focus-visible{outline:var(--public-focus-outline);outline-offset:var(--public-menu-focus-gap)}
+        .nav-category-toggle[aria-expanded='true'] .nav-row-chevron{transform:rotate(90deg)}
+        :global([dir='rtl']) .nav-category-toggle[aria-expanded='false'] .nav-row-chevron{transform:scaleX(-1)}
+        .nav-category-panel[data-expanded='true']{overflow:visible}
+        .nav-group-products .nav-category-toggle.nav-group-label{position:static;background:var(--public-nav-hover)}
         /* Shared menu icon footprint, from section headings to child and search rows.
            The measured crops give each glyph approximately 22px of visible extent
            within its 24px slot, regardless of original SVG padding or units. */
@@ -1284,7 +1348,11 @@ const Header: React.FC = () => {
         /* position:relative so the divider hairline and the animated sweep (::after /
            ::before below) can be absolutely positioned within each row. */
         .nav-item{position:relative;display:flex;align-items:center;gap:9px;min-height:var(--public-menu-row-height);padding:0 12px;font-family:inherit;font-size:var(--public-menu-row-size);font-weight:600;text-transform:none;letter-spacing:normal;color:var(--public-brand-green);text-decoration:none;border-radius:var(--public-nav-radius)} :global([data-wcs="components-header"].nav-item){position:relative;display:flex;align-items:center;gap:9px;min-height:var(--public-menu-row-height);padding:0 12px;font-family:inherit;font-size:var(--public-menu-row-size);font-weight:600;text-transform:none;letter-spacing:normal;color:var(--public-brand-green);text-decoration:none;border-radius:var(--public-nav-radius)}
-        .nav-row-chevron{margin-inline-start:auto;fill:var(--public-nav-arrow);stroke:none}
+        .nav-row-chevron{margin-inline-start:auto;fill:var(--public-nav-arrow);stroke:none;transition:transform .22s ease}
+        .nav-item,.nav-category-toggle{transition:background-color .15s ease,transform .1s ease}
+        .nav-item:active,.nav-category-toggle:active{transform:scale(.985)}
+        :global([data-wcs="components-header"].nav-item){transition:background-color .15s ease,transform .1s ease}
+        :global([data-wcs="components-header"].nav-item:active){transform:scale(.985)}
         .nav-item-label{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25;padding-block:5px}
         /* ACTIVE AND HOVER MUST READ AS DIFFERENT STATES. They were both the same
            rgba(209,244,112,.22) pale tint, so the current page ("you are here") looked
@@ -1438,8 +1506,10 @@ const Header: React.FC = () => {
           .nav-menu .nav-products-scroll{max-height:min(364px,var(--nav-products-fit-height,364px));overscroll-behavior:auto}
         }
         @media(prefers-reduced-motion:reduce){
-          .nav-menu{transition:none}
-          .nav-trigger-icon{transition:none}
+          .nav-menu,.nav-menu.open,.nav-menu.closing,.nav-menu.open .nav-col{transition:none;animation:none}
+          .nav-trigger-icon,.nav-row-chevron,.nav-item,.nav-category-toggle{transition:none}
+          .nav-item:active,.nav-category-toggle:active,:global([data-wcs="components-header"].nav-item:active){transform:none}
+          :global([data-wcs="components-header"].nav-item){transition:none}
           .nav-products-more{transition:none} :global([data-wcs="components-header"].nav-products-more){transition:none}
         }
       `}</style>
