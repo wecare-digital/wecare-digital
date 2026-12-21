@@ -93,6 +93,17 @@ Show one concise summary and a specific final action such as Find activities, Su
 4. Use the existing global share dock once. Keep website sharing separate from chat results. Allow deliberate sharing only for authorised, public, non-sensitive information. Prefer a clean public URL or approved expiring token. Never put free text, private IDs, dates tied to a person, phone numbers, secure links or session data in URLs, analytics or page titles. Do not automatically share or send. Preserve existing restrictions.
 5. Test 320, 390, 768 and 1440 CSS pixels, landscape, keyboard-only, zoom and reduced motion. Check sticky buttons, bottom navigation, keyboard, floating WhatsApp and language controls, safe-area padding, responsive tables, scroll, long results and modal focus. No horizontal overflow, covered actions or lost values. Record actual viewport evidence.
 
+### Document layouts
+
+| Document | Source | Status |
+|---|---|---|
+| Invoice | [`receipt_layout.py`](../../amplify/functions/payments/invoice-engine/receipt_layout.py) | Original, unchanged |
+| Common documents | [`document_layout.py`](https://github.com/wecare-digital/wecare-digital/blob/9dbddde1c521d0ab04bf3cf98a70af565eae45c4/document_layout.py) | Created and tested |
+
+Keep invoices on their dedicated layout. For generated non-invoice PDFs, follow the [shared document guide](../../src/components/documents/README.md). Website pages use [DocumentPrint.tsx](../../src/components/documents/DocumentPrint.tsx) and [renderDocument.ts](../../src/components/documents/renderDocument.ts). The Python entry point wraps the common renderer for offline jobs. Preserve customer uploads and original files unchanged.
+
+At the 21 December review the Python entry point was verified in the PDF design package and on the linked feature revision. Check the target branch and deployed version before importing it. The package tests covered text, blank questions, structured sections and rejection of invoices, private answers and conflicting formats. The browser print check preserved 90 rows across five pages. For future changes verify pagination, the last line, public QR destination and required disclosures. Never include private form values in blank worksheets.
+
 ### 8. WhatsApp implementation
 
 - Use a verified existing conversation and the product’s permitted entry policy. Launch only the assigned Flow. Preserve sender, WABA, app and endpoint checks. Never create a generic keyword bypass for website-only, payment-gated, consent-based or restricted services. Separate registered, published and enabled states.
