@@ -209,3 +209,29 @@ def test_readback_outage_keeps_the_slot(checkout, monkeypatch):
     monkeypatch.setattr(checkout.razorpay_verify, "website_order_recovery", outage)
     assert checkout._supersede_magic_era_attempt(IDENTITY, keys, attempts) == ""
     assert _fresh_acquire(checkout, keys, attempts).allowed is False
+
+
+@pytest.mark.parametrize("marker, status, replaced", [
+    (POST_RETIREMENT_CREATED_AT, "PAYMENT_PENDING", True),
+    (0, "PAYMENT_PENDING", False),
+    (-1, "PAYMENT_PENDING", False),
+    (None, "PAYMENT_PENDING", False),
+    (POST_RETIREMENT_CREATED_AT, "PAYMENT_PAID", False),
+])
+def test_status_distinguishes_replaced_link_from_payment_outcome(
+        checkout, monkeypatch, marker, status, replaced):
+    attempt = _attempt(MAGIC_ERA_CREATED_AT, status=status)
+    if marker is not None:
+        attempt[checkout.customer_checkout_slot.MAGIC_SUPERSEDED] = marker
+    keys, attempts, _ = _world(checkout, monkeypatch, attempt)
+    monkeypatch.setattr(checkout, "_keys_table", lambda: keys)
+    monkeypatch.setattr(checkout, "_attempts_table", lambda: attempts)
+    monkeypatch.setattr(checkout, "_finalize_from_claim", lambda *_: False)
+    monkeypatch.setattr(checkout, "_automatic_website_capture", lambda *_: False)
+    response = checkout._status(IDENTITY, {"paymentAttemptId": AID}, "https://wecare.digital")
+    entry = json.loads(response["body"])["attempt"]
+    assert (entry.get("checkoutReplaced") is True) == replaced
+    assert entry["status"] == status
+    assert entry["paymentState"] == ("FINALIZING" if status == "PAYMENT_PAID" else "VERIFYING")
+    assert not entry.get("resumeAvailable")
+    assert not attempts.updates

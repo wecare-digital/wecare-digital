@@ -5113,6 +5113,12 @@ def _status(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
         except Exception as error:
             logger.warning(json.dumps({"event": "checkout_receipt_unavailable",
                                        "error": type(error).__name__}))
+    # The retired link is no longer payable. Keep the original attempt pending
+    # for late capture, and let a confirmed payment supersede this display hint.
+    if (owned.get("status") == payment_attempt.PAYMENT_PENDING
+            and _magic_era_attempt(owned)
+            and (finalization.integer_paise(owned.get(customer_checkout_slot.MAGIC_SUPERSEDED)) or 0) > 0):
+        entry["checkoutReplaced"] = True
     # One server-decided customer state. The browser renders it and never decides retry safety.
     entry["paymentState"] = payment_state.derive(
         entry.get("status"), entry.get("orderNumber"), entry.get("resumeAvailable") is True)

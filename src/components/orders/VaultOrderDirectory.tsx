@@ -85,7 +85,11 @@ export default function VaultOrderDirectory ( { token, orderNumber, selectionRef
     {!historyReady && <p role="status">Response attachments have not loaded. Return to Orders and try again if a file is missing.</p>}
     { state === 'loading' && <p role="status">Checking your files…</p> }
     { state === 'error' && <p role="alert">Your private files could not be loaded.</p> }
-    { state === 'ready' && files.length === 0 && <p role="status">No private files are available in this list.</p> }
+    { state === 'ready' && files.length === 0 && <p role="status">
+      { orderNumber ? 'No files are listed for this order.' : 'No files are listed for this account.' }{ ' ' }
+      If you expected a file, check that you signed in with the number that received the file link.
+      A pending checkout does not create a Vault file.
+    </p> }
     { state === 'ready' && files.map( row => {
       const status = accessLabel( row );
       const paid=eligible.includes(row.fileId);
