@@ -19,8 +19,6 @@ import ShareToWhatsApp from './flight/ShareToWhatsApp';
 import AssistedBooking from './flight/AssistedBooking';
 import { tripLabel } from './flight/assistance';
 import { whatsappShareHref } from '../config/share';
-import AlertMe from './flight/AlertMe';
-import type { AlertSearch } from './flight/alerts';
 import { shareText, type ShareSearch } from './flight/share';
 import { emptyMessage, summarizeMerchantErrors } from './flight/merchantErrors';
 import type { TripType, Place, Leg, Bound, Offer, SearchReply } from './flight/types';
@@ -257,7 +255,6 @@ export default function FlightSearch() {
   const [ reply, setReply ] = useState<SearchReply | null>( null );
   /** Codes and counts of the search the shown results came from; the optional WhatsApp share sends only this. */
   const [ searched, setSearched ] = useState<ShareSearch | null>( null );
-  const [ alertSearch, setAlertSearch ] = useState<AlertSearch | null>( null );
   const [ ask, setAsk ] = useState( '' );
   const [ asking, setAsking ] = useState( false );
   const [ askNote, setAskNote ] = useState( '' );
@@ -338,7 +335,6 @@ export default function FlightSearch() {
       }
       const countSource = body.counts && typeof body.counts === 'object' ? body.counts : body;
       const counts = Number.isFinite( countSource.shown ) && Number.isFinite( countSource.total ) ? { shown: Number( countSource.shown ), total: Number( countSource.total ) } : undefined;
-      setAlertSearch( { origins, destinations, dates, adults: Number( snap.adults ), children: Number( snap.children ), infants: Number( snap.infants ), cabin: snap.cabin, currency: snap.currency } );
       setReply( { fetchedAt: typeof body.fetchedAt === 'string' ? body.fetchedAt : undefined, tflId: typeof body.tflId === 'string' ? body.tflId : searchId || undefined, results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
       setSearched( { trip: snap.trip, legs: snap.legs.map( leg => ( { from: code( leg.from! ), to: code( leg.to! ), date: leg.date } ) ), returnDate: snap.returnDate, adults: Number( snap.adults ), children: Number( snap.children ), infants: Number( snap.infants ), infantSeats: Number( snap.infantSeats ), cabin: snap.cabin } );
     } catch ( error ) {
@@ -515,7 +511,6 @@ export default function FlightSearch() {
           { offers.length > visible && <div className="flight-more"><Button type="button" variant="secondary" size="md" glyph={ false } onClick={ () => setVisible( v => v + PAGE_SIZE ) }>Show { Math.min( PAGE_SIZE, offers.length - visible ) } more</Button></div> }
           <p className="flight-fine">Fares can change. Times are local.{ fetchedClock( reply?.fetchedAt ) && <> Prices at { fetchedClock( reply?.fetchedAt ) }.</> }</p>
           <ShareToWhatsApp search={ searched } searchKey={ reply?.tflId || reply?.fetchedAt || 'search' } />
-          <AlertMe search={ alertSearch } />
           { offers.length > 0 && <div className="flight-share"><ActionLink variant="secondary" href={ whatsappShareHref( shareText( offers, reply?.airlines || {}, '', money ).trim(), 'https://wecare.digital/elsewhere/flight/' ) } target="_blank" rel="noopener noreferrer">Share on WhatsApp</ActionLink></div> }
           <PlanTripCard />
         </div>
