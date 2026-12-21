@@ -19,6 +19,7 @@
  * re-exports REVIEW_FLOW_ID so a reader has one complete table.
  */
 import { REVIEW_ENTRY_KEYWORDS, REVIEW_FLOW_ID } from './reviewEntry';
+import { approvedFlowAsset } from './whatsappFlowAssets';
 
 type FlowStatus = 'PUBLISHED' | 'DRAFT' | 'DEPRECATED' | 'NONE';
 
@@ -113,7 +114,7 @@ export const canonicalFlowId = ( capability: string ): string | null =>
 /** Resolve a published Meta Flow id back to the canonical capability record. */
 export const publishedFlowById = ( flowId: string ): CanonicalFlow | null => {
   const target = String( flowId || '' ).trim();
-  if ( !target ) return null;
+  if ( approvedFlowAsset( target )?.status !== 'PUBLISHED' ) return null;
   return Object.values( CANONICAL_FLOWS )
     .find( flow => flow.flowId === target && flow.status === 'PUBLISHED' ) ?? null;
 };

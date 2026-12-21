@@ -2,6 +2,12 @@
 
 **WDF-2 Activities is paused.** Keep it paused until [WDF-1 Flight](WDF-1.md) passes final acceptance and the owner explicitly resumes Activities. A proposed keyword or published asset does not authorise a launch.
 
+## Current Meta asset inventory — 21 December 2026
+
+The owner approved and verified 59 numbered Meta assets: Flight remains PUBLISHED; numbers 2–59 are DRAFT and have no authorized launch or payment trigger. The [current asset manifest](../../src/content/whatsappFlowAssets.json) supersedes older asset counts and naming for operational inventory. It is separate from the dated planning register below and does not renumber its historical planning keys or change historical launch contracts. AWS retains ten legacy records as DEPRECATED to preserve submission and template mapping references. Never launch a deprecated asset or repurpose a draft as a template target. Only Flight has an enabled runtime trigger. All draft content is the uncustomized Flight clone and requires separate design, integration, testing and publication approval.
+
+The old WDF planning and published-contract snapshots below are historical, not an assertion of present Meta status. Template associations are retained for history, not permission to send. A later per-product migration must reconcile launch contracts, completion routing and template eligibility before activation.
+
 ## Start a future chat
 
 Use the [short starter prompt](WDF-STARTER.md) with the number and product name from [the register](#scope-and-status). The [complete 29-section master prompt](WDF-MASTER.md) covers website, WhatsApp, Workspace, AWS, release and acceptance.

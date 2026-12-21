@@ -1,5 +1,5 @@
 /**
- * Operational WhatsApp Flow inventory: seven retained customer Flow IDs only.
+ * Operational WhatsApp Flow inventory: approved published and draft asset IDs.
  * Meta's deprecated provider designs are never offered as Workspace actions.
  */
 import { useCallback } from 'react';
@@ -11,7 +11,8 @@ import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { WHATSAPP_PHONES } from '../../../config/constants';
 import FlightRoutingStatus from './flight-routing-status';
-import { canonicalFlowId, publishedFlowById } from '../../../lib/canonicalFlows';
+import { canonicalFlowId } from '../../../lib/canonicalFlows';
+import { approvedFlowAsset, approvedFlowCount, approvedFlowOrder } from '../../../lib/whatsappFlowAssets';
 
 import Button from '../../../components/ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
@@ -68,7 +69,8 @@ const FlowsPage: React.FC<PageProps> = ({ signOut, user, embedded = false }) => 
   };
 
   // Display retained IDs even if Meta reports THROTTLED/BLOCKED: do not hide incidents.
-  const retainedFlows = flows.filter(flow => !!publishedFlowById(String(flow.id || '')));
+  const retainedFlows = flows.filter(flow => !!approvedFlowAsset(String(flow.id || '')))
+    .sort((a, b) => approvedFlowOrder(String(a.id)) - approvedFlowOrder(String(b.id)));
 
   const content = (
     <>
@@ -76,7 +78,7 @@ const FlowsPage: React.FC<PageProps> = ({ signOut, user, embedded = false }) => 
       <SEO title="WhatsApp Flows" description="Retained WhatsApp Flow status" noindex />
       <div className="inner-page-container" style={{ background: '#fff' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
-          <h2 style={{ margin: 0, fontSize: 20 }}>Published customer Flows</h2>
+          <h2 style={{ margin: 0, fontSize: 20 }}>Customer Flows</h2>
           <div style={{ display: 'flex', gap: 8 }}>
             <Button variant="secondary" size="sm" type="button" onClick={() => void loadFlows()} disabled={loading}>
               {loading ? 'Refreshing...' : 'Refresh Meta'}
@@ -87,7 +89,7 @@ const FlowsPage: React.FC<PageProps> = ({ signOut, user, embedded = false }) => 
           </div>
         </div>
         <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)', marginBottom: 16 }}>
-          {retainedFlows.length} of 7 retained Flows found on the primary Messaging Account. Legacy Meta designs are not available from Workspace.
+          {retainedFlows.length} of {approvedFlowCount} approved Flows found on the primary Messaging Account. Legacy Meta designs are not available from Workspace.
         </p>
         {loading ? <p>Loading Flows...</p> : loadError ? (
           <p style={{ color: '#374151' }}>{loadError}</p>
