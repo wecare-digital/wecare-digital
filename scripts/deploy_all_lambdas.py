@@ -1358,6 +1358,16 @@ def release_lock_problem(dry_run: bool, codebuild=None) -> Optional[str]:
     return f"REFUSING: {message}"
 
 
+def dry_run_package_matches(lam, name: str, packaged_sha: str, latest_sha: str) -> bool:
+    """Payment release gates must observe what :live actually serves after rollback."""
+    if name not in FULL_SHARED_FUNCTIONS - {"wecare-inbound-whatsapp"}:
+        return packaged_sha == latest_sha
+    live = lam.get_function_configuration(FunctionName=name, Qualifier="live")
+    if not live.get("CodeSha256") or not str(live.get("Version", "")).isdigit():
+        raise RuntimeError("payment live package is not verifiable")
+    return packaged_sha == latest_sha == live["CodeSha256"]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1599,7 +1609,14 @@ def main() -> int:
             # CodeSha256 is exactly base64(sha256(zip)).
             packaged_sha = base64.b64encode(
                 hashlib.sha256(zip_bytes).digest()).decode()
-            if packaged_sha == current.get("CodeSha256"):
+            try:
+                matches = dry_run_package_matches(lam, spec.name, packaged_sha, current.get("CodeSha256"))
+            except Exception as exc:
+                print(f"    payment live package verification failed: {type(exc).__name__}")
+                tally["failed"] += 1
+                failures.append(spec.name)
+                continue
+            if matches:
                 print(f"    would not update: sha matches live "
                       f"({packaged_sha[:12]}...)")
                 tally["unchanged"] += 1
