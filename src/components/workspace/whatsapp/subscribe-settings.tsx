@@ -21,6 +21,8 @@ import ConsentPanel from '../customers/ConsentPanel';
 import FlowFunnel from './flow-funnel';
 import { CANONICAL_FLOWS, CANONICAL_CONTRACTS } from '../../../lib/canonicalFlows';
 
+import { approvedFlowAssets } from '../../../lib/whatsappFlowAssets';
+
 const CAPABILITY = 'subscribe';
 const CONTRACT = CANONICAL_CONTRACTS[ CAPABILITY ];
 const FLOW = CANONICAL_FLOWS[ CAPABILITY ];
@@ -110,6 +112,12 @@ async function fetchHistory (): Promise<HistoryRow[]> {
 }
 
 export default function SubscribeSettings () {
+  const current = approvedFlowAssets.find(asset => asset.number === 54);
+  if (current?.flowId === F001_FLOW_ID && current.status === 'PUBLISHED') return <PublishedSubscribeSettings />;
+  return <section style={card} aria-label="Subscribe Flow"><strong>{current?.flowName || 'Subscribe'}</strong><p>Draft · not activated</p>{current && <p>Flow ID: <code>{current.flowId}</code></p>}<a href={FLOW_HUB_LINK}>Open Flow Hub for submissions</a></section>;
+}
+
+function PublishedSubscribeSettings () {
   const { toast, feedback } = useInlineNotice();
   const confirm = useConfirm();
   const [ status, setStatus ] = useState<api.FlowLaunchStatus | null>( null );

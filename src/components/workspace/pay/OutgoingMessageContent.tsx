@@ -1,5 +1,6 @@
 import NextImage from 'next/image';
 import React from 'react';
+import { approvedFlowAsset } from '../../../lib/whatsappFlowAssets';
 import snapshot from '../../../content/paymentTemplateSnapshot.json';
 import {FRAMEWORK_TEMPLATES, type FrameworkSection, type TemplateRole} from '../../../lib/paymentFramework';
 
@@ -28,7 +29,7 @@ export default function OutgoingMessageContent({section, definitions = {}}: Prop
     <div className="omc-messages">{roles.map(role => {
       const expected = FRAMEWORK_TEMPLATES[role];
       const stored = snapshot.templates.find(row => row.name === expected.name);
-      const components = (definitions[role] || stored?.components || []) as Component[];
+      const components = ((definitions[role] || stored?.components || []) as Component[]).map(part => ({...part, ...(part.buttons ? {buttons:part.buttons.map(button => button.flow_id && !approvedFlowAsset(String(button.flow_id)) ? {...button,flow_id:undefined,flow_action:undefined, text:'Unavailable Flow button'} : button)} : {})}));
       const body = components.find(part => part.type?.toUpperCase() === 'BODY');
       const footer = components.find(part => part.type?.toUpperCase() === 'FOOTER');
       const header = components.find(part => part.type?.toUpperCase() === 'HEADER');
@@ -59,7 +60,7 @@ export default function OutgoingMessageContent({section, definitions = {}}: Prop
           <summary>Complete Meta registration-example image URLs · not send-time images</summary>
           {header.example.header_handle.map(url => <a className="omc-example" key={url} href={url} target="_blank" rel="noopener noreferrer">{url}</a>)}
         </details> : null}
-        <details><summary>Full registered components</summary><pre>{JSON.stringify(components, null, 2)}</pre></details>
+        <details><summary>Registered components (retired Flow references omitted)</summary><pre>{JSON.stringify(components, null, 2)}</pre></details>
       </article>;
     })}</div>
     <style jsx>{`

@@ -1,25 +1,26 @@
 import { scheduleRequest } from '../../../lib/scheduleRequest';
 import React from 'react';
 import * as api from '../../../api/client';
-import TEMPLATE_LIBRARY from '../../../content/paymentProcessTemplates.json';
+import ALL_TEMPLATES from '../../../content/paymentProcessTemplates.json';
+import { approvedFlowAsset } from '../../../lib/whatsappFlowAssets';
+const TEMPLATE_LIBRARY = ALL_TEMPLATES.filter(row => row.flows.length > 0 && row.flows.every(flow => approvedFlowAsset(String(flow.id))?.status === 'PUBLISHED'));
 import ProcessTemplatePreview from './ProcessTemplatePreview';
 import Select from '../../ui/Select';
 import Checkbox from '../../ui/Checkbox';
 import Button from '../../ui/Button';
 
 interface Draft {schemaVersion:1;itemId:string;processId:string;trigger:'payment.captured';enabled:false;processDescription:string;templateName:string;templateId:string;flowId:string;startScreen:string;}
-const DEFAULT_TEMPLATE:Record<string,string>={'fixed-24':'submit_request_flow','fixed-25':'request_amendment_flow','fixed-26':'_dropdoc_flow','fixed-28':'track_ship_flow','fixed-29':'pickup_request_flow'};
-const initial=(itemId:string):Draft=>{const template=TEMPLATE_LIBRARY.find(row=>row.name===DEFAULT_TEMPLATE[itemId]);return ({schemaVersion:1,itemId,processId:`payment-item-${itemId}`,trigger:'payment.captured',enabled:false,processDescription:'',templateName:template?.name||'',templateId:template?.id||'',flowId:template?.flows[0]?.id||'',startScreen:''});};
+const initial=(itemId:string):Draft=>({schemaVersion:1,itemId,processId:`payment-item-${itemId}`,trigger:'payment.captured',enabled:false,processDescription:'',templateName:'',templateId:'',flowId:'',startScreen:''});
 export default function ItemPaymentProcess({itemId,itemName}:{itemId:string;itemName:string}) {
   const [draft,setDraft]=React.useState<Draft>(()=>initial(itemId));
   const [custom,setCustom]=React.useState(false);
   const [loading,setLoading]=React.useState(true),[saving,setSaving]=React.useState(false),[notice,setNotice]=React.useState(''),[error,setError]=React.useState('');
   const key=`payment_item_process_${itemId.replaceAll('-','_')}`;
-  React.useEffect(()=>scheduleRequest( () => {let active=true;setLoading(true);setNotice('');setError('');setDraft(initial(itemId));void api.getSystemConfigResult(key).then(result=>{if(!active)return;if(!result.ok){setError(result.failure.message||'Process setup could not be loaded.');return;}const config=result.data.config;if(config?.itemId===itemId){setDraft({...initial(itemId),...config,enabled:false});setCustom(!!config.templateId&&!TEMPLATE_LIBRARY.some(row=>row.id===config.templateId));}}).catch(()=>{if(active)setError('Process setup could not be loaded.');}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};} ),[itemId,key]);
-  const save=async()=>{setSaving(true);setNotice('');try{const ok=await api.updateSystemConfig(key,draft);setNotice(ok?'Process draft saved and read back from the backend.':'Save could not be confirmed. Reload before editing again.');}catch{setNotice('Process draft could not be saved.');}finally{setSaving(false);}};
+  React.useEffect(()=>scheduleRequest( () => {let active=true;setLoading(true);setNotice('');setError('');setDraft(initial(itemId));void api.getSystemConfigResult(key).then(result=>{if(!active)return;if(!result.ok){setError(result.failure.message||'Process setup could not be loaded.');return;}const config=result.data.config;if(config?.itemId===itemId){const allowed=!!approvedFlowAsset(String(config.flowId||''));setDraft({...initial(itemId),...config,...(!allowed?{templateName:'',templateId:'',flowId:'',startScreen:''}:{}),enabled:false});setCustom(allowed&&!!config.templateId&&!TEMPLATE_LIBRARY.some(row=>row.id===config.templateId));}}).catch(()=>{if(active)setError('Process setup could not be loaded.');}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};} ),[itemId,key]);
+  const save=async()=>{if(draft.flowId&&!approvedFlowAsset(draft.flowId)){setNotice('Use a current Flow ID.');return;}setSaving(true);setNotice('');try{const ok=await api.updateSystemConfig(key,draft);setNotice(ok?'Process draft saved and read back from the backend.':'Save could not be confirmed. Reload before editing again.');}catch{setNotice('Process draft could not be saved.');}finally{setSaving(false);}};
   return <section className="item-process" aria-labelledby="item-process-title"><div className="process-title"><div><small>3 · AFTER VERIFIED PAYMENT</small><h2 id="item-process-title">{itemName} process</h2></div><span>Flow setup pending</span></div>
     <ol><li>Verify captured payment</li><li>Deliver paid invoice</li><li>Send this item&apos;s configured approved template</li><li>Customer taps its button to open the Flow</li></ol>
-    <p>Each of the 29 items has its own saved process. Reference library: 15 templates and 8 unique Flows, checked 2 November 2026. Add the approved template and Flow details later. Draft settings do not send messages or activate a Flow.</p>
+    <p>Each of the 29 items has its own saved process. No old Flow-button template is available for assignment. Add the approved template and Flow details later. Draft settings do not send messages or activate a Flow.</p>
     <details><summary>Configure this item&apos;s process</summary>{loading?<p role="status">Loading process…</p>:error?<p role="alert">{error}</p>:<div className="process-fields"><label data-public-integrated-field=""><span>Process steps</span><textarea data-public-ui="" data-public-neutral-placeholder="" value={draft.processDescription} maxLength={3000} onChange={e=>setDraft({...draft,processDescription:e.target.value})} placeholder="Describe what should happen for this item after payment"/></label>
       <Select label="Approved WhatsApp template" value={draft.templateId} onChange={value=>{const template=TEMPLATE_LIBRARY.find(row=>row.id===value);setDraft({...draft,templateName:template?.name||'',templateId:template?.id||'',flowId:template?.flows[0]?.id||''});}}
         options={[{value:'',label:'Not assigned · add later'},...TEMPLATE_LIBRARY.filter(row=>row.flows.length>0).map(row=>({value:row.id,label:row.name}))]}/>

@@ -4717,6 +4717,8 @@ def _upsert_flow_registry(body: Dict, auth: Optional[Dict] = None) -> Dict:
     flow_id = str(body.get('flowId') or '').strip()
     if not flow_id:
         return _resp(400, {'error': 'flowId required'})
+    if not _is_current_flow_asset(flow_id):
+        return _resp(404, {'error': 'Not an approved Flow asset'})
     try:
         table = dynamodb.Table(FLOW_REGISTRY_TABLE)
         existing = table.get_item(Key={'flowId': flow_id}, ConsistentRead=True).get('Item') or {}

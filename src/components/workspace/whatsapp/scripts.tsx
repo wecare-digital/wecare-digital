@@ -11,8 +11,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import MaybeLayout from '../../../components/MaybeLayout';
-import { REVIEW_FLOW_ID, REVIEW_ENTRY_KEYWORDS } from '../../../lib/reviewEntry';
-import { canonicalFlowId } from '../../../lib/canonicalFlows';
+import { approvedFlowAssets } from '../../../lib/whatsappFlowAssets';
 
 import Button from '../../ui/Button';
 interface Props { signOut?: () => void; user?: any; embedded?: boolean; }
@@ -44,21 +43,10 @@ const ScriptsPageBody: React.FC<Props> = () => {
     const items: ScriptItem[] = [];
 
     // Flow trigger messages — load from SystemConfig with fallback defaults
-    const defaultFlowTriggers: Record<string, { keywords: string[]; message: { body: string; flowCta: string }; flowId: string }> = {
-      submit_request: { keywords: ['submit request', 'sr'], message: { body: '📋 Start a new support request. Share the details and our team will follow up with you.', flowCta: 'Submit Request' }, flowId: canonicalFlowId('submit_request')! },
-      track_request: { keywords: ['track request', 'track', 'status'], message: { body: '🔍 Check the status of your request anytime. Enter your reference ID below.', flowCta: 'Track Request' }, flowId: canonicalFlowId('track_request') ?? '-' },
-      amend_request: { keywords: ['amend request', 'update request'], message: { body: '✏️ Need to make a change? Update your submitted request with the correct details.', flowCta: 'Update Request' }, flowId: canonicalFlowId('amend_request') ?? '-' },
-      schedule_appointment: { keywords: ['appointment', 'book appointment'], message: { body: '📅 Schedule a consultation or service visit at a time that works best for you.', flowCta: 'Book Appointment' }, flowId: '1475722977488573' },
-      sehat_appointment: { keywords: ['sehat', 'appointment', 'book appointment'], message: { body: '🩺 Book an appointment with a qualified professional.', flowCta: 'Book Appointment' }, flowId: '1892784521355352' },
-      drop_docs: { keywords: ['drop docs', 'upload documents'], message: { body: '🖇️ Start Drop Docs checkout. After payment, F003 opens so you can choose the order/request and upload documents.', flowCta: 'Start Drop Docs' }, flowId: canonicalFlowId('drop_docs') ?? '-' },
-      enterprise_assist: { keywords: ['enterprise', 'b2b'], message: { body: '💼 Corporate, B2B, and bulk inquiries. Tell us what you need and our team will assist you.', flowCta: 'Enterprise Support' }, flowId: '2132515287534606' },
-      // flowId and keywords mirror DEFAULT_FLOW_TRIGGERS['leave_review'] in the inbound
-      // handler, as the same ordered list, via src/lib/reviewEntry.ts — REVIEW_FLOW_ID is
-      // WD_Leave_Review_v2, PUBLISHED on WABA 1. Guarded by
-      // tests/test_leave_review_wiring.py.
-      leave_review: { keywords: REVIEW_ENTRY_KEYWORDS, message: { body: '⭐ Share your experience with us and help us improve our service.', flowCta: 'Leave Feedback' }, flowId: REVIEW_FLOW_ID },
-      subscribe: { keywords: ['subscribe', 'register'], message: { body: 'Save your details for faster service on WECARE.DIGITAL.', flowCta: 'Subscribe' }, flowId: canonicalFlowId('subscribe') ?? '-' },
-    };
+    const flight = approvedFlowAssets.find(asset => asset.number === 1 && asset.status === 'PUBLISHED');
+    const defaultFlowTriggers: Record<string, { keywords: string[]; message: { body: string; flowCta: string }; flowId: string }> = flight ? {
+      flight_search: { keywords: ['flight'], message: { body: 'Search flights.', flowCta: 'Search Flights' }, flowId: flight.flowId },
+    } : {};
 
     // Load overrides from SystemConfig
     const flowTriggers = { ...defaultFlowTriggers };
@@ -73,26 +61,18 @@ const ScriptsPageBody: React.FC<Props> = () => {
             flowTriggers[key].message.flowCta = val.message.flowCta || flowTriggers[key].message.flowCta;
           }
           if (val?.keywords && flowTriggers[key]) flowTriggers[key].keywords = val.keywords;
-          if (val?.flowId && flowTriggers[key]) flowTriggers[key].flowId = val.flowId;
         }
       }
     } catch { /* use defaults */ }
 
     for (const [key, ft] of Object.entries(flowTriggers)) {
-      const isPaidDropDocs = key === 'drop_docs';
       items.push({
         id: `flow_${key}`,
         category: 'Flow Trigger',
-        trigger: isPaidDropDocs
-          ? `Keywords: ${ft.keywords.slice(0, 4).join(', ')} → paid checkout`
-          : `Keywords: ${ft.keywords.slice(0, 4).join(', ')}`,
-        messageType: isPaidDropDocs ? 'Paid checkout → F003 Flow' : 'Website service link',
-        content: isPaidDropDocs
-          ? `Body: ${ft.message.body}\nCTA: ${ft.message.flowCta}\nAfter payment: launch F003\nFlow ID: ${ft.flowId}`
-          : `Body: ${ft.message.body}\nCTA: ${ft.message.flowCta}\nFlow ID: ${ft.flowId}`,
-        phone: isPaidDropDocs
-          ? 'Paid checkout first; F003 launches after successful payment'
-          : 'Website service link; approved template forms use their own send contracts',
+        trigger: `Keywords: ${ft.keywords.slice(0, 4).join(', ')}`,
+        messageType: 'Flow trigger',
+        content: `Body: ${ft.message.body}\nCTA: ${ft.message.flowCta}\nFlow ID: ${ft.flowId}`,
+        phone: 'Published Flight only; draft Flows are not activated',
         editable: true,
         configKey: 'flow_triggers_config',
       });
