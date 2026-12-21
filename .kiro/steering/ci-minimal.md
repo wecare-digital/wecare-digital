@@ -17,7 +17,7 @@ The owner wants fast CI. Every agent working in this repo must follow these rule
 - GitHub Actions in workflows must be pinned to full 40-character commit SHAs with the version in a trailing comment (for example `actions/checkout@<sha> # v7`). Do not use mutable tags. scripts/check_ci_minimal.cjs enforces this.
 
 ## Do not hold or block PRs
-- There is no QA hold: labels (`do-not-merge`, `qa-only`), `[QA only]` titles and `qa/` branch names do not stop auto-merge or production builds. Eligible PRs merge on PR activity. The two PR CI jobs provide feedback without gating merge.
+- There is no QA hold: labels (`do-not-merge`, `qa-only`), `[QA only]` titles and `qa/` branch names do not stop auto-merge or production builds. Eligible PRs merge when a PR CI run is requested, with a scheduled fallback. The two PR CI jobs provide feedback without gating merge.
 
 ## One PR per batch, based on current main
 - Open one consolidated PR for a batch of related changes. Do not open a second PR that edits the same files as another open PR. Update the existing one instead.

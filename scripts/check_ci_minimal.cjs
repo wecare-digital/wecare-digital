@@ -49,9 +49,8 @@ if (fs.existsSync(workflowDir)) {
   }
   assert.doesNotMatch(scoped, /continue-on-error:\s*true|pull_request_target|npm run build|playwright|chromium/i);
   const auto = read('.github/workflows/auto-merge.yml');
-  assert.match(auto, /pull_request_target:\s*\n\s*branches: \[wecare\.digital\]/);
-  assert.match(auto, /ref: wecare\.digital\s*\n\s*persist-credentials: false/);
-  assert.doesNotMatch(auto, /REQUIRED_CHECK:|workflow_run:/);
+  assert.match(auto, /workflow_run:\s*\n\s*workflows: \[CI\]\s*\n\s*types: \[requested\]/);
+  assert.doesNotMatch(auto, /actions\/checkout|REQUIRED_CHECK:|workflow_run\.conclusion/);
 }
 const policy = read('scripts/check_pr_contracts.py');
 assert.match(policy, /run\(sys\.executable, "scripts\/check_release_contracts\.py"\)/);
