@@ -9,6 +9,10 @@ import boto3
 from botocore.config import Config
 
 from lambda_utils import flight_search_response as flight
+from lambda_utils import flight_description as intent
+from datetime import timedelta
+
+INDIA = flight.timezone(timedelta(minutes=330))
 
 LEGS = ("ITINERARY", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH")
 PAX = ("adults", "children", "infants", "infant_seats", "cabin")
@@ -107,6 +111,8 @@ def _form(trip, legs, pax):
     if trip == "Return":
         data["return_date"] = legs[1][2]
     data.update({k: pax[k] for k in PAX})
+    if pax.get("preferences"):
+        data["preferences"] = intent.checked_filters(pax["preferences"])
     flight.clean(data)
     return data
 
@@ -132,7 +138,7 @@ def _itinerary(trip, legs, plan, digest):
     if not plan:
         return state
     from lambda_utils.flight_description import parse
-    kind, routes, pax = parse(plan, flight.datetime.now(flight.timezone.utc).date())
+    kind, routes, pax = parse(plan, flight.datetime.now(INDIA).date())
     state.update(pax)
     if kind != trip:
         # A new multi-city leg starts at the last chosen airport, not a discarded return.
@@ -145,6 +151,9 @@ def _itinerary(trip, legs, plan, digest):
     state.update(origin=origin.upper() if len(origin) == 3 else origin.title(),
                  destination=dest.upper() if len(dest) == 3 else dest.title(),
                  departure=day, return_date=routes[1][2] if trip == "Return" else "")
+    if not origin or not dest:
+        state["notice"] = "Add your departure city." if not origin else "Add your destination."
+        return state
     try:
         origins, destinations = airports(digest, state["origin"], state["destination"])
     except Exception:
@@ -175,7 +184,7 @@ def _leg(screen, trip, legs, data, digest):
     routes = []
     if plan:
         from lambda_utils.flight_description import parse
-        kind, routes, pax = parse(plan, flight.datetime.now(flight.timezone.utc).date())
+        kind, routes, pax = parse(plan, flight.datetime.now(INDIA).date())
         if kind != trip:
             routes = []
         state.update(pax)
@@ -227,14 +236,38 @@ def _leg(screen, trip, legs, data, digest):
         return here
     if trip == "Multi-city" and i < 5 and (not i or i + 1 < len(routes) or data.get("op") == "add"):
         return {"screen": LEGS[i + 1], "data": _itinerary(trip, updated, plan, digest)}
-    return {"screen": "TRAVELLERS", "data": dict(trip=trip, history=json.dumps(updated), notice="", **{k: state[k] for k in PAX})}
+    _, filters = intent.prepare(plan, flight.datetime.now(INDIA).date())
+    history = dict(legs=updated, preferences=filters) if filters else updated
+    notice = "Choose a lap or a seat for each infant. Count each infant once." if intent.baby_question(plan) else ""
+    return {"screen": "TRAVELLERS", "data": dict(trip=trip, history=json.dumps(history), notice=notice,
+                                                 **{k: state[k] for k in PAX})}
 
 
 DEFAULTS = dict(adults="1", children="0", infants="0", infant_seats="0", cabin="Economy")
 
 
+def _resolve_description(text, digest):
+    today = flight.datetime.now(INDIA).date()
+    try:
+        return intent.resolve(text, today)
+    except (ValueError, KeyError):
+        if not re.fullmatch("[0-9a-f]{64}", digest) or not intent.safe_prompt(text, today):
+            raise
+    try:
+        client = boto3.client("lambda", config=Config(connect_timeout=1, read_timeout=4,
+                                                       retries={"total_max_attempts": 1}))
+        event = {"f009SenderDigest": digest, "queryStringParameters": {"intent": text}}
+        reply = client.invoke(FunctionName="wecare-travel-flights:live", InvocationType="RequestResponse",
+                              Payload=json.dumps(event).encode())
+        result = json.loads(json.load(reply["Payload"])["body"])
+        if result.get("assisted") is not True:
+            raise ValueError
+        return result
+    except Exception:
+        raise ValueError("Check your trip details") from None
+
+
 def _continue_trip(data, digest):
-    from lambda_utils.flight_description import parse
 
     selected = data.get("trip") or ""
     text = (data.get("query") or "").strip()
@@ -251,7 +284,8 @@ def _continue_trip(data, digest):
     kind = selected
     if text:
         try:
-            kind, _, _ = parse(text, flight.datetime.now(flight.timezone.utc).date())
+            resolved = _resolve_description(text, digest)
+            kind, text = resolved["trip"], resolved["plan"]
         except (KeyError, TypeError, ValueError):
             if data.get("entry") == "itinerary":
                 # Never replay an unparseable plan on subsequent airport lookups.
@@ -262,7 +296,14 @@ def _continue_trip(data, digest):
         if selected and kind != selected:
             label = "Return trip" if kind == "Return" else kind
             return prompt(f"Your description matches {label}. Change the trip type or edit the description.")
-    return {"screen": "ITINERARY", "data": _itinerary(kind, [], text, digest)}
+    state = _itinerary(kind, [], text, digest)
+    if text and not state.get("notice") and all(row[2] for row in resolved["legs"]):
+        def label(day):
+            return flight.datetime.fromisoformat(day).strftime("%d %b %Y") if day else "Choose date"
+        summary = [f"{a.title() if len(a) > 3 else a.upper()} → {b.title() if len(b) > 3 else b.upper()} · {label(d)}"
+                   for a, b, d in resolved["legs"]]
+        state["notice"] = "Your trip · " + " / ".join(summary)
+    return {"screen": "ITINERARY", "data": state}
 
 
 def _single_review(result):
@@ -304,7 +345,7 @@ def route(action, screen, data, token):
                 from lambda_utils.flight_description import parse
                 try:
                     plan = data.get("query")
-                    kind, _, _ = parse(plan, flight.datetime.now(flight.timezone.utc).date())
+                    kind, _, _ = parse(plan, flight.datetime.now(INDIA).date())
                     return {"screen": "ITINERARY", "data": _itinerary(kind, [], plan, digest)}
                 except (KeyError, TypeError, ValueError):
                     return {"screen": "TRIP", "data": {"notice": "Check cities, dates and travellers."}}
@@ -320,6 +361,9 @@ def route(action, screen, data, token):
             return _single_review(_check(data, digest))
         trip = data["trip"]
         legs = json.loads(data["history"])
+        if screen == "TRAVELLERS" and isinstance(legs, dict):
+            data = dict(data, preferences=intent.checked_filters(legs.get("preferences")))
+            legs = legs.get("legs")
         if trip not in flight.TRIPS or not isinstance(legs, list):
             return start
         if screen in LEGS:
@@ -345,7 +389,12 @@ def _review(form, trip, legs, digest=None, mode="review", notice="", memory=""):
     people = ", ".join(f"{form[k]} {pair[int(form[k]) != 1]}"
                        for k, pair in zip(PAX, labels) if int(form[k]))
     clean = flight.clean(form)
-    request = json.dumps(dict(trip=clean["trip"], legs=clean["legs"], **{k: form[k] for k in PAX}))
+    prefs = clean.get("preferences") or _memory({"memory": memory}).get("preferences", {})
+    if prefs:
+        memory = json.dumps(dict(_memory({"memory": memory}), preferences=prefs))
+        people += " · " + intent.filter_label(prefs)
+    request = json.dumps(dict(trip=clean["trip"], legs=clean["legs"], **{k: form[k] for k in PAX},
+                              **({"preferences": prefs} if prefs else {})))
     fields = _fields(trip, legs, {k: form[k] for k in PAX})
     heading = {"review": "Check your travel details", "journey": "Edit journey",
                "people": "Edit travellers & cabin", "describe": "Edit description",
@@ -420,7 +469,9 @@ def _memory(data):
         raise ValueError
     if not all(isinstance(obj.get(k, ""), str) for k in ("description", "back", "target")):
         raise ValueError
-    return {k: obj[k] for k in ("back", "extra", "description", "target") if k in obj}
+    if "preferences" in obj:
+        obj["preferences"] = intent.checked_filters(obj["preferences"])
+    return {k: obj[k] for k in ("back", "extra", "description", "target", "preferences") if k in obj}
 
 
 def _change(form, trip, legs, action, memory, digest):
@@ -480,6 +531,7 @@ def _check(data, digest):
             pick["data"].update(result["data"])
             return pick
         if result["screen"] == "PREFILL":
+            memory["preferences"] = intent.prepare(query, flight.datetime.now(INDIA).date())[1]
             if trip == "Multi-city":
                 memory["extra"] = legs[1:]
             if trip == "Return":
@@ -536,7 +588,8 @@ def _describe(query, digest, selection=None, existing=None):
         return {"screen": "TRIP", "data": {"notice": message}}
 
     try:
-        trip, legs, pax = parse(query, flight.datetime.now(flight.timezone.utc).date())
+        resolved = _resolve_description(query, digest)
+        trip, legs, pax = resolved["trip"], resolved["legs"], resolved["pax"]
         places = list(dict.fromkeys(p for leg in legs for p in leg[:2]))
         if len(places) > 7:
             return retry("Choose trip details for this route.")

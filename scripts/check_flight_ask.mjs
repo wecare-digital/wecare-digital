@@ -27,3 +27,17 @@ test('a bare "thai" is not an airline', () => {
   assert.equal(parse('delhi to thai 3 feb').airlines, undefined);
   assert.deepEqual(parse('delhi to bkk 3 feb thai airways').airlines, ['TG']);
 });
+
+test('the website uses the shared itinerary and keeps partial fields editable', async t => {
+  const { sharedIntent } = await import('../src/components/flight/intent.ts');
+  const text = 'elhi kolkat tomoorw';
+  t.mock.method(globalThis, 'fetch', async (_, request) => {
+    assert.deepEqual(JSON.parse(request.body), {text});
+    return Response.json({trip:'Return',legs:[['delhi','kolkata','2026-12-20'],['kolkata','delhi','']],pax:{children:'1'},filters:{times:['night']}});
+  });
+  const r = await sharedIntent('/travel/intent',text,parse(text));
+  assert.deepEqual(r.legs,[{from:'delhi',to:'kolkata',date:'2026-12-20'}]);
+  assert.deepEqual(r.missing,['Return date']);
+  assert.equal(r.children,1);
+  assert.deepEqual(r.times,['night']);
+});

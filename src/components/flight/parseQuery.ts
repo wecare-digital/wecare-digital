@@ -346,7 +346,10 @@ export function parseFlightQuery(text: string, today: Date = new Date()): Parsed
   const now = Number.isNaN(today.getTime()) ? new Date() : today;
   const todayYMD: YMD = { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate(), yearless: false };
 
-  let s = typeof text === 'string' ? text : '';
+  let s = ( typeof text === 'string' ? text : '' )
+    .replace( /\bkolkat\b/gi, 'Kolkata' )
+    .replace( /\b(?:elhi|dehii|dehli|dilli)\b/gi, 'Delhi' )
+    .replace( /\b(?:tomoorw|tomorrw)\b/gi, 'tomorrow' );
   let roundFlag = false;
 
   const strip = (re: RegExp): boolean => {

@@ -896,6 +896,53 @@ def _click(event: Dict[str, Any]) -> Dict[str, Any]:
     return response
 
 
+def _nova_direction(event, prompt):
+    # Independent, hashed, expiring AI budgets. Never replace the fare search counters.
+    now = int(time.time())
+    day = now // 86400
+    visitor = hashlib.sha256(_search_visitor(event).encode()).hexdigest()[:32]
+    try:
+        if (_bump(f"flight-intent:visitor:{visitor}:{day}", now) > 100
+                or _bump(f"flight-intent:global:{day}", now) > 3000):
+            raise SpendCapExceeded(86400 - now % 86400)
+    except SpendCapExceeded:
+        raise
+    except Exception:
+        raise SpendCapUnavailable() from None
+    from botocore.config import Config
+    try:
+        client = boto3.client("bedrock-runtime", region_name="us-east-1", config=Config(
+            connect_timeout=0.6, read_timeout=2.2, retries={"total_max_attempts": 1}))
+        reply = client.converse(
+            modelId="amazon.nova-lite-v1:0",
+            system=[{"text": "Identify the direction of a flight request. A and B are place names. "
+                     "_ is an omitted word. Reply with only AB for A to B, BA for B to A, "
+                     "or UNKNOWN if unclear. Example: to A from B means BA."}],
+            messages=[{"role": "user", "content": [{"text": prompt}]}],
+            inferenceConfig={"temperature": 0, "maxTokens": 8})
+        return reply["output"]["message"]["content"][0]["text"].strip()
+    except Exception:
+        logger.warning("flight_intent_model_unavailable")
+        return "UNKNOWN"
+
+
+def _intent(event, text):
+    import flight_description
+    if not isinstance(text, str) or not 1 <= len(text.strip()) <= 200:
+        raise BadRequest("Check the trip description")
+    if not _cap_enforced():
+        raise SpendCapUnavailable()
+    _enforce_ip_rate_limit(event, "flight-intent")
+    today = dt.datetime.now(dt.timezone(dt.timedelta(minutes=330))).date()
+    try:
+        result = flight_description.resolve(text, today, lambda prompt: _nova_direction(event, prompt))
+    except (ValueError, KeyError):
+        return _response(event, 200, {"clarify": True})
+    if not _whatsapp_search(event):
+        result.pop("plan")
+    return _response(event, 200, result)
+
+
 def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     path = event.get("rawPath") or event.get("path") or ""
     method = ((event.get("requestContext") or {}).get("http") or {}).get("method") or event.get("httpMethod") or ""
@@ -908,11 +955,26 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             if not _cap_enforced():
                 return _response(event, 503, {"error": "cap_unavailable"})
             params = event["queryStringParameters"]
+            if set(params) == {"intent"}:
+                return _intent(event, params["intent"])
             if set(params) == {"keyword", "subType"} and params["subType"] == "AIRPORT":
                 _route["name"] = "places"
                 _enforce_ip_rate_limit(event, "wa-places", "TRAVEL_WA_PLACES_PER_MINUTE", 24)
                 return _places(event)
             return _flights(event)
+        if method == "POST" and path.endswith("/travel/intent"):
+            if not _origin_allowed(event):
+                return _response(event, 403, {"error": "Not allowed from this origin"})
+            body = event.get("body")
+            if event.get("isBase64Encoded") or not isinstance(body, str) or len(body) > 1600:
+                raise BadRequest("Invalid description")
+            try:
+                obj = json.loads(body)
+            except (ValueError, RecursionError):
+                raise BadRequest("Invalid description") from None
+            if not isinstance(obj, dict) or set(obj) != {"text"}:
+                raise BadRequest("Invalid description")
+            return _intent(event, obj["text"])
         if method == "POST" and path.endswith("/travel/click"):
             if not _origin_allowed(event):
                 logger.warning("travel refused: origin not allowed")

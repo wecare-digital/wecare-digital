@@ -20,7 +20,28 @@ CITY_ALIASES = {
 
 def normalise_city(value):
     place = " ".join(value.casefold().split())
-    return CITY_ALIASES.get(place, place)
+    if place in CITY_ALIASES or place in CITIES or len(place) < 4:
+        return CITY_ALIASES.get(place, place)
+    return _repair(place, CITY_NAMES)
+
+
+def _repair(word, vocabulary):
+    """Accept one unique edit, including swapped adjacent letters."""
+    if word in vocabulary or not word.isalpha():
+        return word
+    matches = set()
+    for name in vocabulary:
+        if abs(len(name) - len(word)) > 1:
+            continue
+        a, b = sorted((word, name), key=len)
+        i = next((i for i in range(len(a)) if a[i] != b[i]), len(a))
+        if len(a) < len(b):
+            ok = a[i:] == b[i+1:]
+        else:
+            ok = a[i+1:] == b[i+1:] or (a[i:i+2][::-1] == b[i:i+2] and a[i+2:] == b[i+2:])
+        if ok:
+            matches.add(name)
+    return matches.pop() if len(matches) == 1 else word
 
 
 def _day(match, today):
@@ -36,6 +57,82 @@ def _numeric_day(match):
         raise ValueError
     suffix = "" if not year else " " + ("20" + year if len(year) == 2 else year)
     return f"{day} {calendar.month_abbr[int(month)].lower()}{suffix}"
+
+
+# Normalise common travel phrasing before extracting dates. Keep unknown names
+# editable. A bare pair must consist of recognised places, never arbitrary words.
+CITIES = set("delhi kolkata mumbai chennai bengaluru hyderabad goa pune jaipur dubai london paris "
+             "ahmedabad kochi patna lucknow guwahati singapore bangkok varanasi srinagar indore "
+             "del ccu bom blr maa hyd goi gox pnq jai dxb lhr cdg amd cok pat lko gau sin bkk".split())
+CITIES.update("bhubaneswar chandigarh coimbatore bhopal amritsar nagpur surat vadodara jodhpur "
+              "udaipur ranchi raipur mangalore madurai mysore dhaka doha portblair patna agra "
+              "jammu dehradun bagdogra trivandrum tokyo sydney melbourne toronto frankfurt "
+              "istanbul kathmandu colombo muscat nyc jfk lax sfo".split())
+CITIES.update({"new york", "abu dhabi", "port blair", "san francisco", "los angeles"})
+CITY_NAMES = {name for name in CITIES if len(name) >= 5 and name.isalpha()}
+CITY_ALIASES.update({"kolkat": "kolkata", "kolkota": "kolkata",
+                     "dheli": "delhi", "banglore": "bengaluru"})
+WORDS = {
+    "दिल्ली": "delhi", "कोलकाता": "kolkata", "मुंबई": "mumbai", "गोवा": "goa",
+    "দিল্লি": "delhi", "দিল্লী": "delhi", "কলকাতা": "kolkata", "মুম্বাই": "mumbai", "গোয়া": "goa",
+    "से": "to", "থেকে": "to", "तक": "", "যাব": "", "जाना": "", "है": "",
+    "कल": "tomorrow", "আগামীকাল": "tomorrow", "কাল": "tomorrow", "আজ": "today", "आज": "today",
+    "सुबह": "morning", "সকালে": "morning", "शाम": "evening", "সন্ধ্যায়": "evening",
+    "রাতে": "night", "रात": "night", "वापसी": "return", "ফিরতি": "return",
+    "फ्लाइट": "", "ফ্লাইট": "", "se": "to", "tak": "", "kal": "tomorrow",
+    "subah": "morning", "shaam": "evening", "waapas": "return", "wapas": "return",
+}
+AIRLINES = {"air india express": "IX", "air india": "AI", "indigo": "6E", "spicejet": "SG",
+            "akasa": "QP", "emirates": "EK", "qatar airways": "QR", "vistara": "UK"}
+PERIODS = ("morning", "afternoon", "evening", "night")
+
+
+def prepare(text, today):
+    if not isinstance(text, str) or len(text) > 200:
+        raise ValueError
+    text = unicodedata.normalize("NFKC", text).casefold()
+    text = "".join(str(unicodedata.decimal(c)) if c.isdecimal() else c for c in text)
+    text = " ".join(WORDS.get(w, w) for w in text.split())
+    text = re.sub(r"\b(?:tomoorw|tomorow|tommorow|tommorrow|tomorrw|tmrw|tmr)\b", "tomorrow", text)
+    text = re.sub(r"\b(?:cheapest|cheap|flight tickets?|flights?|please|find|show me|one[ -]way)\b", " ", text)
+    text = re.sub(r"\b(?:round[ -]trip|return trip)\b", "return", text)
+    filters = {}
+    for name, code in AIRLINES.items():
+        text, hits = re.subn(r"\b" + name + r"\b", " ", text)
+        if hits:
+            filters.setdefault("airlines", []).append(code)
+    for period in PERIODS:
+        text, hits = re.subn(r"\b" + period + r"\b", " ", text)
+        if hits:
+            filters.setdefault("times", []).append(period)
+    text, direct = re.subn(r"\b(?:non[ -]?stop|direct)\b", " ", text)
+    if direct:
+        filters["nonstop"] = True
+    budget = re.search(r"\b(?:under|below|within|up to|budget of)\s*(?:₹|inr)?\s*(\d+(?:,\d{3})*)\s*(k)?\b", text)
+    if budget:
+        value = int(budget[1].replace(",", "")) * (1000 if budget[2] else 1)
+        if 100 <= value <= 10000000:
+            filters["maxPrice"] = value
+        text = text[:budget.start()] + " " + text[budget.end():]
+    weekdays = [day.lower() for day in calendar.day_name]
+    names = set(weekdays) | {"tomorrow", "today"}
+    text = re.sub(r"\b[a-z]{5,10}\b", lambda m: _repair(m[0], names), text)
+    reference = today
+    def weekday(m):
+        nonlocal reference
+        offset = (weekdays.index(m[1]) - reference.weekday()) % 7 or 7
+        reference += timedelta(days=offset)
+        return reference.isoformat()
+    text = re.sub(r"\b(?:next )?(" + "|".join(weekdays) + r")\b", weekday, text)
+    text = " ".join(text.split()).strip(" ,")
+    text = re.sub(r"^(today|tomorrow|day after tomorrow) (.+?)(?=,| return |$)", r"\2 \1", text)
+    text = re.sub(r"\bnext week\b", "", text).strip()
+    text = re.sub(r",\s*(?:,\s*)+", ", ", text)
+    return text, filters
+
+
+def known(place):
+    return normalise_city(place) in CITIES
 
 
 def _normalise(text, today):
@@ -67,7 +164,11 @@ def _normalise(text, today):
 def parse(text, today):
     if not isinstance(text, str) or len(text) > 200:
         raise ValueError
+    text, _ = prepare(text, today)
     text = _normalise(text, today)
+    if re.fullmatch(r"[a-z]{3}( [a-z]{3}){2,6}", text) and all(known(w) for w in text.split()):
+        points = text.split()
+        return "Multi-city", [[a, b, ""] for a, b in zip(points, points[1:])], {}
     wants_return = text.endswith((" return", " return trip"))
     if wants_return:
         text = text.removesuffix(" trip").removesuffix(" return").rstrip(",")
@@ -101,11 +202,18 @@ def parse(text, today):
             places = match[1] if match else route
             pair = places.split(" to ")
             if len(pair) == 1 and not part.startswith("then "):
-                pair = re.split(r"\s*(?:->|[-‐‑–—→>])\s*", places)
+                pair = re.split(r"\s*(?:->|[/‐‑–—→>-])\s*", places)
+            if len(pair) == 1:
+                splits = [(places[:i], places[i+1:]) for i, c in enumerate(places)
+                          if c == " " and known(places[:i]) and known(places[i+1:])]
+                if len(splits) == 1:
+                    pair = splits[0]
             pair = [normalise_city(place) for place in pair]
             if len(pair) == 1 and legs and part.startswith("then "):
                 pair.insert(0, legs[-1][1])
-            if len(pair) != 2 or not all(re.fullmatch(PLACE, p) for p in pair):
+            if places.startswith("to ") and known(places[3:]) and not legs:
+                pair = ["", normalise_city(places[3:])]
+            if len(pair) != 2 or not all(re.fullmatch(PLACE, p) or (not p and places.startswith("to ")) for p in pair):
                 raise ValueError
             reference = date.fromisoformat(legs[-1][2]) if legs else today
             legs.append([*pair, _day(match, reference) if match else ""])
@@ -117,3 +225,102 @@ def parse(text, today):
         legs.append([legs[0][1], legs[0][0], ""])
         returning = True
     return ("Return" if returning else "Multi-city" if len(legs) > 1 else "One-way"), legs, pax
+
+
+def baby_question(text):
+    return bool(re.search(r"\b(?:baby|babies|infants?)\b", text, re.I)
+                and not re.search(r"\b(?:lap|seated|seats?)\b", text, re.I))
+
+
+def safe_prompt(text, today):
+    """Only send controlled grammar and anonymous placeholders, never raw text."""
+    prepared, _ = prepare(text, today)
+    # Don't guess ambiguous dates, extra destinations or passenger quantities.
+    parts = _normalise(prepared, today).split(",")
+    main = parts[0].strip()
+    matches = list(re.finditer(r"\b" + DATE + r"\b", main))
+    if len(matches) > 1:
+        return None
+    day = ""
+    if matches:
+        try:
+            day = _day(matches[0], today)
+        except (ValueError, KeyError):
+            return None
+        main = main[:matches[0].start()] + " DATE " + main[matches[0].end():]
+    if re.search(r"\d|@|https?://|\b(?:then|via|back|return|returning|or|versus)\b", main):
+        return None
+    places, tokens = [], []
+    grammar = {"from", "to", "between", "and", "leaving", "depart", "departing", "departures",
+               "out", "of", "starting", "in", "for", "heading", "going", "arrive", "arriving",
+               "destination", "origin", "fly", "travel", "want", "need", "visit", "at", "DATE"}
+    for word in main.split():
+        if known(word):
+            tokens.append("A" if not places else "B")
+            places.append(normalise_city(word))
+        elif word in grammar:
+            tokens.append(word)
+        else:
+            tokens.append("_")
+    if len(places) != 2 or places[0] == places[1]:
+        return None
+    return " ".join(tokens), places, day, parts[1:]
+
+
+def resolve(text, today, choose=None):
+    """The model may choose direction only. Dates and passengers always come from rules."""
+    _, filters = prepare(text, today)
+    plan = text
+    used = False
+    try:
+        trip, legs, pax = parse(text, today)
+        if any(len(p.split()) > 3 or re.search(r"\b(?:heading|leaving|going|want|departing|fly|need)\b", p)
+               for leg in legs for p in leg[:2]):
+            raise ValueError
+    except (ValueError, KeyError):
+        candidate = safe_prompt(text, today)
+        if not candidate or not choose:
+            raise ValueError("Check the route") from None
+        prompt, places, day, suffix = candidate
+        answer = choose(prompt)
+        if (answer not in ("AB", "BA")
+                or (answer == "AB" and "to A from B" in prompt)
+                or (answer == "BA" and "A to B" in prompt)):
+            raise ValueError("Check the route")
+        if answer == "BA":
+            places.reverse()
+        plan = ", ".join([(" to ".join(places) + " " + day).strip(), *suffix])
+        if filters:
+            plan += " " + filter_label(filters).replace(" · ", " ")
+        trip, legs, pax = parse(plan, today)
+        used = True
+    return dict(trip=trip, legs=legs, pax=pax, filters=filters, plan=plan, assisted=used,
+                checkInfant=baby_question(text))
+
+
+def checked_filters(value):
+    if not isinstance(value, dict):
+        raise ValueError
+    out = {}
+    for key, allowed in (("times", PERIODS), ("airlines", AIRLINES.values())):
+        if key in value:
+            items = value[key]
+            if not isinstance(items, list) or len(items) > len(allowed) or any(i not in allowed for i in items):
+                raise ValueError
+            out[key] = items
+    if value.get("nonstop") is True:
+        out["nonstop"] = True
+    price = value.get("maxPrice")
+    if type(price) is int and 100 <= price <= 10000000:
+        out["maxPrice"] = price
+    return out
+
+
+def filter_label(prefs):
+    labels = [t.title() for t in prefs.get("times", [])]
+    labels.extend(k.title() for k, v in AIRLINES.items() if v in prefs.get("airlines", []))
+    if prefs.get("nonstop"):
+        labels.append("Nonstop")
+    if prefs.get("maxPrice"):
+        labels.append(f"Up to ₹{prefs['maxPrice']:,}")
+    return " · ".join(labels)
