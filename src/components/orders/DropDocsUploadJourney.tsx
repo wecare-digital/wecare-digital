@@ -388,7 +388,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
       </> : <Button variant="secondary" className="osf-action" disabled={ busy || gatewayBusy } onClick={ onClose }>Done</Button> }
     </div>
   </div>;
-  if ( recoveryOnly && !ready ) return <div className="osf-fields"><p role="status">{ message || 'Checking existing payment…' }</p>{ message && <Button variant="secondary" className="osf-action" onClick={ () => window.location.reload() }>Try again</Button> }<Button variant="ghost" className="osf-action" onClick={ onClose }>Back to orders</Button></div>;
+  if ( recoveryOnly && !ready ) return <div className="osf-fields"><p role="status">{ message || 'Checking existing payment…' }</p>{ message && <Button variant="secondary" className="osf-action" onClick={ () => window.location.reload() }>Try again</Button> }<Button variant="ghost" className="osf-action" onClick={ onClose }>Close</Button></div>;
   if ( recoveryOnly ) return <RetiredRequestNotFound />;
   if ( !ready ) return <>{ preview }</>;
   const verifiedCount = status?.documents.filter( d => d.verified ).length ?? 0;
