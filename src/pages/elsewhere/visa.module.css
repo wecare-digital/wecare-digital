@@ -261,3 +261,10 @@
  .page h1{font-size:var(--public-narrow-hero-size)}
 }
 
+
+/* A real hinge leaves a phone-sized content pane even on a wide inner display. */
+@media screen and (horizontal-viewport-segments:2){
+ .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+ .columns,.overview{grid-template-columns:minmax(0,1fr)}
+ .country{max-width:100%}
+}

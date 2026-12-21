@@ -472,7 +472,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           clip:rect(0,0,0,0);white-space:nowrap;border:0;
         }
 
-        @media(max-width:767px){
+        @media(max-width:767px),(horizontal-viewport-segments:2){
           .public-share{padding:10px 0 0}
           .public-share[data-dock-menu-open='true']{padding-block-end:24px}
           /* In-flow on phones: long copy cannot overlap the footer. */

@@ -108,6 +108,51 @@ export default function PublicPageFoundation(): React.ReactElement {
           @media(max-width:279px){[data-public-shelf-card]{--public-shelf-card-padding:10px}}
           @media(forced-colors:active){[data-public-shelf-track]:focus-visible{outline-color:Highlight}}
 
+          /* A continuous unfolded screen uses its full responsive width. A real
+             occluded hinge is different: keep shared chrome and ordinary page
+             content in the leading physical pane, without changing desktop,
+             cover-screen or print geometry. Existing Home, rotating hero and
+             connected climate layouts already own their pane placement. */
+          @media screen and (horizontal-viewport-segments:2){
+            html:has([data-public-fold-foundation]){
+              --public-fold-pane-width:env(viewport-segment-width 0 0,100vw);
+              --public-fold-trailing-width:env(viewport-segment-width 1 0,100vw);
+            }
+            html:has([data-public-fold-foundation]):is([dir="rtl"],:has(body[dir="rtl"]),:has(#__next[dir="rtl"])){
+              --public-fold-pane-width:env(viewport-segment-width 1 0,100vw);
+              --public-fold-trailing-width:env(viewport-segment-width 0 0,100vw);
+            }
+            html:has([data-public-fold-foundation]) :is(.hdr-in,.ft-in,.public-policy-tail,.public-action-tail,.vault-public-action-tail,main.rh-shell > .rh-layout,main:not(.home-shell,.rh-shell,.vl-page)){
+              width:min(100%,var(--public-fold-pane-width));
+              max-width:min(var(--public-content-max),var(--public-fold-pane-width));
+              margin-inline:0 auto;
+              box-sizing:border-box;
+              min-inline-size:0;
+            }
+            /* A hero embedded in an already constrained main must not apply the
+               viewport segment's width or RTL offset for a second time. */
+            html:has([data-public-fold-foundation]) main:not(.home-shell,.rh-shell,.vl-page) .rh-layout{
+              width:100%;max-width:100%;margin-inline:0;
+            }
+            html:has([data-public-fold-foundation]) .rh-layout .rh-split{
+              grid-template-columns:minmax(0,1fr);
+            }
+            html:has([data-public-fold-foundation]) .pdp-wrap.has-aside{
+              display:block;
+            }
+            html:has([data-public-fold-foundation]) .pdp-wrap.has-aside .pdp-aside{
+              position:static;
+            }
+            /* The support pill stays on the trailing pane, and its expanded
+               language chooser cannot bridge the physical hinge. */
+            html:has([data-public-fold-foundation]) .wc-langbar{
+              max-inline-size:min(var(--wc-panel-width,100vw),max(0px,calc(var(--public-fold-trailing-width) - 2 * var(--wc-inset,20px))));
+            }
+            html:has([data-public-fold-foundation]) .wc-langbar .wc-panel{
+              max-inline-size:100%;
+            }
+          }
+
           /* The normal and secure-file shells share the same responsive action rail. */
           :is(.public-action-tail,.vault-public-action-tail){
             width:100%;max-width:var(--public-content-max);margin:0 auto;
@@ -117,6 +162,6 @@ export default function PublicPageFoundation(): React.ReactElement {
             min-width:0;overflow-x:hidden;overflow-x:clip;
           }
         `}</style>
-    <span hidden aria-hidden="true" data-public-type-scale="unified-v2" />
+    <span hidden aria-hidden="true" data-public-type-scale="unified-v2" data-public-fold-foundation="v1" />
   </>;
 }
