@@ -1,6 +1,6 @@
 {
   "wabaId": "2094615664435155",
-  "verifiedDate": "2026-12-21",
+  "verifiedDate": "2026-12-22",
   "current": [
     {
       "number": 1,
@@ -473,23 +473,6 @@
       "status": "DRAFT",
       "displaySku": "PKS7K5M4",
       "skuKind": "registered"
-    },
-    {
-      "number": 58,
-      "flowName": "58-WA-WD-Contribute",
-      "flowId": "1700328344804800",
-      "status": "DRAFT",
-      "displaySku": "CNT5Q2M8",
-      "skuKind": "registered"
-    },
-    {
-      "number": 59,
-      "flowName": "59-WA-WD-Contact",
-      "flowId": "1717381196441846",
-      "status": "DRAFT",
-      "displaySku": "Z08TQ7HQ",
-      "skuKind": "reference",
-      "referencePath": "/contact/"
     }
   ]
 }

@@ -63,8 +63,6 @@ CURRENT = {
     "3760702704092437": ("55-WA-WD-Referral", "DRAFT"),
     "1753113116383428": ("56-WA-WD-Merchandise", "DRAFT"),
     "1806435764380425": ("57-WA-WD-Kiosk", "DRAFT"),
-    "1700328344804800": ("58-WA-WD-Contribute", "DRAFT"),
-    "1717381196441846": ("59-WA-WD-Contact", "DRAFT"),
 }
 
 def is_current(flow_id: str) -> bool:
