@@ -1,8 +1,10 @@
+import { REDUCED_MOTION_QUERY } from '../lib/motion';
+
 /** Route-local finite section motion: one observer, no scrolling listeners,
  * no pre-hidden content and no layout-affecting animation. */
 export function observePublicSectionMotion(): (() => void) | undefined {
   if (typeof IntersectionObserver === 'undefined' || typeof window.matchMedia !== 'function') return;
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced = window.matchMedia(REDUCED_MOTION_QUERY);
   const forced = window.matchMedia('(forced-colors: active)');
   if (reduced.matches || forced.matches) return;
   const ignored = '.home-shell,.reading-card,.post-article-header,.cb,[data-public-task-frame],[data-public-shelf-card],[data-public-control-shelf],dialog,[role="dialog"],[role="tabpanel"],[data-public-motion-in]';

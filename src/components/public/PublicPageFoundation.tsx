@@ -76,7 +76,7 @@ export default function PublicPageFoundation(): React.ReactElement {
              offscreen heading gets a finite, compositor-friendly entrance. */
           @media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none){
             [data-public-section-reveal]:not(:focus-within){
-              animation:public-section-arrive .24s var(--ease-out) backwards;
+              animation:public-section-arrive var(--motion-duration-slow) var(--ease-out) backwards;
             }
             @keyframes public-section-arrive{from{opacity:.88;translate:0 4px}to{opacity:1;translate:none}}
           }
