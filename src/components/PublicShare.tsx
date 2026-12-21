@@ -54,6 +54,8 @@ const PublicShare: React.FC<PublicShareProps> = ( {
   const [ openMenu, setOpenMenu ] = useState<OpenMenu>( null );
   const [ hoveredAction, setHoveredAction ] = useState<DockAction | null>( null );
   const [ focusedAction, setFocusedAction ] = useState<DockAction | null>( null );
+  const [ pressedAction, setPressedAction ] = useState<DockAction | null>( null );
+  const pressPointerRef = useRef<number | null>( null );
   const tipAction = openMenu ? null : hoveredAction || focusedAction;
   const tipLabel = tipAction === 'contribute' ? 'Contribute' : tipAction === 'subscribe' ? 'Subscribe' : tipAction === 'review' ? 'Review' : tipAction === 'share' ? label : '';
   const [ canNativeShare, setCanNativeShare ] = useState( false );
@@ -63,6 +65,36 @@ const PublicShare: React.FC<PublicShareProps> = ( {
   usePublicMotionReveal( rootRef, true, !managedMotion );
   const contributeTriggerRef = useRef<HTMLButtonElement | null>( null );
   const shareTriggerRef = useRef<HTMLButtonElement | null>( null );
+
+  // Native :active is inconsistent on touch browsers during a held gesture.
+  // Track the primary touch/pen pointer without capturing it or preventing
+  // native scrolling, link activation, or menu behavior.
+  const endDockPress = useCallback( ( pointerId?: number ) => {
+    if ( pointerId !== undefined && pressPointerRef.current !== pointerId ) return;
+    pressPointerRef.current = null;
+    setPressedAction( null );
+  }, [] );
+  const startDockPress = useCallback( ( event: React.PointerEvent<HTMLDivElement> ) => {
+    if ( !event.isPrimary || event.button !== 0 || ( event.pointerType !== 'touch' && event.pointerType !== 'pen' ) ) return;
+    const action = ( event.target as Element ).closest<HTMLElement>( '[data-public-dock-action]' )?.dataset.publicDockAction;
+    if ( action !== 'contribute' && action !== 'subscribe' && action !== 'review' && action !== 'share' ) return;
+    pressPointerRef.current = event.pointerId;
+    setPressedAction( action );
+  }, [] );
+  useEffect( () => {
+    const end = ( event: PointerEvent ) => endDockPress( event.pointerId );
+    const clear = () => endDockPress();
+    document.addEventListener( 'pointerup', end, true );
+    document.addEventListener( 'pointercancel', end, true );
+    window.addEventListener( 'blur', clear );
+    document.addEventListener( 'visibilitychange', clear );
+    return () => {
+      document.removeEventListener( 'pointerup', end, true );
+      document.removeEventListener( 'pointercancel', end, true );
+      window.removeEventListener( 'blur', clear );
+      document.removeEventListener( 'visibilitychange', clear );
+    };
+  }, [ endDockPress ] );
 
   useEffect( () => {
     if ( typeof window === 'undefined' ) return;
@@ -165,6 +197,8 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           retired PublicFooterBand so the app-owned dock keeps the same visible label on every public route. */}
       <span className="ps-kicker">Stay connected</span>
       <div className="ps-row"
+        onPointerDown={ startDockPress }
+        onLostPointerCapture={ event => endDockPress( event.pointerId ) }
         onPointerOver={ event => { if ( event.pointerType !== 'mouse' && event.pointerType !== 'pen' ) return; const action = ( event.target as HTMLElement ).closest<HTMLElement>( '[data-public-dock-action]' )?.dataset.publicDockAction; if ( action === 'contribute' || action === 'subscribe' || action === 'review' || action === 'share' ) setHoveredAction( action ); } }
         onPointerLeave={ () => setHoveredAction( null ) }
         onFocus={ event => { const action = ( event.target as HTMLElement ).closest<HTMLElement>( '[data-public-dock-action]' )?.dataset.publicDockAction; if ( action === 'contribute' || action === 'subscribe' || action === 'review' || action === 'share' ) setFocusedAction( action ); } }
@@ -173,7 +207,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
             <h2 className="ps-sr-only" id="ps-contribute-heading">Contribute</h2>
             <Button data-wcs="components-publicshare" variant="bare"
               ref={ contributeTriggerRef }
-              className="ps-action ps-contribute" data-public-dock-action="contribute" data-public-ui=""
+              className="ps-action ps-contribute" data-public-dock-action="contribute" data-public-ui="" data-dock-pressed={ pressedAction === 'contribute' ? 'true' : undefined }
               aria-label="Contribute"
               aria-expanded={ openMenu === 'contribute' }
               aria-controls="ps-contribute-menu"
@@ -184,7 +218,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         </section>
 
         <a
-          className="ps-action ps-subscribe" data-public-dock-action="subscribe" data-public-ui=""
+          className="ps-action ps-subscribe" data-public-dock-action="subscribe" data-public-ui="" data-dock-pressed={ pressedAction === 'subscribe' ? 'true' : undefined }
           href={ requestHref( { action: 'subscribe' } ) }
           aria-label="Subscribe"
         >
@@ -192,7 +226,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         </a>
 
         <a
-          className="ps-action ps-review" data-public-dock-action="review" data-public-ui=""
+          className="ps-action ps-review" data-public-dock-action="review" data-public-ui="" data-dock-pressed={ pressedAction === 'review' ? 'true' : undefined }
           href={ requestHref( { action: 'leave-review' } ) }
           aria-label="Review"
         >
@@ -202,7 +236,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
 
         <Button data-wcs="components-publicshare" variant="bare"
           ref={ shareTriggerRef }
-          className="ps-action ps-share-trigger" data-public-dock-action="share" data-public-ui=""
+          className="ps-action ps-share-trigger" data-public-dock-action="share" data-public-ui="" data-dock-pressed={ pressedAction === 'share' ? 'true' : undefined }
           aria-label={ label === 'Share' ? 'Share this page' : label }
           aria-expanded={ openMenu === 'share' }
           aria-controls="ps-share-menu"
@@ -476,13 +510,13 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         @media(prefers-reduced-motion:no-preference) and (forced-colors:none){
           .public-share .ps-row [data-public-dock-action] > .ps-vector{transition:transform .25s ease;transform-origin:center}
           .public-share .ps-row [data-public-dock-action]:focus-visible{translate:0 -3px}
-          .public-share .ps-row [data-public-dock-action]:active{scale:.94;translate:none}
+          .public-share .ps-row [data-public-dock-action]:active,.public-share .ps-row [data-public-dock-action][data-dock-pressed="true"]{scale:.94;translate:none}
         }
         @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none){
-          .public-share .ps-row [data-public-dock-action]:hover:not(:active){translate:0 -3px}
-          .public-share .ps-row [data-public-dock-action]:hover:not(:active) > .ps-vector{transform:scale(1.12)}
-          .public-share .ps-row [data-public-dock-action="subscribe"]:hover:not(:active) > .ps-vector{animation:ps-bell-swing .5s ease;transform:none}
-          .public-share .ps-row [data-public-dock-action="review"]:hover:not(:active) > .ps-vector{transform:rotate(12deg) scale(1.14)}
+          .public-share .ps-row [data-public-dock-action]:hover:not(:active):not([data-dock-pressed="true"]){translate:0 -3px}
+          .public-share .ps-row [data-public-dock-action]:hover:not(:active):not([data-dock-pressed="true"]) > .ps-vector{transform:scale(1.12)}
+          .public-share .ps-row [data-public-dock-action="subscribe"]:hover:not(:active):not([data-dock-pressed="true"]) > .ps-vector{animation:ps-bell-swing .5s ease;transform:none}
+          .public-share .ps-row [data-public-dock-action="review"]:hover:not(:active):not([data-dock-pressed="true"]) > .ps-vector{transform:rotate(12deg) scale(1.14)}
           @keyframes ps-bell-swing{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
         }
         @media(prefers-reduced-motion:reduce){

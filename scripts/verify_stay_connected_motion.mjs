@@ -30,14 +30,14 @@ try{
       });
       const page=await context.newPage();
       await page.goto(new URL('/',base).href,{waitUntil:'domcontentloaded'});
-      const dock=page.locator('.public-share'),row=dock.locator('.ps-row'),actions=row.locator('[data-public-dock-action]');
+      const dock=page.locator('.public-share'),row=dock.locator('.ps-row');
       await row.scrollIntoViewIfNeeded();
       await page.waitForTimeout(1200);
       const layout=await row.evaluate(el=>{
         const r=el.getBoundingClientRect();
         return [...el.querySelectorAll('[data-public-dock-action]')].map(a=>{
           const b=a.getBoundingClientRect();
-          return {name:a.dataset.publicDockAction,w:a.offsetWidth,h:a.offsetHeight,inside:b.left>=r.left-2&&b.right<=r.right+2};
+          return {name:a.dataset.publicDockAction,w:a.offsetWidth,h:a.offsetHeight,inside:b.left>=r.left-2&&b.right<=r.right+2&&r.left>=-2&&r.right<=innerWidth+2};
         });
       });
       assert.deepEqual(layout.map(a=>a.name),names,engine+' '+d.name+' order');
@@ -47,7 +47,7 @@ try{
       if(!d.touch){
         assert.ok(fine,engine+' desktop pointer');
         for(const name of names){
-          const action=row.locator('[data-public-dock-action="'+name+'"]'),icon=action.locator('svg');
+          const action=row.locator('[data-public-dock-action="'+name+'"]');
           await action.hover();
           if(name==='subscribe'){
             await page.waitForFunction(()=>/ps-bell-swing/.test(getComputedStyle(document.querySelector('.ps-subscribe svg')).animationName));
@@ -83,18 +83,34 @@ try{
         if(!fine)assert.equal(await contribute.locator('svg').evaluate(el=>getComputedStyle(el).transform),'none','No touch-only hover transform');
         await contribute.tap();
         await dock.locator('#ps-contribute-menu').waitFor({state:'hidden'});
-        // Chromium can hold/cancel a real touch press without activating a link.
+        // Exercise the explicit touch/pen pointer lifecycle on ALL four
+        // controls in every engine without following their links.
+        for(const name of names){
+          const action=row.locator('[data-public-dock-action="'+name+'"]');
+          await action.dispatchEvent('pointerdown',{pointerType:'touch',pointerId:21,isPrimary:true,button:0,buttons:1});
+          await row.locator('[data-public-dock-action="'+name+'"][data-dock-pressed="true"]').waitFor({state:'attached',timeout:3000});
+          await page.waitForTimeout(250);
+          assert.ok(near(parseFloat(await action.evaluate(el=>getComputedStyle(el).scale)),.94),engine+' '+d.name+' '+name+' touch press scale');
+          await action.dispatchEvent(name==='subscribe'||name==='share'?'pointerup':'pointercancel',{pointerType:'touch',pointerId:21,isPrimary:true,button:0,buttons:0});
+          await row.locator('[data-public-dock-action="'+name+'"][data-dock-pressed="true"]').waitFor({state:'detached',timeout:3000});
+          await page.waitForTimeout(220);
+          const scale=await action.evaluate(el=>getComputedStyle(el).scale);
+          assert.ok(scale==='none'||near(parseFloat(scale),1),name+' release must clear scale');
+        }
+        // Chromium can additionally hold/cancel a real touch press without activating a link.
         if(engine==='chromium'){
-          await contribute.scrollIntoViewIfNeeded();
+          await contribute.evaluate(el=>el.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));
           const box=await contribute.boundingBox(),session=await context.newCDPSession(page);
           try{
             await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]});
-            await page.waitForTimeout(260);
-            assert.ok(near(parseFloat(await contribute.evaluate(el=>getComputedStyle(el).scale)),.94),'Touch press scale');
+            await row.locator('[data-public-dock-action="contribute"][data-dock-pressed="true"]').waitFor({state:'attached',timeout:3000});
+            await page.waitForTimeout(200);
+            assert.ok(near(parseFloat(await contribute.evaluate(el=>getComputedStyle(el).scale)),.94),engine+' '+d.name+' native touch press scale');
           }finally{
             await session.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
             await session.detach();
           }
+          await row.locator('[data-public-dock-action="contribute"][data-dock-pressed="true"]').waitFor({state:'detached',timeout:3000});
         }
       }
       await page.emulateMedia({reducedMotion:'reduce'});
@@ -105,7 +121,15 @@ try{
         const a=getComputedStyle(el),i=getComputedStyle(el.querySelector('svg'));
         return {translate:a.translate,scale:a.scale,transform:i.transform,animation:i.animationName,transition:i.transitionDuration};
       });
-      assert.deepEqual(reduced,{translate:'none',scale:'none',transform:'none',animation:'none',transition:'0s'},engine+' '+d.name+' reduced motion');
+      assert.deepEqual({translate:reduced.translate,scale:reduced.scale,transform:reduced.transform,animation:reduced.animation},{translate:'none',scale:'none',transform:'none',animation:'none'},engine+' '+d.name+' reduced motion');
+      // Shared global accessibility rules may intentionally use 0.01ms to
+      // settle transitions; treat this as no perceptible motion.
+      assert.ok(reduced.transition.split(',').every(v=>Number.isFinite(parseFloat(v))&&parseFloat(v)<=.001),engine+' '+d.name+' zero-duration reduced motion '+reduced.transition);
+      await review.dispatchEvent('pointerdown',{pointerType:'touch',pointerId:22,isPrimary:true,button:0,buttons:1});
+      await row.locator('[data-public-dock-action="review"][data-dock-pressed="true"]').waitFor({state:'attached',timeout:3000});
+      assert.equal(await review.evaluate(el=>getComputedStyle(el).scale),'none',engine+' '+d.name+' reduced-motion press stays static');
+      await review.dispatchEvent('pointercancel',{pointerType:'touch',pointerId:22,isPrimary:true,button:0,buttons:0});
+      await row.locator('[data-public-dock-action="review"][data-dock-pressed="true"]').waitFor({state:'detached',timeout:3000});
       console.log('STAY_CONNECTED_MOTION_PASS '+JSON.stringify({engine,view:d.name,width:d.width,height:d.height,touch:d.touch,fine,order:names}));
     }finally{await context.close();}
   }
