@@ -64,6 +64,9 @@ try{
     await cdp.send('Emulation.setDeviceMetricsOverride',{width:900,height:900,deviceScaleFactor:1,mobile:false,screenWidth:900,screenHeight:900,displayFeature:{orientation:'vertical',offset:440,maskLength:20}});
     await cdp.send('Emulation.setDevicePostureOverride',{posture:{type:'folded'}});
     await page.waitForFunction(()=>matchMedia('(horizontal-viewport-segments:2)').matches);
+    // The posture media query may match before the shared layout has repainted.
+    // Measure after the same two-frame settle used by ordinary viewport resizes.
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     const g=await measure();
     const fits=b=>b&&b.width>0&&b.left>=-2&&b.right<=442;
     if(!['head','foot','tail','body'].every(k=>fits(g[k])))failed.push({path,label:'real-hinge',g});else passed++;
