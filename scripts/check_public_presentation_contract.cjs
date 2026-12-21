@@ -89,7 +89,7 @@ const required = [
   ],
   [
     "src/components/ShopListingView.tsx",
-    "href={ actionHref || listing.href } prefetch={ false }"
+    "href={ listing.href } prefetch={ false }"
   ],
   [
     "src/components/ProductBlogPanel.tsx",
