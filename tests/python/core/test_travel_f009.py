@@ -923,3 +923,65 @@ def test_weekday_modifiers(phrase, day):
     for text in ("Delhi to Mumbai " + phrase, phrase + " Delhi to Mumbai"):
         assert resolve(text, today)["legs"] == [["delhi", "mumbai", day]]
     assert resolve("SAT to DEL tomorrow", today)["legs"][0][0] == "sat"
+
+
+def test_wdf_airport_cache_is_public_bounded_and_charges_each_hit(monkeypatch):
+    import hashlib
+    from lambda_utils import flight_journey as j
+    client, db = Mock(), Mock()
+    monkeypatch.setattr(j, "_airport_client", lambda service: db)
+    monkeypatch.setattr(j.time, "time", lambda: 1200)
+    monkeypatch.setattr(j, "_AIRPORT_NAMES", {})
+    db.get_item.return_value = {}
+    places = [{"iataCode": code, "cityName": "London", "private": "never store"}
+              for code in ("LHR", "LGW")]
+    def respond(**kwargs):
+        return {"Payload": io.BytesIO(json.dumps(
+            {"statusCode": 200, "body": json.dumps({"places": places})}).encode())}
+    client.invoke.side_effect = respond
+    first = j._lookup(client, "a"*64, "London")
+    assert [row["id"] for row in first] == ["LHR", "LGW"]
+    item = db.put_item.call_args.kwargs["Item"]
+    assert item["lastUpdatedAt"]["N"] == str(1200 + 86400)
+    assert "never store" not in str(item) and "a"*64 not in str(item)
+    assert "London" not in item["id"]["S"]
+    db.get_item.return_value = {"Item": item}
+    j._AIRPORT_NAMES.clear()
+    for sender in ("b"*64, "c"*64):
+        assert j._lookup(client, sender, "LONDON") == first
+        charge = db.update_item.call_args.kwargs
+        visitor = hashlib.sha256(("wa-" + sender).encode()).hexdigest()[:32]
+        assert charge["Key"]["id"]["S"] == f"wa-places:ipmin:{visitor}:20"
+        assert charge["ExpressionAttributeValues"][":limit"]["N"] == "24"
+        assert "messageCount < :limit" in charge["ConditionExpression"]
+    assert j._AIRPORT_NAMES["LHR"] == "London"
+    assert client.invoke.call_count == 1 and db.update_item.call_count == 2
+    db.update_item.side_effect = RuntimeError("counter blocked")
+    with pytest.raises(RuntimeError):
+        j._lookup(client, "b"*64, "London")
+    assert client.invoke.call_count == 1
+    item["lastUpdatedAt"]["N"] = "1200"
+    assert j._lookup(client, "a"*64, "London") == first
+    assert client.invoke.call_count == 2
+    db.get_item.side_effect = RuntimeError("unavailable")
+    db.put_item.side_effect = RuntimeError("unavailable")
+    assert j._lookup(client, "a"*64, "London") == first
+    assert client.invoke.call_count == 3
+
+
+def test_wdf_airport_cache_skips_empty_failures_and_free_text(monkeypatch):
+    from lambda_utils import flight_journey as j
+    client, db = Mock(), Mock()
+    monkeypatch.setattr(j, "_airport_client", lambda service: db)
+    db.get_item.return_value = {}
+    def reply(status):
+        return {"Payload": io.BytesIO(json.dumps(
+            {"statusCode": status, "body": '{"places":[]}'}).encode())}
+    client.invoke.side_effect = [reply(200), reply(200), reply(429)]
+    assert not j._lookup(client, "a"*64, "unknown city")
+    db.get_item.assert_not_called()
+    assert not j._lookup(client, "a"*64, "DEL")
+    with pytest.raises(ValueError):
+        j._lookup(client, "a"*64, "DEL")
+    db.put_item.assert_not_called()
+    db.update_item.assert_not_called()
