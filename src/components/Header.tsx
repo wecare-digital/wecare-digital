@@ -757,10 +757,13 @@ const Header: React.FC = () => {
                               <span className="nav-item-label">{ section.heading }</span>
                             </a>
                           )
-                          : section.collapsible ? (
-                            <Button data-wcs="components-header" variant="bare" className="nav-item nav-family-label nav-section-toggle"
-                              aria-expanded={ sectionOpen } aria-controls={ sectionId }
-                              onClick={ () => setFamilyOverrides( previous => ( { ...previous, [ sectionId ]: !sectionOpen } ) ) }>
+                          : section.collapsible || mobileCategory ? (
+                            <Button data-wcs="components-header" variant="bare" className={ mobileCategory ? 'nav-group-label nav-category-disclosure' : 'nav-item nav-family-label nav-section-toggle' }
+                              aria-expanded={ mobileCategory ? categoryOpen : sectionOpen } aria-controls={ sectionId }
+                              onClick={ () => {
+                                if ( mobileCategory ) { stopProductAnchor(); setCategoryOverrides( previous => ( { ...previous, [ sectionId ]: !categoryOpen } ) ); }
+                                else setFamilyOverrides( previous => ( { ...previous, [ sectionId ]: !sectionOpen } ) );
+                              } }>
                               { sectionIconPath ? (
                                 <svg
                                   className={ `nav-section-icon ${MATERIAL_SECTION_ICON_LABELS.has( section.heading ) ? 'nav-section-icon-material' : ''}`.trim() }
@@ -771,18 +774,11 @@ const Header: React.FC = () => {
                                   { paintMenu && <path d={ sectionIconPath } /> }
                                 </svg>
                               ) : null }
-                              <span className="nav-item-label">{ section.heading }</span>
+                              <span className={ mobileCategory ? undefined : "nav-item-label" }>{ section.heading }</span>
                               <svg className="nav-row-chevron" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true" focusable="false">
                                 { paintMenu && <path d={ ROW_CHEVRON_PATH } /> }
                               </svg>
                             </Button>
-                          ) : mobileCategory ? (
-                            <button type="button" className="nav-group-label nav-category-toggle" aria-expanded={ categoryOpen } aria-controls={ sectionId }
-                              onClick={ () => { stopProductAnchor(); setCategoryOverrides( previous => ( { ...previous, [ sectionId ]: !categoryOpen } ) ); } }>
-                              { sectionIconPath && <svg className={ `nav-section-icon ${MATERIAL_SECTION_ICON_LABELS.has( section.heading ) ? 'nav-section-icon-material' : ''}`.trim() } viewBox={ sectionIconViewBox( section.heading ) } aria-hidden="true" focusable="false">{ paintMenu && <path d={ sectionIconPath } /> }</svg> }
-                              <span>{ section.heading }</span>
-                              <svg className="nav-row-chevron" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true" focusable="false">{ paintMenu && <path d={ ROW_CHEVRON_PATH } /> }</svg>
-                            </button>
                           ) : (
                             <span className="nav-group-label">
                               { sectionIconPath ? (
@@ -1246,13 +1242,16 @@ const Header: React.FC = () => {
            touch more tracking so the caps stay legible. */
         .nav-group-label{display:flex;align-items:center;gap:9px;min-height:var(--tap-min);box-sizing:border-box;padding:6px 12px;font-family:inherit;font-size:var(--public-nav-heading-size);font-weight:var(--public-nav-heading-weight);line-height:var(--public-nav-heading-leading);letter-spacing:.025em;color:var(--public-brand-green);text-transform:uppercase}
         .nav-group-label span{min-width:0;overflow-wrap:anywhere}
-        .nav-category-toggle{width:100%;border:0;background:var(--public-nav-hover);border-radius:var(--public-nav-radius);text-align:start;cursor:pointer;min-height:44px}
-        .nav-category-toggle span{flex:1}
-        .nav-category-toggle:focus-visible{outline:var(--public-focus-outline);outline-offset:var(--public-menu-focus-gap)}
-        .nav-category-toggle[aria-expanded='true'] .nav-row-chevron{transform:rotate(90deg)}
-        :global([dir='rtl']) .nav-category-toggle[aria-expanded='false'] .nav-row-chevron{transform:scaleX(-1)}
+        :global([data-wcs="components-header"].nav-category-disclosure){display:flex;align-items:center;gap:9px;min-height:44px;box-sizing:border-box;padding:6px 12px;font-family:inherit;font-size:var(--public-nav-heading-size);font-weight:var(--public-nav-heading-weight);line-height:var(--public-nav-heading-leading);letter-spacing:.025em;color:var(--public-brand-green);text-transform:uppercase;width:100%;border:0;background:var(--public-nav-hover);border-radius:var(--public-nav-radius);text-align:start;cursor:pointer;transition:background-color .15s ease,transform .1s ease}
+        :global([data-wcs="components-header"].nav-category-disclosure) span{flex:1;min-width:0;overflow-wrap:anywhere}
+        :global([data-wcs="components-header"].nav-category-disclosure:focus-visible){outline:var(--public-focus-outline);outline-offset:var(--public-menu-focus-gap)}
+        :global([data-wcs="components-header"].nav-category-disclosure[aria-expanded='true']) .nav-row-chevron{transform:rotate(90deg)}
+        :global([dir='rtl']) :global([data-wcs="components-header"].nav-category-disclosure[aria-expanded='false']) .nav-row-chevron{transform:scaleX(-1)}
+        :global([data-wcs="components-header"].nav-category-disclosure:active){transform:scale(.985)}
         .nav-category-panel[data-expanded='true']{overflow:visible}
-        .nav-group-products .nav-category-toggle.nav-group-label{position:static;background:var(--public-nav-hover)}
+        @media(max-width:340px){:global([data-wcs="components-header"].nav-category-disclosure){padding-inline:10px;gap:7px}}
+        .nav-dropdown[data-nav-tight='true'] :global([data-wcs="components-header"].nav-category-disclosure){padding-inline:4px;gap:4px}
+        @media(prefers-reduced-motion:reduce){:global([data-wcs="components-header"].nav-category-disclosure){transition:none}:global([data-wcs="components-header"].nav-category-disclosure:active){transform:none}}
         /* Shared menu icon footprint, from section headings to child and search rows.
            The measured crops give each glyph approximately 22px of visible extent
            within its 24px slot, regardless of original SVG padding or units. */
@@ -1349,8 +1348,8 @@ const Header: React.FC = () => {
            ::before below) can be absolutely positioned within each row. */
         .nav-item{position:relative;display:flex;align-items:center;gap:9px;min-height:var(--public-menu-row-height);padding:0 12px;font-family:inherit;font-size:var(--public-menu-row-size);font-weight:600;text-transform:none;letter-spacing:normal;color:var(--public-brand-green);text-decoration:none;border-radius:var(--public-nav-radius)} :global([data-wcs="components-header"].nav-item){position:relative;display:flex;align-items:center;gap:9px;min-height:var(--public-menu-row-height);padding:0 12px;font-family:inherit;font-size:var(--public-menu-row-size);font-weight:600;text-transform:none;letter-spacing:normal;color:var(--public-brand-green);text-decoration:none;border-radius:var(--public-nav-radius)}
         .nav-row-chevron{margin-inline-start:auto;fill:var(--public-nav-arrow);stroke:none;transition:transform .22s ease}
-        .nav-item,.nav-category-toggle{transition:background-color .15s ease,transform .1s ease}
-        .nav-item:active,.nav-category-toggle:active{transform:scale(.985)}
+        .nav-item,.nav-category-disclosure{transition:background-color .15s ease,transform .1s ease}
+        .nav-item:active,.nav-category-disclosure:active{transform:scale(.985)}
         :global([data-wcs="components-header"].nav-item){transition:background-color .15s ease,transform .1s ease}
         :global([data-wcs="components-header"].nav-item:active){transform:scale(.985)}
         .nav-item-label{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25;padding-block:5px}
@@ -1507,8 +1506,8 @@ const Header: React.FC = () => {
         }
         @media(prefers-reduced-motion:reduce){
           .nav-menu,.nav-menu.open,.nav-menu.closing,.nav-menu.open .nav-col{transition:none;animation:none}
-          .nav-trigger-icon,.nav-row-chevron,.nav-item,.nav-category-toggle{transition:none}
-          .nav-item:active,.nav-category-toggle:active,:global([data-wcs="components-header"].nav-item:active){transform:none}
+          .nav-trigger-icon,.nav-row-chevron,.nav-item,.nav-category-disclosure{transition:none}
+          .nav-item:active,.nav-category-disclosure:active,:global([data-wcs="components-header"].nav-item:active){transform:none}
           :global([data-wcs="components-header"].nav-item){transition:none}
           .nav-products-more{transition:none} :global([data-wcs="components-header"].nav-products-more){transition:none}
         }

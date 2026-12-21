@@ -274,7 +274,7 @@ try{
         const normalMobile=width>=280&&width<=1024;
         const expected=normalMobile?(width<=340?'20px':'22px'):(width<=340?'18px':'19px');
         const menuType=await nav.evaluate(el=>{
-          const controls=[...el.querySelectorAll('.nav-cols a,.nav-cols button:not(.nav-products-more):not(.nav-category-toggle)')];
+          const controls=[...el.querySelectorAll('.nav-cols a,.nav-cols button:not(.nav-products-more):not(.nav-category-disclosure)')];
           return {rows:controls.map(n=>{const s=getComputedStyle(n);return {label:n.textContent.trim(),row:n.classList.contains('nav-item'),size:s.fontSize,weight:s.fontWeight,active:n.classList.contains('active'),case:s.textTransform,font:s.fontFamily};}),
             groups:[...el.querySelectorAll('.nav-group-label')].map(n=>getComputedStyle(n).fontSize),
             search:getComputedStyle(el.querySelector('.nav-search')).fontSize};
@@ -283,7 +283,7 @@ try{
         for(const row of menuType.rows)assert.ok(row.row&&row.size===expected&&row.weight===(row.active?'800':'600')&&row.case==='none'&&row.font.includes('Inter'),JSON.stringify({route,width,row}));
         assert.ok(menuType.groups.length===4&&menuType.groups.every(s=>s===(normalMobile?'17px':'15px')),'Only true category labels are smaller');
         assert.equal(menuType.search,normalMobile?'18px':'16px');
-        for(const category of await nav.locator('.nav-category-toggle[aria-expanded="false"]').all()){
+        for(const category of await nav.locator('.nav-category-disclosure[aria-expanded="false"]').all()){
           await category.click();
           assert.equal(await category.getAttribute('aria-expanded'),'true');
         }
