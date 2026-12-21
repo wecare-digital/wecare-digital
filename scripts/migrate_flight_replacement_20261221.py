@@ -20,6 +20,8 @@ WABA = "2094615664435155"
 BASE = {"audience": {"S": "all"}, "delivery": {"S": "whatsapp_results"},
         "enabled": {"BOOL": True}, "keywords": {"L": [{"S": "flight"}]}}
 MIGRATION = "flight-cutover-20261221-1829483885020943"
+ALIASES = ["flight","flights","flight search","search flight","search flights","find flights","find flight","flight ticket","flight tickets","flight fare","flight fares","book a flight","book flights","flight booking","fligth","fligt","air","air travel","air ticket","air tickets","air fare","air fares","air flight","हवाई टिकट","फ्लाइट","फ्लाइट टिकट","विमान टिकट","ফ্লাইট","বিমানের টিকিট"]
+TARGET = BASE | {"keywords": {"L": [{"S": x} for x in ALIASES]}}
 
 def key(flow_id):
     return {"flowId": {"S": flow_id}}
@@ -81,7 +83,7 @@ def make_plan(phase, old, new, current, sender_hash, now, expected_old_updated_a
                         ":code":{"S":CODE},":w":{"S":WABA},":old":{"N":expected_old_updated_at},":now":{"N":str(now)}}}}]
     # These stages only touch the Flight trigger. Never reactivate the old asset.
     if phase == "stop":
-        require(current.get("keywords") == BASE["keywords"] and current.get("delivery") == BASE["delivery"],
+        require(current.get("keywords") in (BASE["keywords"], TARGET["keywords"]) and current.get("delivery") == BASE["delivery"],
                 "Flight trigger identity changed")
         return [config_update(current, current | {"enabled": {"BOOL": False}})]
     require(replacement_matches(new), "new registry contract does not match")
@@ -90,13 +92,13 @@ def make_plan(phase, old, new, current, sender_hash, now, expected_old_updated_a
     if phase == "test":
         require(current == disabled, "Flight must be paused before restricted activation")
         require(bool(re.fullmatch(r"[a-f0-9]{64}", sender_hash or "")), "approved sender SHA-256 required")
-        desired = BASE | {"audience":{"S":"test"}, "testSenderSha256":{"S":sender_hash}}
+        desired = TARGET | {"audience":{"S":"test"}, "testSenderSha256":{"S":sender_hash}}
     else:
         require(current.get("audience")=={"S":"test"} and current.get("enabled")=={"BOOL": True}
-                and current.get("keywords")==BASE["keywords"] and current.get("delivery")==BASE["delivery"]
+                and current.get("keywords")==TARGET["keywords"] and current.get("delivery")==BASE["delivery"]
                 and bool(re.fullmatch(r"[a-f0-9]{64}", current.get("testSenderSha256",{}).get("S",""))),
                 "restricted test state is absent")
-        desired = BASE
+        desired = TARGET
     return [config_update(current, desired),
             {"ConditionCheck": {"TableName": REGISTRY, "Key":key(NEW),
                 "ConditionExpression":"#s=:pub AND metaStatus=:pub AND flowCode=:code AND wabaId=:w",

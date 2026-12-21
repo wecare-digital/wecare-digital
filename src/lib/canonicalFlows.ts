@@ -195,7 +195,7 @@ export const CANONICAL_CONTRACTS: Record<string, CanonicalContract> = {
     submissionPrefix: 'WD-FLT',
     wabaId: '2094615664435155',
     tokenPrefix: 'flight_search',
-    defaultKeywords: [ 'flight' ],
+    defaultKeywords: ["flight","flights","flight search","search flight","search flights","find flights","find flight","flight ticket","flight tickets","flight fare","flight fares","book a flight","book flights","flight booking","fligth","fligt","air","air travel","air ticket","air tickets","air fare","air fares","air flight","हवाई टिकट","फ्लाइट","फ्लाइट टिकट","विमान टिकट","ফ্লাইট","বিমানের টিকিট"],
     legacyFlowCodes: [],
   },
   leave_review: {

@@ -82,6 +82,57 @@ WORDS = {
     "फ्लाइट": "", "ফ্লাইট": "", "se": "to", "tak": "", "kal": "tomorrow",
     "subah": "morning", "shaam": "evening", "waapas": "return", "wapas": "return",
 }
+# Curated language normalization: do not send original text or identifiers to Nova.
+# Full words/phrases only; never translate arbitrary numeric values or airport codes.
+LANGUAGE_PHRASES = {
+    "नई दिल्ली": "delhi", "नयी दिल्ली": "delhi", "नई दिल्‍ली": "delhi",
+    "নতুন দিল্লি": "delhi", "day after tomorrow": "day after tomorrow",
+    "हवाई टिकट": "", "हवाई यात्रा": "", "বিমানের টিকিট": "", "বিমান টিকিট": "",
+    "जाना है": "", "जाने के लिए": "", "चाहिए": "", "जाना चाहता हूं": "",
+    "जाना चाहती हूं": "", "যেতে চাই": "", "যাবো": "", "যেতে হবে": "",
+    "jana hai": "", "jaana hai": "", "jana h": "", "chahiye": "", "chaiye": "",
+    "jaana chahta hu": "", "jana chahti hu": "", "phir wapas": "return",
+    "फिर वापस": "return",
+}
+WORDS.update({
+    "बेंगलुरु":"bengaluru", "बैंगलोर":"bengaluru", "बंगलौर":"bengaluru",
+    "चेन्नई":"chennai", "हैदराबाद":"hyderabad", "पुणे":"pune", "जयपुर":"jaipur",
+    "अहमदाबाद":"ahmedabad", "पटना":"patna", "लखनऊ":"lucknow", "दुबई":"dubai",
+    "সিঙ্গাপুর":"singapore", "চেন্নাই":"chennai", "হায়দরাবাদ":"hyderabad",
+    "বেঙ্গালুরু":"bengaluru", "ব্যাঙ্গালোর":"bengaluru", "পুনে":"pune",
+    "জয়পুর":"jaipur", "ঢাকা":"dhaka", "দুবাই":"dubai", "লন্ডন":"london",
+    "मुझे":"", "हमको":"", "हम":"", "की":"", "को":"", "लिए":"",
+    "আমাকে":"", "আমি":"", "আমরা":"", "যাব":"", "জন":"", "টি":"",
+    "mujhe":"", "muje":"", "humko":"", "humein":"", "hame":"", "jana":"",
+    "jaana":"", "hai":"", "hain":"", "ko":"", "liye":"", "ka":"", "ki":"",
+    "फ्लाइट्स":"", "उड़ान":"", "टिकट":"", "विमान":"", "বিমান":"", "টিকিট":"",
+    "aaj":"today", "aj":"today", "agamikal":"tomorrow",
+    "वयस्क":"adults", "बच्चे":"children", "बच्चा":"child", "शिशु":"infant",
+    "प्राप्तवयस्क":"adults", "प्राप्तবয়স্ক":"adults", "প্রাপ্তবয়স্ক":"adults",
+    "প্রাপ্তবয়স্ক":"adults", "বাচ্চা":"child", "শিশু":"infant",
+    "bacche":"children", "bachche":"children", "bache":"children", "baccha":"child",
+    "bachcha":"child", "bacha":"child", "vayask":"adults", "bachha":"child",
+    "एक":"1", "दो":"2", "तीन":"3", "चार":"4", "पांच":"5", "पाँच":"5",
+    "एकটি":"1", "एकজন":"1", "দুই":"2", "তিন":"3", "চার":"4", "পাঁচ":"5",
+    "ek":"1", "do":"2", "teen":"3", "chaar":"4", "paanch":"5",
+    "जनवरी":"jan", "फरवरी":"feb", "मार्च":"mar", "अप्रैल":"apr", "मई":"may",
+    "जून":"jun", "जुलाई":"jul", "अगस्त":"aug", "सितंबर":"sep", "अक्टूबर":"oct",
+    "नवंबर":"nov", "दिसंबर":"dec", "জানুয়ারি":"jan", "ফেব্রুয়ারি":"feb",
+    "মার্চ":"mar", "এপ্রিল":"apr", "মে":"may", "জুন":"jun", "জুলাই":"jul",
+    "আগস্ট":"aug", "সেপ্টেম্বর":"sep", "অক্টোবর":"oct", "নভেম্বর":"nov", "ডিসেম্বর":"dec",
+    "दोपहर":"afternoon", "দুপুরে":"afternoon", "दुपहर":"afternoon",
+    "dopahar":"afternoon", "raat":"night", "sham":"evening",
+    "वापस":"return", "ফেরত":"return", "ফিরব":"return", "फिर":"", "phir":"",
+    "इकोनॉमी":"economy", "बिजनेस":"business", "ইকোনমি":"economy",
+    "सीधी":"direct", "सीधा":"direct", "সরাসরি":"direct",
+})
+def normalise_language(text):
+    for phrase, value in sorted(LANGUAGE_PHRASES.items(), key=lambda pair: -len(pair[0])):
+        text = re.sub(r"(?<!\S)" + re.escape(phrase) + r"(?!\S)", value, text)
+    # Match a whole token while preserving delimiters used by the itinerary parser.
+    parts = re.split(r"([\s,;!?।॥]+)", text)
+    return "".join(WORDS.get(part, part) for part in parts).replace("।", " ").replace("॥", " ")
+
 AIRLINES = {"air india express": "IX", "air india": "AI", "indigo": "6E", "spicejet": "SG",
             "akasa": "QP", "emirates": "EK", "qatar airways": "QR", "vistara": "UK"}
 PERIODS = ("morning", "afternoon", "evening", "night")
@@ -92,7 +143,8 @@ def prepare(text, today):
         raise ValueError
     text = unicodedata.normalize("NFKC", text).casefold()
     text = "".join(str(unicodedata.decimal(c)) if c.isdecimal() else c for c in text)
-    text = " ".join(WORDS.get(w, w) for w in text.split())
+    text = normalise_language(text)
+    text = " ".join(text.split())
     text = re.sub(r"\b(?:tomoorw|tomorow|tommorow|tommorrow|tomorrw|tmrw|tmr)\b", "tomorrow", text)
     text = re.sub(r"^(?:please )?(?:find |show me |book )?(?:a )?flights? (?:from )?", "", text)
     text = re.sub(r"\b(?:cheapest|cheap|flight tickets?|flights?|please|find|show me|one[ -]way)\b", " ", text)
@@ -134,7 +186,7 @@ def prepare(text, today):
                "|".join(weekdays) + r")|(" + "|".join(weekdays) + r"))\b\.?")
     text = re.sub(pattern, weekday, text)
     text = " ".join(text.split()).strip(" ,")
-    text = re.sub(r"^(today|tomorrow|day after tomorrow|\d{4}-\d{2}-\d{2}) (.+?)(?=,| return |$)", r"\2 \1", text)
+    text = re.sub(r"^(today|tomorrow|day after tomorrow|\d{4}-\d{2}-\d{2}) (.+?)(?=,| return | \d+ (?:adults?|child(?:ren)?|infants?|seated infant)\b|$)", r"\2 \1", text)
     text = re.sub(r",\s*(?:,\s*)+", ", ", text)
     return text, filters
 

@@ -800,9 +800,9 @@ def test_wdf1_prefill_and_keywords(monkeypatch):
     state = j._continue_trip({"entry": "itinerary", "query": "KOLKATA-DEHII 28 JAN"}, "owner")["data"]
     lookup.assert_called_once_with("owner", "Kolkata", "Delhi")
     assert state["departure"].endswith("-01-28") and state["src"] == "CCU" and state["dst"] == "DEL"
-    for keyword in ("Flights!", "SEARCH   FLIGHTS", "✈️ Flight fares", "FLIGTH", "Find flights"):
+    for keyword in ("Flights!", "SEARCH   FLIGHTS", "✈️ Flight fares", "FLIGTH", "Find flights", "air", "AIR TICKETS", "हवाई टिकट", "ফ্লাইট"):
         assert flight.is_launch({"type": "text", "text": {"body": keyword}})
-    for other in ("late flight", "cancel flight", "flight status", "flights delayed"):
+    for other in ("late flight", "cancel flight", "flight status", "flights delayed", "air quality", "air pollution", "air conditioning"):
         assert not flight.is_launch({"type": "text", "text": {"body": other}})
 
 
@@ -987,3 +987,17 @@ def test_wdf_airport_cache_skips_empty_failures_and_free_text(monkeypatch):
         j._lookup(client, "a"*64, "DEL")
     db.put_item.assert_not_called()
     db.update_item.assert_not_called()
+
+
+@pytest.mark.parametrize("query,origin,destination,day,people", [
+    ("mujhe kal delhi se kolkata jana hai 2 adults","delhi","kolkata","2026-12-22",{"adults":"2"}),
+    ("दिल्ली से कोलकाता कल २ वयस्क","delhi","kolkata","2026-12-22",{"adults":"2"}),
+    ("কলকাতা থেকে দিল্লি আগামীকাল ২ জন প্রাপ্তবয়স্ক","kolkata","delhi","2026-12-22",{"adults":"2"}),
+    ("mumbai se delhi 24 jan 2 adults 1 baccha","mumbai","delhi","2027-01-24",{"adults":"2","children":"1"}),
+    ("दिल्ली से मुंबई 28 जनवरी दो वयस्क","delhi","mumbai","2027-01-28",{"adults":"2"}),
+])
+def test_local_language_flight_description(query, origin, destination, day, people):
+    from lambda_utils.flight_description import resolve
+    result = resolve(query, date(2026,12,21))
+    assert result["legs"] == [[origin,destination,day]] and result["pax"] == people
+    assert result["assisted"] is False

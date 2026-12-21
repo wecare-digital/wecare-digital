@@ -915,9 +915,9 @@ def _nova_direction(event, prompt):
             connect_timeout=0.6, read_timeout=2.2, retries={"total_max_attempts": 1}))
         reply = client.converse(
             modelId="amazon.nova-lite-v1:0",
-            system=[{"text": "Identify the direction of a flight request. A and B are place names. "
+            system=[{"text": "Identify the direction of a flight request after controlled multilingual normalization. A and B are anonymous place placeholders, never airport guesses. "
                      "_ is an omitted word. Reply with only AB for A to B, BA for B to A, "
-                     "or UNKNOWN if unclear. Example: to A from B means BA."}],
+                     "or UNKNOWN if unclear or direction is not explicit. Never guess dates, people, prices, airports or missing details. Example: to A from B means BA."}],
             messages=[{"role": "user", "content": [{"text": prompt}]}],
             inferenceConfig={"temperature": 0, "maxTokens": 8})
         return reply["output"]["message"]["content"][0]["text"].strip()

@@ -139,11 +139,7 @@ def is_launch(message):
     if message.get("type") == "text":
         text = unicodedata.normalize("NFKC", str((message.get("text") or {}).get("body") or ""))
         phrase = " ".join(text.casefold().split()).strip(" .!?✈️")
-        return phrase in {
-            "flight", "flights", "flight search", "search flight", "search flights",
-            "find flights", "find flight", "flight ticket", "flight tickets", "flight fare",
-            "flight fares", "book a flight", "book flights", "flight booking", "fligth", "fligt",
-        }
+        return phrase in CONTRACT["defaultKeywords"]
     return action_id(message) == "f009_search_again"
 
 

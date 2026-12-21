@@ -2,7 +2,7 @@
 
 ## 21 December 2026 · replacement asset cutover prepared
 
-Meta published `1-WA-WD-Flight` (`1829483885020943`) and deprecated `1701410018383986`. The new asset is the WDF-1 product's intended canonical Flow; see [guarded cutover](FLIGHT-CUTOVER-2026-12-21.md). AWS registry and deployment acceptance remain pending. Keep all historic IDs and submissions unchanged; do not send the deprecated asset. WDF-2 remains paused.
+Meta published `1-WA-WD-Flight` (`1829483885020943`) and deprecated `1701410018383986`. The new asset is the WDF-1 product's intended canonical Flow; see [guarded cutover](FLIGHT-CUTOVER-2026-12-21.md). AWS registry staging was owner-approved and verified by consistent read-back: replacement PUBLISHED, old DEPRECATED, Flight trigger disabled pending release. Endpoint health passed in Meta; complete JSON comparison and deployment acceptance remain pending. Keep all historic IDs and submissions unchanged; do not send the deprecated asset. WDF-2 remains paused.
 
 ## 21 December 2026 · Fare alert removal
 
