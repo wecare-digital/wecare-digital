@@ -65,3 +65,8 @@ export const symbol = ( name: MaterialSymbol ): MaterialSymbol => name;
 export const MATERIAL_SYMBOLS_STYLESHEET =
   'https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0'
   + `&icon_names=${ [ ...MATERIAL_SYMBOLS ].sort().join( ',' ) }&display=block`;
+
+/** Match the exact Google Fonts v392 subset; if the ligature inventory changes,
+ * fall back to the provider until the checked-in font is regenerated. */
+const PINNED_MATERIAL_SYMBOLS = 'arrow_forward,arrow_upward,assignment,check,chevron_right,close,currency_rupee,description,diamond,directions_bus,directions_car,electric_bolt,flight,folder_open,group,hotel,inbox,inventory_2,ios_share,link,local_activity,lock,login,neurology,notifications_active,receipt_long,redeem,share,shopping_bag,shopping_cart_checkout,train';
+export const USE_PINNED_MATERIAL_SYMBOLS = [ ...MATERIAL_SYMBOLS ].sort().join( ',' ) === PINNED_MATERIAL_SYMBOLS;
