@@ -1,10 +1,14 @@
 name: Auto-merge
-# Squash-merge eligible same-repository PRs into wecare.digital without waiting for PR CI.
+# Squash-merge every same-repository PR into wecare.digital once its required
+# CI check ("Public release regression checks") has passed on the PR head.
 # - Draft PRs are marked ready and merged too (owner decision, 8 Dec 2026).
-# - Labels, titles and branch names do not put a PR on hold.
+# - No label, title or branch-name hold: a PR merges once its required check passes
+#   (owner decision, 20 Dec 2026, removing the QA hold gate).
 # - PRs that change CI/merge policy are merged manually (a PR must not
 #   authorise changes to its own verification policy).
-# - A scheduled sweep picks up eligible PRs missed by the event trigger.
+# - A sweep every 15 minutes merges anything a completed CI run missed.
+# - Branches are not updated and PRs are not reopened when the base moves; CI tests the
+#   merge with the current base and branch protection does not require an up-to-date branch.
 # - PRs with real merge conflicts go to the repair job. It plans every conflicting PR (oldest first, up to 100 per
 #   run), so an escalated or exhausted PR never blocks the rest. An approved coding agent (Kiro CLI, headless,
 #   file read/write tools only, no shell, no PAT) resolves the conflict markers on its own runner; only the
@@ -12,34 +16,64 @@ name: Auto-merge
 #   Deterministic guards (scripts/auto_merge_repair.py, taken from the base branch) allow at most three
 #   attempts per conflict fingerprint, refuse protected payment/security/infra/dependency paths, and
 #   verify the agent touched only the conflicted files. The result is a normal merge commit pushed
-#   without force; the resulting synchronize event triggers auto-merge.
+#   without force; required CI then runs on it and the merge job merges it like any other PR.
 # Never execute PR code with the PAT.
 on:
   push:
     branches: [wecare.digital]
-  # Runs the base workflow. The merge job only checks out the protected base.
-  pull_request_target:
-    branches: [wecare.digital]
-    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
 permissions: {}
 concurrency:
-  # Serialize repair sweeps while allowing PR events to request a merge.
+  # Preserve one conflict-repair sweep at a time. CI completions
+  # can make progress while a separate sweep is waiting for its repair agent.
   group: >-
-    ${{ github.event_name == 'pull_request_target' && format('production-pr-{0}', github.event.pull_request.number)
+    ${{ github.event_name == 'workflow_run' && format('production-ci-run-{0}', github.event.workflow_run.id)
         || 'verified-production-repair-sweep' }}
   cancel-in-progress: false
 jobs:
+  retry-ci-startup:
+    name: Retry a GitHub runner startup failure once
+    if: >-
+      github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'startup_failure' &&
+      github.event.workflow_run.run_attempt == 1 &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
+      - name: Retry the still-current PR run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+          NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+        run: |
+          set -euo pipefail
+          [[ "$NUMBER" =~ ^[0-9]+$ ]] || exit 0
+          pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER")"
+          jq -e --arg head "$HEAD" '
+            .state == "open" and .base.ref == "wecare.digital" and .head.sha == $head
+          ' <<<"$pr" >/dev/null || exit 0
+          attempt="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq .run_attempt)"
+          [[ "$attempt" != 1 ]] || gh run rerun "$RUN_ID" --repo "$GITHUB_REPOSITORY"
   merge:
-    name: Merge eligible PRs
+    name: Merge verified PRs
     concurrency:
       group: verified-production-merge-writer
       cancel-in-progress: false
     if: >-
-      github.event_name != 'pull_request_target' ||
-      github.event.pull_request.head.repo.full_name == github.repository
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -49,9 +83,10 @@ jobs:
         with:
           ref: wecare.digital
           persist-credentials: false
-      - name: Merge every eligible PR
+      - name: Merge every verified PR
         env:
           GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+          REQUIRED_CHECK: Public release regression checks
         run: |
           set -euo pipefail
           if [ -z "$GH_TOKEN" ]; then
@@ -66,6 +101,13 @@ jobs:
             head="$(jq -r '.headRefOid' <<<"$pr")"
             if jq -e '.isCrossRepository' <<<"$pr" >/dev/null; then
               echo "#$number: fork PR; skipped"; continue
+            fi
+            # Required check must have succeeded on the exact current head.
+            check="$(gh api "repos/$repo/commits/$head/check-runs?per_page=100" \
+              --jq "[.check_runs[] | select(.name == env.REQUIRED_CHECK)] | sort_by(.id) | last // {}")"
+            conclusion="$(jq -r '.conclusion // ""' <<<"$check")"
+            if [ "$conclusion" != success ]; then
+              echo "#$number: required check is '${conclusion:-not finished}'; waiting"; continue
             fi
             gh api --paginate "repos/$repo/pulls/$number/files?per_page=100" \
               --jq '.[] | .filename, (.previous_filename // empty)' > /tmp/files.txt
@@ -90,7 +132,7 @@ jobs:
 
   repair:
     name: Repair merge conflicts
-    if: github.event_name != 'pull_request_target'
+    if: github.event_name != 'workflow_run'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -144,7 +186,7 @@ jobs:
             case "$action" in
               escalate)
                 if [ "$(jq -r '.escalated // false' "$RUNNER_TEMP/plan.json")" != true ]; then
-                  gh pr comment "$number" --repo "$REPO" --body "Auto-merge: merge conflict with wecare.digital needs a person. $(jq -r .reason "$RUNNER_TEMP/plan.json"). Merge the base into this branch; auto-merge retries when the branch is updated. To let the agent try again, a repository owner or collaborator comments /auto-repair-reset on its own line. <!-- auto-escalated:$fp -->" \
+                  gh pr comment "$number" --repo "$REPO" --body "Auto-merge: merge conflict with wecare.digital needs a person. $(jq -r .reason "$RUNNER_TEMP/plan.json"). Merge the base into this branch; it merges automatically once CI passes. To let the agent try again, a repository owner or collaborator comments /auto-repair-reset on its own line. <!-- auto-escalated:$fp -->" \
                     || echo "::warning::#$number: escalation comment failed; the next run retries"
                 fi ;;
               repair)
@@ -277,4 +319,4 @@ jobs:
           test "$live" = "$HEAD_SHA" || { echo "::warning::#$NUMBER moved or closed since planning; not pushing."; exit 0; }
           # Plain push: rejected if anyone pushed to the branch meanwhile.
           git -c core.hooksPath=/dev/null push --no-verify "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/$BRANCH"
-          gh pr comment "$NUMBER" --repo "$REPO" --body "Auto-merge: conflicts resolved by agent in $(git rev-parse --short HEAD). Auto-merge will pick up the updated branch."
+          gh pr comment "$NUMBER" --repo "$REPO" --body "Auto-merge: conflicts resolved by agent in $(git rev-parse --short HEAD). Required CI runs on it before it merges."
