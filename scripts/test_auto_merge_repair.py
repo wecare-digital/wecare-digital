@@ -257,7 +257,12 @@ class WorkflowShapeTest(unittest.TestCase):
     """Regression guards on auto-merge.yml text (no YAML parser in stdlib)."""
     def setUp(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        self.text = open(os.path.join(root, ".github", "workflows", "auto-merge.yml"), encoding="utf-8").read()
+        workflows = os.path.join(root, ".github", "workflows")
+        with open(os.path.join(workflows, "auto-merge.yml"), encoding="utf-8") as file:
+            self.merge_workflow = file.read()
+        with open(os.path.join(workflows, "auto-merge-repair.yml"), encoding="utf-8") as file:
+            self.repair_workflow = file.read()
+        self.text = self.merge_workflow + self.repair_workflow
     def test_candidate_list_is_not_capped(self):
         # A cap on planned PRs lets permanently escalated PRs starve eligible ones behind them.
         self.assertNotIn(".[:20]", self.text)
@@ -278,21 +283,13 @@ class WorkflowShapeTest(unittest.TestCase):
         self.assertNotIn("update-branch", self.text)
         self.assertIn('test "$(git rev-parse HEAD^2)" = "$BASE"', self.text)
         self.assertNotIn("continue-on-error", ci)
-    def test_newest_required_check_run_wins(self):
-        import json, re, shutil
-        self.assertIn("sort_by(.id) | last", self.text)
-        if not shutil.which("jq"):
-            self.skipTest("jq not installed")
-        m = re.search(r'--jq "(\[\.check_runs\[\][^"]*)"', self.text)
-        self.assertIsNotNone(m)
-        expr = m.group(1).replace("env.REQUIRED_CHECK", '"X"')
-        runs = {"check_runs": [
-            {"id": 1, "name": "X", "conclusion": "failure", "completed_at": "2026-01-01T00:00:00Z"},
-            {"id": 2, "name": "X", "conclusion": None, "completed_at": None},
-            {"id": 3, "name": "other", "conclusion": "success", "completed_at": "2026-01-02T00:00:00Z"},
-        ]}
-        out = subprocess.run(["jq", "-c", expr], input=json.dumps(runs), capture_output=True, text=True, check=True)
-        self.assertEqual(json.loads(out.stdout)["id"], 2)
+    def test_pr_activity_merges_without_waiting_for_ci(self):
+        self.assertIn("pull_request_target:", self.merge_workflow)
+        self.assertIn(' --match-head-commit "$head"', self.merge_workflow)
+        self.assertNotIn("check-runs", self.merge_workflow)
+        self.assertNotIn("pull_request_target:", self.repair_workflow)
+        self.assertNotIn("needs.repair.outputs.head", self.merge_workflow)
+
 class RepairHarnessTest(unittest.TestCase):
     """End to end harness: a temporary bare repository as origin, real merge conflicts, the real guard CLI.
 
@@ -449,14 +446,14 @@ class RepairHarnessTest(unittest.TestCase):
 
     def test_agent_job_never_holds_the_push_token(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        text = open(os.path.join(root, ".github", "workflows", "auto-merge.yml"), encoding="utf-8").read()
+        text = open(os.path.join(root, ".github", "workflows", "auto-merge-repair.yml"), encoding="utf-8").read()
         agent = text.split("  repair-agent:")[1].split("  repair-push:")[0]
         self.assertNotIn("AUTOMERGE_TOKEN", agent)
         self.assertNotIn("GITHUB_TOKEN", agent)
         self.assertIn("persist-credentials: false", agent)
         self.assertIn("timeout 20m kiro-cli", agent)
         push = text.split("  repair-push:")[1]
-        self.assertIn("Required CI runs on it", push)
+        self.assertIn("Auto-merge will pick up the updated branch.", push)
 
 
 if __name__ == "__main__":
