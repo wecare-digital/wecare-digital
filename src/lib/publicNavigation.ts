@@ -13,6 +13,8 @@ export interface NavLink {
   searchTerms?: string[];
   /** Child destinations shown directly beneath this family item. */
   children?: NavLink[];
+  /** Visible, unavailable submenu entry awaiting its provider integration. */
+  pending?: boolean;
   /** True for absolute URLs off this app. Same tab either way. */
   external?: boolean;
 }
@@ -77,7 +79,17 @@ export const PUBLIC_NAV_COLUMNS: NavColumn[] = [
               { label: 'Trip', href: '/elsewhere/trip/', match: '/elsewhere/trip', searchTerms: [ 'elsewhere', 'travel' ] },
               { label: 'Flight', href: '/elsewhere/flight/', match: '/elsewhere/flight', searchTerms: [ 'elsewhere', 'flights', 'airline', 'air travel', 'flight tickets', 'flight planning' ] },
               { label: 'Activities', href: '/elsewhere/activities/', match: '/elsewhere/activities', searchTerms: [ 'elsewhere' ] },
-              { label: 'Rail', href: '/elsewhere/rail/', match: '/elsewhere/rail', searchTerms: [ 'train', 'railway', 'travel' ] },
+              { label: 'Rail', searchTerms: [ 'train', 'railway', 'travel' ], children: [
+                { label: 'PNR Status', pending: true },
+                { label: 'Live Train Status', pending: true },
+                { label: 'Seat Availability', pending: true },
+                { label: 'Trains Between Stations', pending: true },
+                { label: 'Train Schedule', pending: true },
+                { label: 'Train Fare', pending: true },
+                { label: 'Live Station Status', pending: true },
+                { label: 'Coach Position', pending: true },
+                { label: 'Journey Planner', href: '/elsewhere/rail/', match: '/elsewhere/rail', searchTerms: [ 'rail planning', 'train', 'railway', 'travel' ] },
+              ] },
               { label: 'Cruise', href: '/elsewhere/cruise/', match: '/elsewhere/cruise', searchTerms: [ 'ship', 'voyage', 'travel' ] },
               { label: 'Arogya Yatra', href: '/elsewhere/arogya-yatra/', match: '/elsewhere/arogya-yatra', searchTerms: [ 'medical tourism', 'medical travel', 'health', 'appointment', 'booking' ] },
             ],
