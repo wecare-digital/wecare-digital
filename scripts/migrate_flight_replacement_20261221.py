@@ -87,8 +87,9 @@ def make_plan(phase, old, new, current, sender_hash, now, expected_old_updated_a
                 "Flight trigger identity changed")
         return [config_update(current, current | {"enabled": {"BOOL": False}})]
     require(replacement_matches(new), "new registry contract does not match")
-    require(old.get("status") == {"S":"DEPRECATED"} and old.get("metaStatus") == {"S":"DEPRECATED"},
-            "old registry is not retired")
+    # Owner decision 21 Dec 2026: the old WDF-1 registry row is removed completely.
+    # Activation requires it to stay absent; historical submissions keep their original IDs.
+    require(not old, "old registry row still present; remove it before activation")
     if phase == "test":
         require(current == disabled, "Flight must be paused before restricted activation")
         require(bool(re.fullmatch(r"[a-f0-9]{64}", sender_hash or "")), "approved sender SHA-256 required")
@@ -105,9 +106,7 @@ def make_plan(phase, old, new, current, sender_hash, now, expected_old_updated_a
                 "ExpressionAttributeNames":{"#s":"status"},
                 "ExpressionAttributeValues":{":pub":{"S":"PUBLISHED"},":code":{"S":CODE},":w":{"S":WABA}}}},
             {"ConditionCheck":{"TableName":REGISTRY,"Key":key(OLD),
-                "ConditionExpression":"#s=:retired AND metaStatus=:retired",
-                "ExpressionAttributeNames":{"#s":"status"},
-                "ExpressionAttributeValues":{":retired":{"S":"DEPRECATED"}}}}]
+                "ConditionExpression":"attribute_not_exists(flowId)"}}]
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
