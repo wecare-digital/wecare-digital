@@ -10,6 +10,7 @@ import StatusBadge from './ui/StatusBadge';
 import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import FlightFilters from './flight/FlightFilters';
 import { EMPTY_FILTERS, applyFlightFilters, lowestVisibleFare, type FlightFilterState } from './flight/filters';
+import { sharedIntent } from './flight/intent';
 import { parseFlightQuery } from './flight/parseQuery';
 import { distanceText, geoIssue, issueText, nearbyLabel, nearestQuery, parseNearest, statusIssue, type LocateIssue, type NearbyAirport } from './flight/nearest';
 import PlanTripCard from './flight/PlanTripCard';
@@ -58,6 +59,7 @@ const addDays = ( ymd: string, days: number ) => {
   const [ y, m, d ] = ymd.split( '-' ).map( Number );
   return new Date( Date.UTC( y, m - 1, d + days ) ).toISOString().slice( 0, 10 );
 };
+const tripDate = ( day: string ) => day ? new Date( day + 'T00:00:00' ).toLocaleDateString( 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' } ) : 'Choose date';
 const placeLabel = ( p: Place ) => `${ p.name.toLowerCase().replace( /\b\w/g, c => c.toUpperCase() ) } (${ p.iataCode })`;
 const code = ( p: Place ) => p.iataCode + ( p.subType === 'AIRPORT' ? '+' : '' );
 /** Times are airport-local as returned; read them from the string and never through Date. */
@@ -219,7 +221,8 @@ async function resolvePlace( keyword: string ): Promise<Place | null> {
     const body = await response.json();
     const places: Place[] = body.places || [];
     const exact = places.find( p => p.iataCode.toLowerCase() === text.toLowerCase() );
-    return exact || places[ 0 ] || null;
+    const cities = places.filter( p => p.subType === 'CITY' && p.name.toLowerCase() === text.toLowerCase() );
+    return exact || ( cities.length === 1 ? cities[ 0 ] : places.length === 1 ? places[ 0 ] : null );
   } catch { return null; }
 }
 
@@ -344,13 +347,15 @@ export default function FlightSearch() {
     }
   };
   const current = (): Snapshot => ( { trip, legs, returnDate, adults, children, infants, infantSeats, cabin, currency } );
-  const submit = ( event: React.FormEvent ) => { event.preventDefault(); setFilters( EMPTY_FILTERS ); void runSearch( current() ); };
+  const submit = ( event: React.FormEvent ) => { event.preventDefault(); if ( !askNote ) setFilters( EMPTY_FILTERS ); void runSearch( current() ); };
 
   const askSubmit = async ( event: React.FormEvent ) => {
     event.preventDefault();
     if ( !ask.trim() || asking ) return;
     setAsking( true ); setAskNote( '' );
-    const parsed = parseFlightQuery( ask );
+    const india = new Date( Date.now() + 330 * 60000 );
+    const day = new Date( india.getUTCFullYear(), india.getUTCMonth(), india.getUTCDate() );
+    const parsed = await sharedIntent( `${ API_BASE }/travel/intent`, ask, parseFlightQuery( ask, day ) );
     const resolved: Leg[] = [];
     const unknown: string[] = [];
     for ( const leg of parsed.legs ) {
@@ -363,10 +368,10 @@ export default function FlightSearch() {
     const next: Snapshot = {
       trip: parsed.trip, legs: resolved.length ? resolved : [ blankLeg() ], returnDate: parsed.returnDate,
       adults: String( parsed.adults ?? adults ), children: String( parsed.children ?? children ), infants: String( parsed.infants ?? infants ),
-      infantSeats, cabin: parsed.cabin ?? cabin, currency: parsed.currency && CURRENCIES.some( c => c.value === parsed.currency ) ? parsed.currency : currency,
+      infantSeats: String( parsed.infantSeats ?? infantSeats ), cabin: parsed.cabin ?? cabin, currency: parsed.currency && CURRENCIES.some( c => c.value === parsed.currency ) ? parsed.currency : currency,
     };
     setTrip( next.trip ); setLegs( next.legs ); setReturnDate( next.returnDate ); setAdults( next.adults ); setChildren( next.children );
-    setInfants( next.infants ); setCabin( next.cabin ); setCurrency( next.currency );
+    setInfants( next.infants ); setInfantSeats( next.infantSeats ); setCabin( next.cabin ); setCurrency( next.currency );
     setFilters( {
       ...EMPTY_FILTERS,
       stops: parsed.nonstop ? [ 0 ] : [],
@@ -375,9 +380,9 @@ export default function FlightSearch() {
       price: parsed.maxPrice ? [ 0, parsed.maxPrice ] : null,
     } );
     const gaps = [ ...unknown.map( u => `${ u }?` ), ...parsed.missing ];
-    if ( gaps.length ) { setAskNote( `Needs: ${ gaps.join( ', ' ) }` ); return; }
-    setAskNote( '' );
-    void runSearch( next );
+    if ( parsed.checkInfant ) gaps.push( 'infant on lap or in a seat' );
+    if ( gaps.length ) { setAskNote( `Please check ${ gaps.join( ', ' ) }.` ); return; }
+    setAskNote( 'Your trip' );
   };
   useEffect( () => () => { abort.current?.abort(); locateSeq.current++; }, [] );
   /** A WhatsApp share link (?s=) refills the form once and searches, when its dates are still ahead. */
@@ -437,8 +442,11 @@ export default function FlightSearch() {
           <input type="search" aria-label="Describe your trip" autoComplete="off" maxLength={ 200 } placeholder="Delhi to Mumbai 28 Jan, back 4 Feb, 2 adults" value={ ask } onChange={ event => setAsk( event.currentTarget.value ) } />
           <PublicSearchAccessories query={ ask } onClear={ () => { setAsk( '' ); setAskNote( '' ); } } onTranscript={ text => setAsk( text.slice( 0, 200 ) ) } ariaLabel="Describe your trip by voice" />
         </div>
-        <Button type="submit" variant="primary" size="md" icon="search" iconOnly ariaLabel="Find flights" loading={ asking } disabled={ state === 'loading' || !ask.trim() } />
-        { askNote && <p className="flight-ask-note" role="status">{ askNote }</p> }
+        <Button type="submit" variant="primary" size="md" icon="search" iconOnly ariaLabel="Fill in your trip" loading={ asking } disabled={ state === 'loading' || !ask.trim() } />
+        { askNote && <p className="flight-ask-note" role="status">{ askNote === 'Your trip' ? <>
+          <strong>Your trip</strong> · { legs.map( l => [ l.from && placeLabel( l.from ), l.to && placeLabel( l.to ) ].join( ' → ' ) + ' · ' + tripDate( l.date ) ).join( ' / ' ) }
+          { trip === 'return' && ` · Return ${ tripDate( returnDate ) }` }
+        </> : askNote }</p> }
       </form>
       <form onSubmit={ submit } noValidate data-public-task-frame-exempt="Read-only fare search; results are informational and booking is not transacted here.">
         <fieldset className="flight-trips">
@@ -470,7 +478,7 @@ export default function FlightSearch() {
         <div className="flight-options">
           <Select label="Adults" options={ COUNTS } value={ adults } onChange={ setAdults } />
           <Select label="Children" options={ COUNTS } value={ children } onChange={ setChildren } />
-          <Select label="Infants" options={ COUNTS } value={ infants } onChange={ setInfants } />
+          <Select label="Infants on lap" options={ COUNTS } value={ infants } onChange={ setInfants } />
           <Select label="Infant seats" options={ COUNTS } value={ infantSeats } onChange={ setInfantSeats } />
           <Select label="Cabin" options={ CABINS } value={ cabin } onChange={ setCabin } />
           <Select label="Currency" options={ CURRENCIES } value={ currency } onChange={ setCurrency } />

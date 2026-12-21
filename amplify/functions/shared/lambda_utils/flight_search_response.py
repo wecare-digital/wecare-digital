@@ -8,7 +8,7 @@ import re
 import secrets
 import time
 import unicodedata
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timezone, timedelta
 
 from lambda_utils import canonical_flows, flow_completion, flow_launch, subscribe_messages
 
@@ -51,7 +51,7 @@ def payload(message):
 
 def clean(data, today=None):
     """Allowlist visible fields only. Ignore stale answers after changing trip type."""
-    today = today or datetime.now(timezone.utc).date()
+    today = today or datetime.now(timezone(timedelta(minutes=330))).date()
     trip, cabin = data.get("trip"), data.get("cabin")
     if (data.get("schema_version") != "1" or not isinstance(trip, str) or trip not in TRIPS
             or not isinstance(cabin, str) or cabin not in CABINS):
@@ -84,7 +84,9 @@ def clean(data, today=None):
         previous = current
         legs.append((origin.upper(), dest.upper(), day))
     itinerary = " · ".join(f"{a} → {b} ({d})" for a, b, d in legs)
-    return {"trip": trip, "itinerary": itinerary, "cabin": cabin, **dict(zip(keys, pax)),
+    from lambda_utils.flight_description import checked_filters
+    prefs = checked_filters(data.get("preferences", {}))
+    return {**({"preferences": prefs} if prefs else {}), "trip": trip, "itinerary": itinerary, "cabin": cabin, **dict(zip(keys, pax)),
             "subject": f"Flight search · {trip}", "description": itinerary,
             "legs": [list(leg) for leg in legs]}
 
@@ -333,12 +335,26 @@ def _results(form, sender, client, db=None):
                 option = _option(offer, len(form["legs"]), form)
             except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
                 continue
+            prefs = form.get("preferences") or {}
+            if option and prefs:
+                segments = offer["bounds"][0]["flights"]
+                if prefs.get("times") and option[0].lower() not in prefs["times"]:
+                    continue
+                if prefs.get("nonstop") and any(len(b["flights"]) != 1 for b in offer["bounds"]):
+                    continue
+                if prefs.get("airlines") and segments[0].get("marketing_airline") not in prefs["airlines"]:
+                    continue
+                if prefs.get("maxPrice") and (offer["fare"]["currency"] != "INR" or
+                        offer["fare"]["itinerary_price"]["total_fare"] > prefs["maxPrice"]):
+                    continue
             if not option or option in seen:
                 continue
             seen.add(option)
             fare = offer["fare"]
             options.append((fare["currency"], fare["itinerary_price"]["total_fare"], option))
         if not options:
+            if form.get("preferences"):
+                return _button("No flights matched your preferences. Try another time, airline or budget.")
             return unavailable
         comparable = len({item[0] for item in options}) == 1
         if comparable:

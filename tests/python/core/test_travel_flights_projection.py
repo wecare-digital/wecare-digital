@@ -195,3 +195,26 @@ def test_do_not_merge_sellers_currencies_or_connections(mod):
     rows[2]["fare"]["currency"] = "EUR"
     rows[3]["bounds"][0]["flights"].append(_flight(3))
     assert mod._trim_results(rows)[1] == 4
+
+
+def test_intent_web_and_flow(mod, monkeypatch):
+    import sys
+    from unittest.mock import Mock
+    monkeypatch.syspath_prepend(str(HANDLER.parents[2] / "shared/lambda_utils"))
+    monkeypatch.setattr(mod, "_cap_enforced", lambda: True)
+    monkeypatch.setattr(mod, "_origin_allowed", lambda _: True)
+    monkeypatch.setattr(mod, "_bump", lambda *_: 1)
+    model = Mock()
+    model.converse.return_value = {"output": {"message": {"content": [{"text": "BA"}]}}}
+    monkeypatch.setattr(mod.boto3, "client", lambda *a, **k: model)
+    event = {"rawPath": "/travel/intent", "requestContext": {"http": {"method": "POST", "sourceIp": "192.0.2.1"}},
+             "body": json.dumps({"text": "elhi kolkat tomoorw"})}
+    result = json.loads(mod.handler(event, None)["body"])
+    assert result["legs"][0][:2] == ["delhi", "kolkata"] and "plan" not in result
+    model.converse.assert_not_called()
+    direct = {"f009SenderDigest": "a"*64, "queryStringParameters": {"intent": "heading to Kolkata from Delhi tomorrow"}}
+    assert json.loads(mod.handler(direct, None)["body"])["assisted"]
+    assert model.converse.call_args.kwargs["messages"][0]["content"] == [{"text": "heading to A from B DATE"}]
+    monkeypatch.setattr(mod, "_bump", lambda key, *_: 101 if ":visitor:" in key else 1)
+    assert mod.handler(direct, None)["statusCode"] == 429
+    model.converse.assert_called_once()

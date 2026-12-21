@@ -875,3 +875,39 @@ def test_whatsapp_fare_conditions_by_direction():
     assert text.index("15 kg") < text.rindex("AI 101") < text.index("23 kg")
     item["bounds"] *= 3
     assert len(flight._option(item, 6, form)[1]) < 750
+
+
+@pytest.mark.parametrize("text", ["elhi kolkat tomoorw", "delhi kolkat tomoorw",
+                                  "delhi se kolkata kal", "दिल्ली से कोलकाता कल",
+                                  "দিল্লি থেকে কলকাতা কাল", "tomorrow Delhi/Kolkata"])
+def test_interpreted_trip(text, monkeypatch):
+    from lambda_utils import flight_journey as j
+    monkeypatch.setattr(j, "airports", lambda *_: ([{"id": "DEL"}], [{"id": "CCU"}]))
+    data = j._continue_trip(dict(entry="itinerary", query=text), "owner")["data"]
+    day = j.flight.datetime.now(j.INDIA).date() + timedelta(days=1)
+    assert (data["src"], data["dst"], data["departure"]) == ("DEL", "CCU", day.isoformat())
+    assert not data["notice"]
+    assert data["summary"] == "Your trip · Delhi → Kolkata · " + day.strftime("%d %b %Y")
+
+
+def test_intent_safe_direction():
+    from lambda_utils import flight_description as d
+    assert d.resolve("mubmai chnnai tomorrw", TODAY)["legs"][0][:2] == ["mumbai", "chennai"]
+    assert d.normalise_city("ELH") == "elh"
+    assert d._repair("bali", {"balo", "bala"}) == "bali"
+    q = "heading to kolkata from delhi tomorrow morning indigo under 5k"
+    choose = Mock(return_value="BA")
+    result = d.resolve(q, TODAY, choose)
+    choose.assert_called_once_with("heading to A from B DATE")
+    assert result["legs"][0][:2] == ["delhi", "kolkata"]
+    assert d.prepare(result["plan"], TODAY)[1] == {"airlines": ["6E"], "times": ["morning"], "maxPrice": 5000}
+    for guess in ("UNKNOWN", "AB", "DEL"):
+        with pytest.raises(ValueError):
+            d.resolve(q, TODAY, lambda _: guess)
+
+
+@pytest.mark.parametrize("prefix", ["book flights from", "please find a flight from"])
+def test_flight_prefix_and_next_week(prefix):
+    from lambda_utils.flight_description import resolve
+    result = resolve(prefix + " delhi to mumbai next week", date(2026, 12, 19))
+    assert result["legs"] == [["delhi", "mumbai", "2026-12-21"]]

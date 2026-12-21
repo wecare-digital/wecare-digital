@@ -41,7 +41,7 @@ ALLOWED_ORIGINS = ["https://wecare.digital"]
 TRUSTED_PROXY_PEERS = ["3.232.32.124/32", "3.218.26.144/32", "34.195.237.176/32"]
 RATE_LIMIT = 10.0
 BURST_LIMIT = 20
-ROUTE_KEYS = ["GET /travel/places", "GET /travel/flights", "POST /travel/click",
+ROUTE_KEYS = ["POST /travel/intent", "GET /travel/places", "GET /travel/flights", "POST /travel/click",
               "GET /travel/nearest-airports", "OPTIONS /travel/{proxy+}"]
 LANDING_PAGE = "search_results"  # passenger_details | search_results | home_page
 
@@ -109,6 +109,8 @@ def role_policy(secret_arn: str, key_arn: str | None) -> dict:
     if not secret_arn.startswith(f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:{SECRET_NAME}-") or "*" in secret_arn:
         raise ValueError("Unexpected Amadeus secret ARN")
     statements = [
+        {"Sid": "FlightIntentOnly", "Effect": "Allow", "Action": "bedrock:InvokeModel",
+         "Resource": "arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-lite-v1:0"},
         {"Effect": "Allow", "Action": "secretsmanager:GetSecretValue", "Resource": secret_arn},
         {"Effect": "Allow", "Action": "logs:CreateLogGroup",
          "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/{FUNCTION_NAME}"},
@@ -164,6 +166,7 @@ def package() -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.write(HANDLER, "handler.py")
+        archive.write("amplify/functions/shared/lambda_utils/flight_description.py", "flight_description.py")
     return buffer.getvalue()
 
 
