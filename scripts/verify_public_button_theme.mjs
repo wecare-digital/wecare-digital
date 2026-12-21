@@ -30,7 +30,7 @@ const readStyle=(page,selector)=>page.locator(selector).first().evaluate(el=>{
   return {background:s.backgroundColor,color:s.color,radius:s.borderTopLeftRadius,border:s.borderTopWidth,
     decoration:s.textDecorationLine,height:r.height,width:r.width,tint:token('--public-lime-tint'),green:token('--public-brand-green'),lime:token('--public-brand-lime')};
 });
-const componentSelectors=['.hdr-cart','.nav-trigger','.wc-wa','.wc-chip','.ps-contribute','.ps-subscribe','.ps-share-trigger'];
+const componentSelectors=['.hdr-cart','.nav-trigger','.wc-wa','.wc-chip','.ps-contribute','.ps-subscribe','.ps-review','.ps-share-trigger'];
 const preserved=({background,color,radius,border,decoration})=>({background,color,radius,border,decoration});
 try {
   for(const width of [1440,768,390,280,160]){
@@ -68,6 +68,7 @@ try {
       assert.equal(original['.ps-contribute'].radius,'50%');
       // Dock rest paint is the shared form rest surface since #3068 (8b46e3e6a).
       assert.equal(original['.ps-share-trigger'].background,'rgb(243, 249, 224)');
+      assert.deepEqual(preserved(original['.ps-review']),preserved(original['.ps-share-trigger']));
       for(const [route,selector] of [['/auth/','.auth-action'],['/shop/','.shop-card-action'],['/anew/','.checkout-action'],['/contact/','.cl-cta'],['/blog/',null],['/hilos/',null],['/atmos/nano-climate/',null]]){
         await go(route);
         assert.equal(await page.locator(marker).count(),1,route);

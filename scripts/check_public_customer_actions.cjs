@@ -10,7 +10,7 @@ const code = require('esbuild').buildSync({entryPoints:[file],bundle:true,platfo
 const mod = new Module(file,module);
 mod.filename=file;mod.paths=Module._nodeModulePaths(path.dirname(file));mod._compile(code,file);
 const {requestHref,parseRequestSelection,requestSignInHref,needsOrder}=mod.exports;
-for (const action of ['subscribe','customer-information']) {
+for (const action of ['subscribe','customer-information','leave-review']) {
   const href=requestHref({action});
   assert.equal(href,'/orders/request/#action='+action);
   assert.deepEqual(parseRequestSelection(new URL(href,'https://wecare.digital').hash),{action});
@@ -21,6 +21,7 @@ for (const action of ['subscribe','customer-information']) {
 }
 const share=read('src/components/PublicShare.tsx');
 assert.ok(has(share, "href={ requestHref( { action: 'subscribe' } ) }")&&!share.includes('quickSend')&&!share.includes('stashCustomerMenuAction'),'Subscribe navigates without sending');
+assert.ok(has(share, "href={ requestHref( { action: 'leave-review' } ) }") && has(share, 'aria-label="Review"') && share.indexOf('data-public-dock-action="subscribe"') < share.indexOf('data-public-dock-action="review"') && share.indexOf('data-public-dock-action="review"') < share.indexOf('data-public-dock-action="share"') && has(share, 'm384-334 96-74 96 74-36-122 90-64H518l-38-124-38 124H330l90 64-36 122ZM233-120l93-304L80-600h304l96-320 96 320h304L634-424l93 304-247-188-247 188Zm247-369Z'), 'Review uses the existing form, correct order and exact Material Symbols star_rate SVG');
 assert.ok(has(share, 'border:0;border-radius:8px;background:var(--public-form-active-surface);color:var(--public-forest-ink)')&&has(share, 'className="ps-tip-slot"')&&has(share, ".ps-tip[data-visible='true']{visibility:visible}")&&has(share, 'openMenu ? null : hoveredAction || focusedAction')&&has(share, 'hidden={ Boolean( openMenu ) }'),'Pale lime bottom tooltip suppressed when a menu opens');
 const actions=read('src/components/orders/CustomerAccountActions.tsx');
 assert.ok(has(actions, "requestHref( { action: 'subscribe' } )")&&!has(actions, "requestHref( { action: 'customer-information' } )")&&has(actions, "active === 'customer-information'")&&!actions.includes('fetch(')&&!actions.includes('onClick='),'Customer actions select only');

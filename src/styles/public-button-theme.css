@@ -289,7 +289,7 @@
 
 /* Stay Connected dock is outside the labelled action theme on Home.
  * This dedicated role owns normal, hover, pressed and open paint globally.
- * Owner-approved exception: the three circular dock icons have a forest border.
+ * Owner-approved exception: the four circular dock icons have a forest border.
  * No second outer focus ring or dark shadow; all other controls stay unchanged. */
 .public-share .ps-row [data-public-dock-action] {
   appearance: none; -webkit-appearance: none;
