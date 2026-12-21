@@ -749,6 +749,17 @@ const Header: React.FC = () => {
                                   </div>
                                 </div>;
                               }
+                              if (child.pending && !child.href) return (
+                                <span key={child.label} className="nav-item nav-child" role="link" aria-disabled="true"
+                                  aria-label={child.label + ' — not available yet'} title="Not available yet"
+                                  style={{cursor: 'default', opacity: 0.65}}>
+                                  <svg className="nav-sub-icon" viewBox={SUBNAV_ICON_VIEW_BOX} aria-hidden="true" focusable="false">
+                                    {open && <path d={SUBNAV_ICON_PATH} />}
+                                    {open && <path className="nav-sub-dots" d={SUBNAV_DOT_PATH} />}
+                                  </svg>
+                                  <span className="nav-item-label">{child.label}</span>
+                                </span>
+                              );
                               if (!child.href) return <span key={child.label} className="nav-item nav-child" aria-disabled="true">
                                 <span className="nav-item-label">{child.label} · Later</span>
                               </span>;
