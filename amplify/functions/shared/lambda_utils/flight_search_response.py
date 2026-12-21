@@ -424,28 +424,49 @@ def session_reply(db, message_id, form=None, invalid=False, *, sender="", client
             "flow_action_payload": {"screen": "TRIP"}}}}}
 
 
+def routing_controls(row, entry):
+    """Read-only, sender-free F009 routing decision for staff and the session gate.
+
+    No test handset, hash, token or customer data leaves this helper.
+    """
+    trigger = flow_launch.runtime_trigger(CAPABILITY, entry)
+    stored = entry if isinstance(entry, dict) else {}
+    audience = stored.get("audience")
+    delivery = stored.get("delivery")
+    reason = "allowed"
+    if canonical_flows.canonical_flow_status(CAPABILITY) != "PUBLISHED":
+        reason = "canonical_not_published"
+    elif not row or row.get("metaStatus") != "PUBLISHED" or row.get("wabaId") != CONTRACT["wabaId"]:
+        reason = "registry_or_meta_not_ready"
+    elif delivery != "whatsapp_results":
+        reason = "delivery_not_configured"
+    elif audience not in ("all", "test"):
+        reason = "audience_not_configured"
+    elif audience == "test" and not re.fullmatch(r"[a-f0-9]{64}", str(stored.get("testSenderSha256") or "")):
+        reason = "test_sender_not_configured"
+    elif "flight" not in trigger["keywords"]:
+        reason = "flight_keyword_missing"
+    else:
+        decision = flow_launch.keyword_launch_decision(capability=CAPABILITY, registry_row=row, trigger=trigger)
+        if not decision.allowed:
+            reason = decision.reason
+    return {"state": ("test_only" if audience == "test" else "public") if reason == "allowed" else "paused",
+            "reason": reason, "audience": audience if audience in ("all", "test") else "unknown",
+            "delivery": "whatsapp_results" if delivery == "whatsapp_results" else "unconfigured",
+            "matchedKeywords": list(CONTRACT["defaultKeywords"]),
+            "configuredKeywords": trigger["keywords"]}
+
+
 def _published_enabled(db, sender):
     row = flow_launch.read_registry_row(db.Table(flow_launch.registry_table_name()), FLOW_ID)
-    if not row or row.get("metaStatus") != "PUBLISHED" or row.get("wabaId") != CONTRACT["wabaId"]:
-        return False
     table = db.Table(subscribe_messages.system_config_table_name())
     config = table.get_item(Key={"id": "flow_triggers_config"}, ConsistentRead=True).get("Item", {})
     value = config.get("configValue") or {}
     if isinstance(value, str):
         value = json.loads(value)
-    entry = value.get(CAPABILITY)
-    if not isinstance(entry, dict) or entry.get("delivery") != "whatsapp_results":
-        return False
-    # Only the verified webhook sender can qualify for a restricted rollout.
-    if entry.get("audience") == "test":
-        if not re.fullmatch(r"[1-9][0-9]{6,14}", sender):
-            return False
-        if hashlib.sha256(sender.encode("ascii")).hexdigest() != entry.get("testSenderSha256"):
-            return False
-    elif entry.get("audience") != "all":
-        return False
-    trigger = flow_launch.runtime_trigger(CAPABILITY, entry)
-    if "flight" not in trigger["keywords"] or not flow_launch.keyword_launch_decision(
-            capability=CAPABILITY, registry_row=row, trigger=trigger).allowed:
-        return False
-    return True
+    entry = value.get(CAPABILITY) if isinstance(value, dict) else None
+    controls = routing_controls(row, entry)
+    if controls["state"] == "test_only":
+        return bool(re.fullmatch(r"[1-9][0-9]{6,14}", sender)
+                    and hashlib.sha256(sender.encode("ascii")).hexdigest() == entry.get("testSenderSha256"))
+    return controls["state"] == "public"
