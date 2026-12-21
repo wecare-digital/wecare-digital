@@ -11,6 +11,8 @@ const cases=[
   ['/orders/', 'Your orders', 'Corrections'],
   ['/orders/request/#action=subscribe','Customer Information','Service requests'],
   ['/orders/request/#action=vault','Access your files','Document access'],
+  ['/orders/request/#action=vault','Access your files','Document access','empty'],
+  ['/checkout/status/?a=qa-replaced','Checkout replaced','Payment confirmation'],
   ['/vault/?file=fixture-private-doc','Footer fixture.pdf','Document access'],
   ['/checkout/status/?a=qa-task-layout','Payment pending','Payment confirmation'],
   ['/checkout/status/?a=qa-complete','Payment successful','Payment confirmation'],
@@ -20,7 +22,7 @@ const browser=await chromium.launch({executablePath:process.env.HOME_QA_CHROME})
 const failures=[];
 try {
   for(const width of [390,1280]){
-    for(const [path,marker,label] of cases){
+    for(const [path,marker,label,variant] of cases){
       const context=await browser.newContext({viewport:{width,height:844},isMobile:width===390,hasTouch:width===390,serviceWorkers:'block',reducedMotion:'reduce',ignoreHTTPSErrors:snapshot});
       try {
         await context.addInitScript(initFocusedSessionHint,false);
@@ -37,8 +39,10 @@ try {
           if(request.headers().authorization!=='Bearer '+token)return route.abort();
           reads.add(key);
           if(key==='/api/ecommerce/my-orders')return json({orders:[],cursor:''});
+          if(key==='/api/secure-files/mine' && variant==='empty')return json({files:[],count:0});
           if(key==='/api/secure-files/mine')return json({files:[{fileId:'fixture-private-doc',displayName:'Footer fixture.pdf',status:'active',accessState:'READY',paidEntitlementId:'qa-footer',sizeBytes:1024,contentType:'application/pdf',downloadCount:0}],count:1});
           if(key==='/api/ecommerce/checkout/status'){
+            if(marker==='Checkout replaced')return json({attempt:{status:'PAYMENT_PENDING',paymentState:'VERIFYING',checkoutReplaced:true}});
             const attempt=marker==='Payment pending'
               ? {status:'PAYMENT_PENDING',paymentState:'PENDING'}
               : {status:'PAYMENT_PAID',paymentState:'SUCCESS',orderNumber:'QA-TASK-LAYOUT',invoiceIdentity:{referenceId:'qa-task-layout',createdAt:1}};
@@ -77,7 +81,15 @@ try {
         if(path.endsWith('#action=vault')){
           assert.equal(await page.title(),'Vault | WECARE.DIGITAL');
           assert.ok(labels.includes('Confidentiality') && !labels.includes('Service requests'));
-          await page.getByText('Footer fixture.pdf',{exact:true}).first().waitFor();
+          if(variant==='empty'){
+            await page.getByText(/No files are listed for this account/).waitFor();
+            assert.equal(await page.getByText('Open secure access').count(),0);
+          }else await page.getByText('Footer fixture.pdf',{exact:true}).first().waitFor();
+        }
+        if(marker==='Checkout replaced'){
+          assert.equal(await page.locator('.pay-panel').getAttribute('aria-busy'),'false');
+          assert.equal(await page.locator('.pay-panel button').count(),0);
+          assert.match(await page.locator('.pay-note').first().innerText(),/do not pay again/);
         }
         if(marker==='Payment pending'){
           assert.match(await page.locator('.pay-note').first().innerText(),/We haven’t received payment confirmation yet\. Please do not pay again\./);

@@ -31,6 +31,7 @@ interface AttemptView {
   catalogEvent?: PaidCatalogEvent;
   receipt?: unknown;
   resumeAvailable?: boolean;
+  checkoutReplaced?: boolean;
   invoiceIdentity?: { referenceId?: unknown; createdAt?: unknown };
 }
 
@@ -74,6 +75,7 @@ export default function CheckoutStatus (): React.ReactElement {
   const stateRef = useRef<PaymentState>( 'VERIFYING' );
   const [ amount, setAmount ] = useState( '' );
   const [ receipt, setReceipt ] = useState<CheckoutQuote | null>( null );
+  const [ replaced, setReplaced ] = useState( false );
   const [ resumeAvailable, setResumeAvailable ] = useState( false );
   const [ invoiceIdentity, setInvoiceIdentity ] = useState<{ referenceId: string; createdAt: number } | null>( null );
   const [ vaultReturnFile, setVaultReturnFile ] = useState( '' );
@@ -173,6 +175,7 @@ export default function CheckoutStatus (): React.ReactElement {
       && attempt.currency === reviewed.currency ? reviewed : null );
     setAmount( amountLabel( attempt.amountPaise, attempt.currency ) );
     setResumeAvailable( attempt.resumeAvailable === true );
+    setReplaced( attempt.checkoutReplaced === true && !paid );
     if ( paid ) settlePaidCheckout( id );
     if ( next === 'SUCCESS' ) {
       const invoice = attempt.invoiceIdentity;
@@ -282,7 +285,13 @@ export default function CheckoutStatus (): React.ReactElement {
 
   const product = receipt?.items?.[ 0 ]?.name || '';
   const payable = state === 'RETRY_ALLOWED' && resumeAvailable && !!receipt;
-  const head = HEADLINE[ state ];
+  // Keep listening for a late capture without asking the customer to wait on an old link.
+  const oldLink = replaced && ( state === 'VERIFYING' || state === 'PENDING' );
+  const checking = verifying && state !== 'PENDING' && !oldLink;
+  const head = oldLink ? {
+    title: 'Checkout replaced',
+    note: 'A newer checkout replaced this link. If you were charged, please do not pay again. Contact customer care using Policy details below.',
+  } : HEADLINE[ state ];
   const exitHref = vaultReturnFile ? `/vault/?file=${ encodeURIComponent( vaultReturnFile ) }` : '/';
   useTaskPolicy( payable ? null : state === 'SUCCESS' ? '/checkout/success' : '/checkout/status' );
   const title = payable ? 'Payment' : head?.title || 'Payment';
@@ -294,13 +303,13 @@ export default function CheckoutStatus (): React.ReactElement {
         <meta name="robots" content="noindex,nofollow" />
       </Head>
       <main className="pay-wrap">
-        <section className="pay-panel unified-checkout-container public-auth-task-container" aria-labelledby="pay-heading" aria-busy={ verifying && state !== 'PENDING' }
-          data-public-task-frame={ verifying && state !== 'PENDING' ? 'checking' : 'idle' } data-payment-state={ state }>
+        <section className="pay-panel unified-checkout-container public-auth-task-container" aria-labelledby="pay-heading" aria-busy={ checking }
+          data-public-task-frame={ checking ? 'checking' : 'idle' } data-payment-state={ state }>
           <h1 id="pay-heading" className="pay-heading">{ title }</h1>
           { product && <p className="pay-product">{ product }</p> }
           { amount && <p className="pay-amount" data-wc-no-translate="true">{ amount }</p> }
           { !payable && <p className="pay-note" role="status" aria-live="polite">{ head?.note }</p> }
-          { verifying && state !== 'PENDING' && state !== 'UNAVAILABLE' && <Spinner size="md" tone="brand" /> }
+          { checking && state !== 'UNAVAILABLE' && <Spinner size="md" tone="brand" /> }
 
           { payable && receipt && <>
             <p className="pay-note" role="status">{ RETRY_NOTICE }</p>
