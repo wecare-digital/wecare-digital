@@ -1029,3 +1029,33 @@ def test_f009_multilingual_infant_and_privacy():
     assert baby_question('मुंबई से दिल्ली 22 dec 1 शिशु')
     assert safe_prompt('heading to kolkata from delhi 1234567890', date(2026, 12, 21)) is None
     assert safe_prompt('heading to kolkata from delhi tomorrow morning', date(2026, 12, 21))[0] == 'heading to A from B DATE'
+
+
+def test_f009_workspace_routing_readback_matches_gate():
+    row = dict(flight.CONTRACT, flowId=flight.FLOW_ID, status="PUBLISHED", metaStatus="PUBLISHED")
+    db = Mock()
+    config = dict(enabled=False, delivery="whatsapp_results", audience="all", keywords=["flight"])
+    def read(Key, **kwargs):
+        return {"Item": row if "flowId" in Key else {"configValue": {"flight_search": config}}}
+    db.Table.return_value.get_item.side_effect = read
+    sender = "15550101234"
+    status = flight.routing_controls(row, config)
+    assert status["state"] == "paused" and status["reason"] == "runtime_disabled"
+    assert not flight._published_enabled(db, sender)
+    assert status["configuredKeywords"] == ["flight"]
+    assert "flight search" in status["matchedKeywords"] and "air" in status["matchedKeywords"]
+    config.update(enabled=True, audience="test")
+    assert flight.routing_controls(row, config)["reason"] == "test_sender_not_configured"
+    assert not flight._published_enabled(db, sender)
+    config["testSenderSha256"] = flight.hashlib.sha256(sender.encode()).hexdigest()
+    status = flight.routing_controls(row, config)
+    assert status["state"] == "test_only"
+    assert "testSenderSha256" not in status and config["testSenderSha256"] not in json.dumps(status)
+    assert flight._published_enabled(db, sender)
+    assert not flight._published_enabled(db, "15550101235")
+    config["audience"] = "all"
+    assert flight.routing_controls(row, config)["state"] == "public"
+    assert flight._published_enabled(db, sender)
+    row["metaStatus"] = "DEPRECATED"
+    assert flight.routing_controls(row, config)["state"] == "paused"
+    assert not flight._published_enabled(db, sender)
