@@ -534,7 +534,7 @@
       },
       {
         "label": "Optional fare alerts",
-        "text": "If you ask for a fare alert, we store your email address, the route, dates, passengers and cabin of the search, and the amount you typed. We never store a fare. We use this only to email you when a fare for that search drops below your amount, and the email shows no price. The alert ends when you unsubscribe or expires after 30 days or at departure, whichever is first. Your address, search and amount are then removed. A record of your consent and withdrawal is kept for 180 days after you unsubscribe. To withdraw, use the unsubscribe link in any alert email.",
+        "text": "For WhatsApp fare alerts, we use your verified chat number, search details and target amount for one check within 24 hours. Sending the activation message replaces any previous WhatsApp fare alert. Reply STOP FARES to cancel. Unused setup codes expire in 10 minutes. WhatsApp alert records are scheduled for deletion at expiry. For existing email fare alerts, we store your email address, the route, dates, passengers and cabin of the search, and the amount you typed. We never store a fare. We use this only to email you when a fare for that search drops below your amount, and the email shows no price. The alert ends when you unsubscribe or expires after 30 days or at departure, whichever is first. Your address, search and amount are then removed. A record of your consent and withdrawal is kept for 180 days after you unsubscribe. To withdraw, use the unsubscribe link in any alert email.",
         "links": [
           {
             "label": "Privacy Policy",

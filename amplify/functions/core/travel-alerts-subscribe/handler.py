@@ -252,6 +252,10 @@ def validate(body: Any) -> Dict[str, Any]:
     email = body.get("email")
     if not isinstance(email, str) or len(email) > 254 or not EMAIL.match(email.strip()) or ".." in email:
         raise BadRequest("invalid email")
+    return dict(_validate_search(body), email=email.strip().lower())
+
+
+def _validate_search(body):
     origins, destinations, dates = _legs(body)
     adults, children = _count(body, "adults", 1), _count(body, "children", 0)
     infants = _count(body, "infants", 0)
@@ -264,7 +268,7 @@ def validate(body: Any) -> Dict[str, Any]:
     threshold = body.get("threshold")
     if isinstance(threshold, bool) or not isinstance(threshold, int) or not 1 <= threshold <= MAX_THRESHOLD:
         raise BadRequest("threshold must be a whole number")
-    return {"email": email.strip().lower(), "origins": origins, "destinations": destinations, "dates": dates,
+    return {"origins": origins, "destinations": destinations, "dates": dates,
             "adults": adults, "children": children, "infants": infants, "cabin": cabin,
             "currency": currency, "threshold": threshold}
 
@@ -335,6 +339,76 @@ def _item(s: Dict[str, Any], key: str, alert_id: str, secret_hash: str, now: int
     }
 
 
+WA_VERSION = "TRAVEL-ALERT-WA-SESSION-v1"
+WA_TEXT = ("Send me one WhatsApp fare alert for this search within 24 hours of activation. "
+           "Reply STOP FARES to cancel.")
+
+
+def _wa_mode():
+    return os.environ.get("TRAVEL_ALERTS_CHANNEL") == "whatsapp_session"
+
+
+def _prepare_wa(event, body):
+    if (not isinstance(body, dict) or body.get("channel") != "whatsapp_session"
+            or body.get("consentVersion") != WA_VERSION or body.get("consent") is not True
+            or "email" in body or "phone" in body):
+        raise BadRequest("WhatsApp consent required")
+    search = _validate_search(body)
+    seats = _count(body, "infantSeats", 0)
+    if (search["adults"] < 1 or seats + search["infants"] > search["adults"]
+            or seats + search["children"] + search["adults"] > 9):
+        raise BadRequest("invalid travellers")
+    _enforce_caps(event, _mac("wa-request", _client_ip(event))[:32])
+    now = int(time.time())
+    token = secrets.token_hex(16)
+    item = {"emailKey": {"S": "wa-pending:" + _mac("wa-code", token)}, "alertId": {"S": "setup"},
+            "status": {"S": "SETUP"}, "expiresAt": {"N": str(now + 600)},
+            "request": {"S": json.dumps(dict(search, infantSeats=seats))}}
+    _client("ddb").put_item(TableName=ALERTS_TABLE, Item=item, ConditionExpression="attribute_not_exists(alertId)")
+    return _response(event, 202, {"code": token})
+
+
+def _wa_command(event):
+    # Direct invocation by the authenticated inbox handler only, never HTTP body fields.
+    sender, command, stamp = event["waSender"], event["command"], event["receivedAt"]
+    now = int(time.time())
+    if (not re.fullmatch(r"[1-9][0-9]{6,14}", sender) or type(stamp) is not int
+            or not 0 <= now - stamp < 600):
+        raise BadRequest("invalid activation")
+    key = {"emailKey": {"S": "wa:" + _mac("wa-sender", sender)}, "alertId": {"S": "current"}}
+    db = _client("ddb")
+    if command == "STOP FARES":
+        db.delete_item(TableName=ALERTS_TABLE, Key=key)
+        return _response({}, 200, {"reply": "WhatsApp fare alerts stopped."})
+    if not _enabled() or not _wa_mode() or not re.fullmatch("[a-f0-9]{32}", command):
+        raise BadRequest("inactive")
+    setup = {"emailKey": {"S": "wa-pending:" + _mac("wa-code", command)}, "alertId": {"S": "setup"}}
+    draft = db.get_item(TableName=ALERTS_TABLE, Key=setup, ConsistentRead=True).get("Item", {})
+    if int(draft.get("expiresAt", {}).get("N", "0")) <= now:
+        raise BadRequest("expired")
+    s = _validate_search(json.loads(draft["request"]["S"]))
+    seats = json.loads(draft["request"]["S"])["infantSeats"]
+    departure = int(dt.datetime.fromisoformat(s["dates"][0] + "T00:00:00+05:30").timestamp())
+    expiry = min(stamp + 86400 - 120, departure)
+    next_check = now // 86400 * 86400 + 3 * 3600 + 1800
+    if next_check <= now:
+        next_check += 86400
+    if next_check >= expiry:
+        return _response({}, 200, {"reply": "No daily check fits before departure or chat expiry. No alert was set."})
+    item = {**key, "status": {"S": "ACTIVE"}, "channel": {"S": "whatsapp_session"},
+            "phone": {"S": sender}, "consentAt": {"N": str(stamp)}, "consentText": {"S": WA_TEXT},
+            "consentVersion": {"S": WA_VERSION}, "alertExpiresAt": {"N": str(expiry)},
+            "expiresAt": {"N": str(expiry)}, "notifyCount": {"N": "0"}, "infantSeats": {"N": str(seats)},
+            "searchHash": {"S": f"wa:{search_hash(s)}:{seats}"}, "revision": {"S": secrets.token_hex(16)}}
+    for field, value in s.items():
+        item[field] = {"N": str(value)} if isinstance(value, int) else {"S": ",".join(value) if isinstance(value, list) else value}
+    db.transact_write_items(TransactItems=[
+        {"Delete": {"TableName": ALERTS_TABLE, "Key": setup, "ConditionExpression": "expiresAt > :now",
+                    "ExpressionAttributeValues": {":now": {"N": str(now)}}}},
+        {"Put": {"TableName": ALERTS_TABLE, "Item": item}}])
+    return _response({}, 200, {"reply": "Fare alert active for the next daily check. Reply STOP FARES to cancel."})
+
+
 def subscribe(event: Dict[str, Any]) -> Dict[str, Any]:
     raw = event.get("body") or ""
     if event.get("isBase64Encoded"):
@@ -349,6 +423,8 @@ def subscribe(event: Dict[str, Any]) -> Dict[str, Any]:
         body = json.loads(raw)
     except ValueError:
         raise BadRequest("invalid body")
+    if _wa_mode():
+        return _prepare_wa(event, body)
     s = validate(body)
     key = email_key(s["email"])
     _enforce_caps(event, key)
@@ -385,7 +461,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     method = (((event.get("requestContext") or {}).get("http") or {}).get("method") or "").upper()
     path = (event.get("rawPath") or "").rstrip("/")
     try:
+        if set(event) == {"waSender", "command", "receivedAt"}:
+            return _wa_command(event)
         if method == "GET" and path.endswith("/travel/alerts/status"):
+            if _wa_mode():
+                return _response(event, 200, {"enabled": _enabled(), "channel": "whatsapp_session"})
             return _response(event, 200, {"enabled": _enabled()})
         if not _enabled():
             return _response(event, 404, {"error": "disabled"})

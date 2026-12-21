@@ -794,3 +794,65 @@ def test_deploy_leaves_alias_when_code_unchanged_or_absent():
     none = _AliasLam(alias=None)
     _deploy_module().move_live_alias(none, "f")
     assert none.published == [] and none.moved == []
+
+
+def test_whatsapp_setup_requires_fresh_consent_and_no_address(sub, monkeypatch):
+    monkeypatch.setenv("TRAVEL_ALERTS_CHANNEL", "whatsapp_session")
+    assert json.loads(sub.handler(_get("/travel/alerts/status"), None)["body"])["channel"] == "whatsapp_session"
+    assert sub.handler(_post(_body()), None)["statusCode"] == 400
+    body = _body(channel="whatsapp_session", consentVersion=sub.WA_VERSION, infantSeats=1)
+    del body["email"]
+    for over in ({"consent": False}, {"phone": "123"}, {"infants": 1}, {"email": "test@example.com"}):
+        assert sub.handler(_post(dict(body, **over)), None)["statusCode"] == 400
+    response = sub.handler(_post(body), None)
+    assert response["statusCode"] == 202
+    code = json.loads(response["body"])["code"]
+    assert len(code) == 32 and code not in str(sub._ddb.items)
+    assert not sub._ses.sent
+    assert sub.handler(_post({"waSender": "15550101234", "command": code, "receivedAt": 1}), None)["statusCode"] == 400
+
+
+def test_wa_activation_stop_and_expiry(sub, monkeypatch):
+    from unittest.mock import Mock
+    monkeypatch.setenv("TRAVEL_ALERTS_CHANNEL", "whatsapp_session")
+    now = int(sub.time.time()) // 86400 * 86400 + 6 * 3600
+    monkeypatch.setattr(sub.time, "time", lambda: now)
+    body = _body(channel="whatsapp_session", consentVersion=sub.WA_VERSION, infantSeats=1)
+    del body["email"]
+    code = json.loads(sub.handler(_post(body), None)["body"])["code"]
+    sub._ddb.transact_write_items = Mock()
+    event = {"waSender": "15550101234", "command": code, "receivedAt": now}
+    assert sub.handler(event, None)["statusCode"] == 200
+    tx = sub._ddb.transact_write_items.call_args.kwargs["TransactItems"]
+    assert "expiresAt >" in tx[0]["Delete"]["ConditionExpression"]
+    row = tx[1]["Put"]["Item"]
+    assert row["phone"]["S"] == event["waSender"] and row["infantSeats"]["N"] == "1"
+    assert int(row["alertExpiresAt"]["N"]) < now + 86400
+    assert "email" not in row and row["channel"]["S"] == "whatsapp_session"
+    assert sub.handler(dict(event, command="STOP FARES"), None)["statusCode"] == 200
+    assert sub._ddb.calls[-1][1]["Key"]["emailKey"] == row["emailKey"]
+    monkeypatch.setattr(sub.time, "time", lambda: now + 601)
+    assert sub.handler(dict(event, receivedAt=now+601), None)["statusCode"] == 400
+
+
+def test_wa_runner_does_not_use_ses_or_send_after_expiry(run, monkeypatch):
+    import io
+    from unittest.mock import Mock
+    monkeypatch.setenv("TRAVEL_ALERTS_CHANNEL", "whatsapp_session")
+    now = int(run.time.time())
+    item = _alert(run, channel="whatsapp_session", phone="15550101234", consentAt=now-50,
+                  consentVersion="TRAVEL-ALERT-WA-SESSION-v1", revision="r", infantSeats=1)
+    del item["email"]
+    run._ddb.scan_items = [item]
+    client = Mock()
+    client.invoke.return_value = {"Payload": io.BytesIO(b'{"statusCode":200}')}
+    monkeypatch.setattr(run.boto3, "client", lambda *a, **kw: client)
+    calls = _upstream(run, monkeypatch, [(200, _offer(6000), None)])
+    assert run.run(now=now)["notified"] == 1
+    assert "infants_with_seat=1" in calls[0]
+    payload = json.loads(client.invoke.call_args.kwargs["Payload"])
+    assert payload["path"].endswith("/send/text") and "6000" not in str(payload)
+    assert not run._ses.sent
+    item["consentAt"] = {"N": str(now-86400)}
+    assert run.run(now=now)["notified"] == 0
+    client.invoke.assert_called_once()

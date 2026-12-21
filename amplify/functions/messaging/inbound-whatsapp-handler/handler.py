@@ -1342,6 +1342,35 @@ def _apply_revoke(message: Dict, contact_id: str, revoke_message_id: str,
                                        'requestId': request_id}))
 
 
+def _fare_alert_command(message):
+    if os.environ.get("TRAVEL_ALERTS_CHANNEL") != "whatsapp_session" or message.get("type") != "text":
+        return False
+    text = str((message.get("text") or {}).get("body") or "").strip()
+    match = re.fullmatch(r"FARE ALERT ([a-f0-9]{32})", text, re.I)
+    if not match and text.upper() != "STOP FARES":
+        return False
+    sender = str(message.get("from") or "").lstrip("+")
+    try:
+        stamp = int(message.get("timestamp") or 0)
+        if not re.fullmatch("[1-9][0-9]{6,14}", sender) or not 0 <= time.time() - stamp < 600:
+            return True
+        event = {"waSender": sender, "command": match[1].lower() if match else "STOP FARES", "receivedAt": stamp}
+        result = lambda_client.invoke(FunctionName="wecare-travel-alerts-subscribe:live",
+                                      InvocationType="RequestResponse", Payload=json.dumps(event).encode())
+        response = json.load(result["Payload"])
+        body = json.loads(response.get("body", "{}"))
+        reply = body.get("reply") if response.get("statusCode") == 200 else None
+        if not reply:
+            reply = "We couldn’t confirm this request. Please try again."
+        MetaGraphClient().graph_api(
+            f'{PHONE1_META_ID}/messages', method="POST", phone_id=PHONE1_META_ID,
+            payload={"messaging_product": "whatsapp", "to": sender, "type": "text", "text": {"body": reply}},
+            single_attempt=True)
+    except Exception:
+        logger.warning('{"event":"fare_alert_command_failed"}')
+    return True
+
+
 def _flight_session_reply(message, form, invalid=False):
     """Same-chat only, after inbox dedup. Never retry an ambiguous Graph send."""
     try:
@@ -1987,6 +2016,9 @@ def _process_message(
     if _flight_data is not None:
         _update_contact_timestamp(contact_id, now, wamid=whatsapp_message_id or '')
         _flight_session_reply(message, _flight_form, invalid=not _flight_form)
+        return
+    if _flight_origin and _fare_alert_command(message):
+        _update_contact_timestamp(contact_id, now, wamid=whatsapp_message_id or '')
         return
     if _flight_origin and flight_search_response.PAGE.fullmatch(flight_search_response.action_id(message)):
         _update_contact_timestamp(contact_id, now, wamid=whatsapp_message_id or '')

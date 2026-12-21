@@ -179,7 +179,7 @@ def search_query(a: Dict[str, Any]) -> str:
         "origins=" + urllib.parse.quote(a["origins"], safe=","), "destinations=" + urllib.parse.quote(a["destinations"], safe=","),
         "dates=" + a["dates"],
         "locale=en-IN", "flow=NETWORK", f"adults={a['adults']}", f"children={a['children']}",
-        f"infants={a['infants']}", "infants_with_seat=0", f"travel_class={a['cabin']}",
+        f"infants={a['infants']}", f"infants_with_seat={a.get('infantSeats', 0)}", f"travel_class={a['cabin']}",
         f"currency={urllib.parse.quote(a['currency'], safe='')}", "number_of_results=1",
         "disable_deep_links=TRUE"])
 
@@ -335,6 +335,37 @@ def _mark_notified(a: Dict[str, Any], now: int) -> None:
                                    ":one": {"N": "1"}})
 
 
+def _notify_whatsapp(a):
+    """Claim once before calling the sender. A cancelled or replaced watch must never send."""
+    from botocore.config import Config
+    now = int(time.time())
+    if (a.get("consentVersion") != "TRAVEL-ALERT-WA-SESSION-v1"
+            or not re.fullmatch("[1-9][0-9]{6,14}", a.get("phone", ""))
+            or not 0 <= now - a["consentAt"] < 86400 - 120 or now >= a["alertExpiresAt"]):
+        return False
+    _client("ddb").update_item(
+        TableName=ALERTS_TABLE, Key={"emailKey": {"S": a["emailKey"]}, "alertId": {"S": a["alertId"]}},
+        ConditionExpression="#s = :active AND revision = :revision AND alertExpiresAt > :now AND notifyCount = :zero",
+        UpdateExpression="SET #s = :claimed, notifyCount = :one REMOVE phone, origins, destinations, dates, "
+                         "adults, children, infants, infantSeats, cabin, currency, threshold, searchHash",
+        ExpressionAttributeNames={"#s": "status"},
+        ExpressionAttributeValues={":active": {"S": "ACTIVE"}, ":claimed": {"S": "CLAIMED"},
+                                   ":revision": {"S": a["revision"]}, ":now": {"N": str(now)},
+                                   ":zero": {"N": "0"}, ":one": {"N": "1"}})
+    text = "*Fare alert*\nA fare for your saved search fell below your target. Send FLIGHT to check current options."
+    event = {"httpMethod": "POST", "path": "/wa-business/messages/send/text",
+             "body": json.dumps({"to": a["phone"], "phoneId": "1016149501586345", "text": text})}
+    client = boto3.client("lambda", region_name=REGION, config=Config(
+        connect_timeout=2, read_timeout=10, retries={"total_max_attempts": 1}))
+    if time.time() >= a["alertExpiresAt"]:
+        return False
+    reply = client.invoke(FunctionName="wecare-whatsapp-business-api:live", InvocationType="RequestResponse",
+                          Payload=json.dumps(event).encode())
+    if reply.get("FunctionError") or not 200 <= json.load(reply["Payload"])["statusCode"] < 300:
+        raise RuntimeError("Fare alert not acknowledged")
+    return True
+
+
 def run(now: Optional[int] = None, sleep=time.sleep, deadline_ok=lambda: True) -> Dict[str, Any]:
     """One pass. Returns counts only."""
     now = int(time.time()) if now is None else now
@@ -343,6 +374,12 @@ def run(now: Optional[int] = None, sleep=time.sleep, deadline_ok=lambda: True) -
     due: Dict[str, List[Dict[str, Any]]] = {}
     for a in load_alerts():
         stats["loaded"] += 1
+        if a.get("channel") == "whatsapp_session":
+            if (os.environ.get("TRAVEL_ALERTS_CHANNEL") != "whatsapp_session" or
+                    a["status"] != "ACTIVE" or a.get("alertExpiresAt", 0) <= now or a.get("notifyCount", 0)):
+                continue  # TTL removes the item. Do not retire a replacement from a stale scan.
+        elif a.get("channel", "email") != "email":
+            continue
         if a.get("alertExpiresAt", 0) <= now or a.get("notifyCount", 0) >= MAX_NOTIFICATIONS:
             _retire(a, "EXPIRED", now)
             stats["retired"] += 1
@@ -371,6 +408,10 @@ def run(now: Optional[int] = None, sleep=time.sleep, deadline_ok=lambda: True) -
         for a in group:
             if price < a["threshold"]:
                 try:
+                    if a.get("channel") == "whatsapp_session":
+                        if _notify_whatsapp(a):
+                            stats["notified"] += 1
+                        continue
                     send_alert(a["email"], a, f"{API}/travel/alerts/unsubscribe?t={unsubscribe_token(a['emailKey'], a['alertId'])}")
                     _mark_notified(a, now)
                     stats["notified"] += 1
