@@ -185,6 +185,13 @@ export function publicPolicyDetailsForRoute( pathname: string ): PublicPolicyCop
     disclaimer: 'This material provides general legal information. Verify the original sources and consult a qualified professional about your circumstances.',
   };
 
+  // The Rail enquiry destinations are information-only. Their substantive rows
+  // come from productDataPolicies.json; do not render purchase or delivery terms.
+  if ( [ 'pnr-status', 'live-train-status', 'seat-availability', 'trains-between-stations', 'train-schedule', 'train-fare', 'live-station-status', 'coach-position' ]
+    .some( slug => pathname === '/elsewhere/rail/' + slug ) ) return {
+    shipping: '', returns: '', refunds: '', disclaimer: '',
+  };
+
   if ( pathname === '/post/[slug]' ) return BLOG_POST_POLICY;
   if ( pathname === '/orders/request' ) return PAGE_POLICY[ '/checkout' ];
 
