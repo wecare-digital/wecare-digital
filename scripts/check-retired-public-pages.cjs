@@ -276,6 +276,25 @@ if (!notFoundSource.includes('noindex, follow') || !notFoundSource.includes('loc
     || !notFoundSource.includes('href="/"') || /Page not found|<h1/.test(notFoundSource)) {
   failures.push('Missing URLs must go directly Home without an error screen');
 }
+// Retired web request forms are not public documents, including their legacy
+// aliases. Keep the actual shared private path for payment recovery/Vault.
+const retiredRequestForms = ['submit-request','request-amendment','drop-docs','shipments-track',
+  'request-pickup','leave-review','subscribe','referral'];
+for (const slug of retiredRequestForms) {
+  for (const route of ['/' + slug, '/orders/' + slug, '/shop/' + slug]) {
+    if (catalogueRoutes.has(route) || approvedPublicRoutes.has(route) || publicFileRoutes.has(route))
+      failures.push('Retired request form reappeared: ' + route);
+  }
+}
+if (catalogueRoutes.has('/orders/request') || approvedPublicRoutes.has('/orders/request'))
+  failures.push('Private order request recovery must not appear in the sitemap');
+const cutover = fs.readFileSync(path.join(root, 'src/lib/websiteRequestCutover.ts'), 'utf8');
+const blocked = new Set([...((cutover.split('WHATSAPP_ONLY_REQUESTS = [')[1] || '').split('] as const')[0]).matchAll(/'([a-z-]+)'/g)].map(m => m[1]));
+if (blocked.size !== retiredRequestForms.length || retiredRequestForms.some(slug => !blocked.has(slug)))
+  failures.push('Website request retirement list differs from the approved eight forms');
+const retiredComponent = fs.readFileSync(path.join(root, 'src/components/orders/RetiredRequestNotFound.tsx'), 'utf8');
+if (!retiredComponent.includes("../../pages/404"))
+  failures.push('Retired form links must use the normal 404 behavior');
 const retiredFlightPath = '/elsewhere/air';
 const flightPath = '/elsewhere/flight';
 if (catalogueRoutes.has(retiredFlightPath) || approvedPublicRoutes.has(retiredFlightPath)
@@ -406,4 +425,5 @@ if (failures.length) {
   console.error('Retired public page guard FAILED:\n' + failures.map(x => ' - ' + x).join('\n'));
   process.exit(1);
 }
+require('node:child_process').execFileSync(process.execPath, ['--test', path.join(root, 'scripts/test_website_request_cutover.mjs')], { cwd: root, stdio: 'inherit' });
 console.log('Retired public page guard passed: no standalone pages or obsolete designs');

@@ -7,6 +7,8 @@ import Button from '../../components/ui/Button';
 import RotatingHero from '../../components/RotatingHero';
 import { CHECKOUT_REQUEST_HERO } from '../../content/checkoutHero';
 import OrderServiceFrame from '../../components/orders/OrderServiceFrame';
+import RetiredRequestNotFound from '../../components/orders/RetiredRequestNotFound';
+import { isWhatsAppOnlyRequest, needsLegacyPaymentRecovery } from '../../lib/websiteRequestCutover';
 import CustomerAccountActions from '../../components/orders/CustomerAccountActions';
 import OrderServiceForm, { type AttachedService } from '../../components/orders/OrderServiceForm';
 import SubmitRequestJourney from '../../components/orders/SubmitRequestJourney';
@@ -119,7 +121,9 @@ function RequestBody ( { selection }: { selection: RequestSelection } ): React.R
   const panel = ( heading: string, children: React.ReactNode ) => <OrderServiceFrame title={ title } heading={ heading }><div className="osf-fields">{ children }{ back }</div></OrderServiceFrame>;
   if ( !token || state === 'loading' ) return panel( 'Loading…', <p role="status">Checking your account.</p> );
   if ( state === 'error' ) return panel( 'Request unavailable', <><p role="alert">Could not verify your orders.</p><Button type="button" className="osf-action" variant="secondary" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Try again</Button></> );
-  if ( paid && selection.order ) return <SubmitRequestJourney orderNumber={ selection.order } service={ selection.action as 'submit-request' | 'request-amendment' | 'request-pickup' }
+  if ( isWhatsAppOnlyRequest( selection.action ) && !( needsLegacyPaymentRecovery( selection.action ) && selection.order ) )
+    return <RetiredRequestNotFound />;
+  if ( paid && selection.order ) return <SubmitRequestJourney recoveryOnly orderNumber={ selection.order } service={ selection.action as 'submit-request' | 'request-amendment' | 'request-pickup' }
     accessToken={ token } onDone={ done } onExpired={ expire } />;
   if ( ( needsOrder( selection.action ) || selection.order ) && !linked ) return panel( selection.order ? 'Order unavailable' : 'Choose an order', <>
     { selection.order ? <p role="status">This order could not be found in your verified history.</p> : rows.map( row => <Link key={ row.orderNumber } className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" href={ requestHref( { action: selection.action, order: row.orderNumber } ) }>{ row.orderNumber }</Link> ) }
@@ -160,6 +164,9 @@ export default function OrderRequestPage (): React.ReactElement {
       const selected = parseRequestSelection( window.location.hash );
       setResolved( false );
       setSelection( null );
+      if ( selected && isWhatsAppOnlyRequest( selected.action ) && !( needsLegacyPaymentRecovery( selected.action ) && selected.order ) ) {
+        setSelection( selected ); setResolved( true ); return;
+      }
       void ( async () => {
         const session = getSession() || await restoreSession().catch( () => null );
         if ( current !== revision ) return;
@@ -180,6 +187,7 @@ export default function OrderRequestPage (): React.ReactElement {
   // The static export and unresolved session render no service-specific hero,
   // loading panel, form or price. A valid session is required to mount them.
   if ( !resolved ) return <><Head><title>WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head><main aria-busy="true"><h1 style={ { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' } }>Request</h1></main></>;
+  if ( selection && isWhatsAppOnlyRequest( selection.action ) && !( needsLegacyPaymentRecovery( selection.action ) && selection.order ) ) return <RetiredRequestNotFound />;
   if ( selection?.action === 'review-pay' && selection.invoice ) return <CheckoutDue key={ selection.invoice } invoiceId={ selection.invoice } requestPage />;
   return <>
     <Head><title>{ isVault ? 'Vault | WECARE.DIGITAL' : 'Request | WECARE.DIGITAL' }</title><meta name="robots" content="noindex,nofollow" /></Head>

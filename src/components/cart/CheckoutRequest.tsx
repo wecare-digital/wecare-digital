@@ -32,7 +32,7 @@ export default function CheckoutRequest ( { orderNumber, service = 'submit-reque
   return <>
     <Head><title>Checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
     <RotatingHero { ...CHECKOUT_REQUEST_HERO } compact mobileFoundation ariaLabel={ PAID_ORDER_SERVICES[ service ].title + " checkout" }>
-      { token ? <SubmitRequestJourney key={ token + ':' + orderNumber + ':' + service } orderNumber={ orderNumber } service={ service }
+      { token ? <SubmitRequestJourney recoveryOnly key={ token + ':' + orderNumber + ':' + service } orderNumber={ orderNumber } service={ service }
         accessToken={ token } onDone={ () => { void Router.push( '/orders/' ); } }
         onExpired={ () => { clearSession(); signIn( orderNumber, service ); } } />
         : <section className="unified-checkout-container public-auth-task-container request-loading" data-public-task-frame="checking"><p role="status">Loading…</p><Link href="/orders/" className="auth-action" data-wc-action="secondary" data-wc-action-arrow="">Done</Link></section> }

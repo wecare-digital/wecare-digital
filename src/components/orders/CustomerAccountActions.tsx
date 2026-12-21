@@ -7,9 +7,9 @@ import ActionLink from '../ui/ActionLink';
  * keep the scoped specificity through [data-wc-action]. */
 export default function CustomerAccountActions ( { active }: { active?: RequestAction } ): React.ReactElement {
   return <nav className="customer-account-actions" aria-label="Customer account actions">
-    <ActionLink variant="secondary" href={ requestHref( { action: 'subscribe' } ) } aria-label="Subscribe" title="Subscribe" aria-current={ active === 'subscribe' || active === 'customer-information' ? 'page' : undefined }>
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 20h4" /></svg>
-      <span>Subscribe</span>
+    <ActionLink variant="secondary" href={ requestHref( { action: 'customer-information' } ) } aria-label="Customer Information" title="Customer Information" aria-current={ active === 'customer-information' ? 'page' : undefined }>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2M16 5a4 4 0 1 1-8 0 4 4 0 0 1 8 0" /></svg>
+      <span>Customer Information</span>
     </ActionLink>
     <style jsx>{`
       .customer-account-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;max-width:100%;margin:0}
