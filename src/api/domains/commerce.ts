@@ -795,6 +795,8 @@ export interface FlowLaunchStatus {
   registryProblems: string[];
   runtime: { enabled: boolean; keywords: string[]; entryMode: string; flowId: string; configured: boolean; readError: string };
   keywordLaunch: FlowLaunchDecision;
+  /** F009-specific delivery and audience gate. No sender grant or private data. */
+  flightRouting?: { state: 'paused' | 'test_only' | 'public'; reason: string; audience: 'all' | 'test' | 'unknown'; delivery: 'whatsapp_results' | 'unconfigured'; matchedKeywords: string[]; configuredKeywords: string[] };
   session: { ttlSeconds: number };
   endpoint: string;
 }
