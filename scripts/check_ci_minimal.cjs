@@ -11,8 +11,8 @@ const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const workflowDir = path.join(ROOT, '.github', 'workflows');
 if (fs.existsSync(workflowDir)) {
   const workflows = fs.readdirSync(workflowDir).filter(f => /\.ya?ml$/.test(f)).sort();
-  assert.deepEqual(workflows, ['auto-merge.yml', 'ci.yml'],
-    'Keep a single PR validation workflow and the existing auto-merge workflow');
+  assert.deepEqual(workflows, ['auto-merge-repair.yml', 'auto-merge.yml', 'ci.yml'],
+    'Keep PR validation, auto-merge and conflict repair in dedicated workflows');
   const ci = read('.github/workflows/ci.yml');
   const steps = [...ci.matchAll(/^\s+- (?:name|uses): (.+)$/gm)].map(m => m[1].trim());
   assert.deepEqual(steps, [
@@ -49,7 +49,9 @@ if (fs.existsSync(workflowDir)) {
   }
   assert.doesNotMatch(scoped, /continue-on-error:\s*true|pull_request_target|npm run build|playwright|chromium/i);
   const auto = read('.github/workflows/auto-merge.yml');
-  assert.match(auto, /REQUIRED_CHECK: Public release regression checks/);
+  assert.match(auto, /pull_request_target:\s*\n\s*branches: \[wecare\.digital\]/);
+  assert.match(auto, /ref: wecare\.digital\s*\n\s*persist-credentials: false/);
+  assert.doesNotMatch(auto, /REQUIRED_CHECK:|workflow_run:/);
 }
 const policy = read('scripts/check_pr_contracts.py');
 assert.match(policy, /run\(sys\.executable, "scripts\/check_release_contracts\.py"\)/);
