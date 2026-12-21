@@ -82,13 +82,21 @@ class ShopCards(HTMLParser):
             if self.card is not None:
                 self.article_depth += 1
             elif 'shop-card' in classes:
-                self.card = {'slug': attrs.get('data-shop-slug'), 'links': [], 'descriptions': []}
+                self.card = {
+                    'slug': attrs.get('data-shop-slug'),
+                    'discovery': attrs.get('data-shop-discovery'),
+                    'links': [],
+                    'actions': [],
+                    'descriptions': [],
+                }
                 self.article_depth = 1
         if self.card is None:
             return
         if tag == 'p' and 'shop-card-tag' in classes:
             self.card['descriptions'].append('')
             self.in_description = True
+        if tag == 'button' and 'shop-card-action' in classes:
+            self.card['actions'].append('disabled' in attrs)
         if tag == 'a':
             self.card['links'].append((attrs.get('href') or '', 'shop-card-action' in classes))
 
@@ -142,7 +150,13 @@ def check_shop_cards(html, retired_slugs):
                 or len(descriptions[0].strip().encode('utf-16-le')) // 2 > 50):
             failures.append(f'{prefix}: expected one description of 1-50 characters')
         links = card['links']
-        if len(links) != 1 or not links[0][1]:
+        pending_id = bool(slug and slug.startswith('pending:/'))
+        pending_status = card['discovery'] == 'Coming soon'
+        if pending_id or pending_status:
+            if not (pending_id and pending_status and not links and card['actions'] == [True]):
+                failures.append(f'{prefix}: pending card requires exactly one disabled action and no links')
+            continue
+        if len(links) != 1 or not links[0][1] or card['actions']:
             failures.append(f'{prefix}: expected exactly one Open link')
             continue
         href = links[0][0]
@@ -155,12 +169,21 @@ def check_shop_cards(html, retired_slugs):
 
 def check_shop_card_contract():
     """Exercise the generic release gate without a build or AWS credentials."""
-    def card(slug='product', description='Short description', href='/product/', extra=''):
+    def card(slug='product', description='Short description', href='/product/', extra='', discovery=''):
         link = '' if href is None else f'<a class="shop-card-action" href="{href}">Open</a>'
-        return (f'<article class="shop-card" data-shop-slug="{slug}">'
+        return (f'<article class="shop-card" data-shop-slug="{slug}" data-shop-discovery="{discovery}">'
                 f'<h2>Product</h2><p class="shop-card-tag">{description}</p>{link}{extra}</article>')
 
+    pending = dict(slug='pending:/rail/', href=None, discovery='Coming soon')
+    disabled = '<button class="shop-card-action" disabled>Coming soon</button>'
     cases = [
+        ('pending card', card(**pending, extra=disabled), None),
+        ('pending with active button', card(**pending, extra=disabled.replace(' disabled', '')),
+         'requires exactly one disabled action and no links'),
+        ('pending with a link', card(**pending, extra=disabled + '<a href="/rail/">Open</a>'),
+         'requires exactly one disabled action and no links'),
+        ('active identity with pending status', card(href=None, discovery='Coming soon', extra=disabled),
+         'requires exactly one disabled action and no links'),
         ('valid', card(description='x' * 50), None),
         ('planned page', card(slug='draft', href='/draft/'), None),
         ('Orders action', card(href='/orders/#request=submit-request'), None),
