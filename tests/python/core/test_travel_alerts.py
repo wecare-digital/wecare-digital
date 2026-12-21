@@ -797,10 +797,10 @@ def test_deploy_leaves_alias_when_code_unchanged_or_absent():
 
 
 def test_whatsapp_setup_requires_fresh_consent_and_no_address(sub, monkeypatch):
-    monkeypatch.setenv("TRAVEL_ALERTS_CHANNEL", "whatsapp_session")
-    assert json.loads(sub.handler(_get("/travel/alerts/status"), None)["body"])["channel"] == "whatsapp_session"
+    monkeypatch.setenv("TRAVEL_ALERTS_CHANNEL", "whatsapp_fare")
+    assert json.loads(sub.handler(_get("/travel/alerts/status"), None)["body"])["channel"] == "whatsapp_fare"
     assert sub.handler(_post(_body()), None)["statusCode"] == 400
-    body = _body(channel="whatsapp_session", consentVersion=sub.WA_VERSION, infantSeats=1)
+    body = _body(channel="whatsapp_fare", consentVersion=sub.WA_VERSION, infantSeats=1)
     del body["email"]
     for over in ({"consent": False}, {"phone": "123"}, {"infants": 1}, {"email": "test@example.com"}):
         assert sub.handler(_post(dict(body, **over)), None)["statusCode"] == 400
@@ -814,10 +814,10 @@ def test_whatsapp_setup_requires_fresh_consent_and_no_address(sub, monkeypatch):
 
 def test_wa_activation_stop_and_expiry(sub, monkeypatch):
     from unittest.mock import Mock
-    monkeypatch.setenv("TRAVEL_ALERTS_CHANNEL", "whatsapp_session")
+    monkeypatch.setenv("TRAVEL_ALERTS_CHANNEL", "whatsapp_fare")
     now = int(sub.time.time()) // 86400 * 86400 + 6 * 3600
     monkeypatch.setattr(sub.time, "time", lambda: now)
-    body = _body(channel="whatsapp_session", consentVersion=sub.WA_VERSION, infantSeats=1)
+    body = _body(channel="whatsapp_fare", consentVersion=sub.WA_VERSION, infantSeats=1)
     del body["email"]
     code = json.loads(sub.handler(_post(body), None)["body"])["code"]
     sub._ddb.transact_write_items = Mock()
@@ -827,8 +827,8 @@ def test_wa_activation_stop_and_expiry(sub, monkeypatch):
     assert "expiresAt >" in tx[0]["Delete"]["ConditionExpression"]
     row = tx[1]["Put"]["Item"]
     assert row["phone"]["S"] == event["waSender"] and row["infantSeats"]["N"] == "1"
-    assert int(row["alertExpiresAt"]["N"]) < now + 86400
-    assert "email" not in row and row["channel"]["S"] == "whatsapp_session"
+    assert now + 8 * 86400 < int(row["alertExpiresAt"]["N"]) < now + 11 * 86400
+    assert "email" not in row and row["channel"]["S"] == "whatsapp_fare"
     assert sub.handler(dict(event, command="STOP FARES"), None)["statusCode"] == 200
     assert sub._ddb.calls[-1][1]["Key"]["emailKey"] == row["emailKey"]
     monkeypatch.setattr(sub.time, "time", lambda: now + 601)
@@ -838,10 +838,10 @@ def test_wa_activation_stop_and_expiry(sub, monkeypatch):
 def test_wa_runner_does_not_use_ses_or_send_after_expiry(run, monkeypatch):
     import io
     from unittest.mock import Mock
-    monkeypatch.setenv("TRAVEL_ALERTS_CHANNEL", "whatsapp_session")
+    monkeypatch.setenv("TRAVEL_ALERTS_CHANNEL", "whatsapp_fare")
     now = int(run.time.time())
-    item = _alert(run, channel="whatsapp_session", phone="15550101234", consentAt=now-50,
-                  consentVersion="TRAVEL-ALERT-WA-SESSION-v1", revision="r", infantSeats=1)
+    item = _alert(run, channel="whatsapp_fare", phone="15550101234", consentAt=now-29*86400,
+                  consentVersion="TRAVEL-ALERT-WA-30D-v1", revision="r", infantSeats=1)
     del item["email"]
     run._ddb.scan_items = [item]
     client = Mock()
@@ -851,8 +851,10 @@ def test_wa_runner_does_not_use_ses_or_send_after_expiry(run, monkeypatch):
     assert run.run(now=now)["notified"] == 1
     assert "infants_with_seat=1" in calls[0]
     payload = json.loads(client.invoke.call_args.kwargs["Payload"])
-    assert payload["path"].endswith("/send/text") and "6000" not in str(payload)
+    assert payload["path"].endswith("/send/template") and "6000" not in str(payload)
     assert not run._ses.sent
-    item["consentAt"] = {"N": str(now-86400)}
+    assert json.loads(payload["body"]) == {"to": "15550101234", "phoneId": "1016149501586345",
+                                           "templateName": "wecare_flight_fare_alert_v1", "language": "en"}
+    item["consentAt"] = {"N": str(now-30*86400)}
     assert run.run(now=now)["notified"] == 0
     client.invoke.assert_called_once()

@@ -339,17 +339,17 @@ def _item(s: Dict[str, Any], key: str, alert_id: str, secret_hash: str, now: int
     }
 
 
-WA_VERSION = "TRAVEL-ALERT-WA-SESSION-v1"
-WA_TEXT = ("Send me one WhatsApp fare alert for this search within 24 hours of activation. "
+WA_VERSION = "TRAVEL-ALERT-WA-30D-v1"
+WA_TEXT = ("Send me one WhatsApp fare alert for this search within 30 days of activation or before departure, whichever comes first. "
            "Reply STOP FARES to cancel.")
 
 
 def _wa_mode():
-    return os.environ.get("TRAVEL_ALERTS_CHANNEL") == "whatsapp_session"
+    return os.environ.get("TRAVEL_ALERTS_CHANNEL") == "whatsapp_fare"
 
 
 def _prepare_wa(event, body):
-    if (not isinstance(body, dict) or body.get("channel") != "whatsapp_session"
+    if (not isinstance(body, dict) or body.get("channel") != "whatsapp_fare"
             or body.get("consentVersion") != WA_VERSION or body.get("consent") is not True
             or "email" in body or "phone" in body):
         raise BadRequest("WhatsApp consent required")
@@ -389,13 +389,13 @@ def _wa_command(event):
     s = _validate_search(json.loads(draft["request"]["S"]))
     seats = json.loads(draft["request"]["S"])["infantSeats"]
     departure = int(dt.datetime.fromisoformat(s["dates"][0] + "T00:00:00+05:30").timestamp())
-    expiry = min(stamp + 86400 - 120, departure)
+    expiry = min(stamp + 30 * 86400, departure)
     next_check = now // 86400 * 86400 + 3 * 3600 + 1800
     if next_check <= now:
         next_check += 86400
     if next_check >= expiry:
-        return _response({}, 200, {"reply": "No daily check fits before departure or chat expiry. No alert was set."})
-    item = {**key, "status": {"S": "ACTIVE"}, "channel": {"S": "whatsapp_session"},
+        return _response({}, 200, {"reply": "Your trip starts before the next fare check. No alert was set."})
+    item = {**key, "status": {"S": "ACTIVE"}, "channel": {"S": "whatsapp_fare"},
             "phone": {"S": sender}, "consentAt": {"N": str(stamp)}, "consentText": {"S": WA_TEXT},
             "consentVersion": {"S": WA_VERSION}, "alertExpiresAt": {"N": str(expiry)},
             "expiresAt": {"N": str(expiry)}, "notifyCount": {"N": "0"}, "infantSeats": {"N": str(seats)},
@@ -406,7 +406,7 @@ def _wa_command(event):
         {"Delete": {"TableName": ALERTS_TABLE, "Key": setup, "ConditionExpression": "expiresAt > :now",
                     "ExpressionAttributeValues": {":now": {"N": str(now)}}}},
         {"Put": {"TableName": ALERTS_TABLE, "Item": item}}])
-    return _response({}, 200, {"reply": "Fare alert active for the next daily check. Reply STOP FARES to cancel."})
+    return _response({}, 200, {"reply": "Fare alert active for up to 30 days or until departure. Reply STOP FARES to cancel."})
 
 
 def subscribe(event: Dict[str, Any]) -> Dict[str, Any]:
@@ -465,7 +465,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             return _wa_command(event)
         if method == "GET" and path.endswith("/travel/alerts/status"):
             if _wa_mode():
-                return _response(event, 200, {"enabled": _enabled(), "channel": "whatsapp_session"})
+                return _response(event, 200, {"enabled": _enabled(), "channel": "whatsapp_fare"})
             return _response(event, 200, {"enabled": _enabled()})
         if not _enabled():
             return _response(event, 404, {"error": "disabled"})

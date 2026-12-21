@@ -6,7 +6,7 @@ import { ALERT_CONSENT_TEXT, ALERT_CONSENT_VERSION, buildAlertPayload, outcomeOf
 const search = { origins: ['DEL', 'BOM'], destinations: ['BOM', 'DEL'], dates: ['2999-01-01', '2999-01-08'], adults: 1, children: 0, infants: 0, cabin: 'ECONOMY', currency: 'INR' };
 
 test('the form shows only for an explicit enabled:true', () => {
-  assert.equal(parseStatus({ enabled: true, channel: 'whatsapp_session' }), true);
+  assert.equal(parseStatus({ enabled: true, channel: 'whatsapp_fare' }), true);
   assert.equal(parseStatus({ enabled: true }), false);
   assert.equal(parseStatus({ enabled: true, channel: 'email' }), false);
   for (const bad of [null, undefined, {}, { enabled: 'true' }, { enabled: 1 }, { enabled: false }, 'x']) assert.equal(parseStatus(bad), false);
@@ -19,7 +19,7 @@ test('threshold is a whole number from 1 to 10,000,000', () => {
 test('payload needs a search, a threshold and a ticked box, in that order', () => {
   const ok = { threshold: '8000', consent: true, search };
   assert.deepEqual(buildAlertPayload({ ...ok, search: null }), { ok: false, issue: 'search' });
-  assert.equal(buildAlertPayload(ok).body.channel, 'whatsapp_session');
+  assert.equal(buildAlertPayload(ok).body.channel, 'whatsapp_fare');
   assert.deepEqual(buildAlertPayload({ ...ok, threshold: '0' }), { ok: false, issue: 'threshold' });
   assert.deepEqual(buildAlertPayload({ ...ok, consent: false }), { ok: false, issue: 'consent' });
   const built = buildAlertPayload(ok);

@@ -1343,7 +1343,7 @@ def _apply_revoke(message: Dict, contact_id: str, revoke_message_id: str,
 
 
 def _fare_alert_command(message):
-    if os.environ.get("TRAVEL_ALERTS_CHANNEL") != "whatsapp_session" or message.get("type") != "text":
+    if os.environ.get("TRAVEL_ALERTS_CHANNEL") != "whatsapp_fare" or message.get("type") != "text":
         return False
     text = str((message.get("text") or {}).get("body") or "").strip()
     match = re.fullmatch(r"FARE ALERT ([a-f0-9]{32})", text, re.I)

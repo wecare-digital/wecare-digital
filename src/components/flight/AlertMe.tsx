@@ -42,7 +42,7 @@ export default function AlertMe ( { search }: { search: AlertSearch | null } ) {
   return (
     <aside className="alert-me" aria-labelledby="alert-me-title" data-wcs="components-flight-alert-me">
       <h3 id="alert-me-title">WhatsApp fare alert</h3>
-      <p>We check once daily at 9 AM IST. Get one alert if the total fare falls below your target. Activating a new alert replaces your previous WhatsApp alert.</p>
+      <p>We check daily at 9 AM IST for up to 30 days or until departure. Get one alert if the total fare falls below your target. Activating a new alert replaces your previous WhatsApp alert.</p>
       { !activation && <form onSubmit={ submit } noValidate data-public-task-frame-exempt="Prepare a fare alert. Activation requires a message from the customer.">
         <div data-public-search-field="standard">
           <PublicSearchLabel>Alert me below ({ search.currency })</PublicSearchLabel>

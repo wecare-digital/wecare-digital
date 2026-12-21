@@ -1,6 +1,6 @@
 /** The customer must send the one-time code from their own WhatsApp account. */
-export const ALERT_CONSENT_VERSION = 'TRAVEL-ALERT-WA-SESSION-v1';
-export const ALERT_CONSENT_TEXT = 'Send me one WhatsApp fare alert for this search within 24 hours of activation. Reply STOP FARES to cancel.';
+export const ALERT_CONSENT_VERSION = 'TRAVEL-ALERT-WA-30D-v1';
+export const ALERT_CONSENT_TEXT = 'Send me one WhatsApp fare alert for this search within 30 days of activation or before departure, whichever comes first. Reply STOP FARES to cancel.';
 export const MAX_THRESHOLD = 10_000_000;
 
 export interface AlertSearch {
@@ -13,7 +13,7 @@ export type AlertOutcome = 'sent' | 'busy' | 'unavailable' | 'invalid';
 /** True only for an explicit boolean true: anything else (error, HTML, missing) keeps the form hidden. */
 export function parseStatus ( body: unknown ): boolean {
   const status = body as { enabled?: unknown; channel?: unknown } | null;
-  return status?.enabled === true && status.channel === 'whatsapp_session';
+  return status?.enabled === true && status.channel === 'whatsapp_fare';
 }
 
 /** A whole number from 1 to MAX_THRESHOLD, typed as digits (spaces and commas ignored); null otherwise. */
@@ -32,7 +32,7 @@ export function buildAlertPayload ( input: { threshold: string; consent: boolean
   if ( !input.consent ) return { ok: false, issue: 'consent' };
   const { search } = input;
   return { ok: true, body: {
-    channel: 'whatsapp_session', infantSeats: search.infantSeats ?? 0, origins: search.origins, destinations: search.destinations, dates: search.dates,
+    channel: 'whatsapp_fare', infantSeats: search.infantSeats ?? 0, origins: search.origins, destinations: search.destinations, dates: search.dates,
     adults: search.adults, children: search.children, infants: search.infants, cabin: search.cabin,
     currency: search.currency, threshold, consent: true, consentVersion: ALERT_CONSENT_VERSION,
   } };

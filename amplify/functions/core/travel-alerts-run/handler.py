@@ -339,9 +339,9 @@ def _notify_whatsapp(a):
     """Claim once before calling the sender. A cancelled or replaced watch must never send."""
     from botocore.config import Config
     now = int(time.time())
-    if (a.get("consentVersion") != "TRAVEL-ALERT-WA-SESSION-v1"
+    if (a.get("consentVersion") != "TRAVEL-ALERT-WA-30D-v1"
             or not re.fullmatch("[1-9][0-9]{6,14}", a.get("phone", ""))
-            or not 0 <= now - a["consentAt"] < 86400 - 120 or now >= a["alertExpiresAt"]):
+            or not 0 <= now - a["consentAt"] < 30 * 86400 or now >= a["alertExpiresAt"]):
         return False
     _client("ddb").update_item(
         TableName=ALERTS_TABLE, Key={"emailKey": {"S": a["emailKey"]}, "alertId": {"S": a["alertId"]}},
@@ -352,9 +352,9 @@ def _notify_whatsapp(a):
         ExpressionAttributeValues={":active": {"S": "ACTIVE"}, ":claimed": {"S": "CLAIMED"},
                                    ":revision": {"S": a["revision"]}, ":now": {"N": str(now)},
                                    ":zero": {"N": "0"}, ":one": {"N": "1"}})
-    text = "*Fare alert*\nA fare for your saved search fell below your target. Send FLIGHT to check current options."
-    event = {"httpMethod": "POST", "path": "/wa-business/messages/send/text",
-             "body": json.dumps({"to": a["phone"], "phoneId": "1016149501586345", "text": text})}
+    event = {"httpMethod": "POST", "path": "/wa-business/messages/send/template",
+             "body": json.dumps({"to": a["phone"], "phoneId": "1016149501586345",
+                                 "templateName": "wecare_flight_fare_alert_v1", "language": "en"})}
     client = boto3.client("lambda", region_name=REGION, config=Config(
         connect_timeout=2, read_timeout=10, retries={"total_max_attempts": 1}))
     if time.time() >= a["alertExpiresAt"]:
@@ -374,8 +374,10 @@ def run(now: Optional[int] = None, sleep=time.sleep, deadline_ok=lambda: True) -
     due: Dict[str, List[Dict[str, Any]]] = {}
     for a in load_alerts():
         stats["loaded"] += 1
-        if a.get("channel") == "whatsapp_session":
-            if (os.environ.get("TRAVEL_ALERTS_CHANNEL") != "whatsapp_session" or
+        if a.get("channel") == "whatsapp_fare":
+            if (os.environ.get("TRAVEL_ALERTS_CHANNEL") != "whatsapp_fare" or
+                    a.get("consentVersion") != "TRAVEL-ALERT-WA-30D-v1" or
+                    not 0 <= now - a.get("consentAt", 0) < 30 * 86400 or
                     a["status"] != "ACTIVE" or a.get("alertExpiresAt", 0) <= now or a.get("notifyCount", 0)):
                 continue  # TTL removes the item. Do not retire a replacement from a stale scan.
         elif a.get("channel", "email") != "email":
@@ -408,7 +410,7 @@ def run(now: Optional[int] = None, sleep=time.sleep, deadline_ok=lambda: True) -
         for a in group:
             if price < a["threshold"]:
                 try:
-                    if a.get("channel") == "whatsapp_session":
+                    if a.get("channel") == "whatsapp_fare":
                         if _notify_whatsapp(a):
                             stats["notified"] += 1
                         continue
