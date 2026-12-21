@@ -1,6 +1,5 @@
 import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
-import { REVIEW_FLOW_ID, REVIEW_ENTRY_KEYWORDS } from '../../../lib/reviewEntry';
-import { canonicalFlowId } from '../../../lib/canonicalFlows';
+import { approvedFlowAssets } from '../../../lib/whatsappFlowAssets';
 /**
  * System Architecture — Project Control Center
  * Complete end-to-end dashboard for the entire WECARE.DIGITAL platform.
@@ -419,13 +418,7 @@ const LAMBDA_DETAIL_CATEGORIES = [ 'All', ...Array.from( new Set( LAMBDA_DETAILE
 interface CodeAsset { id: string; category: string; name: string; description: string; path: string; type: string; status?: string; }
 const CODE_ASSETS: CodeAsset[] = [
   // WhatsApp Flows
-  { id: 'flow-sub', category: 'WhatsApp Flows', name: 'F001 · Subscribe / Profile', description: 'Retained canonical published Meta Flow asset.', path: 'amplify/functions/messaging/whatsapp-business-api/flows/published/subscribe.json', type: 'Flow JSON', status: 'Published' },
-  { id: 'flow-review', category: 'WhatsApp Flows', name: 'F002 · Leave Review', description: 'Retained canonical published Meta Flow asset.', path: 'amplify/functions/messaging/whatsapp-business-api/flows/published/f002-leave-review.json', type: 'Flow JSON', status: 'Published' },
-  { id: 'flow-drop', category: 'WhatsApp Flows', name: 'F003 · Drop Docs', description: 'Retained canonical published Meta Flow asset.', path: 'amplify/functions/messaging/whatsapp-business-api/flows/published/f003-drop-docs.json', type: 'Flow JSON', status: 'Published' },
-  { id: 'flow-submit', category: 'WhatsApp Flows', name: 'F004 · Submit Request', description: 'Retained canonical published Meta Flow asset.', path: 'amplify/functions/messaging/whatsapp-business-api/flows/published/submit-request.json', type: 'Flow JSON', status: 'Published' },
-  { id: 'flow-amend', category: 'WhatsApp Flows', name: 'Request Amendment', description: 'Retained canonical published Meta Flow asset.', path: 'amplify/functions/messaging/whatsapp-business-api/flows/published/request-amendment.json', type: 'Flow JSON', status: 'Published' },
-  { id: 'flow-pickup', category: 'WhatsApp Flows', name: 'Pickup Request', description: 'Retained canonical published Meta Flow asset.', path: 'amplify/functions/messaging/whatsapp-business-api/flows/published/request-pickup.json', type: 'Flow JSON', status: 'Published' },
-  { id: 'flow-shipping', category: 'WhatsApp Flows', name: 'F006 · Track Shipment', description: 'Retained canonical published Meta Flow asset.', path: 'amplify/functions/messaging/whatsapp-business-api/flows/published/shipments.json', type: 'Flow JSON', status: 'Published' },
+  ...approvedFlowAssets.map(asset => ({ id: 'flow-' + asset.number, category: 'WhatsApp Flows', name: asset.flowName, description: asset.status === 'PUBLISHED' ? 'Published' : 'Draft; not activated', path: 'src/content/whatsappFlowAssets.json', type: 'Meta Flow', status: asset.status === 'PUBLISHED' ? 'Published' : 'Draft' })),
   // Track Request is a service endpoint, not a Meta Flow.
   { id: 'ss-track', category: 'Customer Service Flows', name: 'Track Request', description: 'Order/request status via service API and /orders/.', path: 'GET /wa-business/service/track/{orderId}', type: 'API', status: 'Active' },
   { id: 'ss-faq', category: 'Customer Service Flows', name: 'FAQ', description: 'Help from the Workspace FAQ configuration.', path: '/ws/operations/service?view=requests&action=faq', type: 'Page Link', status: 'Active' },
@@ -495,19 +488,7 @@ const BOT_MENU: BotMenuItem[] = [
 
 // ─── Data: Customer service forms and website links ───
 interface CustomerServiceItem { row: number; section: string; icon: string; title: string; description: string; flowId: string; keywords: string; }
-const CUSTOMER_SERVICE_FORMS: CustomerServiceItem[] = [
-  { row: 1, section: 'New Request', icon: '📋', title: 'Submit Request', description: 'Start a new support request', flowId: canonicalFlowId('submit_request')!, keywords: 'submit request, sr, raise request' },
-  { row: 2, section: 'Request Status', icon: '🔍', title: 'Track Request', description: 'Check the status of your request', flowId: canonicalFlowId('track_request') ?? '-', keywords: 'track request, track, status' },
-  { row: 3, section: 'Existing Request', icon: '✏️', title: 'Amend Request', description: 'Edit or correct a submitted request', flowId: canonicalFlowId('amend_request') ?? '-', keywords: 'amend request, amend, change' },
-  { row: 4, section: 'Schedule', icon: '📅', title: 'Appointment', description: 'Schedule a consultation or service visit', flowId: '-', keywords: 'appointment, schedule, meeting' },
-  { row: 5, section: 'Medical Tourism', icon: '💊', title: 'RX Slot', description: 'Schedule a medical tourism or prescription-related visit', flowId: '-', keywords: 'rx slot, rx, prescription' },
-  { row: 6, section: 'Documents', icon: '📄', title: 'Drop Docs', description: 'Send supporting documents for your request', flowId: canonicalFlowId('drop_docs') ?? '-', keywords: 'drop docs, documents, upload' },
-  { row: 7, section: 'Business Support', icon: '🏢', title: 'Enterprise Assist', description: 'Corporate, B2B, and bulk enquiries', flowId: '-', keywords: 'enterprise, b2b, corporate' },
-  // flowId and keywords mirror DEFAULT_FLOW_TRIGGERS['leave_review'] in the inbound handler,
-  // same order, via src/lib/reviewEntry.ts.
-  { row: 8, section: 'Feedback', icon: '⭐', title: 'Leave Review', description: 'Share your experience with our service', flowId: REVIEW_FLOW_ID, keywords: REVIEW_ENTRY_KEYWORDS.join(', ') },
-  { row: 9, section: 'Help', icon: '❓', title: 'FAQ', description: 'View frequently asked questions', flowId: '-', keywords: 'faq, help, questions' },
-];
+const CUSTOMER_SERVICE_FORMS: CustomerServiceItem[] = approvedFlowAssets.map(asset => ({ row: asset.number, section: 'WhatsApp Flow', icon: '📋', title: asset.flowName, description: asset.status === 'PUBLISHED' ? 'Published' : 'Draft; not activated', flowId: asset.flowId, keywords: asset.status === 'PUBLISHED' ? 'flight' : '—' }));
 
 // ─── Searchable Index ───
 interface SearchEntry { type: string; name: string; detail: string; category: string; }

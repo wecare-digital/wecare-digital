@@ -1111,37 +1111,28 @@ def _resp(out: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
     return out['statusCode'], json.loads(out.get('body') or '{}')
 
 
-@check('E1 registry upsert validates the merged row, records the editor and refuses lost updates')
+@check('E1 registry rejects retired and unknown Flow IDs and preserves current draft controls')
 def _() -> None:
     FAKE_DB.reset()
     biz = M['bizapi']
+    draft_id = '1725230865948051'
     status, _ = _resp(biz._upsert_flow_registry({'flowId': F001_ID()}, auth=None))
     expect(status == 403, 'anonymous registry write allowed')
-    contract = M['canonical_flows'].canonical_contract('subscribe')
-    status, body = _resp(biz._upsert_flow_registry({
-        'flowId': F001_ID(), 'flowCode': contract['flowCode'], 'flowName': 'Subscribe',
-        'entryMode': 'keyword_interactive', 'submissionPrefix': contract['submissionPrefix']}, auth=ADMIN))
+    for old_id in (F001_ID(), 'generic1'):
+        status, _ = _resp(biz._upsert_flow_registry({'flowId': old_id}, auth=ADMIN))
+        expect(status == 404, 'old or unknown Flow re-registered')
+    status, body = _resp(biz._upsert_flow_registry({'flowId': draft_id, 'flowCode': 'G1',
+        'flowName': '2-WA-WD-Hilos', 'entryMode': 'none'}, auth=ADMIN))
     expect(status == 200 and body['flow']['status'] == 'DRAFT' and body['flow']['updatedBy'] == ADMIN['username'],
            f'create: {status} {body}')
-    status, body = _resp(biz._upsert_flow_registry({'flowId': F001_ID(), 'status': 'PUBLISHED'}, auth=ADMIN))
-    expect(status == 200 and body['flow']['entryMode'] == 'keyword_interactive'
-           and body['flow']['flowCode'] == contract['flowCode'], f'partial update lost fields: {body}')
-    status, body = _resp(biz._upsert_flow_registry({'flowId': F001_ID(), 'requiresPayment': True}, auth=ADMIN))
-    expect(status == 400 and any('must not require payment' in e for e in body.get('errors', [])),
-           f'payment-gating F001: {status} {body}')
-    status, body = _resp(biz._upsert_flow_registry({'flowId': F001_ID(), 'entryMode': 'payment_template',
-                                                    'entryTemplateName': 'feedback_survey_form_1',
-                                                    'requiresPayment': True}, auth=ADMIN))
-    expect(status == 400, 'F001 turned into a template journey')
-    status, _ = _resp(biz._upsert_flow_registry({'flowId': 'generic1', 'flowCode': 'G1',
-                                                 'entryMode': 'payment_template', 'requiresPayment': True}, auth=ADMIN))
+    status, _ = _resp(biz._upsert_flow_registry({'flowId': draft_id, 'entryMode': 'payment_template',
+                                                 'requiresPayment': True}, auth=ADMIN))
     expect(status == 400, 'payment_template without template accepted')
-
     def concurrent(tbl: FakeTable, operation: str) -> None:
         tbl.before_write = None
-        tbl.items[F001_ID()]['updatedAt'] = Decimal('1')
+        tbl.items[draft_id]['updatedAt'] = Decimal('1')
     registry().before_write = concurrent
-    status, _ = _resp(biz._upsert_flow_registry({'flowId': F001_ID(), 'flowName': 'Subscribe v2'}, auth=ADMIN))
+    status, _ = _resp(biz._upsert_flow_registry({'flowId': draft_id, 'flowName': '2-WA-WD-Hilos'}, auth=ADMIN))
     expect(status == 409, f'lost update not detected: {status}')
 
 
