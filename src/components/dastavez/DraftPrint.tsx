@@ -6,27 +6,37 @@ import Button from '../ui/Button';
 const sheet = `
 @font-face{font-family:Inter;src:url('/fonts/InterVariable-4.1.woff2') format('woff2');font-weight:100 900}
 @page{size:A4;margin:18mm 17mm 21mm;
- @bottom-left{content:"WECARE.DIGITAL   /   DASTAVEZ LEGAL";font:600 8pt Inter,sans-serif;color:#1a3a2a}
- @bottom-right{content:counter(page) "   /   " counter(pages);font:500 9pt Inter,sans-serif;color:#1a3a2a}}
+ @bottom-left{content:"WECARE.DIGITAL   /   DASTAVEZ LEGAL";font:600 8pt Inter,sans-serif;color:#191b18}
+ @bottom-right{content:counter(page) "   /   " counter(pages);font:500 9pt Inter,sans-serif;color:#191b18}}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{margin:0;color:#1a3a2a;font:11pt/1.58 Inter,sans-serif;overflow-wrap:anywhere}
-header{border:1px solid #b8c7be;break-inside:avoid;break-after:avoid;margin-bottom:8mm}
-div,aside{display:flex;justify-content:space-between;align-items:center;padding:4mm 6mm;font-weight:600}
-div{border-top:3mm solid #c3f622;font-size:9pt;letter-spacing:.06em}
-a{display:flex;align-items:center;gap:3mm;color:inherit;text-decoration:none}
-img{display:block;width:17mm;height:17mm}
-strong{white-space:pre;line-height:1;font-size:15pt;letter-spacing:-.04em;font-weight:800}
-.site{font-size:10pt;letter-spacing:0}
-.site img{width:22mm;height:22mm}
-.site span{text-align:right;font-size:8pt;letter-spacing:.08em}
-.site b{display:block;font-size:11pt;letter-spacing:0;text-decoration:underline;text-underline-offset:2pt}
-h1{font-size:24pt;line-height:1.2;letter-spacing:-.035em;margin:0 6mm 5mm}
-aside{background:#e1efdb;border-bottom:1mm solid #c4fb0f;font-size:9pt}
-h2{font-size:13pt;border-bottom:1px dotted #809589;padding-bottom:2mm;margin:6mm 0 2mm;break-after:avoid}
-h3{font-size:11pt;line-height:1.45;margin:4mm 0 1mm;break-after:avoid}
-.clauses{break-before:page;border-top:2mm solid #c3f622;padding-top:5mm;margin-top:0}
-p{white-space:pre-wrap;orphans:3;widows:3;color:#21392e;margin:0 0 3mm}
-footer{break-inside:avoid;border-left:1.5mm solid #c3f622;background:#f2f7f1;padding:3mm 4mm;font-size:9pt;margin-top:8mm}
+body{margin:0;color:#191b18;font:10.8pt/1.5 Inter,sans-serif;overflow-wrap:anywhere}
+header{break-inside:avoid;break-after:avoid;margin-bottom:7mm}
+.mast{display:flex;justify-content:space-between;align-items:center;padding:5mm 6mm;position:relative;overflow:hidden;
+ background:#c3f622;border-radius:4mm 4mm 0 0;border:0.35mm solid #c3f622;color:#171916}
+.mast::before,.mast::after{content:"";position:absolute;width:66mm;height:66mm;right:34mm;top:-54mm;
+ border:2.5mm solid #ffffff70;border-radius:50%;pointer-events:none}
+.mast::after{width:82mm;height:82mm;right:26mm;top:-62mm}
+.mast>*{position:relative}
+a{color:inherit;text-decoration:none}
+.brand{display:inline-flex;align-items:center;gap:2mm}
+img{display:block;width:16mm;height:16mm}
+strong{white-space:pre;line-height:.96;font-size:16pt;letter-spacing:-.045em;font-weight:850}
+.contact{display:flex;gap:4mm;align-items:center;font-size:9pt;font-weight:570;margin-top:3mm;flex-wrap:wrap}
+.contact a+a{border-left:.3mm solid #17191666;padding-left:4mm}
+.site{display:flex;flex-direction:column;align-items:center;gap:1.4mm;flex-shrink:0}
+.site img{background:white;width:26mm;height:26mm;border-radius:2.4mm;outline:.3mm solid #17191622}
+.site span{font-size:7pt;line-height:1;font-weight:800;letter-spacing:.11em}
+aside{display:flex;justify-content:space-between;align-items:center;gap:5mm;padding:5mm 6mm;
+ border:1px solid #dedfd9;border-top:0;border-radius:0 0 4mm 4mm}
+aside small{font-size:8pt;font-weight:700;letter-spacing:.085em}
+h1{font-size:22pt;line-height:1.16;letter-spacing:-.04em;margin:1mm 0 0}
+time{text-align:right;flex-shrink:0;font-size:10pt;font-weight:650;font-variant-numeric:tabular-nums}
+time span{display:block;font-size:9pt;font-weight:500;color:#464844}
+h2{font-size:13pt;line-height:1.3;border-left:1.5mm solid #c3f622;padding-left:3mm;margin:5mm 0 3mm;break-after:avoid}
+h3{font-size:11pt;line-height:1.4;margin:3.5mm 0 1mm;break-after:avoid}
+.clauses{break-before:page;border:0;border-top:2mm solid #c3f622;padding:5mm 0 0;margin-top:0}
+p{white-space:pre-wrap;orphans:3;widows:3;color:#272926;margin:0 0 3mm}
+footer{break-inside:avoid;border-left:1.5mm solid #c3f622;background:#f6f6f4;padding:3mm 4mm;font-size:9pt;margin-top:8mm}
 footer h3{font-size:10pt;margin:0 0 1mm}
 footer nav{display:flex;gap:2mm 6mm;flex-wrap:wrap;margin-top:2mm}
 footer a{font-weight:650;text-decoration:underline;text-underline-offset:2pt}`;
@@ -48,10 +58,11 @@ export default function DraftPrint({text,title}:{text:string;title:string}){
         const node=doc.createElement(tag);node.textContent=value;parent.appendChild(node);return node;
       }
       const header=add('header','');
-      const row=add('div','',header);
-      function link(className:string){
+      const row=add('div','',header);row.className='mast';
+      const identity=add('div','',row);
+      function link(className:string,parent:HTMLElement){
         const a=doc.createElement('a');
-        a.href=website;a.className=className;row.appendChild(a);
+        a.href=website;a.className=className;parent.appendChild(a);
         return a;
       }
       function image(parent:HTMLElement,src:string,alt:string){
@@ -59,18 +70,27 @@ export default function DraftPrint({text,title}:{text:string;title:string}){
         img.alt=alt;img.src=src;parent.appendChild(img);
         return img.decode();
       }
-      const brand=link('brand');
+      const brand=link('brand',identity);
       const mark=image(brand,logo,'WECARE.DIGITAL');
       add('strong','WECARE.\nDIGITAL',brand);
-      const site=link('site');
-      const label=add('span','DASTAVEZ   /   LEGAL',site);
-      add('b','wecare.digital',label);
+      const contact=add('div','',identity);contact.className='contact';
+      for(const [text,href] of [
+        ['wecare.digital',website],['+91 93309 94400','tel:+919330994400'],['one@wecare.digital','mailto:one@wecare.digital'],
+      ]){
+        const item=link('detail',contact);item.textContent=text;item.href=href;
+      }
+      const site=link('site',row);
       const qr=image(site,websiteQr,'Scan to visit wecare.digital');
+      add('span','SCAN TO VISIT',site);
       await Promise.all([mark,qr]);
-      add('h1',title.trim()||'Working draft',header);
       const strip=add('aside','',header);
-      add('span','DRAFT FOR REVIEW',strip);
-      add('span',new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}),strip);
+      const documentTitle=add('div','',strip);
+      add('small','DASTAVEZ LEGAL   /   DRAFT FOR REVIEW',documentTitle);
+      add('h1',title.trim()||'Working draft',documentTitle);
+      const now=new Date(),timeZone='Asia/Kolkata';
+      const stamp=add('time',now.toLocaleDateString('en-IN',{timeZone,day:'numeric',month:'long',year:'numeric'}),strip);
+      stamp.setAttribute('datetime',now.toISOString());
+      add('span',now.toLocaleTimeString('en-IN',{timeZone,hour:'2-digit',minute:'2-digit',hour12:true}).toUpperCase()+' IST',stamp);
       for(const block of text.trim().split(/\n{2,}/)){
         const [lead,...rest]=block.split('\n');
         if(/^(Attachment summary|Selected source excerpts|Proposed clauses|Your instructions|Clauses to complete|Source notes to verify)$/.test(lead)){
