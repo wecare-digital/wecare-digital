@@ -911,3 +911,15 @@ def test_flight_prefix_and_next_week(prefix):
     from lambda_utils.flight_description import resolve
     result = resolve(prefix + " delhi to mumbai next week", date(2026, 12, 19))
     assert result["legs"] == [["delhi", "mumbai", "2026-12-21"]]
+
+
+@pytest.mark.parametrize("phrase,day", [
+    ("this Friday", "2026-12-25"), ("coming Fri", "2026-12-25"), ("upcoming Friday", "2026-12-25"),
+    ("on sat", "2026-12-19"), ("Saturday", "2026-12-19"), ("next Saturday", "2026-12-26"),
+])
+def test_weekday_modifiers(phrase, day):
+    from lambda_utils.flight_description import resolve
+    today = date(2026, 12, 19)
+    for text in ("Delhi to Mumbai " + phrase, phrase + " Delhi to Mumbai"):
+        assert resolve(text, today)["legs"] == [["delhi", "mumbai", day]]
+    assert resolve("SAT to DEL tomorrow", today)["legs"][0][0] == "sat"
