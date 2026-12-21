@@ -24,6 +24,7 @@ kill -0 "$server"
 failed=0
 for engine in chromium firefox webkit; do
   export PUBLIC_QA_ENGINE="$engine" PUBLIC_QA_OUTPUT="$tmp/$engine"
+  node scripts/verify_stay_connected_motion.mjs || failed=1
   node scripts/verify_checkout_fixture.mjs || failed=1
   node --input-type=module <<'JS' || failed=1
 import assert from 'node:assert/strict';
