@@ -115,19 +115,26 @@ def prepare(text, today):
         if 100 <= value <= 10000000:
             filters["maxPrice"] = value
         text = text[:budget.start()] + " " + text[budget.end():]
-    text = re.sub(r"\bnext week\b", "monday", text)
+    text = re.sub(r"\bnext week\b", "next monday", text)
     weekdays = [day.lower() for day in calendar.day_name]
     names = set(weekdays) | {"tomorrow", "today"}
     text = re.sub(r"\b[a-z]{5,10}\b", lambda m: _repair(m[0], names), text)
     reference = today
     def weekday(m):
         nonlocal reference
-        offset = (weekdays.index(m[1]) - reference.weekday()) % 7 or 7
+        modifier, name = m[1], m[2] or m[3]
+        target = next(i for i, day in enumerate(weekdays) if day.startswith(name[:3]))
+        offset = (target - reference.weekday()) % 7
+        if not offset and modifier in ("next", "coming", "upcoming"):
+            offset = 7
         reference += timedelta(days=offset)
         return reference.isoformat()
-    text = re.sub(r"\b(?:next )?(" + "|".join(weekdays) + r")\b", weekday, text)
+    # Require a modifier for abbreviations so SAT and other airport codes stay intact.
+    pattern = (r"\b(?:(next|this|coming|upcoming|on)\s+(mon|tues?|wed|thur?s?|fri|sat|sun|" +
+               "|".join(weekdays) + r")|(" + "|".join(weekdays) + r"))\b\.?")
+    text = re.sub(pattern, weekday, text)
     text = " ".join(text.split()).strip(" ,")
-    text = re.sub(r"^(today|tomorrow|day after tomorrow) (.+?)(?=,| return |$)", r"\2 \1", text)
+    text = re.sub(r"^(today|tomorrow|day after tomorrow|\d{4}-\d{2}-\d{2}) (.+?)(?=,| return |$)", r"\2 \1", text)
     text = re.sub(r",\s*(?:,\s*)+", ", ", text)
     return text, filters
 
