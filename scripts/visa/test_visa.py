@@ -25,6 +25,15 @@ class VisaTests(unittest.TestCase):
             quoteId='TEST',filingScope='Test',exclusions='Third-party fees',
             quotePaise={'Test charge':100},approved=True,whatsappRequested=True)
 
+    @patch('fulfil.document_layout.render', return_value=b'shared-pdf')
+    def test_shared_renderer(self, renderer):
+        self.assertEqual(render(self.order, self.case), b'shared-pdf')
+        renderer.assert_called_once()
+        document = renderer.call_args.args[0]
+        self.assertEqual(document['category'], 'VISA GUIDE')
+        self.assertTrue(any(s['newPage'] for s in document['sections']))
+        self.assertNotIn(self.order['customerPhone'], str(document))
+
     def test_mapping(self):
         drafts=check([])
         self.assertEqual(check(drafts),[])

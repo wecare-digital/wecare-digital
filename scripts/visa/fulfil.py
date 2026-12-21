@@ -2,7 +2,7 @@
 import argparse
 import base64
 import hashlib
-import subprocess
+import sys
 import json
 import os
 import re
@@ -13,6 +13,10 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 import requests
 from catalog import PRODUCTS, table
+
+# Support direct invocation from any working directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import document_layout
 
 
 def validate(order, case):
@@ -74,12 +78,7 @@ def render(order, case):
     if case.get('sample'):
         notice = 'SAMPLE ONLY. Not valid for travel or payment. '+notice
     document = dict(title=p['name']+' DIY Visa Guide', category='VISA GUIDE', notice=notice, sections=sections)
-    process = subprocess.run(
-        ['node', str(Path(__file__).resolve().parents[1] / 'render-document.cjs')],
-        input=json.dumps(document).encode(), stdout=subprocess.PIPE, check=True, timeout=90)
-    if not process.stdout.startswith(b'%PDF-') or not process.stdout.rstrip().endswith(b'%%EOF'):
-        raise ValueError('Incomplete document')
-    return process.stdout
+    return document_layout.render(document)
 
 
 def dispatch(db, order, case, pdf, token):
