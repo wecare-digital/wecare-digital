@@ -1,0 +1,11 @@
+Material Symbols Rounded
+Copyright 2026 Google LLC. All Rights Reserved.
+Licensed under the Apache License, Version 2.0 (see MaterialSymbols-LICENSE.txt).
+Source: https://github.com/google/material-design-icons
+Exact provider subset downloaded from Google Fonts (v392, font internal version 2.989).
+Request: https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&icon_names=arrow_forward,arrow_upward,assignment,check,chevron_right,close,currency_rupee,description,diamond,directions_bus,directions_car,electric_bolt,flight,folder_open,group,hotel,inbox,inventory_2,ios_share,link,local_activity,lock,login,neurology,notifications_active,receipt_long,redeem,share,shopping_bag,shopping_cart_checkout,train&display=block
+SHA-256: 95258bc5254016e45c5d793c5b72c3971a7f388843687daf61cb048a25aadae2
+The WOFF2 is unmodified; only the CSS URL is rewritten to a same-origin path,
+with the provider's Chromium and Safari ligature-rendering declarations combined.
+When changing the inventory in src/config/materialSymbols.ts, download the new
+subset, use a new fingerprinted filename, update the CSS, inventory, and cache rule.

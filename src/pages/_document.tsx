@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { META } from '../config/analytics';
-import { MATERIAL_SYMBOLS_STYLESHEET } from '../config/materialSymbols';
+import { MATERIAL_SYMBOLS_STYLESHEET, USE_PINNED_MATERIAL_SYMBOLS } from '../config/materialSymbols';
 
 /**
  * Custom Document — Security meta tags + Google Tag Manager.
@@ -31,6 +31,11 @@ const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID ?? 'GTM-TXZ8JT78';
 // Avoid an extra render-blocking request without changing the font or fallback.
 const INTER_FACE = readFileSync( join( process.cwd(), 'public/fonts/inter-4.1.css' ), 'utf8' )
   .replace( "url('./InterVariable-4.1.woff2')", "url('/fonts/InterVariable-4.1.woff2')" );
+
+// Exact provider WOFF2 and face/class rules, served without a cross-origin CSS round trip.
+const MATERIAL_SYMBOLS_FACE = USE_PINNED_MATERIAL_SYMBOLS
+  ? readFileSync( join( process.cwd(), 'public/fonts/material-symbols-rounded-v392.css' ), 'utf8' )
+  : '';
 
 /**
  * Routes that get no Google Tag Manager and no Meta Pixel, with their sub-paths. The staff apps
@@ -283,12 +288,17 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
             lands Inter before first paint, so no swap is visible there. */ }
         <link rel="preload" href="/fonts/InterVariable-4.1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" media="(min-width: 768px)" />
         <style id="wc-inter-font-face">{ INTER_FACE }</style>
-        {/* Material Symbols still uses its separate provider stylesheet. */ }
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* Subset to the ligatures the site renders: 15.8 KB instead of the 3.1 MB full family.
-            The list, and the type that keeps it complete, live in config/materialSymbols.ts. */}
-        <link href={ MATERIAL_SYMBOLS_STYLESHEET } rel="stylesheet" />
+        {/* Identical Google subset, now same-origin. Preserve the provider fallback
+            if a future icon is added before the pinned subset is updated. */}
+        { USE_PINNED_MATERIAL_SYMBOLS ? (
+          <style id="wc-material-symbols">{ MATERIAL_SYMBOLS_FACE }</style>
+        ) : (
+          <>
+            <link rel="preconnect" href="https://fonts.googleapis.com" />
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+            <link href={ MATERIAL_SYMBOLS_STYLESHEET } rel="stylesheet" />
+          </>
+        ) }
         { gtmId ? (
           <>
             {/* Consent Mode v2 must run BEFORE the container loads. */ }

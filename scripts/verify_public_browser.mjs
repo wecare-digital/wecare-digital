@@ -656,6 +656,29 @@ try {
           if (route.path === '/orders/') await page.waitForURL(url => url.pathname.replace(/\/$/, '') === '/auth' && url.searchParams.get('return') === '/orders/', {timeout: 15000});
           await page.locator('h1').first().waitFor({state: 'attached'});
           await page.evaluate(() => document.fonts.ready);
+          // Test every pinned ligature (including ones not visible on this route).
+          // The 24px glyph advance distinguishes icons from literal fallback text.
+          if (route.path === '/' && await page.locator('#wc-material-symbols').count()) {
+            const icons = ["arrow_forward","arrow_upward","assignment","check","chevron_right","close","currency_rupee","description","diamond","directions_bus","directions_car","electric_bolt","flight","folder_open","group","hotel","inbox","inventory_2","ios_share","link","local_activity","lock","login","neurology","notifications_active","receipt_long","redeem","share","shopping_bag","shopping_cart_checkout","train"];
+            const widths = await page.evaluate(async (icons) => {
+              const loaded = await document.fonts.load('400 24px "Material Symbols Rounded"');
+              if (!loaded.some(face => face.status === 'loaded')) throw new Error('Pinned Material Symbols face did not load');
+              const probe = document.createElement('div');
+              probe.style.cssText = 'position:fixed;visibility:hidden;inset:0 auto auto 0;pointer-events:none';
+              document.body.append(probe);
+              try {
+                return icons.map(icon => {
+                  const span = document.createElement('span');
+                  span.className = 'material-symbols-rounded';
+                  span.style.cssText = 'font-size:24px;font-variation-settings:"FILL" 0,"wght" 400,"opsz" 24,"GRAD" 0';
+                  span.textContent = icon;
+                  probe.append(span);
+                  return span.getBoundingClientRect().width;
+                });
+              } finally { probe.remove(); }
+            }, icons);
+            assert.ok(widths.every(width => Math.abs(width - 24) < 0.1), name + ': Material Symbols ligature regression ' + JSON.stringify(widths));
+          }
           const dimensions = await page.evaluate(() => ({
             scroll: document.documentElement.scrollWidth, width: document.documentElement.clientWidth,
           }));
