@@ -1342,7 +1342,7 @@ def _apply_revoke(message: Dict, contact_id: str, revoke_message_id: str,
                                        'requestId': request_id}))
 
 
-def _flight_session_reply(message, form, invalid=False):
+def _flight_session_reply(message, form, invalid=False, *, contact_id="", submission_id=""):
     """Same-chat only, after inbox dedup. Never retry an ambiguous Graph send."""
     try:
         sender = str(message.get('from') or '').lstrip('+')
@@ -1359,8 +1359,22 @@ def _flight_session_reply(message, form, invalid=False):
             f'{PHONE1_META_ID}/messages', method='POST', phone_id=PHONE1_META_ID,
             payload={'messaging_product': 'whatsapp', 'to': sender, **reply},
             single_attempt=True)
-        if not result.get('messages'):
+        messages = result.get('messages') or []
+        wamid = messages[0].get('id') if messages and isinstance(messages[0], dict) else None
+        if not isinstance(wamid, str) or not wamid:
             raise RuntimeError('No message acknowledgement')
+        # Graph acknowledgement means accepted, not delivered. Mirror only the
+        # visible body and provider ID, never launch/session tokens or buttons.
+        body = (reply.get('interactive') or {}).get('body') or {}
+        stored = put_message(
+            channel='whatsapp', direction='outbound', contact_id=contact_id,
+            content=body.get('text', ''), status='sent', message_id=wamid,
+            whatsapp_message_id=wamid, message_type='interactive',
+            aws_phone_number_id=PHONE_NUMBER_ID_1,
+            **({'flowSubmissionId': submission_id} if submission_id else {}))
+        logger.info(json.dumps({'event': 'f009_session_reply_accepted',
+                                'submissionId': submission_id or None,
+                                'inboxStored': bool(stored)}))
     except Exception:
         logger.warning('{"event":"f009_session_reply_failed"}')
 
@@ -1986,14 +2000,15 @@ def _process_message(
 
     if _flight_data is not None:
         _update_contact_timestamp(contact_id, now, wamid=whatsapp_message_id or '')
-        _flight_session_reply(message, _flight_form, invalid=not _flight_form)
+        _flight_session_reply(message, _flight_form, invalid=not _flight_form, contact_id=contact_id,
+                              submission_id=(_flight_inbox or {}).get("flowSubmissionId", ""))
         return
     if _flight_origin and flight_search_response.PAGE.fullmatch(flight_search_response.action_id(message)):
         _update_contact_timestamp(contact_id, now, wamid=whatsapp_message_id or '')
-        _flight_session_reply(message, None)
+        _flight_session_reply(message, None, contact_id=contact_id)
         return
     if _flight_origin and flight_search_response.is_launch(message):
-        _flight_session_reply(message, None)
+        _flight_session_reply(message, None, contact_id=contact_id)
 
     # ── Customer alert (Sinch SMS "Alert" + RCS "wecareivralert") ──
     # Only a customer reaching out qualifies (text/media/location/contacts/replies); system,

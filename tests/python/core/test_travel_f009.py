@@ -898,12 +898,18 @@ def test_intent_safe_direction():
     assert d.normalise_city("ELH") == "elh"
     assert d._repair("bali", {"balo", "bala"}) == "bali"
     q = "heading to kolkata from delhi tomorrow morning indigo under 5k"
-    choose = Mock(return_value="BA")
+    choose = Mock(return_value="UNKNOWN")
     result = d.resolve(q, TODAY, choose)
-    choose.assert_called_once_with("heading to A from B DATE")
+    choose.assert_not_called()
     assert result["legs"][0][:2] == ["delhi", "kolkata"]
     assert d.prepare(result["plan"], TODAY)[1] == {"airlines": ["6E"], "times": ["morning"], "maxPrice": 5000}
-    for guess in ("UNKNOWN", "AB", "DEL"):
+    assert result["assisted"] is False
+    # Unrecognised phrasing remains a masked direction-only fallback.
+    q = "leaving delhi for kolkata tomorrow"
+    choose = Mock(return_value="AB")
+    assert d.resolve(q, TODAY, choose)["legs"][0][:2] == ["delhi", "kolkata"]
+    choose.assert_called_once_with("leaving A for B DATE")
+    for guess in ("UNKNOWN", "DEL"):
         with pytest.raises(ValueError):
             d.resolve(q, TODAY, lambda _: guess)
 
@@ -1059,3 +1065,55 @@ def test_f009_workspace_routing_readback_matches_gate():
     row["metaStatus"] = "DEPRECATED"
     assert flight.routing_controls(row, config)["state"] == "paused"
     assert not flight._published_enabled(db, sender)
+
+
+@pytest.mark.parametrize("query", [
+    "heading to Kolkata from Delhi tomorrow 2 adults",
+    "going to Kolkata from Delhi tomorrow 2 adults",
+    "I want to fly from Delhi to Kolkata tomorrow 2 adults",
+    "to Kolkata from Delhi tomorrow 2 adults",
+])
+def test_f009_conversational_explicit_direction(query):
+    from lambda_utils.flight_description import resolve
+    result = resolve(query, date(2026, 12, 21))
+    assert result["legs"] == [["delhi", "kolkata", "2026-12-22"]]
+    assert result["pax"] == {"adults": "2"}
+    assert result["assisted"] is False
+
+
+def test_f009_acknowledged_reply_is_mirrored_without_tokens(monkeypatch):
+    import importlib.util
+    import time
+    from unittest.mock import patch
+    path = ROOT / "amplify/functions/messaging/inbound-whatsapp-handler"
+    monkeypatch.syspath_prepend(str(path))
+    for key in list(sys.modules):
+        if key == "modules" or key.startswith("modules."):
+            monkeypatch.delitem(sys.modules, key)
+    spec = importlib.util.spec_from_file_location("f009_outbound", path / "handler.py")
+    handler = importlib.util.module_from_spec(spec)
+    with patch("boto3.resource"), patch("boto3.client"), patch("urllib.request.urlopen"):
+        spec.loader.exec_module(handler)
+        message = {"id": "wamid.input", "from": "15550101234", "timestamp": int(time.time())}
+        reply = {"type": "interactive", "interactive": {"body": {"text": "Flight results"},
+                 "action": {"parameters": {"flow_token": "never-store-token"}}}}
+        handler.flight_search_response = Mock()
+        handler.flight_search_response.session_reply.return_value = reply
+        handler.MetaGraphClient = Mock()
+        handler.MetaGraphClient.return_value.graph_api.return_value = {"messages": [{"id": "wamid.output"}]}
+        handler.put_message = Mock(return_value="wamid.output")
+        handler._flight_session_reply(message, {}, contact_id="owner", submission_id="WD-FLT-12345678")
+        row = handler.put_message.call_args.kwargs
+        assert row["content"] == "Flight results" and row["contact_id"] == "owner"
+        assert row["status"] == "sent" and row["whatsapp_message_id"] == "wamid.output"
+        assert row["flowSubmissionId"] == "WD-FLT-12345678"
+        assert "never-store-token" not in str(row)
+        handler.MetaGraphClient.return_value.graph_api.assert_called_once()
+        handler.put_message.reset_mock()
+        handler.MetaGraphClient.return_value.graph_api.return_value = {}
+        handler._flight_session_reply(message, {}, contact_id="owner")
+        handler.put_message.assert_not_called()
+        handler.MetaGraphClient.return_value.graph_api.reset_mock()
+        handler.flight_search_response.session_reply.return_value = None
+        handler._flight_session_reply(message, {}, contact_id="owner")
+        handler.MetaGraphClient.return_value.graph_api.assert_not_called()
