@@ -108,6 +108,7 @@ const Header: React.FC = () => {
   const menuRef = useRef<HTMLElement | null>( null );
   const menuContentRef = useRef<HTMLDivElement | null>( null );
   const productScrollAnchorRef = useRef<{ frame: number } | null>( null );
+  const productPointerAnchorRef = useRef<{ button: HTMLButtonElement; top: number; time: number } | null>( null );
 
   const stopProductAnchor = useCallback( () => {
     const anchor = productScrollAnchorRef.current;
@@ -115,10 +116,28 @@ const Header: React.FC = () => {
     productScrollAnchorRef.current = null;
   }, [] );
 
+  // Capture the tapped row before the browser's default focus reveal. Focus
+  // without scrolling for mouse/compatibility mouse events; leave touch pan
+  // gestures and keyboard focus navigation native.
+  const rememberProductPointer = ( event: React.PointerEvent<HTMLButtonElement> ) => {
+    if ( event.isPrimary && event.button === 0 ) {
+      productPointerAnchorRef.current = { button: event.currentTarget, top: event.currentTarget.getBoundingClientRect().top, time: performance.now() };
+    }
+  };
+  const focusProductWithoutScroll = ( event: React.MouseEvent<HTMLButtonElement> ) => {
+    if ( event.button !== 0 ) return;
+    event.preventDefault();
+    event.currentTarget.focus( { preventScroll: true } );
+  };
+  const clearProductPointer = () => { productPointerAnchorRef.current = null; };
+
   // A closing sibling above the tapped row can move it by several screen heights.
   // Keep that row at its current position (or nearest visible edge) during the
   // disclosure animation; a new gesture always takes priority over compensation.
-  const anchorProductDisclosure = useCallback( ( button: HTMLButtonElement, toggle: () => void ) => {
+  const anchorProductDisclosure = useCallback( ( event: React.MouseEvent<HTMLButtonElement>, toggle: () => void ) => {
+    const button = event.currentTarget;
+    const pointer = productPointerAnchorRef.current;
+    productPointerAnchorRef.current = null;
     stopProductAnchor();
     const rail = button.closest<HTMLElement>( '.nav-products-scroll' );
     if ( !rail ) { toggle(); return; }
@@ -127,7 +146,8 @@ const Header: React.FC = () => {
     const heading = rail.closest( '.nav-group-products' )?.querySelector<HTMLElement>( '.nav-group-label' );
     // Anchor to the actual screen position, not merely to the inner rail. The
     // menu body can scroll independently at short heights or on fold covers.
-    const initialTop = button.getBoundingClientRect().top;
+    const initialTop = event.detail > 0 && pointer?.button === button && performance.now() - pointer.time < 1000
+      ? pointer.top : button.getBoundingClientRect().top;
     const anchor = { frame: 0 };
     productScrollAnchorRef.current = anchor;
     toggle();
@@ -144,17 +164,18 @@ const Header: React.FC = () => {
       const headingBox = heading?.getBoundingClientRect();
       const visibleTop = Math.max( railBox.top + rail.clientTop, contentBox?.top ?? 0, panelBox?.top ?? 0, headingBox?.bottom ?? 0 );
       const visibleBottom = Math.min( railBox.bottom, contentBox?.bottom ?? window.innerHeight, panelBox?.bottom ?? window.innerHeight );
-      const target = visibleBottom - visibleTop >= row.height
-        ? Math.max( visibleTop, Math.min( initialTop, visibleBottom - row.height ) ) : initialTop;
+      // A partially clipped row is a valid pointer target. Preserve its exact
+      // screen position when the centre remains visible instead of snapping it
+      // to an edge just to reveal the entire row in a short landscape rail.
+      const half = row.height / 2;
+      const target = visibleBottom > visibleTop + 2
+        ? Math.max( visibleTop - half + 1, Math.min( initialTop, visibleBottom - half - 1 ) ) : initialTop;
       const delta = row.top - target;
       if ( Math.abs( delta ) > .5 ) rail.scrollTop += delta;
-      // If native scroll bounds clamp the rail, leave a visible row alone; use
-      // the outer menu only when it is actually obscured by its scrollport.
-      const after = button.getBoundingClientRect();
-      if ( content && contentBox && ( after.top < visibleTop - 1 || after.bottom > visibleBottom + 1 ) ) {
-        const remainder = after.top - target;
-        if ( Math.abs( remainder ) > 1 ) content.scrollTop += remainder;
-      }
+      // If the rail reaches its native bounds, compensate the remaining screen
+      // displacement with the outer scrollport, even when the row is still visible.
+      const remainder = button.getBoundingClientRect().top - target;
+      if ( content && Math.abs( remainder ) > .5 ) content.scrollTop += remainder;
       if ( now - started >= duration ) {
         if ( settleFrames === 0 ) {
           // Commit the More products cue only once the accordion is settled;
@@ -785,8 +806,11 @@ const Header: React.FC = () => {
                             ) : (
                               <Button data-wcs="components-header" variant="bare" className="nav-item nav-family-label"
                                 aria-expanded={ familyOpen } aria-controls={ familyId }
+                                onPointerDown={isProducts ? rememberProductPointer : undefined}
+                                onPointerCancel={isProducts ? clearProductPointer : undefined}
+                                onMouseDown={isProducts ? focusProductWithoutScroll : undefined}
                                 onClick={ event => isProducts
-                                  ? anchorProductDisclosure( event.currentTarget, () => setProductFamilyOverride( familyOpen ? null : link.label ) )
+                                  ? anchorProductDisclosure( event, () => setProductFamilyOverride( familyOpen ? null : link.label ) )
                                   : setFamilyOverrides( previous => ( { ...previous, [ link.label ]: !familyOpen } ) ) }>
                                 { (
                                   <svg
@@ -814,9 +838,12 @@ const Header: React.FC = () => {
                                 return <div className="nav-tree-item has-children" key={id}>
                                   <Button data-wcs="components-header" variant="bare" className="nav-item nav-child nav-family-label"
                                     aria-expanded={expanded} aria-controls={id}
+                                    onPointerDown={isProducts ? rememberProductPointer : undefined}
+                                    onPointerCancel={isProducts ? clearProductPointer : undefined}
+                                    onMouseDown={isProducts ? focusProductWithoutScroll : undefined}
                                     onClick={ event => {
                                       const toggle = () => setFamilyOverrides( prev => ( { ...prev, [id]: !expanded } ) );
-                                      if ( isProducts ) anchorProductDisclosure( event.currentTarget, toggle );
+                                      if ( isProducts ) anchorProductDisclosure( event, toggle );
                                       else toggle();
                                     } }>
                                     <span className="nav-item-label">{child.label}</span>
