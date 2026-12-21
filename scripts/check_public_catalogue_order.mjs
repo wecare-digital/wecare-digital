@@ -329,9 +329,9 @@ test('Rail submenu links all resolve to registered static service pages without 
 
 test('all approved WhatsApp Flows have a unique catalogue SKU or non-commerce reference', () => {
   const assets = JSON.parse(readFileSync(new URL('../src/content/whatsappFlowAssets.json', import.meta.url), 'utf8')).current;
-  assert.equal(assets.length, 59);
-  assert.equal(new Set(assets.map(asset => asset.displaySku)).size, 59);
-  assert.equal(assets.filter(asset => asset.skuKind === 'registered').length, 42);
+  assert.equal(assets.length, 57);
+  assert.equal(new Set(assets.map(asset => asset.displaySku)).size, 57);
+  assert.equal(assets.filter(asset => asset.skuKind === 'registered').length, 41);
   const source = readFileSync(new URL('../src/content/shopProducts.ts', import.meta.url), 'utf8')
     + readFileSync(new URL('../src/config/services.ts', import.meta.url), 'utf8')
     + readFileSync(new URL('../src/components/ShopListingView.tsx', import.meta.url), 'utf8')

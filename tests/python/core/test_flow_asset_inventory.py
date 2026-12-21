@@ -9,8 +9,8 @@ def test_approved_inventory_mirror():
     assets = json.loads((ROOT / 'src/content/whatsappFlowAssets.json').read_text())
     current = assets['current']
     assert assets['wabaId'] == inventory.WABA_ID
-    assert [item['number'] for item in current] == list(range(1, 60))
-    assert len({item['flowId'] for item in current}) == len({item['flowName'] for item in current}) == 59
+    assert [item['number'] for item in current] == list(range(1, 58))
+    assert len({item['flowId'] for item in current}) == len({item['flowName'] for item in current}) == 57
     assert all(item['flowName'].startswith(f"{item['number']}-WA-WD-") for item in current)
     assert current[0]['flowId'] == '1829483885020943' and current[0]['status'] == 'PUBLISHED'
     assert all(item['status'] == 'DRAFT' for item in current[1:])
