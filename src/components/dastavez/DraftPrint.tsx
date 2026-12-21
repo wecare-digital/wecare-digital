@@ -26,7 +26,10 @@ h2{font-size:13pt;border-bottom:1px dotted #809589;padding-bottom:2mm;margin:6mm
 h3{font-size:11pt;line-height:1.45;margin:4mm 0 1mm;break-after:avoid}
 .clauses{break-before:page;border-top:2mm solid #c3f622;padding-top:5mm;margin-top:0}
 p{white-space:pre-wrap;orphans:3;widows:3;color:#21392e;margin:0 0 3mm}
-footer{break-inside:avoid;border-left:1.5mm solid #c3f622;background:#f2f7f1;padding:3mm 4mm;font-size:9pt;margin-top:8mm}`;
+footer{break-inside:avoid;border-left:1.5mm solid #c3f622;background:#f2f7f1;padding:3mm 4mm;font-size:9pt;margin-top:8mm}
+footer h3{font-size:10pt;margin:0 0 1mm}
+footer nav{display:flex;gap:2mm 6mm;flex-wrap:wrap;margin-top:2mm}
+footer a{font-weight:650;text-decoration:underline;text-underline-offset:2pt}`;
 
 export default function DraftPrint({text,title}:{text:string;title:string}){
   const [busy,setBusy]=useState(false),[error,setError]=useState(false);
@@ -79,7 +82,20 @@ export default function DraftPrint({text,title}:{text:string;title:string}){
           if(rest.length)add('p',rest.join('\n'));
         }else add('p',block);
       }
-      add('footer','Check names, dates and obligations against the original documents. Seek professional review before signing.');
+      const footer=add('footer','');
+      add('h3','Disclaimer',footer);
+      add('span','This working draft does not provide legal advice. AI-assisted text may contain errors or omit important details. Check names, dates, amounts and obligations against the originals. Ask a qualified lawyer to review the draft before signing or filing it.',footer);
+      const policies=add('nav','',footer);
+      for(const [label,path] of [
+        ['Terms of Service · wecare.digital/terms/','terms/'],
+        ['Automated tools (§ 46)','terms/#s46'],
+        ['Privacy Policy','privacy/'],
+      ]){
+        const policy=doc.createElement('a');
+        policy.href=website+path;
+        policy.textContent=label;
+        policies.appendChild(policy);
+      }
       await doc.fonts.load('600 11pt Inter');await doc.fonts.ready;
       win.onafterprint=()=>frame.remove();
       win.focus();win.print();
