@@ -37,7 +37,11 @@ if (fs.existsSync(workflowDir)) {
   assert.doesNotMatch(ci, /qa_release_gate|types: \[[^\]]*\b(labeled|unlabeled|edited)\b/);
   assert.doesNotMatch(ci, /continue-on-error:\s*true|pull_request_target|npm run build|playwright|chromium/i);
   const auto = read('.github/workflows/auto-merge.yml');
-  assert.match(auto, /REQUIRED_CHECK: Public release regression checks/);
+  assert.match(auto, /pull_request_target:\s*\n\s*branches: \[wecare\.digital\]/);
+  assert.match(auto, /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
+  assert.match(auto, /ref: wecare\.digital\s*\n\s*persist-credentials: false/);
+  assert.match(auto, /--match-head-commit "\$head"/);
+  assert.doesNotMatch(auto, /REQUIRED_CHECK:|workflow_run:/);
 }
 const policy = read('scripts/check_pr_contracts.py');
 assert.match(policy, /run\(sys\.executable, "scripts\/check_release_contracts\.py"\)/);
