@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createHeroRotationClock, heroWordAt } from '../lib/publicHeroRotation';
 import Button from './ui/Button';
 
@@ -41,15 +41,18 @@ interface RotatingPillProps {
 const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
   const [ cycleIndex, setCycleIndex ] = useState( 0 );
   const [ paused, setPaused ] = useState( false );
+  const markRef = useRef<HTMLSpanElement>( null );
 
   // Normal foreground browsing rotates indefinitely. A deliberate press of
   // the pill stops until the next press, even after focus moves elsewhere.
-  // Hidden tabs and system reduced motion suspend the clock without resetting
+  // Off-screen pills, hidden tabs and reduced motion suspend the clock without resetting
   // the user's explicit pause or catching up missed ticks.
   useEffect( () => {
     if ( paused || words.length <= 1 ) return undefined;
     const media = typeof window.matchMedia === 'function' ? window.matchMedia( '(prefers-reduced-motion: reduce)' ) : null;
-    const canRotate = () => !media?.matches && document.visibilityState !== 'hidden';
+    const mark = markRef.current;
+    let visible = true;
+    const canRotate = () => visible && !media?.matches && document.visibilityState !== 'hidden';
     const clock = createHeroRotationClock(
       ( tick, delay ) => window.setInterval( tick, delay ),
       timer => window.clearInterval( timer ),
@@ -58,11 +61,24 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
       },
     );
     const sync = () => clock.sync( canRotate() );
+    // No periodic layout reads. The observer stops the clock when the headline
+    // is outside the viewport, including scroll and native WebView resizing.
+    const observer = mark && typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver( entries => {
+        visible = entries.some( entry => entry.isIntersecting && entry.intersectionRatio > 0 );
+        sync();
+      } ) : null;
+    if ( observer && mark ) {
+      const bounds = mark.getBoundingClientRect();
+      visible = bounds.bottom > 0 && bounds.top < window.innerHeight && bounds.right > 0 && bounds.left < window.innerWidth;
+      observer.observe( mark );
+    }
     sync();
     document.addEventListener( 'visibilitychange', sync );
     if ( media?.addEventListener ) media.addEventListener( 'change', sync );
     else media?.addListener?.( sync );
     return () => {
+      observer?.disconnect();
       clock.stop();
       document.removeEventListener( 'visibilitychange', sync );
       if ( media?.removeEventListener ) media.removeEventListener( 'change', sync );
@@ -82,7 +98,7 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
   ].filter( Boolean ).join( ' ' );
 
   return (
-    <span className={ markClass } style={ { background: paintedWord?.tint } }>
+    <span ref={ markRef } className={ markClass } style={ { background: paintedWord?.tint } }>
       <i className="rp-mark-dot" style={ { background: paintedWord?.dot } } aria-hidden="true" />
       <span className="rp-cycle">
         {/* The rotation is visual only: screen readers get the list once; every animated copy is hidden. */}
