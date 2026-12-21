@@ -13,6 +13,11 @@ assert.equal(right.left,386);assert.equal(right.left+right.width,704);
 const zoom=publicMenuGeometry({...base,viewport:{left:400,top:0,width:200,height:400},horizontalSegments:segments});
 assert.equal(zoom.left,416);assert.equal(zoom.left+zoom.width,584);
 const normal=publicMenuGeometry(base);assert.equal(normal.width,688);
+for(const width of [768,820,844,900,1024,1440]){
+  const g=publicMenuGeometry({...base,viewport:{...base.viewport,width}});
+  assert.equal(g.columns,3,`Wide unfolded viewport ${width} retains all three columns`);
+  assert.ok(g.left>=0&&g.left+g.width<=width);
+}
 const invalid=publicMenuGeometry({...base,horizontalSegments:[{left:0,width:0},{left:NaN,width:350}]});
 assert.deepEqual(invalid,normal);
 const foldViewport={left:0,top:0,width:740,height:900};

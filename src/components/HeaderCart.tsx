@@ -99,7 +99,7 @@ const HeaderCart: React.FC = () => {
         </svg>
       </span>
       { badge && (
-        <span className="hdr-cart-n" aria-hidden="true" dir="ltr"
+        <span key={ badge } className="hdr-cart-n" aria-hidden="true" dir="ltr"
           data-wc-no-translate="true">{ badge }</span>
       ) }
 
@@ -153,7 +153,9 @@ const HeaderCart: React.FC = () => {
           font-family:var(--font-sans);font-size:12px;font-weight:700;line-height:1;
           letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap;
           pointer-events:none;direction:ltr;unicode-bidi:isolate;
+          animation:cart-count-reveal .22s ease both;
         }
+        @keyframes cart-count-reveal{from{opacity:.55}to{opacity:1}}
         @media(forced-colors:active){
           .hdr-cart-n{background:Canvas;color:CanvasText;border-color:CanvasText}
         }
@@ -165,6 +167,7 @@ const HeaderCart: React.FC = () => {
            left to clip. */
         @media(prefers-reduced-motion:reduce){
           .hdr-cart{transition:none}
+          .hdr-cart-n{animation:none}
         }
       `}</style>
     </a>
