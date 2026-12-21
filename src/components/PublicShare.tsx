@@ -337,27 +337,25 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           color:var(--public-brand-green);
           display:inline-flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto;
           cursor:pointer;text-decoration:none;
-          transition:background-color .18s,border-color .18s,transform .18s,translate .18s,box-shadow .18s;
+          transition:background-color .18s,border-color .18s,transform .18s,translate .18s,scale .18s,box-shadow .18s;
         } :global([data-wcs="components-publicshare"].ps-action){
           position:relative;width:48px;height:48px;box-sizing:border-box;border-radius:50%;
           color:var(--public-brand-green);
           display:inline-flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto;
           cursor:pointer;text-decoration:none;
-          transition:background-color .18s,border-color .18s,transform .18s,translate .18s,box-shadow .18s;
+          transition:background-color .18s,border-color .18s,transform .18s,translate .18s,scale .18s,box-shadow .18s;
         }
         /* The shared dock action role owns surface, border and focus in every state. */
-        /* Keep the existing icon entrance sequence. */
-        @media(prefers-reduced-motion:no-preference){
+        /* One finite, viewport-managed entrance; never hide first paint. */
+        @media(prefers-reduced-motion:no-preference) and (forced-colors:none){
           .public-share .ps-kicker[data-home-motion-in],.public-share[data-public-motion-in] .ps-kicker{animation:ps-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) backwards;transform-origin:left center}
           .public-share .ps-action[data-home-motion-in],.public-share[data-public-motion-in] .ps-action{animation:ps-icon-enter .45s cubic-bezier(.16,1,.3,1) .12s backwards} .public-share :global([data-wcs="components-publicshare"].ps-action[data-home-motion-in]), .public-share[data-public-motion-in] :global([data-wcs="components-publicshare"].ps-action){animation:ps-icon-enter .45s cubic-bezier(.16,1,.3,1) .12s backwards}
           .public-share .ps-subscribe[data-home-motion-in],.public-share[data-public-motion-in] .ps-subscribe{animation-delay:.24s}
           .public-share .ps-review[data-home-motion-in],.public-share[data-public-motion-in] .ps-review{animation-delay:.36s}
           .public-share .ps-share-trigger[data-home-motion-in],.public-share[data-public-motion-in] .ps-share-trigger{animation-delay:.48s} .public-share :global([data-wcs="components-publicshare"].ps-share-trigger[data-home-motion-in]), .public-share[data-public-motion-in] :global([data-wcs="components-publicshare"].ps-share-trigger){animation-delay:.48s}
-          @keyframes ps-eyebrow-enter{from{opacity:.75;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
-          @keyframes ps-icon-enter{from{opacity:.75;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
+          @keyframes ps-eyebrow-enter{from{opacity:.75;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+          @keyframes ps-icon-enter{from{opacity:.75;transform:translateY(8px) scale(.94)}to{opacity:1;transform:none}}
         }
-        @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.ps-action:hover{translate:0 -2px}} @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){:global([data-wcs="components-publicshare"].ps-action:hover){translate:0 -2px}}
-        .ps-action:active{transform:translateY(0);translate:none} :global([data-wcs="components-publicshare"].ps-action:active){transform:translateY(0);translate:none}
         .ps-menu-item:focus-visible{
           outline:3px solid var(--public-control-focus);outline-offset:3px;
         } :global([data-wcs="components-publicshare"].ps-menu-item:focus-visible){
@@ -470,10 +468,27 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         @media(forced-colors:active){.ps-menu-item:focus-visible{outline-color:Highlight} :global([data-wcs="components-publicshare"].ps-menu-item:focus-visible){outline-color:Highlight}.ps-tip{background:Canvas;color:CanvasText;border:1px solid CanvasText}}
         @media(prefers-reduced-motion:reduce){
           .ps-action,.ps-tip{transition:none} :global([data-wcs="components-publicshare"].ps-action){transition:none}
-          .ps-action:hover{transform:none;box-shadow:none} :global([data-wcs="components-publicshare"].ps-action:hover){transform:none;box-shadow:none}
         }
       `}</style>
       <style jsx global>{`
+        /* Keep icon motion independent of the 48px button and its entrance transform.
+           The hover media guard prevents sticky hover on touch / foldable screens. */
+        @media(prefers-reduced-motion:no-preference) and (forced-colors:none){
+          .public-share .ps-row [data-public-dock-action] > .ps-vector{transition:transform .25s ease;transform-origin:center}
+          .public-share .ps-row [data-public-dock-action]:focus-visible{translate:0 -3px}
+          .public-share .ps-row [data-public-dock-action]:active{scale:.94;translate:none}
+        }
+        @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none){
+          .public-share .ps-row [data-public-dock-action]:hover:not(:active){translate:0 -3px}
+          .public-share .ps-row [data-public-dock-action]:hover:not(:active) > .ps-vector{transform:scale(1.12)}
+          .public-share .ps-row [data-public-dock-action="subscribe"]:hover:not(:active) > .ps-vector{animation:ps-bell-swing .5s ease;transform:none}
+          .public-share .ps-row [data-public-dock-action="review"]:hover:not(:active) > .ps-vector{transform:rotate(12deg) scale(1.14)}
+          @keyframes ps-bell-swing{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+        }
+        @media(prefers-reduced-motion:reduce){
+          .public-share .ps-row [data-public-dock-action] > .ps-vector{animation:none;transition:none;transform:none}
+          .public-share .ps-row [data-public-dock-action]{transform:none;translate:none;scale:none}
+        }
         /* Direction is a document-level state owned by SupportWidget. Keep this selector global:
            scoped styled-jsx :global([dir]) did not match the shipped ancestor rule, so Chromium
            computed transform:none even though the source declaration existed. */
