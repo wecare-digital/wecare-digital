@@ -306,6 +306,10 @@ def main() -> None:
         run("node", "scripts/check_gitignore_safety.cjs")
         return
     check_changed_sources(paths)
+    # F009 cutover: exercise the explicit provider-free regression suite before
+    # a production merge; other PRs keep their existing check selection.
+    if "tests/python/core/test_travel_f009.py" in paths:
+        run(sys.executable, "-m", "pytest", "-q", "tests/python/core/test_travel_f009.py")
     if "full" in scopes:
         run(sys.executable, "scripts/check_release_contracts.py")
         return

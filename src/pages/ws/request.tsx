@@ -4,6 +4,7 @@ import {useRouter} from 'next/router';
 import SEO from '../../components/SEO';
 import WsShell from '../../components/ws/WsShell';
 import RequestWorkspace from '../../components/workspace/service/RequestWorkspace';
+import {wsFlightSubmissionPath} from '../../lib/recordIdentity';
 import {useUserRole} from '../../hooks/useUserRole';
 import {resolveWsRequestView,canAccessWsRequestTools} from '../../lib/wsRequestAccess';
 
@@ -27,6 +28,7 @@ export default function WsRequest({signOut,user}: {signOut?: () => void; user?: 
       {!router.isReady || loading ? <p role="status">Checking access…</p> : !permitted ? <p role="alert">Request operations require administrator access.</p> : <>
         <nav className="ws-request-tools" aria-label="Request sections">
           {VIEWS.map(item=><Link key={item.id} aria-current={view===item.id?'page':undefined} href={{pathname:'/ws/request',query:{view:item.id}}}>{item.label}</Link>)}
+          <Link href={wsFlightSubmissionPath('')}>Flight responses</Link>
         </nav>
         {view==='requests' && <RequestWorkspace compact />}
         {view==='flow-docs' && <CustomerDropDocs />}

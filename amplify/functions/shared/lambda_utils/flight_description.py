@@ -82,6 +82,122 @@ WORDS = {
     "फ्लाइट": "", "ফ্লাইট": "", "se": "to", "tak": "", "kal": "tomorrow",
     "subah": "morning", "shaam": "evening", "waapas": "return", "wapas": "return",
 }
+# Curated language normalization: do not send original text or identifiers to Nova.
+# Full words/phrases only; never translate arbitrary numeric values or airport codes.
+LANGUAGE_PHRASES = {
+    "नई दिल्ली": "delhi", "नयी दिल्ली": "delhi", "नई दिल्‍ली": "delhi",
+    "নতুন দিল্লি": "delhi", "day after tomorrow": "day after tomorrow",
+    "हवाई टिकट": "", "हवाई यात्रा": "", "বিমানের টিকিট": "", "বিমান টিকিট": "",
+    "जाना है": "", "जाने के लिए": "", "चाहिए": "", "जाना चाहता हूं": "",
+    "जाना चाहती हूं": "", "যেতে চাই": "", "যাবো": "", "যেতে হবে": "",
+    "jana hai": "", "jaana hai": "", "jana h": "", "chahiye": "", "chaiye": "",
+    "jaana chahta hu": "", "jana chahti hu": "", "phir wapas": "return",
+    "फिर वापस": "return",
+}
+WORDS.update({
+    "बेंगलुरु":"bengaluru", "बैंगलोर":"bengaluru", "बंगलौर":"bengaluru",
+    "चेन्नई":"chennai", "हैदराबाद":"hyderabad", "पुणे":"pune", "जयपुर":"jaipur",
+    "अहमदाबाद":"ahmedabad", "पटना":"patna", "लखनऊ":"lucknow", "दुबई":"dubai",
+    "সিঙ্গাপুর":"singapore", "চেন্নাই":"chennai", "হায়দরাবাদ":"hyderabad",
+    "বেঙ্গালুরু":"bengaluru", "ব্যাঙ্গালোর":"bengaluru", "পুনে":"pune",
+    "জয়পুর":"jaipur", "ঢাকা":"dhaka", "দুবাই":"dubai", "লন্ডন":"london",
+    "मुझे":"", "हमको":"", "हम":"", "की":"", "को":"", "लिए":"",
+    "আমাকে":"", "আমি":"", "আমরা":"", "যাব":"", "জন":"", "টি":"",
+    "mujhe":"", "muje":"", "humko":"", "humein":"", "hame":"", "jana":"",
+    "jaana":"", "hai":"", "hain":"", "ko":"", "liye":"", "ka":"", "ki":"",
+    "फ्लाइट्स":"", "उड़ान":"", "टिकट":"", "विमान":"", "বিমান":"", "টিকিট":"",
+    "aaj":"today", "aj":"today", "agamikal":"tomorrow",
+    "वयस्क":"adults", "बच्चे":"children", "बच्चा":"child", "शिशु":"infant",
+    "प्राप्तवयस्क":"adults", "प्राप्तবয়স্ক":"adults", "প্রাপ্তবয়স্ক":"adults",
+    "প্রাপ্তবয়স্ক":"adults", "বাচ্চা":"child", "শিশু":"infant",
+    "bacche":"children", "bachche":"children", "bache":"children", "baccha":"child",
+    "bachcha":"child", "bacha":"child", "vayask":"adults", "bachha":"child",
+    "एक":"1", "दो":"2", "तीन":"3", "चार":"4", "पांच":"5", "पाँच":"5",
+    "एकটি":"1", "एकজন":"1", "দুই":"2", "তিন":"3", "চার":"4", "পাঁচ":"5",
+    "ek":"1", "chaar":"4", "paanch":"5",
+    "जनवरी":"jan", "फरवरी":"feb", "मार्च":"mar", "अप्रैल":"apr", "मई":"may",
+    "जून":"jun", "जुलाई":"jul", "अगस्त":"aug", "सितंबर":"sep", "अक्टूबर":"oct",
+    "नवंबर":"nov", "दिसंबर":"dec", "জানুয়ারি":"jan", "ফেব্রুয়ারি":"feb",
+    "মার্চ":"mar", "এপ্রিল":"apr", "মে":"may", "জুন":"jun", "জুলাই":"jul",
+    "আগস্ট":"aug", "সেপ্টেম্বর":"sep", "অক্টোবর":"oct", "নভেম্বর":"nov", "ডিসেম্বর":"dec",
+    "दोपहर":"afternoon", "দুপুরে":"afternoon", "दुपहर":"afternoon",
+    "dopahar":"afternoon", "raat":"night", "sham":"evening",
+    "वापस":"return", "ফেরত":"return", "ফিরব":"return", "फिर":"", "phir":"",
+    "इकोनॉमी":"economy", "बिजनेस":"business", "ইকোনমি":"economy",
+    "सीधी":"direct", "सीधा":"direct", "সরাসরি":"direct",
+})
+# Additional Indian-script travel vocabulary. These closed dictionaries are
+# used only by F009; unknown wording stays editable rather than guessed.
+WORDS.update({
+    # Marathi (Devanagari)
+    "मुंबईहून":"mumbai to", "पुण्याहून":"pune to", "दिल्लीहून":"delhi to",
+    "मुंबईला":"mumbai", "दिल्लीला":"delhi", "पुण्याला":"pune",
+    "कोलकात्याला":"kolkata", "पासून":"to", "पर्यंत":"", "उद्या":"tomorrow",
+    "आज":"today", "प्रौढ":"adults", "मुले":"children", "मुलं":"children",
+    "बाळ":"infant", "परत":"return",
+    # Gujarati
+    "દિલ્હી":"delhi", "મુંબઈ":"mumbai", "અમદાવાદ":"ahmedabad", "સુરત":"surat",
+    "કોલકાતા":"kolkata", "ચેન્નઈ":"chennai", "બેંગલુરુ":"bengaluru",
+    "થી":"to", "સુધી":"", "આવતીકાલે":"tomorrow", "આજે":"today",
+    "પુખ્ત":"adults", "બાળકો":"children", "શિશુ":"infant", "પરત":"return",
+    # Punjabi (Gurmukhi)
+    "ਦਿੱਲੀ":"delhi", "ਮੁੰਬਈ":"mumbai", "ਅੰਮ੍ਰਿਤਸਰ":"amritsar",
+    "ਚੰਡੀਗੜ੍ਹ":"chandigarh", "ਕੋਲਕਾਤਾ":"kolkata", "ਤੋਂ":"to", "ਤੱਕ":"",
+    "ਅੱਜ":"today", "ਭਲਕੇ":"tomorrow", "ਬਾਲਗ":"adults", "ਬੱਚੇ":"children",
+    "ਵਾਪਸੀ":"return",
+    # Tamil
+    "சென்னை":"chennai", "டெல்லி":"delhi", "தில்லி":"delhi", "மும்பை":"mumbai",
+    "கொல்கத்தா":"kolkata", "பெங்களூரு":"bengaluru", "மதுரை":"madurai",
+    "சென்னையிலிருந்து":"chennai to", "மும்பைக்கு":"mumbai", "டெல்லிக்கு":"delhi",
+    "இருந்து":"to", "வரை":"", "நாளை":"tomorrow", "இன்று":"today",
+    "பெரியவர்கள்":"adults", "குழந்தைகள்":"children", "கைக்குழந்தை":"infant",
+    # Telugu
+    "హైదరాబాద్":"hyderabad", "ఢిల్లీ":"delhi", "ముంబై":"mumbai",
+    "చెన్నై":"chennai", "కోల్‌కతా":"kolkata", "కోల్‌కతాకు":"kolkata",
+    "బెంగళూరు":"bengaluru", "నుంచి":"to", "నుండి":"to", "వరకు":"",
+    "రేపు":"tomorrow", "ఈరోజు":"today", "పెద్దలు":"adults", "పిల్లలు":"children",
+    "శిశువు":"infant", "తిరుగు":"return",
+    # Kannada
+    "ಬೆಂಗಳೂರು":"bengaluru", "ದೆಹಲಿ":"delhi", "ಮುಂಬೈ":"mumbai",
+    "ಚೆನ್ನೈ":"chennai", "ಕೋಲ್ಕತ್ತಾ":"kolkata", "ಮಂಗಳೂರು":"mangalore",
+    "ಬೆಂಗಳೂರಿನಿಂದ":"bengaluru to", "ದೆಹಲಿಗೆ":"delhi", "ಮುಂಬೈಗೆ":"mumbai",
+    "ಇಂದ":"to", "ತನಕ":"", "ನಾಳೆ":"tomorrow", "ಇಂದು":"today",
+    "ವಯಸ್ಕರು":"adults", "ಮಕ್ಕಳು":"children", "ಶಿಶು":"infant",
+    # Malayalam
+    "കൊച്ചി":"kochi", "ഡൽഹി":"delhi", "മുംബൈ":"mumbai", "ചെന്നൈ":"chennai",
+    "ബെംഗളൂരു":"bengaluru", "കൊൽക്കത്ത":"kolkata", "കൊച്ചിയിൽ":"kochi",
+    "നിന്ന്":"to", "വരെ":"", "നാളെ":"tomorrow", "ഇന്ന്":"today",
+    "മുതിർന്നവർ":"adults", "കുട്ടികൾ":"children", "ശിശു":"infant",
+    # Odia
+    "ଭୁବନେଶ୍ୱର":"bhubaneswar", "ଦିଲ୍ଲୀ":"delhi", "ମୁମ୍ବାଇ":"mumbai",
+    "କୋଲକାତା":"kolkata", "ରୁ":"to", "ପର୍ଯ୍ୟନ୍ତ":"", "ଆସନ୍ତାକାଲି":"tomorrow",
+    "ଆଜି":"today", "ବୟସ୍କ":"adults", "ପିଲା":"children",
+    # Assamese
+    "গুৱাহাটী":"guwahati", "দিল্লী":"delhi", "মুম্বাই":"mumbai",
+    "কলকাতা":"kolkata", "পৰা":"to", "লৈ":"", "কাইলৈ":"tomorrow",
+    "আজি":"today", "প্ৰাপ্তবয়স্ক":"adults", "শিশু":"infant",
+    # Urdu (Arabic script)
+    "دہلی":"delhi", "ممبئی":"mumbai", "کولکاتا":"kolkata", "حیدرآباد":"hyderabad",
+    "چنئی":"chennai", "سے":"to", "تک":"", "آج":"today", "بالغ":"adults",
+    "بچے":"children", "واپسی":"return",
+})
+# Common mixed-script text with explicit connectors, no open-ended translation.
+LANGUAGE_PHRASES.update({
+    "હવાઈ ટિકિટ":"", "ਵਾਪਸ ਆਉਣਾ":"return", "విమానం కావాలి":"",
+    "விமான டிக்கெட்":"", "ವಿಮಾನ ಟಿಕೆಟ್":"", "വിമാന ടിക്കറ്റ്":"",
+    "ہوائی ٹکٹ":"", "دو بالغ":"2 adults",
+})
+
+def normalise_language(text):
+    for phrase, value in sorted(LANGUAGE_PHRASES.items(), key=lambda pair: -len(pair[0])):
+        text = re.sub(r"(?<!\S)" + re.escape(phrase) + r"(?!\S)", value, text)
+    # Match a whole token while preserving delimiters used by the itinerary parser.
+    parts = re.split(r"([\s,;!?।॥]+)", text)
+    normalized = "".join(WORDS.get(part, part) for part in parts).replace("।", " ").replace("॥", " ")
+    # English "do" and "teen" are not numeric unless immediately before a traveller label.
+    return re.sub(r"\b(do|teen)\s+(?=adults?\b|children\b|child\b|infants?\b)",
+                  lambda m: {"do":"2", "teen":"3"}[m[1]] + " ", normalized)
+
 AIRLINES = {"air india express": "IX", "air india": "AI", "indigo": "6E", "spicejet": "SG",
             "akasa": "QP", "emirates": "EK", "qatar airways": "QR", "vistara": "UK"}
 PERIODS = ("morning", "afternoon", "evening", "night")
@@ -92,7 +208,8 @@ def prepare(text, today):
         raise ValueError
     text = unicodedata.normalize("NFKC", text).casefold()
     text = "".join(str(unicodedata.decimal(c)) if c.isdecimal() else c for c in text)
-    text = " ".join(WORDS.get(w, w) for w in text.split())
+    text = normalise_language(text)
+    text = " ".join(text.split())
     text = re.sub(r"\b(?:tomoorw|tomorow|tommorow|tommorrow|tomorrw|tmrw|tmr)\b", "tomorrow", text)
     text = re.sub(r"^(?:please )?(?:find |show me |book )?(?:a )?flights? (?:from )?", "", text)
     text = re.sub(r"\b(?:cheapest|cheap|flight tickets?|flights?|please|find|show me|one[ -]way)\b", " ", text)
@@ -134,7 +251,7 @@ def prepare(text, today):
                "|".join(weekdays) + r")|(" + "|".join(weekdays) + r"))\b\.?")
     text = re.sub(pattern, weekday, text)
     text = " ".join(text.split()).strip(" ,")
-    text = re.sub(r"^(today|tomorrow|day after tomorrow|\d{4}-\d{2}-\d{2}) (.+?)(?=,| return |$)", r"\2 \1", text)
+    text = re.sub(r"^(today|tomorrow|day after tomorrow|\d{4}-\d{2}-\d{2}) (.+?)(?=,| return | \d+ (?:adults?|child(?:ren)?|infants?|seated infant)\b|$)", r"\2 \1", text)
     text = re.sub(r",\s*(?:,\s*)+", ", ", text)
     return text, filters
 
@@ -236,6 +353,7 @@ def parse(text, today):
 
 
 def baby_question(text):
+    text = normalise_language(unicodedata.normalize("NFKC", text).casefold())
     return bool(re.search(r"\b(?:baby|babies|infants?)\b", text, re.I)
                 and not re.search(r"\b(?:lap|seated|seats?)\b", text, re.I))
 

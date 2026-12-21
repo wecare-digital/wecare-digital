@@ -4824,8 +4824,16 @@ def _flow_launch_status(params: Dict, auth: Optional[Dict] = None) -> Dict:
     if runtime_error and keyword.allowed:
         keyword = flow_launch.LaunchDecision(False, 'runtime_disabled')
     registry_view = _plain_numbers(dict(registry_row)) if registry_row else None
+    flight_view = {}
+    if capability == 'flight_search':
+        from lambda_utils.flight_search_response import routing_controls
+        flight_controls = routing_controls(registry_row, stored)
+        if registry_error or runtime_error:
+            flight_controls.update(state='paused', reason='registry_unreadable' if registry_error else 'runtime_unreadable')
+        flight_view = {'flightRouting': flight_controls}
     return _resp(200, {
         'capability': capability,
+        **flight_view,
         'contract': contract,
         'canonical': {'flowId': flow_id, 'status': canonical_flows.canonical_flow_status(capability),
                       'metaName': (canonical_flows.published_flow(capability) or {}).get('metaName', '')},

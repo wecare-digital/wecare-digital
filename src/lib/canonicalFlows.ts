@@ -72,7 +72,7 @@ export const CANONICAL_FLOWS: Record<string, CanonicalFlow> = {
   },
   flight_search: {
     capability: 'flight_search', label: 'Flight search',
-    flowId: '1701410018383986', status: 'PUBLISHED', metaName: 'WDF-1',
+    flowId: '1829483885020943', status: 'PUBLISHED', metaName: '1-WA-WD-Flight',
   },
   // F008 published in Meta on 2026-11-01. Authenticated customer-initiated send only;
   // no keyword, post-payment or automatic referred-person outreach.
@@ -195,7 +195,7 @@ export const CANONICAL_CONTRACTS: Record<string, CanonicalContract> = {
     submissionPrefix: 'WD-FLT',
     wabaId: '2094615664435155',
     tokenPrefix: 'flight_search',
-    defaultKeywords: [ 'flight' ],
+    defaultKeywords: ["flight","flights","flight search","search flight","search flights","find flights","find flight","flight ticket","flight tickets","flight fare","flight fares","book a flight","book flights","flight booking","fligth","fligt","air","air travel","air ticket","air tickets","air fare","air fares","air flight","हवाई टिकट","फ्लाइट","फ्लाइट टिकट","विमान टिकट","ফ্লাইট","বিমানের টিকিট"],
     legacyFlowCodes: [],
   },
   leave_review: {

@@ -25,7 +25,9 @@ def test_published_wdf1_contract():
     assert action["name"] == "complete" and "request" in action["payload"]
     assert doc["screens"][-1]["terminal"] and doc["screens"][-1]["success"]
     assert action["payload"]["flow_key"] == BASE["flow_key"]
-    assert flight.FLOW_ID == "1701410018383986"
+    assert flight.FLOW_ID == "1829483885020943"
+    assert flight.canonical_flows.published_flow_by_id("1701410018383986") is None
+    assert flight.canonical_flows.published_flow_by_id("2684704509047883") is None
     assert flight.canonical_flows.canonical_flow_status(flight.CAPABILITY) == "PUBLISHED"
     assert flight.payload({"type": "interactive", "interactive": {
         "type": "nfm_reply", "nfm_reply": {"response_json": json.dumps(BASE)}}}) == BASE
@@ -67,7 +69,7 @@ def test_persistence(monkeypatch):
     card = flight.save(*args)
     row = table.put_item.call_args.kwargs["Item"]
     assert row["phone"] == "sender" and row["contactId"] == "owner"
-    assert (row["flowId"], row["flowName"]) == ("1701410018383986", "WDF-1")
+    assert (row["flowId"], row["flowName"]) == ("1829483885020943", "1-WA-WD-Flight")
     assert "spoof" not in row["formData"] and "marketingOptIn" not in row["formData"]
     assert card["flowSubmissionId"] == row["submissionId"] and len(card["flowAnswers"]) == 7
     assert table.put_item.call_args.kwargs["ConditionExpression"]
@@ -81,7 +83,7 @@ def test_persistence(monkeypatch):
 @pytest.fixture
 def published_flight(monkeypatch):
     monkeypatch.setitem(flight.canonical_flows.CANONICAL_FLOWS, flight.CAPABILITY,
-                        (flight.FLOW_ID, "PUBLISHED", "WDF-1"))
+                        (flight.FLOW_ID, "PUBLISHED", "1-WA-WD-Flight"))
 
 
 def test_launch_controls(published_flight):
@@ -798,9 +800,9 @@ def test_wdf1_prefill_and_keywords(monkeypatch):
     state = j._continue_trip({"entry": "itinerary", "query": "KOLKATA-DEHII 28 JAN"}, "owner")["data"]
     lookup.assert_called_once_with("owner", "Kolkata", "Delhi")
     assert state["departure"].endswith("-01-28") and state["src"] == "CCU" and state["dst"] == "DEL"
-    for keyword in ("Flights!", "SEARCH   FLIGHTS", "✈️ Flight fares", "FLIGTH", "Find flights"):
+    for keyword in ("Flights!", "SEARCH   FLIGHTS", "✈️ Flight fares", "FLIGTH", "Find flights", "air", "AIR TICKETS", "हवाई टिकट", "ফ্লাইট"):
         assert flight.is_launch({"type": "text", "text": {"body": keyword}})
-    for other in ("late flight", "cancel flight", "flight status", "flights delayed"):
+    for other in ("late flight", "cancel flight", "flight status", "flights delayed", "air quality", "air pollution", "air conditioning"):
         assert not flight.is_launch({"type": "text", "text": {"body": other}})
 
 
@@ -985,3 +987,75 @@ def test_wdf_airport_cache_skips_empty_failures_and_free_text(monkeypatch):
         j._lookup(client, "a"*64, "DEL")
     db.put_item.assert_not_called()
     db.update_item.assert_not_called()
+
+
+@pytest.mark.parametrize("query,origin,destination,day,people", [
+    ("mujhe kal delhi se kolkata jana hai 2 adults","delhi","kolkata","2026-12-22",{"adults":"2"}),
+    ("दिल्ली से कोलकाता कल २ वयस्क","delhi","kolkata","2026-12-22",{"adults":"2"}),
+    ("কলকাতা থেকে দিল্লি আগামীকাল ২ জন প্রাপ্তবয়স্ক","kolkata","delhi","2026-12-22",{"adults":"2"}),
+    ("mumbai se delhi 24 jan 2 adults 1 baccha","mumbai","delhi","2027-01-24",{"adults":"2","children":"1"}),
+    ("दिल्ली से मुंबई 28 जनवरी दो वयस्क","delhi","mumbai","2027-01-28",{"adults":"2"}),
+])
+def test_local_language_flight_description(query, origin, destination, day, people):
+    from lambda_utils.flight_description import resolve
+    result = resolve(query, date(2026,12,21))
+    assert result["legs"] == [[origin,destination,day]] and result["pax"] == people
+    assert result["assisted"] is False
+
+
+@pytest.mark.parametrize('query,origin,destination', [
+    ("मुंबईहून दिल्लीला उद्या २ प्रौढ", "mumbai", "delhi"),
+    ("અમદાવાદ થી Mumbai આવતીકાલે ૨ adults", "ahmedabad", "mumbai"),
+    ("ਦਿੱਲੀ ਤੋਂ ਮੁੰਬਈ ਭਲਕੇ ੨ ਬਾਲਗ", "delhi", "mumbai"),
+    ("சென்னையிலிருந்து மும்பைக்கு நாளை 2 adults", "chennai", "mumbai"),
+    ("హైదరాబాద్ నుంచి Delhi రేపు ౨ పెద్దలు", "hyderabad", "delhi"),
+    ("ಬೆಂಗಳೂರಿನಿಂದ ದೆಹಲಿಗೆ ನಾಳೆ ೨ ವಯಸ್ಕರು", "bengaluru", "delhi"),
+    ("കൊച്ചി നിന്ന് Mumbai നാളെ 2 മുതിർന്നവർ", "kochi", "mumbai"),
+    ("ଭୁବନେଶ୍ୱର ରୁ Delhi ଆସନ୍ତାକାଲି ୨ ବୟସ୍କ", "bhubaneswar", "delhi"),
+    ("গুৱাহাটী পৰা Kolkata কাইলৈ ২ adults", "guwahati", "kolkata"),
+    ("دہلی سے ممبئی 22 Dec ۲ بالغ", "delhi", "mumbai"),
+    ("Delhi se Mumbai kal do adults", "delhi", "mumbai"),
+])
+def test_f009_additional_indian_language_description(query, origin, destination):
+    from lambda_utils.flight_description import resolve
+    result = resolve(query, date(2026, 12, 21))
+    assert result['legs'] == [[origin, destination, '2026-12-22']]
+    assert result['pax'] == {'adults': '2'}
+    assert result['assisted'] is False
+
+
+def test_f009_multilingual_infant_and_privacy():
+    from lambda_utils.flight_description import baby_question, safe_prompt
+    assert baby_question('मुंबई से दिल्ली 22 dec 1 शिशु')
+    assert safe_prompt('heading to kolkata from delhi 1234567890', date(2026, 12, 21)) is None
+    assert safe_prompt('heading to kolkata from delhi tomorrow morning', date(2026, 12, 21))[0] == 'heading to A from B DATE'
+
+
+def test_f009_workspace_routing_readback_matches_gate():
+    row = dict(flight.CONTRACT, flowId=flight.FLOW_ID, status="PUBLISHED", metaStatus="PUBLISHED")
+    db = Mock()
+    config = dict(enabled=False, delivery="whatsapp_results", audience="all", keywords=["flight"])
+    def read(Key, **kwargs):
+        return {"Item": row if "flowId" in Key else {"configValue": {"flight_search": config}}}
+    db.Table.return_value.get_item.side_effect = read
+    sender = "15550101234"
+    status = flight.routing_controls(row, config)
+    assert status["state"] == "paused" and status["reason"] == "runtime_disabled"
+    assert not flight._published_enabled(db, sender)
+    assert status["configuredKeywords"] == ["flight"]
+    assert "flight search" in status["matchedKeywords"] and "air" in status["matchedKeywords"]
+    config.update(enabled=True, audience="test")
+    assert flight.routing_controls(row, config)["reason"] == "test_sender_not_configured"
+    assert not flight._published_enabled(db, sender)
+    config["testSenderSha256"] = flight.hashlib.sha256(sender.encode()).hexdigest()
+    status = flight.routing_controls(row, config)
+    assert status["state"] == "test_only"
+    assert "testSenderSha256" not in status and config["testSenderSha256"] not in json.dumps(status)
+    assert flight._published_enabled(db, sender)
+    assert not flight._published_enabled(db, "15550101235")
+    config["audience"] = "all"
+    assert flight.routing_controls(row, config)["state"] == "public"
+    assert flight._published_enabled(db, sender)
+    row["metaStatus"] = "DEPRECATED"
+    assert flight.routing_controls(row, config)["state"] == "paused"
+    assert not flight._published_enabled(db, sender)

@@ -1,5 +1,9 @@
 # WDF-1 Flight acceptance
 
+## 21 December 2026 · replacement asset cutover prepared
+
+Meta published `1-WA-WD-Flight` (`1829483885020943`) and deprecated `1701410018383986`. The new asset is the WDF-1 product's intended canonical Flow; see [guarded cutover](FLIGHT-CUTOVER-2026-12-21.md). AWS registry staging was owner-approved and verified by consistent read-back: replacement PUBLISHED, old DEPRECATED, Flight trigger disabled pending release. Endpoint health passed in Meta; complete JSON comparison and deployment acceptance remain pending. Keep all historic IDs and submissions unchanged; do not send the deprecated asset. WDF-2 remains paused.
+
 ## 21 December 2026 · Fare alert removal
 
 [PR 3904](https://github.com/wecare-digital/wecare-digital/pull/3904) merged as `a17cf9c5a`. Amplify 1837 and CodeBuild 729 succeeded. Live browser checks at 390 and 1440 px found no alert form, signup copy or alert requests. WhatsApp sharing remained available. [PR 3905](https://github.com/wecare-digital/wecare-digital/pull/3905) was closed without merging. Preserve privacy disclosures and existing unsubscribe handling. This website verification does not close handset or latency acceptance.

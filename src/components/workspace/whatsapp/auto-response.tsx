@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import * as api from '../../../api/client';
 import MaybeLayout from '../../../components/MaybeLayout';
 import SubscribeSettings from './subscribe-settings';
+import FlightRoutingStatus from './flight-routing-status';
 import Button from '../../ui/Button';
 
 interface Props { signOut?: () => void; user?: any; embedded?: boolean; }
@@ -35,11 +36,12 @@ const AutoResponsePageBody: React.FC<Props> = () => {
       </div>
       {tab === 'subscribe' ? <SubscribeSettings /> : (
         <section aria-label="Historical keyword mappings">
+          <FlightRoutingStatus />
           <h3>Historical keyword mappings (read-only)</h3>
-          <p>Automatic customer replies and keyword launches remain retired. Saved mappings are historical records, not active controls.</p>
+          <p>Other saved mappings are historical records, not active controls. Flight is shown separately because its runtime has its own restricted rollout controls.</p>
           {loading ? <p role="status">Loading saved mappings…</p> : error ? <p role="alert">{error}</p> :
             Object.keys(triggers).length === 0 ? <p>No saved mappings.</p> :
-            Object.entries(triggers).map(([key, value]) => {
+            Object.entries(triggers).filter(([key]) => key !== 'flight_search').map(([key, value]) => {
               const row = value && typeof value === 'object' ? value as Record<string, unknown> : {};
               const keywords = Array.isArray(row.keywords) ? row.keywords.filter((k): k is string => typeof k === 'string').join(', ') : '';
               return <div key={key} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 12, marginBottom: 8 }}>
