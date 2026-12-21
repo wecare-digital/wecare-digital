@@ -59,6 +59,7 @@ const addDays = ( ymd: string, days: number ) => {
   const [ y, m, d ] = ymd.split( '-' ).map( Number );
   return new Date( Date.UTC( y, m - 1, d + days ) ).toISOString().slice( 0, 10 );
 };
+const tripDate = ( day: string ) => day ? new Date( day + 'T00:00:00' ).toLocaleDateString( 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' } ) : 'Choose date';
 const placeLabel = ( p: Place ) => `${ p.name.toLowerCase().replace( /\b\w/g, c => c.toUpperCase() ) } (${ p.iataCode })`;
 const code = ( p: Place ) => p.iataCode + ( p.subType === 'AIRPORT' ? '+' : '' );
 /** Times are airport-local as returned; read them from the string and never through Date. */
@@ -443,8 +444,8 @@ export default function FlightSearch() {
         </div>
         <Button type="submit" variant="primary" size="md" icon="search" iconOnly ariaLabel="Fill in your trip" loading={ asking } disabled={ state === 'loading' || !ask.trim() } />
         { askNote && <p className="flight-ask-note" role="status">{ askNote === 'Your trip' ? <>
-          <strong>Your trip</strong> · { legs.map( l => [ l.from && placeLabel( l.from ), l.to && placeLabel( l.to ) ].join( ' → ' ) + ' · ' + l.date ).join( ' / ' ) }
-          { trip === 'return' && ` · Return ${ returnDate }` }
+          <strong>Your trip</strong> · { legs.map( l => [ l.from && placeLabel( l.from ), l.to && placeLabel( l.to ) ].join( ' → ' ) + ' · ' + tripDate( l.date ) ).join( ' / ' ) }
+          { trip === 'return' && ` · Return ${ tripDate( returnDate ) }` }
         </> : askNote }</p> }
       </form>
       <form onSubmit={ submit } noValidate data-public-task-frame-exempt="Read-only fare search; results are informational and booking is not transacted here.">

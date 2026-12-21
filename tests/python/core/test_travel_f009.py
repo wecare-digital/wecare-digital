@@ -886,7 +886,8 @@ def test_interpreted_trip(text, monkeypatch):
     data = j._continue_trip(dict(entry="itinerary", query=text), "owner")["data"]
     day = j.flight.datetime.now(j.INDIA).date() + timedelta(days=1)
     assert (data["src"], data["dst"], data["departure"]) == ("DEL", "CCU", day.isoformat())
-    assert data["notice"] == "Your trip · Delhi → Kolkata · " + day.strftime("%d %b %Y")
+    assert not data["notice"]
+    assert data["summary"] == "Your trip · Delhi → Kolkata · " + day.strftime("%d %b %Y")
 
 
 def test_intent_safe_direction():

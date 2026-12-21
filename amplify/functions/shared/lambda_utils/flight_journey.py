@@ -302,7 +302,7 @@ def _continue_trip(data, digest):
             return flight.datetime.fromisoformat(day).strftime("%d %b %Y") if day else "Choose date"
         summary = [f"{a.title() if len(a) > 3 else a.upper()} → {b.title() if len(b) > 3 else b.upper()} · {label(d)}"
                    for a, b, d in resolved["legs"]]
-        state["notice"] = "Your trip · " + " / ".join(summary)
+        state["summary"] = "Your trip · " + "\n".join(summary)
     return {"screen": "ITINERARY", "data": state}
 
 
