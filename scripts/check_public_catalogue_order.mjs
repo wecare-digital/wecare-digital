@@ -307,3 +307,22 @@ test('all Visa destination names and SKUs resolve from the manifest without addi
   const result=catalogue.buildPublicShopShelf(tree,[],[],resolve);
   assert.deepEqual(result.map(row=>row.href),['/elsewhere/visa/','/shop/contribute/']);
 });
+
+
+test('Rail submenu links all resolve to registered static service pages without enabling enquiries', () => {
+  const nav = readFileSync('src/lib/publicNavigation.ts', 'utf8');
+  const rail = nav.split("label: 'Rail'")[1].split('] },')[0];
+  const expected = ["pnr-status","live-train-status","seat-availability","trains-between-stations","train-schedule","train-fare","live-station-status","coach-position"];
+  const registry = JSON.parse(readFileSync('config/public-pages.json','utf8'));
+  for (const id of expected) {
+    const path = '/elsewhere/rail/' + id;
+    assert.ok(rail.includes("href: '" + path + "/'"));
+    assert.ok(registry.pages.some(page => page.path === path));
+    assert.ok(readFileSync('src/pages' + path + '.tsx','utf8').includes('service="' + id + '"'));
+  }
+  assert.ok(!rail.includes('pending: true'));
+  assert.ok(rail.includes("href: '/elsewhere/rail/'"));
+  const view = readFileSync('src/components/elsewhere/RailServicePage.tsx','utf8');
+  assert.ok(view.includes('Live enquiry not yet available'));
+  assert.ok(!/<(?:form|input|button)\\b|\\bfetch\\(/.test(view));
+});

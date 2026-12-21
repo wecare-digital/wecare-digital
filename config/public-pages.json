@@ -113,6 +113,54 @@
       "description": "Travel activities selected around place, timing and itinerary."
     },
     {
+      "path": "/elsewhere/rail/pnr-status",
+      "group": "services",
+      "name": "PNR Status",
+      "description": "Check reservation and waitlist information for an Indian Railways PNR. Live enquiries are not yet available."
+    },
+    {
+      "path": "/elsewhere/rail/live-train-status",
+      "group": "services",
+      "name": "Live Train Status",
+      "description": "Check a train's current running status and estimated arrival. Live enquiries are not yet available."
+    },
+    {
+      "path": "/elsewhere/rail/seat-availability",
+      "group": "services",
+      "name": "Seat Availability",
+      "description": "Check available berths by route, travel date and class. Live enquiries are not yet available."
+    },
+    {
+      "path": "/elsewhere/rail/trains-between-stations",
+      "group": "services",
+      "name": "Trains Between Stations",
+      "description": "Find trains serving a selected origin and destination. Live enquiries are not yet available."
+    },
+    {
+      "path": "/elsewhere/rail/train-schedule",
+      "group": "services",
+      "name": "Train Schedule",
+      "description": "Review a train's planned stops and timetable. Live enquiries are not yet available."
+    },
+    {
+      "path": "/elsewhere/rail/train-fare",
+      "group": "services",
+      "name": "Train Fare",
+      "description": "Check indicative train fares for a selected route and class. Live enquiries are not yet available."
+    },
+    {
+      "path": "/elsewhere/rail/live-station-status",
+      "group": "services",
+      "name": "Live Station Status",
+      "description": "Review expected train arrivals and departures at a station. Live enquiries are not yet available."
+    },
+    {
+      "path": "/elsewhere/rail/coach-position",
+      "group": "services",
+      "name": "Coach Position",
+      "description": "Check available coach sequence and position information. Live enquiries are not yet available."
+    },
+    {
       "path": "/elsewhere/rail",
       "group": "services",
       "name": "Rail",
