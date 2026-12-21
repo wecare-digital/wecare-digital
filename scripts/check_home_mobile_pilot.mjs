@@ -40,7 +40,7 @@ for(const source of [header,actionMenu]){
   assert.ok(has(source, 'var(--public-menu-row-height)'),'Both menus consume the same minimum row height');
 }
 assert.ok(has(tokens, '--public-menu-row-size: 1.375rem;')&&has(tokens, '--public-menu-row-size: 1.25rem;')&&has(tokens, '--public-menu-row-size: 1.1875rem;'));
-assert.ok(has(header, 'className="nav-item nav-family-label nav-section-toggle"'),'Interactive section disclosures are navigation rows');
+assert.ok(has(header, "'nav-item nav-family-label nav-section-toggle'") && has(header, "'nav-group-label nav-category-disclosure'"),'Interactive section disclosures are navigation rows');
 assert.ok(has(header, '--public-nav-heading-size:17px'),'Only genuine category labels retain the category scale');
 assert.doesNotMatch(pilot,/header\.hdr \.nav-menu/,'Navigation must be shared, not Home route-local');
 assert.doesNotMatch(header,/const horizontalSegments = router\.pathname/,'Public navigation must use fold pane geometry on every route');

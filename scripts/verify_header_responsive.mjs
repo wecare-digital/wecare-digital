@@ -33,7 +33,7 @@ try{
    assert.match(geometry.animation,/nav-panel-enter/);
    const shop=nav.locator('a[href="/shop/"] .nav-row-icon path');
    assert.equal(await shop.getAttribute('d'),NAV_ICON_PATHS.Shop,'Exact shared artwork');
-   const head=nav.locator('.nav-category-toggle');
+   const head=nav.locator('.nav-category-disclosure');
    assert.equal(await head.count(),count===1?4:0);
    if(count===1){
     const request=head.filter({hasText:'Request'});
