@@ -88,8 +88,9 @@ import Footer from '../components/Footer';
 import { CheckoutPolicyProvider } from '../components/public/CheckoutPolicy';
 import PublicShare from '../components/PublicShare';
 import PublicPageFoundation from '../components/public/PublicPageFoundation';
-// Approved compact Home policy and page-specific disclosures share the dynamically
-// split renderer. Keep SSR enabled and the focused-transaction chrome excluded.
+import PublicOfflineStatus from '../components/public/PublicOfflineStatus';
+// Page-specific disclosures use the dynamically split renderer with SSR enabled.
+// Home is intentionally excluded from the policy tail.
 const PublicPolicyDetails = dynamic( () => import( '../components/public/PublicPolicyDetails' ) );
 import { ActionFeedbackSlot } from '../contexts/ActionFeedbackSlot';
 import { ConfirmProvider } from '../contexts/ConfirmContext';
@@ -741,7 +742,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
         // established green Android status bar through initCapacitor's default.
         statusBarBackground,
       } );
-    } )();
+    } )().catch( () => { /* Native bridge failure must not interrupt the web UI. */ } );
   }, [ startup ] );
 
   // NO client-mount gate here, deliberately.
@@ -1021,12 +1022,13 @@ export default function App ( { Component, pageProps }: AppProps ) {
         <Header />
         <span id="public-content-start" tabIndex={ -1 } />
         <ActionFeedbackSlot className="wc-public-feedback-slot" />
+        <PublicOfflineStatus />
         <CheckoutPolicyProvider>
           <Component { ...pageProps } />
           {/* The widgets get their own boundary with no fallback (audit WEB-10): if one of them
             throws, it disappears and the page around it stays, instead of the error card
             replacing checkout or the article. */}
-          <ErrorBoundary fallback={ null }><PublicPolicyDetails /></ErrorBoundary>
+          { router.pathname !== '/' && <ErrorBoundary fallback={ null }><PublicPolicyDetails /></ErrorBoundary> }
         </CheckoutPolicyProvider>
         <div className="public-action-tail" data-public-auth-button-theme={ router.pathname === '/' ? undefined : 'active' }>
           <ErrorBoundary fallback={ null }><PublicShare managedMotion={ router.pathname === '/' } /></ErrorBoundary>
