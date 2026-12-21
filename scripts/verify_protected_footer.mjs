@@ -51,9 +51,13 @@ try {
         });
         const page=await context.newPage();
         page.setDefaultTimeout(9000);
-        await page.goto(new URL(path,origin).href,{waitUntil:'domcontentloaded',timeout:30000});
+        // Headings can render before the account data finishes loading.
+        await Promise.all([
+          page.waitForResponse(response=>response.ok() && response.request().method()!=='OPTIONS' &&
+            reads.has(new URL(response.url()).pathname)),
+          page.goto(new URL(path,origin).href,{waitUntil:'domcontentloaded',timeout:30000}),
+        ]);
         await page.getByText(marker,{exact:true}).first().waitFor();
-        assert.ok(reads.size>0,'Missing authenticated fixture read');
         let bottom=0;
         for(const selector of ['details.wc-policy','.ps-kicker','footer.ft-footer']){
           const element=page.locator(selector);
