@@ -100,3 +100,15 @@ assert.deepEqual(Object.fromEntries(targetUrl.searchParams), {
 for (const path of ['src/components/ws/inbox/InboxView.tsx','src/panels/workspace/engage/inbox/index.tsx']) {
   assert.ok(readFileSync(path, 'utf8').includes('wsFlightSubmissionPath( m.flowSubmissionId )'), path);
 }
+
+
+// F009 operations use the same response queue from Request, service logs and both inboxes.
+for (const path of ['src/pages/ws/request.tsx','src/components/workspace/whatsapp/flight-routing-status.tsx']) {
+  assert.ok(readFileSync(path, 'utf8').includes("wsFlightSubmissionPath('')"), path);
+}
+const flightStatus = readFileSync('src/components/workspace/whatsapp/flight-routing-status.tsx','utf8');
+assert.ok(flightStatus.includes('api.getFlowLaunchStatus(capability)'));
+assert.ok(flightStatus.includes('routing.matchedKeywords') && flightStatus.includes('routing.configuredKeywords'));
+assert.ok(flightStatus.includes("test_only: 'Restricted test only'"));
+assert.ok(!/updateSystemConfig|testSenderSha256/.test(flightStatus), 'Flight Workspace status is read-only and does not expose the restricted grant');
+assert.ok(readFileSync('src/components/workspace/service/WhatsAppServiceLogs.tsx','utf8').includes('wsFlightSubmissionPath(message.flowSubmissionId)'));
