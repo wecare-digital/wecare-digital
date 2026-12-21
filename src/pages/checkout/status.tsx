@@ -1,5 +1,6 @@
 import { scheduleRequest } from '../../lib/scheduleRequest';
 import Head from 'next/head';
+import { usePaymentPolicy } from '../../components/public/CheckoutPolicy';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
@@ -283,6 +284,7 @@ export default function CheckoutStatus (): React.ReactElement {
   const payable = state === 'RETRY_ALLOWED' && resumeAvailable && !!receipt;
   const head = HEADLINE[ state ];
   const exitHref = vaultReturnFile ? `/vault/?file=${ encodeURIComponent( vaultReturnFile ) }` : '/';
+  usePaymentPolicy( payable ? null : state === 'SUCCESS' ? '/checkout/success' : '/checkout/status' );
   const title = payable ? 'Payment' : head?.title || 'Payment';
 
   return (

@@ -85,6 +85,7 @@ import SupportWidget from '../components/SupportWidget';
 import ErrorBoundary from '../components/ErrorBoundary';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import { CheckoutPolicyProvider } from '../components/public/CheckoutPolicy';
 import PublicShare from '../components/PublicShare';
 import PublicPageFoundation from '../components/public/PublicPageFoundation';
 // Approved compact Home policy and page-specific disclosures share the dynamically
@@ -1012,11 +1013,13 @@ export default function App ( { Component, pageProps }: AppProps ) {
         <Header />
         <span id="public-content-start" tabIndex={ -1 } />
         <ActionFeedbackSlot className="wc-public-feedback-slot" />
-        <Component { ...pageProps } />
-        {/* The widgets get their own boundary with no fallback (audit WEB-10): if one of them
+        <CheckoutPolicyProvider>
+          <Component { ...pageProps } />
+          {/* The widgets get their own boundary with no fallback (audit WEB-10): if one of them
             throws, it disappears and the page around it stays, instead of the error card
             replacing checkout or the article. */}
-        <ErrorBoundary fallback={ null }><PublicPolicyDetails /></ErrorBoundary>
+          <ErrorBoundary fallback={ null }><PublicPolicyDetails /></ErrorBoundary>
+        </CheckoutPolicyProvider>
         <div className="public-action-tail" data-public-auth-button-theme={ router.pathname === '/' ? undefined : 'active' }>
           <ErrorBoundary fallback={ null }><PublicShare managedMotion={ router.pathname === '/' } /></ErrorBoundary>
         </div>

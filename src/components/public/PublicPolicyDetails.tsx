@@ -1,5 +1,5 @@
 import React from 'react';
-import { useRouter } from 'next/router';
+import { usePolicyPath } from './CheckoutPolicy';
 import PolicyDetails from './PolicyDetails';
 import { publicPolicyDetailsForRoute } from '../../content/publicPolicyDetails';
 
@@ -9,8 +9,7 @@ import { publicPolicyDetailsForRoute } from '../../content/publicPolicyDetails';
  * 404 and routes with embedded policy details.
  */
 const PublicPolicyDetails: React.FC = () => {
-  const router = useRouter();
-  const policy = publicPolicyDetailsForRoute( router.pathname );
+  const policy = publicPolicyDetailsForRoute( usePolicyPath() );
   if ( !policy ) return null;
   return (
     <section className="public-policy-tail" aria-label="Policy details">
