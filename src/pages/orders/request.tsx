@@ -1,3 +1,4 @@
+import { useTaskPolicy } from '../../components/public/CheckoutPolicy';
 import Head from 'next/head';
 import Link from 'next/link';
 import Router, { useRouter } from 'next/router';
@@ -174,12 +175,14 @@ export default function OrderRequestPage (): React.ReactElement {
     window.addEventListener( 'hashchange', update );
     return () => { revision++; window.removeEventListener( 'hashchange', update ); };
   }, [ router.isReady, router.asPath ] );
+  const isVault = resolved && selection?.action === 'vault';
+  useTaskPolicy( isVault ? '/vault' : null );
   // The static export and unresolved session render no service-specific hero,
   // loading panel, form or price. A valid session is required to mount them.
   if ( !resolved ) return <><Head><title>WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head><main aria-busy="true"><h1 style={ { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' } }>Request</h1></main></>;
   if ( selection?.action === 'review-pay' && selection.invoice ) return <CheckoutDue key={ selection.invoice } invoiceId={ selection.invoice } requestPage />;
   return <>
-    <Head><title>Request | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
+    <Head><title>{ isVault ? 'Vault | WECARE.DIGITAL' : 'Request | WECARE.DIGITAL' }</title><meta name="robots" content="noindex,nofollow" /></Head>
     <RotatingHero { ...CHECKOUT_REQUEST_HERO } compact mobileFoundation ariaLabel="Order request">
       <div style={ { minWidth: 0 } }>
         <CustomerAccountActions active={ selection?.action } />

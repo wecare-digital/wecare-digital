@@ -418,7 +418,7 @@ await scenario('14 distinct copy for pending, success, retry, cancelled and inde
   await mock(ctx, { statusFor: () => ({ json: RETRY() }) });
   const retry = await open(ctx); await retry.getByRole('button', { name: /^Pay/ }).waitFor({ timeout: 15000 });
   seen.retry = await text(retry);
-  assert.match(seen.pending, /Your bank has not confirmed yet/); assert.match(seen.success, /Your payment is complete/);
+  assert.match(seen.pending, /We haven’t received payment confirmation yet\. Please do not pay again\./); assert.match(seen.success, /Your payment is complete/);
   assert.match(seen.indeterminate, /We will keep checking/); assert.match(seen.retry, /Payment not completed\. You can safely try again\./);
   assert.equal(new Set(Object.values(seen).map(v => v.split(' | ').slice(0, 1).join() + v.split(' | ').pop())).size, 4, 'four distinct screens');
 });

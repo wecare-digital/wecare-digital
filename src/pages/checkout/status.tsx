@@ -1,6 +1,6 @@
 import { scheduleRequest } from '../../lib/scheduleRequest';
 import Head from 'next/head';
-import { usePaymentPolicy } from '../../components/public/CheckoutPolicy';
+import { useTaskPolicy } from '../../components/public/CheckoutPolicy';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
@@ -60,7 +60,7 @@ function returnToPay (): void {
 
 const HEADLINE: Partial<Record<PaymentState, { title: string; note: string }>> = {
   VERIFYING: { title: 'Verifying payment', note: 'Please do not pay again.' },
-  PENDING: { title: 'Payment pending', note: 'Your bank has not confirmed yet. Please do not pay again. We will update your order automatically.' },
+  PENDING: { title: 'Payment pending', note: 'We haven’t received payment confirmation yet. Please do not pay again. If you were charged, contact customer care using Policy details below.' },
   FINALIZING: { title: 'Payment confirmed', note: 'Your receipt is being prepared. Please do not pay again.' },
   SUCCESS: { title: 'Payment successful', note: 'Your payment is complete.' },
   // Server-confirmed unpaid. These two leave for the Pay screen at once; the copy only covers the frame before that.
@@ -284,7 +284,7 @@ export default function CheckoutStatus (): React.ReactElement {
   const payable = state === 'RETRY_ALLOWED' && resumeAvailable && !!receipt;
   const head = HEADLINE[ state ];
   const exitHref = vaultReturnFile ? `/vault/?file=${ encodeURIComponent( vaultReturnFile ) }` : '/';
-  usePaymentPolicy( payable ? null : state === 'SUCCESS' ? '/checkout/success' : '/checkout/status' );
+  useTaskPolicy( payable ? null : state === 'SUCCESS' ? '/checkout/success' : '/checkout/status' );
   const title = payable ? 'Payment' : head?.title || 'Payment';
 
   return (
