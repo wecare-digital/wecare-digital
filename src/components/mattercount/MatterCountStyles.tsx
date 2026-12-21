@@ -1,9 +1,11 @@
+import {useReportPrint} from '../documents/DocumentPrint';
 import React from 'react';
 
 /** Shared MatterCount screen and print rules. Mounted only by calculator tools.
  * Report-specific palette and print behavior remain independent of field paint.
  */
 export default function MatterCountStyles() {
+  useReportPrint();
   return <style jsx global>{`
         .gl-page{
           --gl-forest:var(--public-brand-green);
@@ -93,6 +95,7 @@ export default function MatterCountStyles() {
         @media print{
           header,footer,nav,.rh-shell,.rh-hero,.gl-no-print,.gl-intro,.gl-form,.gl-actions{display:none!important}
           body *{box-shadow:none!important}
+          .gl-page .gl-report h2,.gl-page .gl-report h3,.gl-page .gl-report h4{border-left:1.5mm solid #c3f622;padding-left:3mm;break-after:avoid;print-color-adjust:exact}
           .gl-page .gl-report{border:0;padding:0;overflow:visible}
           .gl-page .gl-wrap{padding:0;max-width:none;font-size:11pt}
           .gl-page .gl-table-wrap{overflow:visible;border:0}

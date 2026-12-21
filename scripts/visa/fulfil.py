@@ -15,6 +15,11 @@ from xml.sax.saxutils import escape
 import requests
 from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from fontTools.ttLib import TTFont as VariableFont
+from fontTools.varLib.instancer import instantiateVariableFont
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak
 from catalog import PRODUCTS, table
@@ -51,33 +56,92 @@ def render(order, case):
     p = validate(order, case)
     buf = io.BytesIO()
     styles = getSampleStyleSheet()
-    styles['BodyText'].textColor = HexColor('#25413A')
-    styles['BodyText'].fontSize = 11
-    styles['BodyText'].leading = 15
-    styles['Heading1'].fontSize = 23
-    styles['Heading1'].leading = 27
-    styles['Heading1'].spaceBefore = 16
-    for style in ('Heading1','Heading2'):
-        styles[style].textColor = HexColor('#004E40')
+    assets = json.loads((Path(__file__).resolve().parents[2] / 'src/components/documents/brand.json').read_text())
+    lime, ink = HexColor(assets['lime']), HexColor(assets['ink'])
+    stamp = datetime.now(ZoneInfo('Asia/Kolkata'))
+    def png(key):
+        return ImageReader(io.BytesIO(base64.b64decode(assets[key].split(',', 1)[1])))
+    public = Path(__file__).resolve().parents[2] / 'public'
+    logo = ImageReader(str(public / assets['header'].lstrip('/')))
+    qr = png('websiteQr')
+    for weight in (400, 700):
+        name = f'Inter{weight}'
+        if name not in pdfmetrics.getRegisteredFontNames():
+            font = VariableFont(public / 'fonts/InterVariable-4.1.woff2')
+            instantiateVariableFont(font, {'wght':weight, 'opsz':14}, inplace=True, updateFontNames=True)
+            font.flavor = None
+            data = io.BytesIO()
+            font.save(data)
+            data.seek(0)
+            pdfmetrics.registerFont(TTFont(name, data))
+    styles['BodyText'].fontName = 'Inter400'
+    styles['Heading1'].fontName = styles['Heading2'].fontName = 'Inter700'
+    for style in ('BodyText','Heading1','Heading2'):
+        styles[style].textColor = ink
+    styles['BodyText'].fontSize = 10.5
+    styles['BodyText'].leading = 14
+    styles['BodyText'].spaceBefore = 3
+    styles['Heading1'].fontSize = 21
+    styles['Heading1'].leading = 24
+    styles['Heading1'].spaceBefore = 6
+    styles['Heading2'].fontSize = 13
+    styles['Heading2'].leading = 16
+    styles['Heading2'].spaceBefore = 10
+    styles['Heading2'].spaceAfter = 4
+    styles['Heading2'].leftIndent = 34
+
+    class SectionTitle(Paragraph):
+        def draw(self):
+            self.canv.setFillColor(lime)
+            self.canv.rect(0, 0, 4, self.height, fill=1, stroke=0)
+            if hasattr(self,'number'):
+                self.canv.setFillColor(HexColor(assets['numberFills'][(self.number-1)%5]))
+                self.canv.roundRect(9,0,19,16,4,fill=1,stroke=0)
+                self.canv.setFillColor(ink)
+                self.canv.setFont('Inter700',9)
+                self.canv.drawCentredString(18.5,4,str(self.number))
+            super().draw()
+
     def frame(canvas,doc):
         canvas.saveState()
-        canvas.setFillColor(HexColor('#005C4B'))
-        canvas.rect(0,A4[1]-10,A4[0],10,fill=1,stroke=0)
-        canvas.setFont('Helvetica-Bold',9)
-        canvas.drawString(52,33,'WECARE.DIGITAL    /    ELSEWHERE')
-        canvas.drawRightString(A4[0]-52,33,f"{p['sku']}    /    {doc.page:02}")
+        left, right, top = 52, A4[0]-52, A4[1]-34
+        canvas.setFillColor(ink)
+        canvas.drawImage(logo,left,top-90,160,90,preserveAspectRatio=True)
+        canvas.linkURL(assets['website'],(left,top-90,left+160,top))
+        canvas.setFont('Inter700',11)
+        canvas.drawString(left+184,top-23,'VISA GUIDE   /   '+p['sku'])
+        canvas.setFont('Inter700',10)
+        canvas.drawString(left+184,top-44,stamp.strftime('%d %B %Y'))
+        canvas.setFont('Inter400',10)
+        canvas.drawString(left+184,top-58,stamp.strftime('%I:%M %p IST'))
+        canvas.setFont('Inter700',8)
         if case.get('sample'):
-            canvas.setFillColor(HexColor('#993E13'))
-            canvas.drawString(52,A4[1]-36,'SAMPLE ONLY    /    NOT VALID FOR TRAVEL OR PAYMENT')
+            canvas.drawString(left+184,top-79,'SAMPLE ONLY    /    NOT VALID FOR TRAVEL OR PAYMENT')
+        canvas.setStrokeColor(lime)
+        canvas.setLineWidth(2)
+        canvas.line(left,top-99,right,top-99)
+        canvas.line(left,102,right,102)
+        canvas.drawImage(qr,right-67,32,67,67)
+        canvas.linkURL(assets['website'],(right-69,20,right,99))
+        canvas.drawCentredString(right-33.5,23,'wecare.digital')
+        canvas.drawString(left,73,'WECARE.DIGITAL   /   '+p['sku'])
+        for label,key,x in [('Terms of Service','terms',left),('Privacy Policy','privacy',left+101)]:
+            canvas.drawString(x,54,label)
+            canvas.linkURL(assets[key],(x,49,x+86,66))
+        canvas.drawString(left,33,f"Page {doc.page}")
         canvas.restoreState()
     body = []
     def line(text, style='BodyText'):
-        body.append(Paragraph(escape(str(text)).replace('₹','INR ').replace('\n','<br/>'),styles[style]))
+        factory = SectionTitle if style=='Heading2' else Paragraph
+        body.append(factory(escape(str(text)).replace('₹','INR ').replace('\n','<br/>'),styles[style]))
+    section_number = 0
     def section(title, text):
+        nonlocal section_number
+        section_number += 1
         line(title,'Heading2')
+        body[-1].number = section_number
         for s in text if isinstance(text,list) else [text]:
             line(s)
-    line('WECARE.DIGITAL   /   ELSEWHERE     •     '+p['sku'])
     line(p['name']+' DIY Visa Guide','Heading1')
     line('Order '+order['orderId']+'  |  Checked '+case['checked'])
     line('Passport country: '+case['passportCountry']+'  /  Residence: '+case['residence'])
@@ -95,12 +159,13 @@ def render(order, case):
     line('Quote '+case['quoteId']+'  |  Order '+order['orderId']+'  |  Valid through '+case['expires']+' IST')
     section('Included',case['filingScope'])
     section('Excluded',case['exclusions'])
+    section('Itemised charges',[])
     for label,paise in case['quotePaise'].items():
         line(f'{label}   INR {Decimal(paise)/100:,.2f}')
     body.append(Spacer(1,10))
     line(f"Total   INR {Decimal(sum(case['quotePaise'].values()))/100:,.2f}",'Heading2')
     line('The DIY guide has already been paid for. No additional payment has been taken. Reply on WhatsApp to request assisted filing.')
-    SimpleDocTemplate(buf,pagesize=A4,leftMargin=52,rightMargin=52,topMargin=58,bottomMargin=56,title=p['name']+' DIY Visa Guide',author='WECARE.DIGITAL').build(body,onFirstPage=frame,onLaterPages=frame)
+    SimpleDocTemplate(buf,pagesize=A4,leftMargin=52,rightMargin=52,topMargin=143,bottomMargin=112,title=p['name']+' DIY Visa Guide',author='WECARE.DIGITAL').build(body,onFirstPage=frame,onLaterPages=frame)
     return buf.getvalue()
 
 

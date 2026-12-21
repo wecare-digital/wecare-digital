@@ -1,3 +1,4 @@
+import DocumentPrint from '../documents/DocumentPrint';
 import Checkbox from '../../components/ui/Checkbox';
 import Radio from '../ui/Radio';
 import Select from '../ui/Select';
@@ -237,6 +238,10 @@ export default function Application({
           {order} · {reference} · Version {form.version.slice(0, 8)}
         </p>
         <p>₹199 plus applicable charges. Review the full amount before payment.</p>
+        <DocumentPrint title={form.title} category="APPLICATION WORKSHEET"
+          action="Print blank questions" heading="Application questions"
+          questions={form.fields.map(({label,required})=>({label,required}))}
+          notice="For preparation only. Complete and submit the application online. Answers and uploaded files are excluded."/>
         {form.fields.map((f, i) => {
           const change = (v: string | boolean) => {
             setAnswers(answers.map((a, j) => (i === j ? v : a)));
