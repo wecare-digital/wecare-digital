@@ -6,355 +6,490 @@
       "number": 1,
       "flowName": "1-WA-WD-Flight",
       "flowId": "1829483885020943",
-      "status": "PUBLISHED"
+      "status": "PUBLISHED",
+      "displaySku": "EFL8M3Q7",
+      "skuKind": "registered"
     },
     {
       "number": 2,
       "flowName": "2-WA-WD-Hilos",
       "flowId": "1725230865948051",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "GOS7K4M2",
+      "skuKind": "registered"
     },
     {
       "number": 3,
       "flowName": "3-WA-WD-Nano-Climate",
       "flowId": "1661705088515610",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "NCL8K4M2",
+      "skuKind": "registered"
     },
     {
       "number": 4,
       "flowName": "4-WA-WD-MatterCount",
       "flowId": "1041959601610704",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "MCT7Q4K2",
+      "skuKind": "registered"
     },
     {
       "number": 5,
       "flowName": "5-WA-WD-Visa",
       "flowId": "2299129521041728",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "EVS9P4L7",
+      "skuKind": "registered"
     },
     {
       "number": 6,
       "flowName": "6-WA-WD-Trip",
       "flowId": "1205156715418088",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "ETR6M3K8",
+      "skuKind": "registered"
     },
     {
       "number": 7,
       "flowName": "7-WA-WD-Activities",
       "flowId": "3808838675938631",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "ACT7Q5M3",
+      "skuKind": "registered"
     },
     {
       "number": 8,
       "flowName": "8-WA-WD-Rail-PNR-Status",
       "flowId": "1171298055713692",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "Z0WQIWIH",
+      "skuKind": "reference",
+      "referencePath": "/elsewhere/rail/pnr-status/"
     },
     {
       "number": 9,
       "flowName": "9-WA-WD-Rail-Live-Train-Status",
       "flowId": "4591440351001617",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "Z06TB5HA",
+      "skuKind": "reference",
+      "referencePath": "/elsewhere/rail/live-train-status/"
     },
     {
       "number": 10,
       "flowName": "10-WA-WD-Rail-Seat-Availability",
       "flowId": "1170688858786857",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "Z1057DW7",
+      "skuKind": "reference",
+      "referencePath": "/elsewhere/rail/seat-availability/"
     },
     {
       "number": 11,
       "flowName": "11-WA-WD-Rail-Trains-Between-Stations",
       "flowId": "1256749710509578",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "Z1T589UG",
+      "skuKind": "reference",
+      "referencePath": "/elsewhere/rail/trains-between-stations/"
     },
     {
       "number": 12,
       "flowName": "12-WA-WD-Rail-Train-Schedule",
       "flowId": "1398954112200439",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "Z05PE1N8",
+      "skuKind": "reference",
+      "referencePath": "/elsewhere/rail/train-schedule/"
     },
     {
       "number": 13,
       "flowName": "13-WA-WD-Rail-Train-Fare",
       "flowId": "1741800247427467",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "Z0XNQHTL",
+      "skuKind": "reference",
+      "referencePath": "/elsewhere/rail/train-fare/"
     },
     {
       "number": 14,
       "flowName": "14-WA-WD-Rail-Live-Station-Status",
       "flowId": "1071039882687633",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "Z15SAAV0",
+      "skuKind": "reference",
+      "referencePath": "/elsewhere/rail/live-station-status/"
     },
     {
       "number": 15,
       "flowName": "15-WA-WD-Rail-Coach-Position",
       "flowId": "1828457675112181",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "Z1FNFAV6",
+      "skuKind": "reference",
+      "referencePath": "/elsewhere/rail/coach-position/"
     },
     {
       "number": 16,
       "flowName": "16-WA-WD-Rail-Journey-Planner",
       "flowId": "1860759518472986",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "ERL5K8Q2",
+      "skuKind": "registered"
     },
     {
       "number": 17,
       "flowName": "17-WA-WD-Cruise",
       "flowId": "2482048469279402",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "ECR9Q4M6",
+      "skuKind": "registered"
     },
     {
       "number": 18,
       "flowName": "18-WA-WD-Arogya-Yatra",
       "flowId": "1189834126756820",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "BRX5N8Q3",
+      "skuKind": "registered"
     },
     {
       "number": 19,
       "flowName": "19-WA-WD-Expo-Week",
       "flowId": "1180271831598848",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "EXP4Q7N5",
+      "skuKind": "registered"
     },
     {
       "number": 20,
       "flowName": "20-WA-WD-Dastavez-Registration",
       "flowId": "1965587941072172",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "DRG7M4Q9",
+      "skuKind": "registered"
     },
     {
       "number": 21,
       "flowName": "21-WA-WD-Legal-Drafting",
       "flowId": "30349714747945511",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "Z153O1IK",
+      "skuKind": "reference",
+      "referencePath": "/dastavez/legal/drafting/"
     },
     {
       "number": 22,
       "flowName": "22-WA-WD-Legal-Case-Status",
       "flowId": "1470084474834935",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "Z0LY2WFY",
+      "skuKind": "reference",
+      "referencePath": "/dastavez/legal/case-status/"
     },
     {
       "number": 23,
       "flowName": "23-WA-WD-Legal-Case-Law",
       "flowId": "1521900946525306",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "Z1NIUEZ8",
+      "skuKind": "reference",
+      "referencePath": "/dastavez/legal/case-law/"
     },
     {
       "number": 24,
       "flowName": "24-WA-WD-Legal-Sections",
       "flowId": "1149399684553224",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "Z03CSIST",
+      "skuKind": "reference",
+      "referencePath": "/dastavez/legal/sections/"
     },
     {
       "number": 25,
       "flowName": "25-WA-WD-Legal-Legal-Dictionary",
       "flowId": "2171245660849474",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "Z0VEC85X",
+      "skuKind": "reference",
+      "referencePath": "/dastavez/legal/legal-dictionary/"
     },
     {
       "number": 26,
       "flowName": "26-WA-WD-Legal-Template",
       "flowId": "1517753790264756",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "Z1TOOCX4",
+      "skuKind": "reference",
+      "referencePath": "/dastavez/legal/templates/"
     },
     {
       "number": 27,
       "flowName": "27-WA-WD-Guided-Resolution",
       "flowId": "1194086636507812",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "CGR9N6M4",
+      "skuKind": "registered"
     },
     {
       "number": 28,
       "flowName": "28-WA-WD-Case-Submission",
       "flowId": "1873243613879546",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "CCS7K3P8",
+      "skuKind": "registered"
     },
     {
       "number": 29,
       "flowName": "29-WA-WD-Paperwork",
       "flowId": "2644975425926624",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "CPW5M9Q2",
+      "skuKind": "registered"
     },
     {
       "number": 30,
       "flowName": "30-WA-WD-Vidhi",
       "flowId": "1058443793940220",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "RPG8N4K6",
+      "skuKind": "registered"
     },
     {
       "number": 31,
       "flowName": "31-WA-WD-Samagri",
       "flowId": "1510078357945428",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "RDK6P3M9",
+      "skuKind": "registered"
     },
     {
       "number": 32,
       "flowName": "32-WA-WD-Panchang",
       "flowId": "29776312835332050",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "PNC6K4Q8",
+      "skuKind": "registered"
     },
     {
       "number": 33,
       "flowName": "33-WA-WD-Anew",
       "flowId": "1174757352076193",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "ANW7Q5K2",
+      "skuKind": "registered"
     },
     {
       "number": 34,
       "flowName": "34-WA-WD-Kaushal",
       "flowId": "2104066696942282",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "KSL9M2Q4",
+      "skuKind": "registered"
     },
     {
       "number": 35,
       "flowName": "35-WA-WD-Prastuti",
       "flowId": "2257127545187979",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "PST7K4N2",
+      "skuKind": "registered"
     },
     {
       "number": 36,
       "flowName": "36-WA-WD-Parichay",
       "flowId": "1031767099396036",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "NJP7M4Q2",
+      "skuKind": "registered"
     },
     {
       "number": 37,
       "flowName": "37-WA-WD-Khata",
       "flowId": "1689885322681696",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "NJK6Q8M3",
+      "skuKind": "registered"
     },
     {
       "number": 38,
       "flowName": "38-WA-WD-UdyamBids",
       "flowId": "1193004866518216",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "UDB7K4Q9",
+      "skuKind": "registered"
     },
     {
       "number": 39,
       "flowName": "39-WA-WD-GetKosh",
       "flowId": "30436512262617218",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "GTK8M5Q2",
+      "skuKind": "registered"
     },
     {
       "number": 40,
       "flowName": "40-WA-WD-Bharat-Indices",
       "flowId": "2687352948437295",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "BSI8K4M2",
+      "skuKind": "registered"
     },
     {
       "number": 41,
       "flowName": "41-WA-WD-Bharat-Economy",
       "flowId": "1847085093105671",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "BSE7K5M3",
+      "skuKind": "registered"
     },
     {
       "number": 42,
       "flowName": "42-WA-WD-Bharat-Jan-Suvidha",
       "flowId": "2287738818799700",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "BSJ6Q8K4",
+      "skuKind": "registered"
     },
     {
       "number": 43,
       "flowName": "43-WA-WD-Bharat-Registry",
       "flowId": "1171285298972327",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "BSR9M2K5",
+      "skuKind": "registered"
     },
     {
       "number": 44,
       "flowName": "44-WA-WD-Bharat-Yojana",
       "flowId": "1871950597175748",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "BSY5K8Q2",
+      "skuKind": "registered"
     },
     {
       "number": 45,
       "flowName": "45-WA-WD-Bharat-IP",
       "flowId": "30209197721998206",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "BIP7Q4M6",
+      "skuKind": "registered"
     },
     {
       "number": 46,
       "flowName": "46-WA-WD-Bharat-Geography",
       "flowId": "2180358382872832",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "BSG8M5Q3",
+      "skuKind": "registered"
     },
     {
       "number": 47,
       "flowName": "47-WA-WD-Bharat-Statistics",
       "flowId": "1874252263608177",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "BSS6K7P4",
+      "skuKind": "registered"
     },
     {
       "number": 48,
       "flowName": "48-WA-WD-Submit-Request",
       "flowId": "1582975953885637",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "RSR7M2P9",
+      "skuKind": "registered"
     },
     {
       "number": 49,
       "flowName": "49-WA-WD-Request-Amendment",
       "flowId": "1717818846520907",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "RAM5Q8K4",
+      "skuKind": "registered"
     },
     {
       "number": 50,
       "flowName": "50-WA-WD-Drop-Docs",
       "flowId": "4370436156423582",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "RDD9P3M7",
+      "skuKind": "registered"
     },
     {
       "number": 51,
       "flowName": "51-WA-WD-Track-Shipping",
       "flowId": "1915311352976462",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "SHT8M5P3",
+      "skuKind": "registered"
     },
     {
       "number": 52,
       "flowName": "52-WA-WD-Pickup-Request",
       "flowId": "1182669684213100",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "SHP7Q4N9",
+      "skuKind": "registered"
     },
     {
       "number": 53,
       "flowName": "53-WA-WD-Leave-Review",
       "flowId": "1510021217731471",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "Z0JYT33O",
+      "skuKind": "reference",
+      "referencePath": "/orders/#service=leave-review"
     },
     {
       "number": 54,
       "flowName": "54-WA-WD-Subscribe",
       "flowId": "1646535770024206",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "SUB7Q4M2",
+      "skuKind": "registered"
     },
     {
       "number": 55,
       "flowName": "55-WA-WD-Referral",
       "flowId": "3760702704092437",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "Z17BTSHR",
+      "skuKind": "reference",
+      "referencePath": "/orders/#service=referral"
     },
     {
       "number": 56,
       "flowName": "56-WA-WD-Merchandise",
       "flowId": "1753113116383428",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "PMD9Q3P6",
+      "skuKind": "registered"
     },
     {
       "number": 57,
       "flowName": "57-WA-WD-Kiosk",
       "flowId": "1806435764380425",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "PKS7K5M4",
+      "skuKind": "registered"
     },
     {
       "number": 58,
       "flowName": "58-WA-WD-Contribute",
       "flowId": "1700328344804800",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "CNT5Q2M8",
+      "skuKind": "registered"
     },
     {
       "number": 59,
       "flowName": "59-WA-WD-Contact",
       "flowId": "1717381196441846",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "displaySku": "Z08TQ7HQ",
+      "skuKind": "reference",
+      "referencePath": "/contact/"
     }
   ]
 }
