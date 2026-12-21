@@ -10,6 +10,7 @@
  * server's own decision from /wa-business/flow-launch-status rather than recomputing it.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import Button from '../../ui/Button';
 import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 import FieldFeedbackFrame from '../../ui/FieldFeedback';
@@ -114,7 +115,7 @@ async function fetchHistory (): Promise<HistoryRow[]> {
 export default function SubscribeSettings () {
   const current = approvedFlowAssets.find(asset => asset.number === 54);
   if (current?.flowId === F001_FLOW_ID && current.status === 'PUBLISHED') return <PublishedSubscribeSettings />;
-  return <section style={card} aria-label="Subscribe Flow"><strong>{current?.flowName || 'Subscribe'}</strong><p>Draft · not activated</p>{current && <p>Flow ID: <code>{current.flowId}</code></p>}<a href={FLOW_HUB_LINK}>Open Flow Hub for submissions</a></section>;
+  return <section style={card} aria-label="Subscribe Flow"><strong>{current?.flowName || 'Subscribe'}</strong><p>Draft · not activated</p>{current && <p>Flow ID: <code>{current.flowId}</code></p>}<Link href={FLOW_HUB_LINK}>Open Flow Hub for submissions</Link></section>;
 }
 
 function PublishedSubscribeSettings () {
