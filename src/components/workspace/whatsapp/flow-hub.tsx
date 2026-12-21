@@ -492,6 +492,7 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                               { s.flowCode === CANONICAL_CONTRACTS.flight_search.flowCode &&
                                 <div>
                                   <FlightDetails raw={ s.formData } />
+                                  <p>Meta Flow ID at submission: { s.flowId || 'Not recorded' }</p>
                                   { ( role === 'Admin' || role === 'Operator' ) &&
                                     <Select ariaLabel="Flight request status" value={ s.status }
                                       options={ SUBMISSION_STATUS_FILTER_OPTIONS.slice( 1 ) }
