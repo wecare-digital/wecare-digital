@@ -10,6 +10,7 @@ const token='synthetic-footer-session';
 const cases=[
   ['/orders/', 'Your orders', 'Corrections'],
   ['/orders/request/#action=subscribe','Customer Information','Service requests'],
+  ['/orders/request/#action=vault','Access your files','Document access'],
   ['/vault/?file=fixture-private-doc','Footer fixture.pdf','Document access'],
   ['/checkout/status/?a=qa-task-layout','Payment pending','Payment confirmation'],
   ['/checkout/status/?a=qa-complete','Payment successful','Payment confirmation'],
@@ -73,6 +74,14 @@ try {
         const labels=await policy.locator('tbody th').allTextContents();
         console.log(width,path,new URL(page.url()).pathname,labels.join(', '));
         assert.ok(labels.includes(label),'Missing '+label);
+        if(path.endsWith('#action=vault')){
+          assert.equal(await page.title(),'Vault | WECARE.DIGITAL');
+          assert.ok(labels.includes('Confidentiality') && !labels.includes('Service requests'));
+          await page.getByText('Footer fixture.pdf',{exact:true}).first().waitFor();
+        }
+        if(marker==='Payment pending'){
+          assert.match(await page.locator('.pay-note').first().innerText(),/We haven’t received payment confirmation yet\. Please do not pay again\./);
+        }
         if(path.startsWith('/checkout/')){
           assert.ok(reads.has('/api/ecommerce/checkout/status'));
           assert.equal(labels.includes('Your purchase'),marker==='Payment successful');
