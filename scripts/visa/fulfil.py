@@ -2,7 +2,7 @@
 import argparse
 import base64
 import hashlib
-import io
+import subprocess
 import json
 import os
 import re
@@ -11,12 +11,7 @@ from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
-from xml.sax.saxutils import escape
 import requests
-from reportlab.lib.colors import HexColor
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak
 from catalog import PRODUCTS, table
 
 
@@ -49,59 +44,42 @@ def validate(order, case):
 
 def render(order, case):
     p = validate(order, case)
-    buf = io.BytesIO()
-    styles = getSampleStyleSheet()
-    styles['BodyText'].textColor = HexColor('#25413A')
-    styles['BodyText'].fontSize = 11
-    styles['BodyText'].leading = 15
-    styles['Heading1'].fontSize = 23
-    styles['Heading1'].leading = 27
-    styles['Heading1'].spaceBefore = 16
-    for style in ('Heading1','Heading2'):
-        styles[style].textColor = HexColor('#004E40')
-    def frame(canvas,doc):
-        canvas.saveState()
-        canvas.setFillColor(HexColor('#005C4B'))
-        canvas.rect(0,A4[1]-10,A4[0],10,fill=1,stroke=0)
-        canvas.setFont('Helvetica-Bold',9)
-        canvas.drawString(52,33,'WECARE.DIGITAL    /    ELSEWHERE')
-        canvas.drawRightString(A4[0]-52,33,f"{p['sku']}    /    {doc.page:02}")
-        if case.get('sample'):
-            canvas.setFillColor(HexColor('#993E13'))
-            canvas.drawString(52,A4[1]-36,'SAMPLE ONLY    /    NOT VALID FOR TRAVEL OR PAYMENT')
-        canvas.restoreState()
-    body = []
-    def line(text, style='BodyText'):
-        body.append(Paragraph(escape(str(text)).replace('₹','INR ').replace('\n','<br/>'),styles[style]))
-    def section(title, text):
-        line(title,'Heading2')
-        for s in text if isinstance(text,list) else [text]:
-            line(s)
-    line('WECARE.DIGITAL   /   ELSEWHERE     •     '+p['sku'])
-    line(p['name']+' DIY Visa Guide','Heading1')
-    line('Order '+order['orderId']+'  |  Checked '+case['checked'])
-    line('Passport country: '+case['passportCountry']+'  /  Residence: '+case['residence'])
-    line(case['purpose']+'  /  '+case['dates'])
-    section('Your route',case['route'])
-    section('Documents to prepare',['• '+v for v in case['documents']])
-    section('How to apply',[f'{i}. {s}' for i,s in enumerate(case['steps'],1)])
-    section('Current fees',case['fees'])
-    section('Processing estimate',case['timing'])
-    section('Official sources',case['sources'])
-    line('Check for changes before submitting. The issuing authority controls approval and timing.')
-    body.append(PageBreak())
-    line('WECARE.DIGITAL   /   '+p['name']+'   /   '+p['sku'])
-    line('Optional assisted filing quote','Heading1')
-    line('Quote '+case['quoteId']+'  |  Order '+order['orderId']+'  |  Valid through '+case['expires']+' IST')
-    section('Included',case['filingScope'])
-    section('Excluded',case['exclusions'])
-    for label,paise in case['quotePaise'].items():
-        line(f'{label}   INR {Decimal(paise)/100:,.2f}')
-    body.append(Spacer(1,10))
-    line(f"Total   INR {Decimal(sum(case['quotePaise'].values()))/100:,.2f}",'Heading2')
-    line('The DIY guide has already been paid for. No additional payment has been taken. Reply on WhatsApp to request assisted filing.')
-    SimpleDocTemplate(buf,pagesize=A4,leftMargin=52,rightMargin=52,topMargin=58,bottomMargin=56,title=p['name']+' DIY Visa Guide',author='WECARE.DIGITAL').build(body,onFirstPage=frame,onLaterPages=frame)
-    return buf.getvalue()
+    sections = []
+
+    def section(heading, lines, new_page=False):
+        sections.append(dict(heading=heading, lines=lines if isinstance(lines, list) else [lines],
+                             newPage=new_page))
+
+    section('Trip details', [
+        f"Order {order['orderId']} · {p['sku']} · Checked {case['checked']}",
+        f"Passport country: {case['passportCountry']} · Residence: {case['residence']}",
+        case['purpose']+' · '+case['dates']])
+    section('Your route', case['route'])
+    section('Documents to prepare', ['• '+v for v in case['documents']])
+    section('How to apply', [f'{i}. {v}' for i, v in enumerate(case['steps'], 1)])
+    section('Current fees', case['fees'])
+    section('Processing estimate', case['timing'])
+    section('Official sources', case['sources'])
+    section('Optional assisted filing quote', [
+        f"Quote {case['quoteId']} · Order {order['orderId']} · Valid through {case['expires']} IST"
+    ], new_page=True)
+    section('Included', case['filingScope'])
+    section('Excluded', case['exclusions'])
+    section('Itemised charges', [f"{label}   INR {Decimal(value)/100:,.2f}"
+                                 for label, value in case['quotePaise'].items()])
+    section(f"Total   INR {Decimal(sum(case['quotePaise'].values()))/100:,.2f}",
+            'The DIY guide has already been paid for. No additional payment has been taken. '
+            'Reply on WhatsApp to request assisted filing.')
+    notice = 'Check for changes before submitting. The issuing authority controls approval and timing.'
+    if case.get('sample'):
+        notice = 'SAMPLE ONLY. Not valid for travel or payment. '+notice
+    document = dict(title=p['name']+' DIY Visa Guide', category='VISA GUIDE', notice=notice, sections=sections)
+    process = subprocess.run(
+        ['node', str(Path(__file__).resolve().parents[1] / 'render-document.cjs')],
+        input=json.dumps(document).encode(), stdout=subprocess.PIPE, check=True, timeout=90)
+    if not process.stdout.startswith(b'%PDF-') or not process.stdout.rstrip().endswith(b'%%EOF'):
+        raise ValueError('Incomplete document')
+    return process.stdout
 
 
 def dispatch(db, order, case, pdf, token):

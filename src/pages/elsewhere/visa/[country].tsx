@@ -1,3 +1,4 @@
+import DocumentPrint from '../../../components/documents/DocumentPrint';
 import { palette } from '../../../lib/visaPresentation';
 import Head from 'next/head';
 import Breadcrumbs from '../../../components/Breadcrumbs';
@@ -132,6 +133,16 @@ function Guide({product:p,tone,official}:Props) {
         <summary>How is the guide delivered?</summary>
         <p>After review, you receive a WhatsApp link to open your {p.name} {type.toLowerCase()} guide in Vault.</p>
       </details>
+      <DocumentPrint title={p.name+' · '+type.toLowerCase()+' visa'} category="TRAVEL PLANNING"
+        action="Print visa questions" heading="Questions for the issuing authority"
+        notice="Planning worksheet only. Confirm current requirements with the issuing authority before applying."
+        questions={[
+          {label:'Which '+type.toLowerCase()+' route applies to my passport, residence and travel dates?'},
+          {label:type==='Work'?'What evidence must my employer and I provide?':'Which documents should I prepare for my itinerary?'},
+          {label:'Where and how should I submit my application?'},
+          {label:'What fees apply and how long does processing take?'},
+          {label:type==='Work'?'When may I start work and what restrictions apply?':'What entry, stay and transit conditions should I check?'},
+        ]}/>
     </section>
     </div>
     </div>

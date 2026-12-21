@@ -37,7 +37,7 @@ interface Props {
   onDownloadJson: () => void;
   onDownloadCsv: ( table: CsvTable ) => void;
   onDownloadIcs: () => void;
-  onPrint: () => void;
+  onPrint: React.MouseEventHandler<HTMLButtonElement>;
   onEdit: () => void;
   onNotify?: () => void;
   notifyText?: string;

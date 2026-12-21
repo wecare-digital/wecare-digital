@@ -1,3 +1,4 @@
+import DocumentPrint from '../documents/DocumentPrint';
 import React, { useEffect, useRef, useState } from 'react';
 import Button from '../ui/Button';
 import CheckoutProfile, { type CheckoutProfileValue } from '../CheckoutProfile';
@@ -70,7 +71,14 @@ function PreviewFields ( { fields }: { fields: readonly Field[] } ): React.React
 }
 
 function SourceSections ( { screens }: { screens: Screen[] } ): React.ReactElement {
-  return <>{ screens.map( ( screen, index ) => <section key={ screen.id }>
+  const questions=screens.flatMap(screen=>screen.fields)
+    .filter(field=>field.label && !field.label.includes('${'))
+    .map(({label,required})=>({label,required}));
+  return <>
+    {!!questions.length&&<DocumentPrint title={screens[0].title} category="SERVICE WORKSHEET"
+      action="Print blank questions" heading="Service questions" questions={questions}
+      notice="For preparation only. No request is submitted by printing this sheet."/>}
+    { screens.map( ( screen, index ) => <section key={ screen.id }>
     { screen.copy.filter( copy => !copy.text.includes( '${' ) ).map( ( copy, i ) => {
       if ( copy.type === 'TextHeading' ) return index === 0 ? null : <h3 key={ i }>{ copy.text }</h3>;
       return <p key={ i } className="osf-copy">{ copy.text }</p>;

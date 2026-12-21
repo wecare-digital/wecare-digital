@@ -1,3 +1,4 @@
+import DocumentPrint from '../../documents/DocumentPrint';
 import { scheduleRequest } from "../../../lib/scheduleRequest";
 import React, {useState, useRef} from 'react';
 import * as api from '../../../api/client';
@@ -18,16 +19,20 @@ function guide(order:GuideOrder) {
   return {product,purpose};
 }
 
+function guideTopics(purpose:string){
+  const sections=purpose==='Work'
+    ? ['Work authorisation category and eligibility','Employer sponsorship and offer','Qualifications and employment evidence','Permit, entry and registration steps']
+    : ['Visitor eligibility and permitted stay','Itinerary and accommodation','Funds, return travel and supporting documents','Application and appointment steps'];
+  return ['Passport and residence','Passport validity and photographs',...sections,
+    'Official fees and processing estimates','Where to submit','Official source URLs and date checked','Reviewer and review date'];
+}
+
 function prepare(order:GuideOrder) {
   const row=guide(order);
   if(!row)return;
   const {product,purpose}=row;
-  const sections=purpose==='Work'
-    ? ['Work authorisation category and eligibility','Employer sponsorship and offer','Qualifications and employment evidence','Permit, entry and registration steps']
-    : ['Visitor eligibility and permitted stay','Itinerary and accommodation','Funds, return travel and supporting documents','Application and appointment steps'];
   const lines=['WECARE.DIGITAL',''+product.name+' · '+purpose+' visa guide',product.sku+' · '+(order.orderNumber||order.orderId),
-    'Passport and residence','Passport validity and photographs',...sections,
-    'Official fees and processing estimates','Where to submit','Official source URLs and date checked','Reviewer and review date'];
+    ...guideTopics(purpose)];
   const file=new Blob([lines.join('\n\n')+'\n\nOnly the issuing authority decides the application.'],{type:'text/plain'});
   const link=document.createElement('a');
   link.href=URL.createObjectURL(file);link.download=product.sku+'-'+purpose+'-template.txt';
@@ -108,6 +113,10 @@ export default function VisaRequests(){
         <p>{order.orderNumber||order.orderId} · Customer ending {order.customerPhone?.slice(-4)}</p>
         {order.visaGuideFile?<p>Check Vault history · {order.visaGuideFile}</p>:<>
           <Button type="button" disabled={busy} onClick={()=>prepare(order)}>Download {purpose} template</Button>
+          <DocumentPrint title={product.name+' · '+purpose.toLowerCase()+' visa'} category="REVIEW WORKSHEET"
+            action="Print blank checklist" heading="Guide review checklist"
+            questions={guideTopics(purpose).map(label=>({label}))}
+            notice="Preparation only. This worksheet is not an approved guide or a visa decision."/>
           <form onSubmit={e=>{e.preventDefault();const file=new FormData(e.currentTarget).get('guide');if(file instanceof File)void approve(order,file);}}>
             <label data-public-integrated-field=""><span>Reviewed PDF</span><input data-public-ui="" data-public-file-field="" type="file" name="guide" accept="application/pdf" required disabled={busy}/></label>
             <Button variant="primary" type="submit" disabled={busy}>Approve and send via Vault</Button>

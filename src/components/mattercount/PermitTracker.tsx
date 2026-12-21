@@ -12,6 +12,7 @@
  * STYLES: every class is gl- prefixed and scoped under .gl-page. They repeat the CBAM pack rules because
  * styled-jsx blocks cannot be shared. scripts/check_green_ledger_ui.mjs checks scope, contrast variables and print rules.
  */
+import {printReport} from '../documents/DocumentPrint';
 import React from 'react';
 import type { RebuiltRecord } from '../../lib/mattercount/recordModel';
 import Button from '../ui/Button';
@@ -350,7 +351,7 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm, initialAsOf, onPrepa
           reg={ reg }
           headingRef={ reportHeadingRef }
           onEdit={ () => formHeadingRef.current?.focus() }
-          onPrint={ () => window.print() }
+          onPrint={ printReport }
           onDownloadJson={ () => download( permitFileName( reg, 'json' ), 'application/json', exportPermitJson( reg ) ) }
           onDownloadCsv={ ( t: CsvTable ) => download( permitFileName( reg, t ), 'text/csv', exportPermitCsv( reg, t ) ) }
           onDownloadIcs={ () => download( permitFileName( reg, 'ics' ), 'text/calendar', exportPermitIcs( reg ) ) }
