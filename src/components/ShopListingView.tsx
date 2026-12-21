@@ -220,7 +220,7 @@ export function ShopCard({listing,query,palette,description,price,detail,actionH
                 { registeredShopSku(listing) && <p className="shop-card-sku" data-wc-no-translate="true">SKU: <strong>{ registeredShopSku(listing) }</strong></p> }
                 { reference && <p className="shop-card-sku" data-wc-no-translate="true">REF: <span>{reference}</span></p> }
                 <div className="shop-card-actions">
-                  {pending ? <Button variant="bare" className="shop-card-action" data-wc-action="primary" data-wc-action-arrow="" type="button" disabled>Coming soon</Button>
+                  {pending ? <Button variant="primary" glyph={false} className="shop-card-action" type="button" disabled>Coming soon</Button>
                     : <Link className="shop-card-action" data-wc-action="primary" data-wc-action-arrow="" href={ actionHref || listing.href } prefetch={ false } aria-label={ ( listing.href.startsWith('/orders/') ? 'Open in Orders: ' : 'Open ' ) + listing.name }>Open</Link>}
                 </div>
               <style jsx>{`
