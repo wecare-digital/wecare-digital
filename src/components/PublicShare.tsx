@@ -196,8 +196,8 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           href={ requestHref( { action: 'leave-review' } ) }
           aria-label="Review"
         >
-          {/* Google Material Symbols Outlined: star_rate, FILL 0, wght 400, GRAD 0, opsz 24 (Apache-2.0). */}
-          <svg className="ps-vector" viewBox="0 -960 960 960" width="25" height="25" aria-hidden="true" focusable="false"><path fill="currentColor" d="m384-334 96-74 96 74-36-122 90-64H518l-38-124-38 124H330l90 64-36 122ZM233-120l93-304L80-600h304l96-320 96 320h304L634-424l93 304-247-188-247 188Zm247-369Z" /></svg>
+          {/* Google Material Symbols Outlined: star, FILL 0, wght 400, GRAD 0, opsz 24 (Apache-2.0). */}
+          <svg className="ps-vector" viewBox="0 -960 960 960" width="25" height="25" aria-hidden="true" focusable="false"><path fill="currentColor" d="m354-287 126-76 126 77-33-144 111-96-146-13-58-136-58 135-146 13 111 97-33 143ZM233-120l65-281L80-590l288-25 112-265 112 265 288 25-218 189 65 281-247-149-247 149Zm247-350Z" /></svg>
         </a>
 
         <Button data-wcs="components-publicshare" variant="bare"
