@@ -1,12 +1,14 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/compat/router';
 import { observeHeroReturn } from '../../hooks/observeHeroReturn';
+import { observePublicSectionMotion } from '../../hooks/observePublicSectionMotion';
 import useMainContentShortcut from '../../hooks/useMainContentShortcut';
 
 /** Route-lifetime public-only design foundation. Also mounted by the owner-checked Vault. */
 export default function PublicPageFoundation(): React.ReactElement {
   const route = useRouter()?.asPath.split( /[?#]/ )[ 0 ];
   useMainContentShortcut();
+  useEffect( () => observePublicSectionMotion(), [ route ] );
   // Home already coordinates its return with the rest of its sections.
   useEffect( () => {
     if ( document.querySelector( '.home-shell' ) ) return;
@@ -69,6 +71,14 @@ export default function PublicPageFoundation(): React.ReactElement {
             }
             @keyframes home-readable-rise{from{opacity:.75;transform:translateY(10px)}to{opacity:1;transform:none}}
             @keyframes home-readable-rise-replay{from{opacity:.75;transform:translateY(10px)}to{opacity:1;transform:none}}
+          }
+          /* Section text is always present and readable. Only an eligible
+             offscreen heading gets a finite, compositor-friendly entrance. */
+          @media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none){
+            [data-public-section-reveal]:not(:focus-within){
+              animation:public-section-arrive .24s var(--ease-out) backwards;
+            }
+            @keyframes public-section-arrive{from{opacity:.88;translate:0 4px}to{opacity:1;translate:none}}
           }
           :where(main){min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;scroll-margin-block-start:0}
       #public-content-start{display:block;block-size:0}
@@ -162,6 +172,6 @@ export default function PublicPageFoundation(): React.ReactElement {
             min-width:0;overflow-x:hidden;overflow-x:clip;
           }
         `}</style>
-    <span hidden aria-hidden="true" data-public-type-scale="unified-v2" data-public-fold-foundation="v1" />
+    <span hidden aria-hidden="true" data-public-type-scale="unified-v2" data-public-fold-foundation="v1" data-public-motion-foundation="v1" />
   </>;
 }

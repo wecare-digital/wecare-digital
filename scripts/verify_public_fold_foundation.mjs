@@ -21,9 +21,9 @@ for(const path of routes){
  const file=files.find(f=>f.startsWith(root+sep)&&existsSync(f));
  if(!file){missing.push(path+' (HTML missing)');continue;}
  const html=readFileSync(file,'utf8');
- if(!/<span\b[^>]*data-public-fold-foundation="v1"/.test(html))missing.push(path);
+ if(!/<span\b[^>]*data-public-fold-foundation="v1"/.test(html)||!/<span\b[^>]*data-public-motion-foundation="v1"/.test(html))missing.push(path);
 }
-assert.deepEqual(missing,[],'Canonical exports missing shared fold foundation');
+assert.deepEqual(missing,[],'Canonical exports missing shared fold/motion foundation');
 console.log('PUBLIC_FOLD_INVENTORY_PASS '+JSON.stringify({canonicalPages:routes.length}));
 process.exit(0);
 }

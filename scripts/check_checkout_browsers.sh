@@ -25,6 +25,7 @@ failed=0
 node scripts/verify_public_fold_foundation.mjs --inventory || failed=1
 # Run the focused dock matrix across all engines before the longer checkout suite.
 for engine in chromium firefox webkit; do
+  PUBLIC_QA_ENGINE="$engine" node scripts/verify_public_shared_motion.mjs || failed=1
   PUBLIC_QA_ENGINE="$engine" node scripts/verify_public_fold_foundation.mjs || failed=1
   PUBLIC_QA_ENGINE="$engine" node scripts/verify_header_responsive.mjs || failed=1
   PUBLIC_QA_ENGINE="$engine" node scripts/verify_stay_connected_motion.mjs || failed=1
