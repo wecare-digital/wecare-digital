@@ -324,5 +324,5 @@ test('Rail submenu links all resolve to registered static service pages without 
   assert.ok(rail.includes("href: '/elsewhere/rail/'"));
   const view = readFileSync('src/components/elsewhere/RailServicePage.tsx','utf8');
   assert.ok(view.includes('Live enquiry not yet available'));
-  assert.ok(!/<(?:form|input|button)\\b|\\bfetch\\(/.test(view));
+  for (const forbidden of ['<form', '<input', '<button', 'fetch(']) assert.ok(!view.includes(forbidden), forbidden);
 });

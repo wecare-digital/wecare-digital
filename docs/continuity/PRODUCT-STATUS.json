@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-12-20",
-  "sourceRevision": "b981cbe25697b87517bf322dc82dcfcf97a05bf4",
+  "asOf": "2026-12-21",
+  "sourceRevision": "dd50ccf64988fce0f7d694b767ad8aadc4ac8b01",
   "authority": "Current public page registration with previous project IDs and acceptance statuses retained; no project-level end-to-end certification. WEC-22 is historical; Relay OS is not a current public page.",
   "projects": [
     {
@@ -278,6 +278,78 @@
       "sourceMenuCovered": true,
       "launchState": "not-certified",
       "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/elsewhere/rail/pnr-status",
+      "name": "PNR Status",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "Page source registered; live enquiry integration and production acceptance pending"
+    },
+    {
+      "path": "/elsewhere/rail/live-train-status",
+      "name": "Live Train Status",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "Page source registered; live enquiry integration and production acceptance pending"
+    },
+    {
+      "path": "/elsewhere/rail/seat-availability",
+      "name": "Seat Availability",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "Page source registered; live enquiry integration and production acceptance pending"
+    },
+    {
+      "path": "/elsewhere/rail/trains-between-stations",
+      "name": "Trains Between Stations",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "Page source registered; live enquiry integration and production acceptance pending"
+    },
+    {
+      "path": "/elsewhere/rail/train-schedule",
+      "name": "Train Schedule",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "Page source registered; live enquiry integration and production acceptance pending"
+    },
+    {
+      "path": "/elsewhere/rail/train-fare",
+      "name": "Train Fare",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "Page source registered; live enquiry integration and production acceptance pending"
+    },
+    {
+      "path": "/elsewhere/rail/live-station-status",
+      "name": "Live Station Status",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "Page source registered; live enquiry integration and production acceptance pending"
+    },
+    {
+      "path": "/elsewhere/rail/coach-position",
+      "name": "Coach Position",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "Page source registered; live enquiry integration and production acceptance pending"
     },
     {
       "path": "/elsewhere/rail",

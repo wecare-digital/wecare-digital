@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "auditedRevision": "b981cbe25697b87517bf322dc82dcfcf97a05bf4",
-  "asOf": "2026-12-20",
+  "auditedRevision": "dd50ccf64988fce0f7d694b767ad8aadc4ac8b01",
+  "asOf": "2026-12-21",
   "authority": "config/public-pages.json for current public registration; src/pages for current route templates; generated sitemap for crawlable URLs",
   "publicRegistration": [
     {
@@ -62,6 +62,46 @@
     {
       "path": "/elsewhere/activities",
       "name": "Activities",
+      "group": "services"
+    },
+    {
+      "path": "/elsewhere/rail/pnr-status",
+      "name": "PNR Status",
+      "group": "services"
+    },
+    {
+      "path": "/elsewhere/rail/live-train-status",
+      "name": "Live Train Status",
+      "group": "services"
+    },
+    {
+      "path": "/elsewhere/rail/seat-availability",
+      "name": "Seat Availability",
+      "group": "services"
+    },
+    {
+      "path": "/elsewhere/rail/trains-between-stations",
+      "name": "Trains Between Stations",
+      "group": "services"
+    },
+    {
+      "path": "/elsewhere/rail/train-schedule",
+      "name": "Train Schedule",
+      "group": "services"
+    },
+    {
+      "path": "/elsewhere/rail/train-fare",
+      "name": "Train Fare",
+      "group": "services"
+    },
+    {
+      "path": "/elsewhere/rail/live-station-status",
+      "name": "Live Station Status",
+      "group": "services"
+    },
+    {
+      "path": "/elsewhere/rail/coach-position",
+      "name": "Coach Position",
       "group": "services"
     },
     {
@@ -389,6 +429,46 @@
     {
       "source": "src/pages/elsewhere/rail.tsx",
       "route": "/elsewhere/rail",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/elsewhere/rail/coach-position.tsx",
+      "route": "/elsewhere/rail/coach-position",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/elsewhere/rail/live-station-status.tsx",
+      "route": "/elsewhere/rail/live-station-status",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/elsewhere/rail/live-train-status.tsx",
+      "route": "/elsewhere/rail/live-train-status",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/elsewhere/rail/pnr-status.tsx",
+      "route": "/elsewhere/rail/pnr-status",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/elsewhere/rail/seat-availability.tsx",
+      "route": "/elsewhere/rail/seat-availability",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/elsewhere/rail/train-fare.tsx",
+      "route": "/elsewhere/rail/train-fare",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/elsewhere/rail/train-schedule.tsx",
+      "route": "/elsewhere/rail/train-schedule",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/elsewhere/rail/trains-between-stations.tsx",
+      "route": "/elsewhere/rail/trains-between-stations",
       "scope": "public-or-customer-flow"
     },
     {
