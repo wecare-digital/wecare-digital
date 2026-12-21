@@ -822,6 +822,11 @@ def test_wa_activation_stop_and_expiry(sub, monkeypatch):
     code = json.loads(sub.handler(_post(body), None)["body"])["code"]
     sub._ddb.transact_write_items = Mock()
     event = {"waSender": "15550101234", "command": code, "receivedAt": now}
+    assert sub.handler(event, None)["statusCode"] == 400
+    monkeypatch.setenv("TRAVEL_ALERTS_WA_AUDIENCE", event["waSender"])
+    assert not json.loads(sub.handler(_get("/travel/alerts/status"), None)["body"])["enabled"]
+    assert sub.handler(dict(event, waSender="15550101235"), None)["statusCode"] == 400
+    sub._ddb.transact_write_items.assert_not_called()
     assert sub.handler(event, None)["statusCode"] == 200
     tx = sub._ddb.transact_write_items.call_args.kwargs["TransactItems"]
     assert "expiresAt >" in tx[0]["Delete"]["ConditionExpression"]
@@ -848,6 +853,10 @@ def test_wa_runner_does_not_use_ses_or_send_after_expiry(run, monkeypatch):
     client.invoke.return_value = {"Payload": io.BytesIO(b'{"statusCode":200}')}
     monkeypatch.setattr(run.boto3, "client", lambda *a, **kw: client)
     calls = _upstream(run, monkeypatch, [(200, _offer(6000), None)])
+    monkeypatch.setenv("TRAVEL_ALERTS_WA_AUDIENCE", "15550101235")
+    assert run.run(now=now)["searches"] == 0
+    client.invoke.assert_not_called()
+    monkeypatch.setenv("TRAVEL_ALERTS_WA_AUDIENCE", "15550101234")
     assert run.run(now=now)["notified"] == 1
     assert "infants_with_seat=1" in calls[0]
     payload = json.loads(client.invoke.call_args.kwargs["Payload"])

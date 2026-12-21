@@ -335,11 +335,17 @@ def _mark_notified(a: Dict[str, Any], now: int) -> None:
                                    ":one": {"N": "1"}})
 
 
+def _wa_allowed(sender):
+    # A missing pilot setting cannot accidentally open delivery to the public.
+    audience = os.environ.get("TRAVEL_ALERTS_WA_AUDIENCE", "")
+    return audience == "public" or (bool(sender) and audience == sender)
+
+
 def _notify_whatsapp(a):
     """Claim once before calling the sender. A cancelled or replaced watch must never send."""
     from botocore.config import Config
     now = int(time.time())
-    if (a.get("consentVersion") != "TRAVEL-ALERT-WA-30D-v1"
+    if (not _wa_allowed(a.get("phone")) or a.get("consentVersion") != "TRAVEL-ALERT-WA-30D-v1"
             or not re.fullmatch("[1-9][0-9]{6,14}", a.get("phone", ""))
             or not 0 <= now - a["consentAt"] < 30 * 86400 or now >= a["alertExpiresAt"]):
         return False
@@ -376,7 +382,7 @@ def run(now: Optional[int] = None, sleep=time.sleep, deadline_ok=lambda: True) -
         stats["loaded"] += 1
         if a.get("channel") == "whatsapp_fare":
             if (os.environ.get("TRAVEL_ALERTS_CHANNEL") != "whatsapp_fare" or
-                    a.get("consentVersion") != "TRAVEL-ALERT-WA-30D-v1" or
+                    not _wa_allowed(a.get("phone")) or a.get("consentVersion") != "TRAVEL-ALERT-WA-30D-v1" or
                     not 0 <= now - a.get("consentAt", 0) < 30 * 86400 or
                     a["status"] != "ACTIVE" or a.get("alertExpiresAt", 0) <= now or a.get("notifyCount", 0)):
                 continue  # TTL removes the item. Do not retire a replacement from a stale scan.

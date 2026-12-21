@@ -1350,6 +1350,8 @@ def _fare_alert_command(message):
     if not match and text.upper() != "STOP FARES":
         return False
     sender = str(message.get("from") or "").lstrip("+")
+    if match and (not sender or os.environ.get("TRAVEL_ALERTS_WA_AUDIENCE") not in ("public", sender)):
+        return False
     try:
         stamp = int(message.get("timestamp") or 0)
         if not re.fullmatch("[1-9][0-9]{6,14}", sender) or not 0 <= time.time() - stamp < 600:

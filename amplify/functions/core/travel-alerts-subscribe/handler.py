@@ -344,6 +344,12 @@ WA_TEXT = ("Send me one WhatsApp fare alert for this search within 30 days of ac
            "Reply STOP FARES to cancel.")
 
 
+def _wa_allowed(sender):
+    # A missing pilot setting cannot accidentally open delivery to the public.
+    audience = os.environ.get("TRAVEL_ALERTS_WA_AUDIENCE", "")
+    return audience == "public" or (bool(sender) and audience == sender)
+
+
 def _wa_mode():
     return os.environ.get("TRAVEL_ALERTS_CHANNEL") == "whatsapp_fare"
 
@@ -380,7 +386,7 @@ def _wa_command(event):
     if command == "STOP FARES":
         db.delete_item(TableName=ALERTS_TABLE, Key=key)
         return _response({}, 200, {"reply": "WhatsApp fare alerts stopped."})
-    if not _enabled() or not _wa_mode() or not re.fullmatch("[a-f0-9]{32}", command):
+    if not _wa_allowed(sender) or not _enabled() or not _wa_mode() or not re.fullmatch("[a-f0-9]{32}", command):
         raise BadRequest("inactive")
     setup = {"emailKey": {"S": "wa-pending:" + _mac("wa-code", command)}, "alertId": {"S": "setup"}}
     draft = db.get_item(TableName=ALERTS_TABLE, Key=setup, ConsistentRead=True).get("Item", {})
@@ -465,7 +471,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             return _wa_command(event)
         if method == "GET" and path.endswith("/travel/alerts/status"):
             if _wa_mode():
-                return _response(event, 200, {"enabled": _enabled(), "channel": "whatsapp_fare"})
+                return _response(event, 200, {"enabled": _enabled() and _wa_allowed(None), "channel": "whatsapp_fare"})
             return _response(event, 200, {"enabled": _enabled()})
         if not _enabled():
             return _response(event, 404, {"error": "disabled"})
