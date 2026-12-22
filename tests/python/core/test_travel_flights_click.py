@@ -22,6 +22,7 @@ def tf(monkeypatch):
     spec = importlib.util.spec_from_file_location("travel_click_under_test", HANDLER)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "_customer_search_authenticated", lambda event: True)
     return module
 
 

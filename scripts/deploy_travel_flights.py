@@ -167,6 +167,9 @@ def package() -> bytes:
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.write(HANDLER, "handler.py")
         archive.write("amplify/functions/shared/lambda_utils/flight_description.py", "flight_description.py")
+        # Reuse the customer-pool token verifier rather than invent a travel-specific auth path.
+        for name in ("customer_auth.py", "customer_session_config.py"):
+            archive.write(f"amplify/functions/shared/lambda_utils/{name}", f"lambda_utils/{name}")
     return buffer.getvalue()
 
 

@@ -87,7 +87,7 @@ def _response(event: Dict[str, Any], status: int, body: Any, cache: str = "no-st
         "headers": {
             "Content-Type": "application/json; charset=utf-8",
             "Access-Control-Allow-Origin": _cors_origin(event),
-            "Access-Control-Allow-Headers": "Content-Type, X-Wecare-Client",
+            "Access-Control-Allow-Headers": "Content-Type, X-Wecare-Client, Authorization",
             "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
             "Vary": "Origin",
             "Cache-Control": cache,
@@ -943,6 +943,15 @@ def _intent(event, text):
     return _response(event, 200, result)
 
 
+def _customer_search_authenticated(event: Dict[str, Any]) -> bool:
+    """The existing customer-pool verifier is the authority, never the Origin."""
+    from lambda_utils.customer_auth import authenticate, CustomerNotAuthenticated
+    try:
+        return bool(authenticate(event).customer_id)
+    except CustomerNotAuthenticated:
+        return False
+
+
 def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     path = event.get("rawPath") or event.get("path") or ""
     method = ((event.get("requestContext") or {}).get("http") or {}).get("method") or event.get("httpMethod") or ""
@@ -986,7 +995,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             if not _origin_allowed(event):
                 logger.warning("travel refused: origin not allowed")
                 return _response(event, 403, {"error": "Not allowed from this origin"})
-            return _places(event) if path.endswith("/places") else _flights(event)
+            if path.endswith("/places"):
+                return _places(event)
+            if not _customer_search_authenticated(event):
+                return _response(event, 401, {"error": "VERIFICATION_REQUIRED"})
+            return _flights(event)
         if path.endswith("/travel/nearest-airports"):
             if not _origin_allowed(event):
                 logger.warning("travel refused: origin not allowed")

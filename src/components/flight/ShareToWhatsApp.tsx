@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useState } from 'react';
 import { API_BASE } from '../../config/constants';
 import Button from '../ui/Button';
+import { withBrowserDeadline } from '../../lib/browserDeadline';
 import ConsentField from '../ui/ConsentField';
 import { getSession, nextSessionFrom, normaliseMobile, requestOtp, submitOtp, type OtpChallenge } from '../../lib/customerAuth';
 import {
@@ -21,12 +22,14 @@ type Phase = 'phone' | 'code' | 'ready' | 'sending' | 'sent';
 export default function ShareToWhatsApp ( { search, searchKey }: { search: ShareSearch | null; searchKey: string } ) {
   const [ status, setStatus ] = useState<ShareStatus>( { enabled: false, crm: false } );
   useEffect( () => {
-    const controller = new AbortController();
-    fetch( `${ API_BASE }/travel/share/status`, { signal: controller.signal, headers: { 'X-Wecare-Client': 'flight-search' } } )
-      .then( response => response.ok ? response.json() : null )
-      .then( body => setStatus( parseShareStatus( body ) ) )
-      .catch( () => setStatus( { enabled: false, crm: false } ) );
-    return () => controller.abort();
+    const controller = typeof AbortController === 'function' ? new AbortController() : undefined;
+    let live = true;
+    void withBrowserDeadline( async signal => {
+      const response = await fetch( `${ API_BASE }/travel/share/status`, { signal: controller?.signal ?? signal, headers: { 'X-Wecare-Client': 'flight-search' } } );
+      return response.ok ? response.json() : null;
+    }, 15000 ).then( body => { if ( live ) setStatus( parseShareStatus( body ) ); } )
+      .catch( () => { if ( live ) setStatus( { enabled: false, crm: false } ); } );
+    return () => { live = false; controller?.abort(); };
   }, [] );
   if ( !status.enabled || !search ) return null;
   // A new search is a new message: the keyed form starts with consent unticked and nothing sent.

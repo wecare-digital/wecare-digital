@@ -15,6 +15,7 @@ import { authStepFeedback } from '../lib/authStepFeedback';
 import { preserveOrderRequest } from '../lib/orderRequestSelection';
 import { parseRequestSelection, requestHref } from '../lib/orderActionRoute';
 import { restoreSession } from '../lib/customerAuth';
+import { withBrowserDeadline } from '../lib/browserDeadline';
 import { safeLocalReturnPath } from '../lib/safeReturnPath';
 import { canonicalMenuDestination, verifiedMenuReturn } from '../lib/customerMenuDestination';
 import AuthCustomerProfileReview from '../components/public/AuthCustomerProfileReview';
@@ -147,7 +148,7 @@ const AuthPage: React.FC = () => {
 
   useEffect( () => {
     let cancelled = false;
-    const controller = new AbortController();
+    const controller = typeof AbortController === 'function' ? new AbortController() : undefined;
     const begin = async () => {
       try {
         const incoming = new URLSearchParams( window.location.search );
@@ -166,26 +167,24 @@ const AuthPage: React.FC = () => {
             // Existing complete profiles do not repeat sign-in or profile review
             // when an exact Order action was preserved in the Auth fragment.
             const requestReturn = backendReturn === '/orders/' && Boolean( parseRequestSelection( window.location.hash ) );
-            setReview( { destination, skipComplete: Boolean( menu ) || requestReturn } );
+            setReview( { destination, skipComplete: Boolean( menu ) || requestReturn || backendReturn === '/elsewhere/flight/' } );
             return;
           }
         }
         const url = '/auth/state' + ( query.size ? `?${query.toString()}` : '' );
         // Bound the read-only challenge bootstrap. A stalled connection must
         // return to the same editable form, never leave Sign in disabled forever.
-        const deadline = window.setTimeout( () => controller.abort(), 15000 );
-        let next: AuthStep;
-        try {
-          const response = await fetch( url, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal } );
+        const next = await withBrowserDeadline( async signal => {
+          const response = await fetch( url, { credentials: 'same-origin', cache: 'no-store', signal: controller?.signal ?? signal } );
           if ( !response.ok ) throw new Error( 'start' );
-          next = await response.json() as AuthStep;
-        } finally { window.clearTimeout( deadline ); }
+          return await response.json() as AuthStep;
+        }, 15000 );
         if ( next.redirect ) {
           if ( cancelled ) return;
           if ( website ) {
             const recovery = websiteRecoveryHref( next.redirect );
             if ( recovery ) window.location.assign( recovery );
-            else setReview( { destination: websiteDestination( next.redirect ), skipComplete: false } );
+            else setReview( { destination: websiteDestination( next.redirect ), skipComplete: safeLocalReturnPath( next.redirect ) === '/elsewhere/flight/' } );
           } else window.location.assign( next.redirect );
           return;
         }
@@ -201,7 +200,7 @@ const AuthPage: React.FC = () => {
       }
     };
     void begin();
-    return () => { cancelled = true; controller.abort(); };
+    return () => { cancelled = true; controller?.abort(); };
   }, [ startupAttempt ] );
 
   const countries = useMemo( () => {
@@ -302,7 +301,7 @@ const AuthPage: React.FC = () => {
           else {
             setStep( null );
             setCode( '' );
-            setReview( { destination: websiteDestination( next.redirect ), skipComplete: false } );
+            setReview( { destination: websiteDestination( next.redirect ), skipComplete: safeLocalReturnPath( next.redirect ) === '/elsewhere/flight/' } );
           }
         } else window.location.assign( next.redirect );
         return;

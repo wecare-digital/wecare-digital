@@ -6,6 +6,7 @@ import PublicNotice from './PublicNotice';
 import DataLoading from '../ui/DataLoading';
 import { isOrderHistoryDestination } from '../../lib/customerMenuDestination';
 import Button from '../ui/Button';
+import { withBrowserDeadline } from '../../lib/browserDeadline';
 
 type Props = { destination: string; skipComplete: boolean };
 type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'expired' } | { kind: 'ready'; token: string; profile: CheckoutProfileValue | null };
@@ -17,11 +18,12 @@ export default function AuthCustomerProfileReview ( { destination, skipComplete 
   const [ revision, setRevision ] = useState( 0 );
   const [ notice, setNotice ] = useState( '' );
   useEffect( () => {
-    const controller = new AbortController();
-    const live = () => !controller.signal.aborted;
+    const controller = typeof AbortController === 'function' ? new AbortController() : undefined;
+    let cancelled = false;
+    const live = () => !cancelled && !controller?.signal.aborted;
     const accountChanged = ( event: StorageEvent ) => {
       if ( event.key === 'wecare.customer.sessionHint' || event.key === null ) {
-        controller.abort();
+        cancelled = true; controller?.abort();
         setState( { kind: 'expired' } );
       }
     };
@@ -37,13 +39,13 @@ export default function AuthCustomerProfileReview ( { destination, skipComplete 
           window.location.replace( destination );
           return;
         }
-        let result = await readCustomerProfile( session.accessToken, controller.signal );
+        let result = await withBrowserDeadline( signal => readCustomerProfile( session!.accessToken, controller?.signal ?? signal ), 15000 );
         if ( !live() ) return;
         if ( result.kind === 'expired' ) {
           session = await restoreRejectedSession( session.accessToken );
           if ( !live() ) return;
           if ( !session ) { setState( { kind: 'expired' } ); return; }
-          result = await readCustomerProfile( session.accessToken, controller.signal );
+          result = await withBrowserDeadline( signal => readCustomerProfile( session!.accessToken, controller?.signal ?? signal ), 15000 );
         }
         if ( !live() ) return;
         if ( result.kind !== 'ok' ) { setState( { kind: result.kind } ); return; }
@@ -57,7 +59,7 @@ export default function AuthCustomerProfileReview ( { destination, skipComplete 
       } catch { if ( live() ) setState( { kind: 'failed' } ); }
     };
     void load();
-    return () => { controller.abort(); window.removeEventListener( 'storage', accountChanged ); setState( { kind: 'loading' } ); };
+    return () => { cancelled = true; controller?.abort(); window.removeEventListener( 'storage', accountChanged ); setState( { kind: 'loading' } ); };
   }, [ destination, revision, skipComplete ] );
   if ( state.kind === 'loading' ) return <div data-public-task-frame="checking"><DataLoading label="Loading customer details…" /></div>;
   if ( state.kind === 'expired' ) return <>

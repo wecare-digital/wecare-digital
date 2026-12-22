@@ -17,6 +17,7 @@ def mod(monkeypatch):
     spec = importlib.util.spec_from_file_location("travel_flights_shape_under_test", HANDLER)
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
+    monkeypatch.setattr(m, "_customer_search_authenticated", lambda event: True)
     return m
 
 

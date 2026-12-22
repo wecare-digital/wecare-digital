@@ -1,3 +1,4 @@
+import { withBrowserDeadline } from './browserDeadline';
 import type { CheckoutProfileValue } from '../components/CheckoutProfile';
 import type { StoredAddress } from '../components/AddressFields';
 
@@ -65,10 +66,8 @@ export async function readCustomerProfile ( accessToken: string, signal?: AbortS
   if ( signal || typeof window === 'undefined' || !accessToken ) return fetchCustomerProfile( accessToken, signal );
   let pending = profileReads.get( accessToken );
   if ( !pending ) {
-    const controller = new AbortController();
-    const deadline = window.setTimeout( () => controller.abort(), 15000 );
-    pending = fetchCustomerProfile( accessToken, controller.signal ).finally( () => {
-      window.clearTimeout( deadline );
+    pending = withBrowserDeadline( signal => fetchCustomerProfile( accessToken, signal ), 15000 )
+      .catch( (): ProfileRead => ( { kind: 'failed' } ) ).finally( () => {
       if ( profileReads.get( accessToken ) === pending ) profileReads.delete( accessToken );
     } );
     profileReads.set( accessToken, pending );

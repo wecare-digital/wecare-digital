@@ -27,6 +27,7 @@ WEBSITE_RETURNS = {
     '/blog/',
     '/vault/',
     '/elsewhere/arogya-yatra/',
+    '/elsewhere/flight/',
 }
 _CLIENTS: dict[str, object] = {}
 
