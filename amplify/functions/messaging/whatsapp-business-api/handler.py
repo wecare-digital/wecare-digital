@@ -437,6 +437,27 @@ def _is_current_flow_asset(flow_id: str) -> bool:
     return is_current(flow_id)
 
 
+def _verify_current_draft_access(event: Dict, flow_id: str, params: Dict, body: Dict):
+    """Authorize an Admin and freshly verify the approved draft against Meta."""
+    from lambda_utils.flow_asset_inventory import is_verified_draft
+    denied = require_auth(event, required_role='Admin')
+    if denied is not None:
+        return denied
+    if any(str(value) != str(WABA1_ID) for value in
+           (params.get('wabaId'), body.get('wabaId')) if value):
+        return _resp(400, {'error': 'Draft belongs to the primary WhatsApp account'})
+    meta_flow = _graph_api(
+        flow_id,
+        params={'fields': 'id,name,status,whatsapp_business_account,application'},
+        waba_id=WABA1_ID,
+    )
+    if not isinstance(meta_flow, dict) or 'error' in meta_flow:
+        return _resp(502, {'error': 'Could not verify Meta draft ownership'})
+    if not is_verified_draft(flow_id, meta_flow, str(WABA1_ID), str(META_APP_ID or '')):
+        return _resp(403, {'error': 'Not the approved current draft in Meta'})
+    return None
+
+
 def _list_flows(waba_id: str) -> Dict:
     if not waba_id:
         return _resp(400, {'error': 'wabaId required'})
@@ -7428,18 +7449,32 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                                    params.get('wabaId') or body.get('wabaId'))
         elif '/flows/preview' in path:
             flow_id = params.get('flowId') or body.get('flowId')
-            if not _is_retained_customer_flow(flow_id):
+            from lambda_utils.flow_asset_inventory import draft_name
+            if params.get('flowId') and body.get('flowId') and str(params['flowId']) != str(body['flowId']):
+                return _resp(400, {'error': 'Conflicting flowId values'})
+            if draft_name(flow_id):
+                if method != 'GET':
+                    return _resp(405, {'error': 'GET only'})
+                denied = _verify_current_draft_access(event, str(flow_id), params, body)
+                if denied is not None:
+                    return denied
+            elif not _is_retained_customer_flow(flow_id):
                 return _resp(404, {'error': 'Not a retained customer Flow'})
             return _get_flow_preview(flow_id)
         elif '/flows/assets' in path:
-            # Operational inventory still exposes only canonical published Flows.
-            # The separate F008 draft exception is Admin-only and is independently
-            # verified against live Meta before any asset read or write.
+            # Draft asset access never changes launch status. Admin-only and
+            # freshly checked against the exact owner-approved asset inventory.
             flow_id = str(params.get('flowId') or body.get('flowId') or '').strip()
             if params.get('flowId') and body.get('flowId') and str(params['flowId']) != str(body['flowId']):
                 return _resp(400, {'error': 'Conflicting flowId values'})
-            canonical = _is_retained_customer_flow(flow_id)
-            if not canonical:
+            from lambda_utils.flow_asset_inventory import draft_name
+            current_draft = bool(draft_name(flow_id))
+            canonical = _is_retained_customer_flow(flow_id) and not current_draft
+            if current_draft:
+                denied = _verify_current_draft_access(event, flow_id, params, body)
+                if denied is not None:
+                    return denied
+            elif not canonical:
                 from flows.f008_draft_policy import F008_FLOW_ID, is_f008_draft
                 if flow_id != F008_FLOW_ID:
                     return _resp(404, {'error': 'Not a retained customer Flow'})
@@ -7460,7 +7495,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             if method == 'POST':
                 if not canonical:
                     # Never accept a caller-selected WABA, asset name or type for
-                    # this narrowly authorized draft; publish remains a separate
+                    # these narrowly authorized drafts; publish remains a separate
                     # Admin-only action with its own explicit route.
                     if body.get('assetType', 'FLOW_JSON') != 'FLOW_JSON' or body.get('name', 'flow.json') != 'flow.json':
                         return _resp(400, {'error': 'Only flow.json FLOW_JSON is allowed'})
