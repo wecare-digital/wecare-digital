@@ -40,7 +40,7 @@ if ( !fs.existsSync( OUT ) ) { console.error( 'out/ not found - run npm run buil
 const ROUTES = [
   '/', '/hilos/', '/atmos/nano-climate/', '/contact/', '/terms/', '/privacy/',
   '/orders/', '/elsewhere/arogya-yatra/', '/elsewhere/visa/', '/elsewhere/trip/', '/elsewhere/activities/', '/elsewhere/rail/', '/elsewhere/cruise/', '/atmos/mattercount/',
-  '/dastavez/drafting/', '/dastavez/registration/', '/dastavez/legal-reference/',
+  '/dastavez/registration/',
   '/aastha/panchang/', '/aastha/vidhi/', '/aastha/samagri/', '/expo-week/',
   '/anew/', '/niji-setu/parichay/', '/niji-setu/khata/', '/hunar/kaushal/', '/hunar/prastuti/', '/blog/',
   // Request, amendment, document, Vault and shipment actions now open /orders/.

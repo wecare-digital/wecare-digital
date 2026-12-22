@@ -11,14 +11,8 @@
     "install": "npm ci --no-audit --no-fund",
     "build": "npm run build",
     "output_directory": "out"
-  },
-  // Only in-app redirects live here. Gen 3 routes cannot proxy to other hosts and set no response
+  }
+  // Gen 3 routes cannot proxy to other hosts and set no response
   // headers, so /api/*, /r/*, /auth/*, /get/* and the security headers are handled by the CloudFront
   // front door (amplify/infra/gen3-front-door.json). Unknown paths get the exported 404 page.
-  "routes": {
-    "/dastavez/drafting/": { "to": "/dastavez/legal/drafting/", "status": 301 },
-    "/dastavez/drafting": { "to": "/dastavez/legal/drafting/", "status": 301 },
-    "/dastavez/legal-reference/": { "to": "/dastavez/legal/case-law/", "status": 301 },
-    "/dastavez/legal-reference": { "to": "/dastavez/legal/case-law/", "status": 301 }
-  }
 }

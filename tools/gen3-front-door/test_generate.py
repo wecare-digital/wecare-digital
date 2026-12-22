@@ -130,16 +130,18 @@ class FrontDoor(unittest.TestCase):
         self.assertEqual(csp("/atmos/nano-climate/"), default)
         self.assertEqual(csp("/shop/"), default)
 
-    def test_slash_redirect_and_dastavez_rules(self):
+    def test_slash_redirect_and_retired_dastavez_paths(self):
         fn = code("SiteRequestFunction")
         r = run_js(fn, request("/shop", {"a": {"value": "1"}, "b": {"value": "2"}}))
         self.assertEqual((r["statusCode"], r["headers"]["location"]["value"]), (301, "/shop/?a=1&b=2"))
         self.assertIn("content-security-policy", r["headers"])
-        for src, dst in (("/dastavez/drafting", "/dastavez/legal/drafting/"), ("/dastavez/drafting/", "/dastavez/legal/drafting/"),
-                         ("/dastavez/legal-reference", "/dastavez/legal/case-law/"),
-                         ("/dastavez/legal-reference/", "/dastavez/legal/case-law/")):
+        for src in ("/dastavez/drafting/", "/dastavez/legal-reference/"):
             r = run_js(fn, request(src))
-            self.assertEqual((r["statusCode"], r["headers"]["location"]["value"]), (301, dst), src)
+            self.assertEqual(r.get("uri"), src, src)
+            self.assertNotIn("statusCode", r, src)
+        for src in ("/dastavez/drafting", "/dastavez/legal-reference"):
+            r = run_js(fn, request(src))
+            self.assertEqual((r["statusCode"], r["headers"]["location"]["value"]), (301, src + "/"), src)
         for uri in ("/", "/shop/", "/x.js", "/_next/static/chunks/a.js", "/404.html"):
             self.assertEqual(run_js(fn, request(uri))["uri"], uri, uri)
         r = run_js(fn, request("/.well-known/apple-app-site-association"))
