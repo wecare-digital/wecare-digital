@@ -1,8 +1,8 @@
 # Amplify Gen 3 cut-over and rollback
 
-Status 22 Dec 2026: Gen 3 site and front door are built and verified on the test hostname `gen3.wecare.digital`.
-Production `wecare.digital` still runs on classic Amplify Hosting (app `d22dm4b0jn71jw`, branch `wecare.digital`).
-Nothing in this runbook has been run against the apex.
+**Classic Amplify Hosting (app `d22dm4b0jn71jw`) is retired.** Production `wecare.digital` runs on the Gen 3 app `wecare-digital`, environment `production`, behind the front door stack `wecare-gen3-front-door-prod`. Release automation reads Gen 3 deployments only. The sections below that name the classic app (backups, domain steps, rollback A and B, soak notes) are the historical cut-over record: they cannot be run any more, because the classic app no longer exists. For releases and redeploys use `docs/runbooks/ONCALL-RELEASE-RUNBOOK.md`.
+
+Status 22 Dec 2026 (historical): Gen 3 site and front door were built and verified on the test hostname `gen3.wecare.digital`.
 
 ## What exists
 
@@ -95,12 +95,10 @@ The apex alias is held by the classic app's CloudFront distribution in an AWS-ma
    `aws amplifygen3 app edit --app wecare-digital --git https://github.com/wecare-digital/wecare-digital --git-branch wecare.digital`, then `aws amplifygen3 env get --app wecare-digital --env production`.
 
 ## Release automation after the cut-over
-
-Gen 3 publishes no deployment event. EventBridge has only CloudTrail-based `aws.amplifygen3` schemas, nothing like `Amplify Deployment Status Change` (checked in the `aws.events` schema registry). So `wecare-release-automation-amplify` and `wecare-amplify-build-failed` keep matching only the classic app.
-
-- **Keep classic as the trigger during the soak (recommended, no change needed).** Do not disconnect Git from `d22dm4b0jn71jw`. It still builds every commit on `wecare.digital` and emits the events, so both rules, the trigger Lambda, `check_amplify` and `verify_live_frontend` keep working. Costs classic build minutes. Gap: backend release is gated on the classic build and on `https://wecare.digital/` answering HTML, not on the Gen 3 deployment of the same commit.
-- **Close that gap before removing classic.** `amplifygen3` has `ListDeploymentsForEnvironment` and `GetDeployment` (boto3 service `amplifygen3`). Change `latest_successful_job()`/`job_commit()` in `amplify/infra/release-automation-trigger.py`, and `check_amplify()`/`check_live_commit()` in `scripts/require_release_ci.py` and `scripts/auto_release.py`, to read the production environment's newest successful deployment and its commit; give `ReleaseRole` and `TriggerRole` the matching `amplifygen3:Get*`/`List*` on the app; drive the trigger from the existing `ReconcileRule` (every 15 minutes) instead of the rule. Replace `wecare-amplify-build-failed` with a check in the same reconcile that emails `wecare-alarm-notifications` when the newest deployment is `FAILED`. Ship it as its own PR with the dedup tests extended, and execute the stack change set by hand like #3955.
-- Do not delete `wecare-release-automation-amplify` or `wecare-amplify-build-failed` until that PR is live.
+Gen 3 publishes no deployment event (EventBridge has only CloudTrail-based `aws.amplifygen3` schemas). Release automation therefore polls Gen 3 (PR #3988):
+- `wecare-release-automation-trigger` reads the newest SUCCEEDED production deployment with `ListDeploymentsForEnvironment` and `GetDeployment`, accepts it only while the `production` alias routes 100% to it (`GetAlias`), and starts the release build from the existing `ReconcileRule` (every 15 minutes) and `DailyRule`.
+- The same reconcile emails `wecare-alarm-notifications` once per FAILED Gen 3 production deployment. `BuildFailedRule` stays: it alerts on failed CodeBuild release and docs-image builds.
+- The classic EventBridge rule `wecare-release-automation-amplify`, its Lambda permission, the classic `amplify:*` IAM statements and the classic retry path were removed from `amplify/infra/release-automation.json` and the trigger. Delete any leftover `wecare-amplify-build-failed` rule (it belonged to the classic app) through its own stack.
 
 ## Watch for 24 hours
 
@@ -111,7 +109,8 @@ Gen 3 publishes no deployment event. EventBridge has only CloudTrail-based `aws.
 - `wecare-release-automation` builds (must stay green), `wecare-gen3-front-door-prod-not-found` Lambda errors, Gen 3 deployment status.
 - Google Maps on `/atmos/nano-climate/` (the key is baked at build; the referrer restriction must include `wecare.digital`).
 
-## Rollback
+## Rollback (historical: A and B need the classic app, which is retired)
+To roll back now, redeploy the previous good commit on Gen 3 (`python3 scripts/release_exact_commit.py --commit <sha> --start`) and revert the bad commit through a PR.
 
 **A. Serve classic through the same front door (about 2 minutes, measured on the test host).** DNS and the alias stay as they are; only the site origin changes. The classic branch URL keeps serving because the app is still Git-connected:
 ```bash
@@ -132,4 +131,4 @@ A is the first move. B costs an outage of its own.
 
 ## After 7 clean days
 
-Remove the classic domain-less app's Git connection, retire the two classic EventBridge rules (after the release rewiring PR), delete the `wecare-gen3-front-door` test stack and the `gen3` record, and delete app `wecare-gen3-compatibility`. Keep `wecare-digital` (Gen 3) and `wecare-gen3-front-door-prod`.
+Delete the `wecare-gen3-front-door` test stack and the `gen3` record, and delete app `wecare-gen3-compatibility`. Keep `wecare-digital` (Gen 3) and `wecare-gen3-front-door-prod`.

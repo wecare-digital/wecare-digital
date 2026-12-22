@@ -302,8 +302,8 @@ class WaitTests(unittest.TestCase):
         self.assertEqual(self.sleeps, [])
 
     def test_amplify_required_merges_evidence(self):
-        got = self.wait(reader(), 0, require_amplify=True, amplify=lambda commit: {"amplifyJobId": "5"})
-        self.assertEqual((got["pullRequest"], got["amplifyJobId"]), (3596, "5"))
+        got = self.wait(reader(), 0, require_amplify=True, amplify=lambda commit: {"gen3DeploymentId": "5"})
+        self.assertEqual((got["pullRequest"], got["gen3DeploymentId"]), (3596, "5"))
 
     def test_amplify_pending_or_failed_blocks(self):
         def pending(commit):
@@ -339,9 +339,9 @@ class WaitTests(unittest.TestCase):
             self.wait(self.sequence(gate.RateLimitedError(3000)), 0, require_amplify=True, amplify=failed,
                       ancestry_root=Path("."), ancestry=self.ancestry_ok)
         got = self.wait(self.sequence(gate.RateLimitedError(3000)), 0, require_amplify=True,
-                        amplify=lambda c: {"amplifyJobId": "9"}, ancestry_root=Path("."),
+                        amplify=lambda c: {"gen3DeploymentId": "9"}, ancestry_root=Path("."),
                         ancestry=self.ancestry_ok)
-        self.assertEqual(got["amplifyJobId"], "9")
+        self.assertEqual(got["gen3DeploymentId"], "9")
     def test_failed_pending_and_api_errors_never_fall_back(self):
         def forbidden(commit, root):
             self.fail("ancestry must only be used for rate limits")

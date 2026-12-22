@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Provider-free regression tests for the Amplify revision and diagnostic gates."""
+"""Provider-free regression tests for the daily cloud QA runner (Gen 3 deployment pinning)."""
 import os
 import base64
 import gzip
@@ -11,46 +11,14 @@ import subprocess
 import sys
 import unittest
 
-from check_amplify_revision import is_pinned_revision
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class AmplifyRevisionTests(unittest.TestCase):
-    def test_exact_sha_only(self):
-        self.assertTrue(is_pinned_revision("0123456789abcdef" * 2 + "01234567"))
-        for bad in ("", "HEAD", "main", "a" * 39, "a" * 41, "g" * 40, "A" * 40, "a" * 40 + "\n"):
-            with self.subTest(value=bad):
-                self.assertFalse(is_pinned_revision(bad))
-
-    def test_cli_rejects_symbolic_or_absent_revision(self):
-        script = ROOT / "scripts/check_amplify_revision.py"
-        current = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
-                                 capture_output=True, text=True).stdout.strip() if (ROOT / ".git").exists() else "a" * 40
-        cases = [(None, 1), ("HEAD", 1), (current, 0)]
-        if (ROOT / ".git").exists():
-            cases.append(("b" * 40, 1))
-        for value, expected in cases:
-            with self.subTest(value=value):
-                env = os.environ.copy()
-                env.pop("AWS_COMMIT_ID", None)
-                if value is not None:
-                    env["AWS_COMMIT_ID"] = value
-                run = subprocess.run([sys.executable, str(script)], env=env, capture_output=True, text=True)
-                self.assertEqual(run.returncode, expected, run.stderr)
-
-    def test_amplify_checks_before_expensive_work(self):
-        spec = (ROOT / "amplify.yml").read_text()
-        check = spec.index("python3 scripts/check_amplify_revision.py")
-        for step in ("nvm install", "npm ci --cache", "npm run build"):
-            self.assertLess(check, spec.index(step))
-        self.assertIn('failures/${AWS_COMMIT_ID:-unknown}/${AWS_JOB_ID:-unknown}', spec)
-        for name in ("revision", "npm-ci", "release-contracts", "site-build"):
-            self.assertIn(f'$BUILD_FAILURE_DIAGNOSTICS/{name}-failure.log', spec)
-
-
     def test_site_build_does_not_stage_backend_packages(self):
-        spec = (ROOT / "amplify.yml").read_text()
+        self.assertFalse((ROOT / "amplify.yml").exists(), "classic buildspec is retired; Gen 3 builds from amplify.jsonc")
+        spec = (ROOT / "amplify.jsonc").read_text()
         for gone in ("stage_shop_checkout_packages", "stage_customer_auth_package", "stage_nano_climate_package",
                      "stage_security_runtime_packages", "build_arogya_booking", "SHOP_RELEASE_COMMIT",
                      "pip install --disable-pip-version-check --no-input --quiet boto3"):
@@ -69,7 +37,23 @@ class AmplifyRevisionTests(unittest.TestCase):
         shell = (ROOT / "tools/cloud-qa/run.sh").read_text()
         selector = shell.split("<<'QA_JOB_PY'\n", 1)[1].split("\nQA_JOB_PY\n", 1)[0]
         definitions = selector.split('if __name__ == "__main__":', 1)[0]
-        fixtures = "a={\"jobId\":\"1504\",\"status\":\"SUCCEED\",\"commitId\":\"a\"*40}\nb={\"jobId\":\"1505\",\"status\":\"SUCCEED\",\"commitId\":\"b\"*40}\nassert select_ready_job([a,b])==\"0000001505 \"+\"b\"*40\nfor s in [\"CREATED\",\"PENDING\",\"PROVISIONING\",\"RUNNING\",\"CANCELLING\"]:\n    assert select_ready_job([a,dict(b,status=s)]) is None\nassert select_ready_job([a,dict(b,status=\"FAILED\")])==\"0000001504 \"+\"a\"*40\nfor bad in [dict(b,status=\"UNKNOWN\"),dict(b,commitId=\"HEAD\")]:\n    try:\n        select_ready_job([bad])\n    except AssertionError:\n        pass\n    else:\n        raise AssertionError(\"invalid job accepted\")\n"
+        self.assertNotIn("aws amplify ", shell)
+        self.assertNotIn("d22dm4b0jn71jw", shell)
+        fixtures = (
+            "def d(i, status, end): return {'DeploymentId': i, 'Status': status, 'CreatedAt': end, 'EndedAt': end}\n"
+            "commits = {'d1': 'a'*40, 'd2': 'b'*40}\n"
+            "pick = lambda ds: select_ready_deployment(ds, commits.__getitem__)\n"
+            "a, b = d('d1', 'SUCCEEDED', 1), d('d2', 'SUCCEEDED', 2)\n"
+            "assert pick([a, b]) == 'd2 ' + 'b'*40\n"
+            "for s in ['QUEUED', 'IN_PROGRESS', 'SOMETHING_NEW']:\n"
+            "    assert pick([a, dict(b, Status=s)]) is None\n"
+            "assert pick([a, dict(b, Status='FAILED')]) == 'd1 ' + 'a'*40\n"
+            "for bad in ([], [dict(b, Status='FAILED')]):\n"
+            "    try:\n        pick(bad)\n    except AssertionError:\n        pass\n"
+            "    else:\n        raise AssertionError('invalid deployments accepted')\n"
+            "commits['d2'] = 'HEAD'\n"
+            "try:\n    pick([a, b])\nexcept AssertionError:\n    pass\nelse:\n    raise AssertionError('symbolic commit accepted')\n"
+        )
         run = subprocess.run([sys.executable, "-c", definitions + "\n" + fixtures],
                              capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)

@@ -1,6 +1,6 @@
 {
   // Amplify Gen 3 definition of the WECARE.DIGITAL static site (Next.js `output: 'export'`).
-  // Production still runs on classic Amplify Hosting (app d22dm4b0jn71jw, amplify.yml).
+  // Production runs on this Gen 3 app (classic Amplify Hosting and its amplify.yml are retired).
   // Cut-over and rollback: docs/runbooks/gen3-cutover.md
   //
   // Gen 3 builds run on Node.js 24 only (.nvmrc is ignored); package.json engines is >=24.

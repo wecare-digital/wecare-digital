@@ -10,21 +10,27 @@ SHA = "a" * 40
 OTHER = "b" * 40
 
 
+REPO = "https://github.com/wecare-digital/wecare-digital"
 class FakeAmplify:
-    def __init__(self, jobs=(), final="SUCCEED", built=SHA):
-        self.jobs, self.final, self.built, self.started = list(jobs), final, built, []
-
-    def list_jobs(self, **kw):
-        return {"jobSummaries": self.jobs}
-
-    def start_job(self, **kw):
+    """Fake amplifygen3 client. `jobs` are existing deployments: {"DeploymentId", "Status", "commit", "EndedAt"}."""
+    def __init__(self, jobs=(), final="SUCCEEDED", built=SHA, live=None):
+        self.deps = {j["DeploymentId"]: dict(j) for j in jobs}
+        self.final, self.built, self.started, self.live = final, built, [], live
+    def get_paginator(self, name):
+        assert name == "list_deployments_for_environment"
+        return SimpleNamespace(paginate=lambda **kw: [{"Deployments": [
+            {"DeploymentId": i, "Status": d["Status"], "CreatedAt": d.get("EndedAt") or 0, "EndedAt": d.get("EndedAt")}
+            for i, d in self.deps.items()]}])
+    def create_deployment(self, **kw):
         self.started.append(kw)
-        return {"jobSummary": {"jobId": "9"}}
-
-    def get_job(self, **kw):
-        return {"job": {"summary": {"commitId": self.built, "status": self.final}}}
-
-
+        self.deps["9"] = {"DeploymentId": "9", "Status": self.final, "commit": self.built, "EndedAt": 1}
+        return {"DeploymentId": "9", "Status": "QUEUED"}
+    def get_deployment(self, **kw):
+        d = self.deps[kw["DeploymentId"]]
+        return {"DeploymentId": d["DeploymentId"], "Status": d["Status"], "EndedAt": d.get("EndedAt"),
+                "SourceConfig": {"GitSource": {"CommitId": d["commit"], "RepositoryUrl": REPO}}}
+    def get_alias(self, **kw):
+        return {"RoutingConfig": [{"DeploymentId": self.live, "Weight": 100}]}
 class FakeCodeBuild:
     def __init__(self, builds=(), final="SUCCEEDED", sha=SHA):
         self.builds, self.final, self.sha, self.started = list(builds), final, sha, []
@@ -60,14 +66,15 @@ class ExactCommitRelease(unittest.TestCase):
     def test_amplify_job_is_started_with_the_full_sha(self):
         amplify, codebuild = FakeAmplify(), FakeCodeBuild()
         out = rel.release(amplify, codebuild, SHA, **FAST)
-        self.assertEqual(amplify.started[0]["commitId"], SHA)
-        self.assertEqual(amplify.started[0]["jobType"], "RELEASE")
+        self.assertEqual(amplify.started[0]["SourceConfig"], {"GitSource": {"GitRef": SHA}})
+        self.assertEqual((amplify.started[0]["AppName"], amplify.started[0]["EnvironmentName"]),
+                         ("wecare-digital", "production"))
         env = {e["name"]: e["value"] for e in codebuild.started[0]["environmentVariablesOverride"]}
         self.assertEqual(env["RELEASE_SHA"], SHA)
         self.assertEqual(out["commit"], SHA)
 
     def test_existing_successful_amplify_job_is_reused(self):
-        amplify = FakeAmplify(jobs=[{"jobId": "5", "commitId": SHA, "status": "SUCCEED"}])
+        amplify = FakeAmplify(jobs=[{"DeploymentId": "5", "commit": SHA, "Status": "SUCCEEDED", "EndedAt": 1}])
         rel.release(amplify, FakeCodeBuild(), SHA, **FAST)
         self.assertEqual(amplify.started, [])
 
@@ -113,11 +120,16 @@ class ExactCommitRelease(unittest.TestCase):
                 self.assertEqual(len(codebuild.started), 1)
 
 
+    def test_failed_or_cancelled_gen3_deployment_is_started_again(self):
+        for status in ("FAILED", "CANCELLED", "EXPIRED"):
+            with self.subTest(status=status):
+                amplify = FakeAmplify(jobs=[{"DeploymentId": "5", "commit": SHA, "Status": status, "EndedAt": 1}])
+                rel.release(amplify, FakeCodeBuild(), SHA, **FAST)
+                self.assertEqual(len(amplify.started), 1)
     def test_verify_requires_current_deployment_and_exact_log_marker(self):
         end = datetime(2026, 1, 1, tzinfo=timezone.utc)
-        job = {"jobId": "5", "commitId": SHA, "status": "SUCCEED", "endTime": end}
-        amplify = FakeAmplify(jobs=[job])
-        amplify.get_job = lambda **kw: {"job": {"summary": job}}
+        job = {"DeploymentId": "5", "commit": SHA, "Status": "SUCCEEDED", "EndedAt": end}
+        amplify = FakeAmplify(jobs=[job], live="5")
         build = {"id": "current", "buildStatus": "SUCCEEDED", "startTime": end,
                  "logs": {"groupName": "test", "streamName": "current"},
                  "environment": {"environmentVariables": [
@@ -128,9 +140,12 @@ class ExactCommitRelease(unittest.TestCase):
         self.assertIsNone(rel.verify(amplify, codebuild, logs, SHA))
         logs.filter_log_events = lambda **kw: {"events": [{"message": f"RELEASED_SHA={SHA}"}]}
         self.assertEqual(rel.verify(amplify, codebuild, logs, SHA)["codebuild"], "current")
+        self.assertEqual(rel.verify(amplify, codebuild, logs, SHA)["gen3Deployment"], "5")
+        amplify.deps["6"] = {"DeploymentId": "6", "commit": OTHER, "Status": "SUCCEEDED", "EndedAt": end}
+        amplify.live = "6"  # production no longer routes to the deployment of this commit
+        self.assertIsNone(rel.verify(amplify, codebuild, logs, SHA))
+        amplify.live = "5"
         build["startTime"] = end - timedelta(minutes=5)
         self.assertIsNone(rel.verify(amplify, codebuild, logs, SHA))
-
-
 if __name__ == "__main__":
     unittest.main()

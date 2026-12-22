@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import boto3
+from require_release_ci import production_deployment
 
 FUNCTIONS = (
     'wecare-checkout', 'wecare-invoice-engine', 'wecare-outbound-whatsapp',
@@ -31,7 +32,7 @@ def _provider_read(lam, path, waba):
     return json.loads(payload['body'])
 
 
-def audit_release(lam, hosting, manifest, expected_commit, *, app_id, branch='wecare.digital'):
+def audit_release(lam, hosting, manifest, expected_commit):
     """Compare published versions and hosted commit; provider approval remains an external read."""
     expected_hashes = {row['name']: row['sha'] for row in manifest}
     configs = {name: lam.get_function_configuration(FunctionName=name, Qualifier='live')
@@ -86,10 +87,11 @@ def audit_release(lam, hosting, manifest, expected_commit, *, app_id, branch='we
             for row in configurations)
     except Exception as error:
         provider['read_error_type'] = type(error).__name__
-    active = hosting.get_branch(appId=app_id, branchName=branch)['branch']['activeJobId']
-    job = hosting.get_job(appId=app_id, branchName=branch, jobId=active)['job']['summary']
-    website = {'job_id': job['jobId'], 'status': job['status'], 'commit': job['commitId'],
-               'matches_expected_commit': job['status'] == 'SUCCEED' and job['commitId'] == expected_commit}
+    # `hosting` is an amplifygen3 client. Production must route 100% to a SUCCEEDED deployment of the commit.
+    deployment = production_deployment(hosting, expected_commit)
+    website = {'deployment_id': deployment, 'status': 'SUCCEEDED' if deployment else 'NOT_LIVE',
+               'commit': expected_commit if deployment else None,
+               'matches_expected_commit': bool(deployment)}
     ready = (all(row['package_matches'] and row['active']
                  and row.get('payment_expectations_match', True) for row in rows)
              and not smoke_mode
@@ -106,12 +108,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manifest', type=Path, required=True)
     parser.add_argument('--expected-commit', required=True)
-    parser.add_argument('--app-id', default='d22dm4b0jn71jw')
     args = parser.parse_args()
     result = audit_release(boto3.client('lambda', region_name='us-east-1'),
-                           boto3.client('amplify', region_name='us-east-1'),
-                           json.loads(args.manifest.read_text()), args.expected_commit,
-                           app_id=args.app_id)
+                           boto3.client('amplifygen3', region_name='us-east-1'),
+                           json.loads(args.manifest.read_text()), args.expected_commit)
     print(json.dumps(result, indent=2))
     return 0 if result['release_complete'] else 1
 

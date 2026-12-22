@@ -6,7 +6,7 @@ umask 077
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
-# Read only the current successful Amplify job and its private build identity.
+# Read only the current successful Amplify Gen 3 production deployment and its private build identity.
 qa_region=us-east-1
 qa_branch=wecare.digital
 qa_account="$(aws sts get-caller-identity --query Account --output text)"
@@ -14,53 +14,51 @@ qa_account="$(aws sts get-caller-identity --query Account --output text)"
 qa_bucket="cdk-hnb659fds-assets-$qa_account-$qa_region"
 # Wait for a stable release before pinning. Bound the wait to avoid QA spin.
 cat > "$work/select-qa-job.py" <<'QA_JOB_PY'
-import json, re, sys
-ACTIVE = {"CREATED", "PENDING", "PROVISIONING", "RUNNING", "CANCELLING"}
-TERMINAL = {"SUCCEED", "FAILED", "CANCELLED"}
-
-def select_ready_job(jobs):
-    assert isinstance(jobs, list) and jobs, "No Amplify job summaries"
-    assert all(j.get("status") in ACTIVE | TERMINAL for j in jobs), "Unknown deployment status"
-    if any(j["status"] in ACTIVE for j in jobs):
+import re, sys
+GEN3 = {"AppName": "wecare-digital", "EnvironmentName": "production"}
+# Only these end a deployment. Any other status (including one this runner does not know) counts as
+# in flight, so an unrecognised state fails closed instead of certifying a moving site.
+TERMINAL = {"SUCCEEDED", "FAILED", "CANCELLED", "EXPIRED"}
+def select_ready_deployment(deployments, commit_of):
+    assert isinstance(deployments, list) and deployments, "No Amplify Gen 3 deployments"
+    if any(d.get("Status") not in TERMINAL for d in deployments):
         return None
-    successful = [j for j in jobs if j["status"] == "SUCCEED"]
-    assert successful, "No successful Amplify deployment found"
-    job = max(successful, key=lambda j: int(j["jobId"]))
-    assert re.fullmatch(r"[0-9a-f]{40}", job["commitId"]), "Invalid deployed commit"
-    return f'{int(job["jobId"]):010d} {job["commitId"]}'
-
+    successful = [d for d in deployments if d["Status"] == "SUCCEEDED"]
+    assert successful, "No successful Amplify Gen 3 deployment found"
+    newest = max(successful, key=lambda d: d.get("EndedAt") or d["CreatedAt"])
+    commit = commit_of(newest["DeploymentId"])
+    assert re.fullmatch(r"[0-9a-f]{40}", commit), "Invalid deployed commit"
+    return f'{newest["DeploymentId"]} {commit}'
 if __name__ == "__main__":
-    ready = select_ready_job(json.load(open(sys.argv[1]))["jobSummaries"])
+    import boto3
+    client = boto3.client("amplifygen3", region_name="us-east-1")
+    deployments = [d for page in client.get_paginator("list_deployments_for_environment").paginate(**GEN3)
+                   for d in page["Deployments"]]
+    deployments.sort(key=lambda d: d.get("EndedAt") or d["CreatedAt"], reverse=True)
+    def commit_of(deployment_id):
+        detail = client.get_deployment(**GEN3, DeploymentId=deployment_id)
+        return str(detail.get("SourceConfig", {}).get("GitSource", {}).get("CommitId") or "")
+    ready = select_ready_deployment(deployments[:50], commit_of)
     if ready is None:
         sys.exit(75)
     print(ready)
 QA_JOB_PY
-qa_read_jobs() {
-  # Do not pin a revision while a deploy is in flight: a job that finishes mid-run replaces the
-# site under test. Wait up to 20 minutes for PENDING/PROVISIONING/RUNNING jobs, then pin the
-# newest successful job. The identity preflight below still fails closed on any mismatch.
-for qa_wait in $(seq 1 60); do
-  qa_busy="$(aws amplify list-jobs --region "$qa_region" --app-id d22dm4b0jn71jw --branch-name "$qa_branch" --max-results 10 --no-paginate --query "length(jobSummaries[?status=='PENDING' || status=='PROVISIONING' || status=='RUNNING'] || \`[]\`)" --output text)"
-  [[ "$qa_busy" == 0 ]] && break
-  printf 'QA_WAIT deploy_in_progress=%s attempt=%s\n' "$qa_busy" "$qa_wait"
-  sleep 20
-done
-aws amplify list-jobs --region "$qa_region" --app-id d22dm4b0jn71jw --branch-name "$qa_branch" --max-items 50 --output json > "$work/qa-jobs.json"
-}
-for qa_attempt in 1 2 3 4 5 6 7 8; do
-  qa_read_jobs
-  if qa_selection=$(python3 "$work/select-qa-job.py" "$work/qa-jobs.json"); then
+# Do not pin a revision while a deploy is in flight: a deployment that finishes mid-run replaces the
+# site under test. Wait up to 20 minutes for an active deployment, then pin the newest successful
+# one. The identity preflight below still fails closed on any mismatch.
+for qa_attempt in $(seq 1 60); do
+  if qa_selection=$(python3 "$work/select-qa-job.py"); then
     read -r qa_job qa_revision <<< "$qa_selection"
     break
   else
     qa_rc=$?
     [[ "$qa_rc" -eq 75 ]] || exit "$qa_rc"
     printf 'QA_DEPLOYMENT_ACTIVE attempt=%s\n' "$qa_attempt"
-    if [[ "$qa_attempt" -eq 8 ]]; then
+    if [[ "$qa_attempt" -eq 60 ]]; then
       echo 'QA_NOT_CERTIFIED reason=DEPLOYMENT_STILL_ACTIVE'
       exit 75
     fi
-    sleep 15
+    sleep 20
   fi
 done
 qa_key="customer-commerce/validation/$qa_branch/public-performance/$qa_revision/$qa_job/build-evidence.json"
@@ -77,8 +75,7 @@ print(json.dumps({"revision": e["revision"], "buildId": e["buildId"]}))
 EVIDENCE_PY
 )"
 # Recheck after reading evidence, before credentials are stripped.
-qa_read_jobs
-if qa_recheck=$(python3 "$work/select-qa-job.py" "$work/qa-jobs.json"); then
+if qa_recheck=$(python3 "$work/select-qa-job.py"); then
   if [[ "$qa_recheck" != "$qa_selection" ]]; then
     echo 'QA_NOT_CERTIFIED reason=REVISION_SUPERSEDED_BEFORE_PREFLIGHT'
     exit 75
@@ -90,7 +87,7 @@ else
 fi
 export PUBLIC_QA_EVIDENCE_JSON
 printf 'QA_EVIDENCE job=%s revision=%s\n' "$qa_job" "$qa_revision"
-rm -f "$work/qa-jobs.json" "$work/private-build-evidence.json"
+rm -f "$work/private-build-evidence.json"
 # Strip AWS credentials before dependency installation or browser tests.
 unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_CONTAINER_CREDENTIALS_RELATIVE_URI AWS_CONTAINER_CREDENTIALS_FULL_URI AWS_CONTAINER_AUTHORIZATION_TOKEN AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE
 export AWS_EC2_METADATA_DISABLED=true

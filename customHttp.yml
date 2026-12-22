@@ -1,4 +1,5 @@
-# Response headers for the Amplify-hosted app (d22dm4b0jn71jw, apex wecare.digital).
+# Response headers for wecare.digital. tools/gen3-front-door/generate.py reads this file to build the Gen 3
+# front door (amplify/infra/gen3-front-door.json). The classic Amplify app that once consumed it is retired.
 #
 # ── WHY THIS FILE EXISTS, AND WHY NOT amplify.yml ────────────────────────────────
 #

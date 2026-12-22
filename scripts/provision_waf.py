@@ -13,7 +13,7 @@ be met on the surfaces that support it:
 
 | Surface | Scope | Why it is worth protecting |
 |---|---|---|
-| Amplify app `d22dm4b0jn71jw` | `CLOUDFRONT` | the dashboard and the public site |
+| Gen 3 front door CloudFront distribution | `CLOUDFRONT` | the dashboard and the public site (NOT YET ASSOCIATED, see below) |
 | Cognito pool `us-east-1_cSx0RHCIR` (staff) | `REGIONAL` | managed login + the pool's API endpoints |
 | Cognito pool `us-east-1_46ULYuukt` (customers) | `REGIONAL` | public passwordless WhatsApp/email OTP sign-in |
 
@@ -110,8 +110,10 @@ from botocore.exceptions import BotoCoreError, ClientError
 REGION = "us-east-1"
 ACCOUNT = "775261844268"
 
-AMPLIFY_APP_ID = "d22dm4b0jn71jw"
-AMPLIFY_APP_ARN = f"arn:aws:amplify:{REGION}:{ACCOUNT}:apps/{AMPLIFY_APP_ID}"
+# The classic Amplify app (d22dm4b0jn71jw) was the only resource this ACL protected and is retired.
+# amplify/infra/gen3-front-door.json declares no web ACL, so the ACL is currently unassociated.
+# Add the front door distribution ARN here (or set WebACLId in that template) once the owner decides.
+AMPLIFY_RESOURCES: list[str] = []
 
 # Both Cognito pools. The staff pool carries the dashboard's managed login; the customer
 # pool carries public passwordless OTP sign-in and is the one that faces the internet.
@@ -195,9 +197,9 @@ PLAN = {
     AMPLIFY_ACL: {
         "scope": "CLOUDFRONT",
         "rules": AMPLIFY_RULES,
-        "resources": [AMPLIFY_APP_ARN],
+        "resources": AMPLIFY_RESOURCES,
         "logGroup": AMPLIFY_LOG_GROUP,
-        "description": "Blocking web ACL for the Amplify-hosted dashboard and site",
+        "description": "Blocking web ACL for the dashboard and site",
     },
     COGNITO_ACL: {
         "scope": "REGIONAL",

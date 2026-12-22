@@ -3,21 +3,18 @@
 
 Checks the whole chain, not just that the resources exist:
 
-    browser -> wecare.digital (Amplify Hosting, app d22dm4b0jn71jw)
-            -> customRules 200-rewrite  /get/<*>
+    browser -> wecare.digital (Gen 3 front door, amplify/infra/gen3-front-door.json, /get/* behaviour)
             -> CloudFront E2GP22R4BIFGQ3 (no alias, default *.cloudfront.net cert)
             -> OAC -> private S3 bucket wecare-digital-get
             -> Lambda@Edge origin-response turns any 4xx into 302 -> wecare.digital
 
-Three separate things have to stay true for a bad link to redirect rather than
+Two separate things have to stay true for a bad link to redirect rather than
 error, and each one has broken at least once while this was being built:
 
-1. The ``/get/<*>`` rule must sit ABOVE the SPA catch-all ``/<*>`` in customRules,
-   or Amplify never reaches it.
-2. The edge function must be attached at **origin-response**. A CloudFront
+1. The edge function must be attached at **origin-response**. A CloudFront
    Function on viewer-response silently never runs, because CloudFront skips
    viewer-response edge functions when the origin returns 400 or higher.
-3. The edge function must mutate the origin response in place. Returning a fresh
+2. The edge function must mutate the origin response in place. Returning a fresh
    dict deletes the read-only ``Via`` header and CloudFront answers 502 with
    completely clean Lambda logs.
 
@@ -47,7 +44,6 @@ except ImportError:  # pragma: no cover
     sys.exit("boto3 is required: pip install boto3  (or use .venv/bin/python)")
 
 REGION = "us-east-1"
-APP_ID = "d22dm4b0jn71jw"
 DIST_ID = "E2GP22R4BIFGQ3"
 BUCKET = "wecare-digital-get"
 EDGE_FN = "wecare-get-miss-redirect"
@@ -119,41 +115,6 @@ def _fetch(url: str, follow: bool = False) -> tuple[int, dict]:
         # Status 0 fails only the check that made this request; later checks still run
         # and report individually instead of being lost to one outer exception.
         return 0, {"X-Fetch-Error": type(exc).__name__}
-
-
-def check_amplify_rules(r: Result) -> None:
-    app = boto3.client("amplify", region_name=REGION).get_app(appId=APP_ID)["app"]
-    rules = app.get("customRules", [])
-    sources = [x.get("source") for x in rules]
-
-    if "/get/<*>" not in sources:
-        r.add("amplify rewrite present", False, "no /get/<*> rule in customRules")
-        return
-
-    get_idx = sources.index("/get/<*>")
-    catchall_idx = sources.index("/<*>") if "/<*>" in sources else len(sources)
-    r.add(
-        "amplify rewrite present",
-        True,
-        f"/get/<*> at index {get_idx}",
-    )
-    r.add(
-        "rewrite ordered above SPA catch-all",
-        get_idx < catchall_idx,
-        f"/get/<*> index {get_idx} vs /<*> index {catchall_idx}",
-    )
-    rule = rules[get_idx]
-    r.add(
-        "rewrite is a 200 proxy (not a redirect)",
-        rule.get("status") == "200",
-        f"status={rule.get('status')} target={rule.get('target')}",
-    )
-    for bare in ("/get", "/get/"):
-        r.add(
-            f"bare {bare} handled",
-            bare in sources,
-            "present" if bare in sources else "missing - would fall to the SPA",
-        )
 
 
 def check_distribution(r: Result) -> None:
@@ -285,7 +246,7 @@ def check_live_behaviour(r: Result) -> None:
         f"HTTP {status} Location={headers.get('Location', 'absent')}",
     )
 
-    # and refused at the distribution too, not just through the Amplify hop
+    # and refused at the distribution too, not just through the front door
     dist = boto3.client("cloudfront", region_name=REGION).get_distribution(Id=DIST_ID)
     status, headers = _fetch(
         f"https://{dist['Distribution']['DomainName']}/{GATED_PROBE_KEY}"
@@ -340,7 +301,7 @@ def main() -> int:
     args = ap.parse_args()
 
     r = Result()
-    for fn in (check_amplify_rules, check_distribution, check_bucket, check_live_behaviour):
+    for fn in (check_distribution, check_bucket, check_live_behaviour):
         try:
             fn(r)
         except Exception as exc:  # noqa: BLE001 - report, do not abort the rest

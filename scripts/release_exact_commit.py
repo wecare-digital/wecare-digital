@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Release one exact commit and prove Amplify and CodeBuild both succeeded for it.
+"""Release one exact commit and prove Amplify Gen 3 and CodeBuild both succeeded for it.
 
-The commit must be an explicit, full SHA on the protected production branch. Exit 0 only when an Amplify job AND a wecare-release-automation
+The commit must be an explicit, full SHA on the protected production branch. Exit 0 only when a Gen 3 production deployment that the production alias routes 100% to AND a wecare-release-automation
 build, both for that same SHA, finished successfully.
 
   python3 scripts/release_exact_commit.py --commit <sha>                  # read-only verification
@@ -14,14 +14,13 @@ import re
 import sys
 import time
 
-from require_release_ci import ReleaseGateError, check_protected_ancestry
+from require_release_ci import GEN3, ReleaseGateError, check_protected_ancestry, production_deployment
 
-APP = "d22dm4b0jn71jw"
-BRANCH = "wecare.digital"
 PROJECT = "wecare-release-automation"
 RELEASE_CONTRACT = "exact-sha-v1"
 SHA_RE = re.compile(r"[0-9a-f]{40}")
-AMPLIFY_DONE = {"SUCCEED", "FAILED", "CANCELLED"}
+GEN3_ACTIVE = {"QUEUED", "IN_PROGRESS"}
+GEN3_REUSABLE = GEN3_ACTIVE | {"SUCCEEDED"}
 BUILD_DONE = {"SUCCEEDED", "FAILED", "FAULT", "STOPPED", "TIMED_OUT"}
 
 
@@ -35,37 +34,37 @@ def require_sha(value: str) -> str:
     return value
 
 
-def amplify_job_for(amplify, sha: str):
-    jobs = amplify.list_jobs(appId=APP, branchName=BRANCH, maxResults=50).get("jobSummaries", [])
-    return next((j for j in jobs if str(j.get("commitId", "")).lower() == sha), None)
-
-
-def ensure_amplify_job(amplify, sha: str) -> str:
-    job = amplify_job_for(amplify, sha)
-    if job and job.get("status") != "FAILED" and job.get("status") != "CANCELLED":
-        return str(job["jobId"])
-    started = amplify.start_job(appId=APP, branchName=BRANCH, jobType="RELEASE", commitId=sha,
-                                jobReason=f"pinned release {sha}")["jobSummary"]
-    return str(started["jobId"])
-
-
-def wait_amplify(amplify, job_id: str, sha: str, timeout=3600, interval=30, clock=time.monotonic, sleep=time.sleep) -> dict:
+def deployment_commit(gen3, deployment_id: str) -> str:
+    detail = gen3.get_deployment(**GEN3, DeploymentId=str(deployment_id))
+    return str(detail.get("SourceConfig", {}).get("GitSource", {}).get("CommitId") or "").lower()
+def amplify_job_for(gen3, sha: str):
+    """Newest Gen 3 production deployment of exactly `sha` among the 20 most recent, else None."""
+    deployments = [d for page in gen3.get_paginator("list_deployments_for_environment").paginate(**GEN3)
+                   for d in page["Deployments"]]
+    deployments.sort(key=lambda d: d.get("EndedAt") or d["CreatedAt"], reverse=True)
+    return next((d for d in deployments[:20] if deployment_commit(gen3, d["DeploymentId"]) == sha), None)
+def ensure_amplify_job(gen3, sha: str) -> str:
+    job = amplify_job_for(gen3, sha)
+    if job and job.get("Status") in GEN3_REUSABLE:
+        return str(job["DeploymentId"])
+    started = gen3.create_deployment(**GEN3, SourceConfig={"GitSource": {"GitRef": sha}},
+                                     Description=f"pinned release {sha}")
+    return str(started["DeploymentId"])
+def wait_amplify(gen3, job_id: str, sha: str, timeout=3600, interval=30, clock=time.monotonic, sleep=time.sleep) -> dict:
     deadline = clock() + timeout
     while True:
-        summary = amplify.get_job(appId=APP, branchName=BRANCH, jobId=job_id)["job"]["summary"]
-        got = str(summary.get("commitId", "")).lower()
+        detail = gen3.get_deployment(**GEN3, DeploymentId=job_id)
+        got = str(detail.get("SourceConfig", {}).get("GitSource", {}).get("CommitId") or "").lower()
         if got != sha:
-            raise ReleaseError(f"Amplify job {job_id} built {got or 'no commit'}, not {sha}")
-        status = summary.get("status")
-        if status == "SUCCEED":
-            return summary
-        if status in AMPLIFY_DONE:
-            raise ReleaseError(f"Amplify job {job_id} ended {status} for {sha}")
+            raise ReleaseError(f"Gen 3 deployment {job_id} built {got or 'no commit'}, not {sha}")
+        status = detail.get("Status")
+        if status == "SUCCEEDED":
+            return {"jobId": job_id, "endTime": detail.get("EndedAt")}
+        if status not in GEN3_ACTIVE:
+            raise ReleaseError(f"Gen 3 deployment {job_id} ended {status} for {sha}")
         if clock() > deadline:
-            raise ReleaseError(f"Amplify job {job_id} did not finish within {timeout}s")
+            raise ReleaseError(f"Gen 3 deployment {job_id} did not finish within {timeout}s")
         sleep(interval)
-
-
 def release_environment(record) -> dict:
     return {variable["name"]: variable["value"]
             for variable in record.get("environment", {}).get("environmentVariables", [])}
@@ -129,19 +128,20 @@ def release(amplify, codebuild, sha: str, **wait) -> dict:
     job = wait_amplify(amplify, job_id, sha, **wait)
     build_id = ensure_build(codebuild, sha, job.get("endTime"))
     wait_build(codebuild, build_id, sha, **wait)
-    return {"commit": sha, "amplifyJob": job_id, "codebuild": build_id}
+    return {"commit": sha, "gen3Deployment": job_id, "codebuild": build_id}
 
 
-def verify(amplify, codebuild, logs, sha: str):
-    jobs = amplify.list_jobs(appId=APP, branchName=BRANCH, maxResults=50).get("jobSummaries", [])
-    live = next((job for job in jobs if job.get("status") == "SUCCEED"), None)
-    latest = next((job for job in jobs if job.get("commitId") == sha), None)
-    if latest is None or latest.get("status") in {"PENDING", "RUNNING", "PROVISIONING", "CANCELLING"}:
+def verify(gen3, codebuild, logs, sha: str):
+    job = amplify_job_for(gen3, sha)
+    if job is None or job.get("Status") in GEN3_ACTIVE:
         return None
-    if latest.get("status") != "SUCCEED" or live is None or live["jobId"] != latest["jobId"]:
-        raise ReleaseError(f"Amplify has no current successful production job for {sha}")
-    job = amplify.get_job(appId=APP, branchName=BRANCH, jobId=str(live["jobId"]))["job"]["summary"]
-    if job.get("commitId") != sha or job.get("status") != "SUCCEED" or not job.get("endTime"):
+    if job.get("Status") != "SUCCEEDED":
+        raise ReleaseError(f"Amplify Gen 3 has no successful production deployment for {sha}")
+    # Only the deployment production routes 100% to counts as released.
+    if production_deployment(gen3, sha) != job["DeploymentId"]:
+        return None
+    job = {"jobId": job["DeploymentId"], "endTime": job.get("EndedAt")}
+    if not job["endTime"]:
         return None
     for build in recent_builds(codebuild):
         if not build_matches(build, sha, job["endTime"]):
@@ -157,7 +157,7 @@ def verify(amplify, codebuild, logs, sha: str):
         events = logs.filter_log_events(logGroupName=location["groupName"], logStreamNames=[location["streamName"]],
                                         filterPattern=f'"{marker}"').get("events", [])
         if any(event["message"].strip() == marker for event in events):
-            return {"commit": sha, "amplifyJob": str(job["jobId"]), "codebuild": build["id"]}
+            return {"commit": sha, "gen3Deployment": str(job["jobId"]), "codebuild": build["id"]}
         return None
     return None
 
@@ -174,14 +174,14 @@ def main(argv=None) -> int:
         sha = require_sha(args.commit)
         check_protected_ancestry(sha, Path(__file__).resolve().parents[1])
         amplify, codebuild, logs = (boto3.client(service, region_name="us-east-1")
-                                    for service in ("amplify", "codebuild", "logs"))
+                                    for service in ("amplifygen3", "codebuild", "logs"))
         deadline = time.monotonic() + args.timeout
         if args.start:
             release(amplify, codebuild, sha, timeout=args.timeout)
         while True:
             result = verify(amplify, codebuild, logs, sha)
             if result:
-                print("RELEASE_VERIFIED commit={commit} amplify_job={amplifyJob} codebuild={codebuild}".format(**result))
+                print("RELEASE_VERIFIED commit={commit} gen3_deployment={gen3Deployment} codebuild={codebuild}".format(**result))
                 return 0
             if not args.wait or time.monotonic() >= deadline:
                 print(f"RELEASE_PENDING commit={sha}")

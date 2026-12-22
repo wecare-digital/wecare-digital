@@ -56,6 +56,4 @@ const policy = read('scripts/check_pr_contracts.py');
 assert.match(policy, /run\(sys\.executable, "scripts\/check_release_contracts\.py"\)/);
 assert.match(policy, /run\("node", "scripts\/check-retired-public-pages\.cjs"\)/);
 assert.match(policy, /run\(sys\.executable, "scripts\/checkout_release_check\.py", "--source-only"\)/);
-const amplify = read('amplify.yml');
-assert.match(amplify, /python3 scripts\/check_release_contracts\.py\s*>/);
-console.log('Scoped CI policy guard passed; full Amplify release gate retained.');
+console.log('Scoped CI policy guard passed.');
