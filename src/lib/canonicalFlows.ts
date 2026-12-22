@@ -90,11 +90,10 @@ export const CANONICAL_FLOWS: Record<string, CanonicalFlow> = {
     capability: 'vault', label: 'Vault',
     flowId: null, status: 'NONE', metaName: null,
   },
-  // F001 replacement. Published in Meta; runtime activation remains controlled from
-  // FlowRegistry/SystemConfig so publication does not by itself enable customer sends.
+  // F001 v3 replacement is DRAFT; no customer launch until separately published.
   subscribe: {
     capability: 'subscribe', label: 'Subscribe',
-    flowId: '1703927017928832', status: 'PUBLISHED', metaName: '54-WA-WD-Subscribe-v2',
+    flowId: '4476960405769910', status: 'DRAFT', metaName: '54-WA-WD-Subscribe-v3',
   },
   // Track Request has no retained canonical Flow (not in keepIds). The former ids
   // 1486454129852338 (DRAFT) and 973888792200167 (DEPRECATED) are not canonical. Tracking is

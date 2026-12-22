@@ -553,15 +553,15 @@ def _ts_value(block: str, field: str) -> Any:
     return raw[1:-1]
 
 
-@check('A1 canonical F001 record is PUBLISHED with one Flow ID in both twins')
+@check('A1 canonical F001 record is DRAFT with one Flow ID in both twins')
 def _() -> None:
     cf = M['canonical_flows']
-    expect(cf.CANONICAL_FLOWS['subscribe'] == ('1703927017928832', 'PUBLISHED', '54-WA-WD-Subscribe-v2'),
+    expect(cf.CANONICAL_FLOWS['subscribe'] == ('4476960405769910', 'DRAFT', '54-WA-WD-Subscribe-v3'),
            f"python record is {cf.CANONICAL_FLOWS['subscribe']}")
     block = _ts_block(TS_CANONICAL.read_text(encoding='utf-8'), 'subscribe: {')
-    expect(_ts_value(block, 'flowId') == '1703927017928832', 'TS flowId differs')
-    expect(_ts_value(block, 'status') == 'PUBLISHED', 'TS status differs')
-    expect(_ts_value(block, 'metaName') == '54-WA-WD-Subscribe-v2', 'TS metaName differs')
+    expect(_ts_value(block, 'flowId') == '4476960405769910', 'TS flowId differs')
+    expect(_ts_value(block, 'status') == 'DRAFT', 'TS status differs')
+    expect(_ts_value(block, 'metaName') == '54-WA-WD-Subscribe-v3', 'TS metaName differs')
 
 
 @check('A2 launch contract agrees field for field between Python and TypeScript')
@@ -581,13 +581,16 @@ def _() -> None:
     expect(contract['entryMode'] == 'keyword_interactive', 'entry mode')
     expect(contract['entryTemplateName'] == '', 'template must be empty')
     expect(contract['requiresPayment'] is False, 'must not require payment')
-    expect(M['canonical_flows'].published_flow_token_prefix('subscribe') == contract['tokenPrefix'] == 'subscribe',
-           'token prefix must route to the F001 handler')
+    expect(contract['tokenPrefix'] == 'subscribe', 'token prefix contract')
+    expect(M['canonical_flows'].published_flow('subscribe') is None, 'draft must not be launchable')
+    expect(M['canonical_flows'].published_flow_token_prefix('subscribe') == contract['tokenPrefix'], 'routing prefix contract')
+    expect(M['flow_launch'].keyword_launch_decision(capability='subscribe', registry_row=published_registry_row(),
+        trigger={'enabled': True, 'entryMode': 'keyword_interactive'}).reason == 'canonical_not_published', 'draft launch allowed')
 
 
 @check('A4 no retired Subscribe Flow IDs or the old Subscribe template remain wired')
 def _() -> None:
-    stale = ('1646535770024206', '1262971692700761', '951987930811295', '1557815099200456', '1386523953464380')
+    stale = ('1703927017928832', '1646535770024206', '1262971692700761', '951987930811295', '1557815099200456', '1386523953464380')
     wired = (INBOUND, BIZ / 'handler.py', BIZ / 'flows' / 'subscribe_profile.py', BIZ / 'flows' / 'router.py',
              SHARED / 'lambda_utils' / 'canonical_flows.py', TS_CANONICAL, TS_SETTINGS, TS_FLOW_HUB)
     for path in wired:
@@ -1341,17 +1344,17 @@ def _() -> None:
     try:
         expect(_resp(biz._get_flow_assets('123/../me'))[0] == 400 and not graph_calls, 'non-numeric flowId reached Graph')
         expect(_resp(biz._get_flow_assets('１２３'))[0] == 400, 'non-ASCII digits accepted')
-        out = biz.handler(_staff_event('GET', '/wa-business/flows/assets', 'Viewer', params={'flowId': F001_ID()}), None)
+        out = biz.handler(_staff_event('GET', '/wa-business/flows/assets', 'Viewer', params={'flowId': '1829483885020943'}), None)
         status, body = _resp(out)
         expect(status == 200 and body['assets'] == [{'name': 'flow.json', 'assetType': 'FLOW_JSON',
                                                     'downloadUrl': 'https://example.test/flow.json'}], f'{status} {body}')
-        expect(graph_calls == [(f'{F001_ID()}/assets', 'GET')], f'readback was not a single GET: {graph_calls}')
+        expect(graph_calls == [('1829483885020943/assets', 'GET')], f'readback was not a single GET: {graph_calls}')
         graph_calls.clear()
-        update = {'flowId': F001_ID(), 'endpoint_uri': 'https://example.test/elsewhere'}
+        update = {'flowId': '1829483885020943', 'endpoint_uri': 'https://example.test/elsewhere'}
         expect(biz.handler(_staff_event('PUT', '/wa-business/flows', 'Operator', update), None)['statusCode'] == 403
                and not graph_calls, 'Operator repointed a Flow endpoint')
         expect(biz.handler(_staff_event('PUT', '/wa-business/flows', 'Admin', update), None)['statusCode'] == 200
-               and graph_calls == [(F001_ID(), 'POST')], f'Admin update refused: {graph_calls}')
+               and graph_calls == [('1829483885020943', 'POST')], f'Admin update refused: {graph_calls}')
     finally:
         biz.require_auth, middleware.require_auth, biz._graph_api = saved
 
@@ -1483,6 +1486,12 @@ def main() -> int:
         return 2
     failures = 0
     for name, fn in CHECKS:
+        canonical = M['canonical_flows'].CANONICAL_FLOWS
+        original = canonical['subscribe']
+        # Simulate the future published state only inside offline, stubbed tests
+        # for completion and launch paths; production remains DRAFT.
+        if name.startswith(('C', 'D', 'E3')):
+            canonical['subscribe'] = (original[0], 'PUBLISHED', original[2])
         try:
             fn()
             print(f'[PASS] {name}')
@@ -1492,6 +1501,8 @@ def main() -> int:
             print(f'[FAIL] {name}: {detail}')
             if args.verbose and not isinstance(exc, CheckFailed):
                 traceback.print_exc()
+        finally:
+            canonical['subscribe'] = original
     print(f'\n{len(CHECKS) - failures}/{len(CHECKS)} F001 checks passed '
           '(offline: in-memory tables, stubbed AWS SDK; not a live or handset test)')
     return 1 if failures else 0
