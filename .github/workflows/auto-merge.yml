@@ -35,15 +35,15 @@ jobs:
           fi
           repo="$GITHUB_REPOSITORY"
           gh pr list --repo "$repo" --base wecare.digital --state open --limit 100 \
-            --json number,headRefOid,isDraft,isCrossRepository > /tmp/prs.json
+            --json number,headRefOid,isDraft,isCrossRepository,changedFiles > /tmp/prs.json
           jq -c '.[]' /tmp/prs.json | while read -r pr; do
             number="$(jq -r '.number' <<<"$pr")"
             head="$(jq -r '.headRefOid' <<<"$pr")"
             if jq -e '.isCrossRepository' <<<"$pr" >/dev/null; then
               echo "#$number: fork PR; skipped"; continue
             fi
-            gh api --paginate "repos/$repo/pulls/$number/files?per_page=100" \
-              --jq '.[] | .filename, (.previous_filename // empty)' > /tmp/files.txt
+            gh api --paginate --slurp "repos/$repo/pulls/$number/files?per_page=100" > /tmp/pages.json
+            jq -r '.[][] | .filename, (.previous_filename // empty)' /tmp/pages.json > /tmp/files.txt
             if grep -Eq '^(\.github/workflows/.*|amplify/infra/.*|amplify\.yml$|(.*/)?buildspec[^/]*\.ya?ml$|scripts/(check_pr_contracts\.py|check_release_contracts\.py|check_ci_minimal\.cjs|auto_merge_repair\.py|test_auto_merge_repair\.py|auto_release\.py|require_release_ci\.py|checkout_release_check\.py|post_deploy_health\.py|check_deployed_source\.py|verify_deployed_headers\.py|deploy_[^/]*\.py|[^/]*release[^/]*\.(py|cjs|sh))$|\.kiro/steering/ci-minimal\.md$)' /tmp/files.txt; then
               echo "::notice::#$number changes CI, release or infra policy; merge it manually."; continue
             fi
@@ -51,7 +51,18 @@ jobs:
               gh pr ready "$number" --repo "$repo"
               echo "#$number: draft marked ready"
             fi
-            if gh pr merge "$number" --repo "$repo" --squash --match-head-commit "$head"; then
+            # Skip Hosting and its success-triggered release only for complete documentation diffs.
+            # CI and scheduled reconciliation still run. Include both sides of renames.
+            merge_args=()
+            if jq -e --argjson expected "$(jq '.changedFiles' <<<"$pr")" '
+              add | length > 0 and length == $expected and
+              all(.[] | .filename, (.previous_filename // empty);
+                  test("^(README[.]md|docs/[A-Za-z0-9_./-]+[.]md)$") and
+                  (test("[[:cntrl:]]") | not))
+            ' /tmp/pages.json >/dev/null; then
+              merge_args=(--body "[skip-cd]")
+            fi
+            if gh pr merge "$number" --repo "$repo" --squash --match-head-commit "$head" "${merge_args[@]}"; then
               echo "#$number merged at $head"
             else
               state="$(gh pr view "$number" --repo "$repo" --json state,headRefOid --jq '.state + " " + .headRefOid')"
