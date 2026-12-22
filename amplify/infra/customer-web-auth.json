@@ -206,7 +206,7 @@
           "Ref": "Function"
         },
         "Description": {
-          "Ref": "SourceSha256"
+          "Fn::Sub": "${SourceSha256} python3.15"
         }
       }
     },
