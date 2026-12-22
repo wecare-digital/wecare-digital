@@ -105,6 +105,8 @@ for html in ("<html/>", page("a") + page("a"), page("bad id")):
         self.assertLess(shell.index("qa_recheck=$(python3"), shell.index("unset AWS_ACCESS_KEY_ID"))
         self.assertIn("QA_NOT_CERTIFIED reason=REVISION_SUPERSEDED_BEFORE_PREFLIGHT", shell)
         self.assertIn("QA_EVIDENCE_MISSING", shell)
+        self.assertIn("QA_EVIDENCE_NOTE", shell)
+        self.assertLess(shell.index("deployment-build-id"), shell.index("PUBLIC_QA_EVIDENCE_JSON="))
         self.assertNotIn("aws amplify list-jobs --region \"$qa_region\" --app-id d22dm4b0jn71jw --branch-name \"$qa_branch\" --max-results", shell)
         template = json.loads((ROOT / "tools/cloud-qa/cloudformation.json").read_text())
         policy = next(p for p in template["Resources"]["QaRole"]["Properties"]["Policies"] if p["PolicyName"] == "qa-private-build-evidence-read")
