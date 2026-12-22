@@ -1,7 +1,8 @@
-export type WsCommerceView = 'orders' | 'catalog' | 'manage';
+export type WsCommerceView = 'orders' | 'catalog' | 'manage' | 'searches' | 'bookings';
 
 /** Never coerce array query inputs into an editor selection. */
 export function resolveWsCommerceView(value: unknown): WsCommerceView {
+  if (value === 'searches' || value === 'bookings') return value;
   return value === 'manage' ? 'manage' : value === 'catalog' ? 'catalog' : 'orders';
 }
 

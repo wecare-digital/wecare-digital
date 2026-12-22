@@ -1,3 +1,4 @@
+import TravelRecords from '../../../components/workspace/commerce/TravelRecords';
 import { scheduleRequest } from '../../../lib/scheduleRequest';
 import { useInputsChanged } from '../../../lib/useInputsChanged';
 import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
@@ -1725,6 +1726,7 @@ const Customers: React.FC<PageProps> = () => {
 
                 {/* Activity Timeline */}
                 <ContactActivityTimeline phone={detailContact.phone} contactId={detailContact.contactId} createdAt={detailContact.createdAt} />
+                <TravelRecords key={detailContact.contactId} customerId={detailContact.checkoutCustomerId} contactId={detailContact.contactId} phone={detailContact.phone} />
               </div>
             </aside>
           )}

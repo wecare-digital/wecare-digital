@@ -952,6 +952,64 @@ def _customer_search_authenticated(event: Dict[str, Any]) -> bool:
         return False
 
 
+def _record_route(event, path, method):
+    """Dedicated authenticated POST search/request and read-only records routes."""
+    from lambda_utils.customer_auth import authenticate, CustomerNotAuthenticated
+    from lambda_utils.ecommerce import travel_records as records
+    table = boto3.resource("dynamodb", region_name=REGION).Table(records.TABLE_NAME)
+    try:
+        if path.endswith("/travel/staff-records"):
+            from lambda_utils.middleware import require_auth
+            denied = require_auth(event, required_role="Operator")
+            if denied is not None:
+                return denied
+            if (event.get("_auth") or {}).get("role") not in ("Admin", "Operator"):
+                return _response(event, 403, {"error": "Forbidden"})
+            params = _query(event)
+            return _response(event, 200, records.list_records(table, customer_id=params.get("customerId"),
+                                                              kind=params.get("kind"), before=params.get("before")))
+        try:
+            identity = authenticate(event)
+        except CustomerNotAuthenticated:
+            return _response(event, 401, {"error": "VERIFICATION_REQUIRED"})
+        if path.endswith("/travel/my-records"):
+            return _response(event, 200, records.list_records(table, customer_id=identity.customer_id,
+                                                              before=_query(event).get("before")))
+        raw = event.get("body")
+        if not isinstance(raw, str) or event.get("isBase64Encoded") or len(raw) > 4000:
+            raise BadRequest("Invalid request body")
+        body = json.loads(raw)
+        if not isinstance(body, dict):
+            raise BadRequest("Invalid request body")
+        if path.endswith("/travel/search"):
+            if set(body) - {"origins", "destinations", "dates", "adults", "children", "infants",
+                           "infants_with_seat", "travel_class", "currency", "locale", "platform"} or not all(isinstance(v, str) for v in body.values()):
+                raise BadRequest("Invalid search fields")
+            query = _flight_query(body)
+            event = {**event, "queryStringParameters": {**body, "tfl_id": str(uuid.uuid4())}}
+            reply = _flights(event)
+            if reply["statusCode"] != 200:
+                return reply
+            value = json.loads(reply["body"])
+            records.save_search(table, identity.customer_id, query, value)
+            return reply
+        if set(body) != {"flightSearchId", "offerIndex", "preference"}:
+            raise BadRequest("Invalid booking fields")
+        _enforce_ip_rate_limit(event, "travel-bookings", "TRAVEL_BOOKING_PER_MINUTE", 6)
+        row = records.request_booking(table, identity.customer_id, body["flightSearchId"],
+                                      body["offerIndex"], body["preference"])
+        return _response(event, 200, {"requestId": row["referenceId"], "flightSearchId": row["flightSearchId"], "status": row["status"]})
+    except PermissionError:
+        return _response(event, 404, {"error": "Search unavailable"})
+    except (ValueError, TypeError, KeyError):
+        return _response(event, 400, {"error": "Invalid travel request"})
+    except Exception as error:
+        if isinstance(error, (RateLimited, SpendCapExceeded, SpendCapUnavailable)):
+            raise
+        logger.error("travel record unavailable: %s", type(error).__name__)
+        return _response(event, 503, {"error": "record_unavailable"})
+
+
 def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     path = event.get("rawPath") or event.get("path") or ""
     method = ((event.get("requestContext") or {}).get("http") or {}).get("method") or event.get("httpMethod") or ""
@@ -971,6 +1029,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                 _enforce_ip_rate_limit(event, "wa-places", "TRAVEL_WA_PLACES_PER_MINUTE", 24)
                 return _places(event)
             return _flights(event)
+        if ((method == "POST" and path.endswith(("/travel/search", "/travel/booking-request")))
+                or (method == "GET" and path.endswith(("/travel/my-records", "/travel/staff-records")))):
+            if not _origin_allowed(event):
+                return _response(event, 403, {"error": "Not allowed from this origin"})
+            return _record_route(event, path, method)
         if method == "POST" and path.endswith("/travel/intent"):
             if not _origin_allowed(event):
                 return _response(event, 403, {"error": "Not allowed from this origin"})

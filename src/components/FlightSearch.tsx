@@ -155,8 +155,8 @@ function PlaceField( { label, value, onPick }: { label: string; value: Place | n
   );
 }
 
-function OfferCard( { offer, airlines, search, reference, lowest }: {
-  offer: Offer; airlines: Record<string, string>; search: ShareSearch | null; reference?: string; lowest: boolean;
+function OfferCard( { offer, airlines, search, reference, offerIndex, lowest }: {
+  offer: Offer; airlines: Record<string, string>; search: ShareSearch | null; reference?: string; offerIndex: number; lowest: boolean;
 } ) {
   const [ open, setOpen ] = useState( false );
   const name = ( c?: string ) => ( c && airlines[ c.toUpperCase() ] ) || c || '';
@@ -196,7 +196,7 @@ function OfferCard( { offer, airlines, search, reference, lowest }: {
             <StatusBadge>{ tripLabel[ search.trip ] }</StatusBadge>
             <StatusBadge>{ search.cabin.replace( /_/g, ' ' ) }</StatusBadge>
           </div>
-          { open && <AssistedBooking offer={ offer } search={ search } reference={ reference } fare={ money( total( offer ), offer.fare?.currency ) } close={ () => setOpen( false ) } /> }
+          { open && <AssistedBooking offer={ offer } search={ search } reference={ reference } offerIndex={ offerIndex } fare={ money( total( offer ), offer.fare?.currency ) } close={ () => setOpen( false ) } /> }
         </> }
       </div>
       <style jsx>{`
@@ -338,14 +338,14 @@ export default function FlightSearch( { planningHref, allowLinkedSearch = true }
       if ( access.kind === 'auth' ) { signIn(); return; }
       if ( access.kind !== 'ready' ) return fail( 'We could not check your customer details. Try again.' );
       const { response, body } = await withBrowserDeadline( async signal => {
-        const response = await fetch( `${ API_BASE }/travel/flights?${ params }`, { signal: controller?.signal ?? signal, headers: { 'X-Wecare-Client': 'flight-search', Authorization: `Bearer ${ access.accessToken }` } } );
+        const response = await fetch( `${ API_BASE }/travel/search`, { method: 'POST', cache: 'no-store', signal: controller?.signal ?? signal, headers: { 'Content-Type': 'application/json', 'X-Wecare-Client': 'flight-search', Authorization: `Bearer ${ access.accessToken }` }, body: JSON.stringify( Object.fromEntries( params ) ) } );
         const body = await response.json().catch( () => ( {} ) );
         return { response, body };
       }, 35000 );
       if ( mine !== searchSeq.current ) return;
       if ( !response.ok ) {
         if ( response.status === 401 ) {
-          await restoreRejectedSession( access.accessToken ).catch( () => null );
+          await withBrowserDeadline( () => restoreRejectedSession( access.accessToken ), 15000 ).catch( () => null );
           if ( mine === searchSeq.current ) signIn();
           return;
         }
@@ -536,7 +536,7 @@ export default function FlightSearch( { planningHref, allowLinkedSearch = true }
             { SORTS.map( option => <Button key={ option.key } type="button" variant={ sort === option.key ? 'primary' : 'secondary' } size="sm" glyph={ false } aria-pressed={ sort === option.key } onClick={ () => { setSort( option.key ); setVisible( PAGE_SIZE ); } }>{ option.label }</Button> ) }
           </div>
           { offers.length
-            ? <ul className="flight-results">{ offers.slice( 0, visible ).map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } search={ searched } reference={ reply?.tflId } lowest={ total( offer ) === lowest?.amount } /> ) }</ul>
+            ? <ul className="flight-results">{ offers.slice( 0, visible ).map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } search={ searched } reference={ reply?.tflId } offerIndex={ reply?.results.indexOf( offer ) ?? -1 } lowest={ total( offer ) === lowest?.amount } /> ) }</ul>
             : <p className="flight-empty">No flights match these filters.</p> }
           { offers.length > visible && <div className="flight-more"><Button type="button" variant="secondary" size="md" glyph={ false } onClick={ () => setVisible( v => v + PAGE_SIZE ) }>Show { Math.min( PAGE_SIZE, offers.length - visible ) } more</Button></div> }
           <p className="flight-fine">Fares can change. Times are local.{ fetchedClock( reply?.fetchedAt ) && <> Prices at { fetchedClock( reply?.fetchedAt ) }.</> }</p>

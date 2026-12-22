@@ -59,7 +59,7 @@ export default function AuthCustomerProfileReview ( { destination, skipComplete 
       } catch { if ( live() ) setState( { kind: 'failed' } ); }
     };
     void load();
-    return () => { cancelled = true; controller?.abort(); window.removeEventListener( 'storage', accountChanged ); setState( { kind: 'loading' } ); };
+    return () => { cancelled = true; controller?.abort(); window.removeEventListener( 'storage', accountChanged ); };
   }, [ destination, revision, skipComplete ] );
   if ( state.kind === 'loading' ) return <div data-public-task-frame="checking"><DataLoading label="Loading customer details…" /></div>;
   if ( state.kind === 'expired' ) return <>
@@ -68,7 +68,7 @@ export default function AuthCustomerProfileReview ( { destination, skipComplete 
   </>;
   if ( state.kind === 'failed' ) return <>
     <PublicNotice mode="inline" tone="error" message="We could not load your customer details. Try again." />
-    <div className="auth-actions"><Button variant="primary" className="auth-action auth-primary" onClick={ () => { setNotice( '' ); setRevision( n => n + 1 ); } }>Try again</Button></div>
+    <div className="auth-actions"><Button variant="primary" className="auth-action auth-primary" onClick={ () => { setNotice( '' ); setState( { kind: 'loading' } ); setRevision( n => n + 1 ); } }>Try again</Button></div>
   </>;
   return <>
     <CheckoutProfile key={ revision } accessToken={ state.token } initial={ state.profile ?? undefined } mode="create"

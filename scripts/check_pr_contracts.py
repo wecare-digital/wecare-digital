@@ -136,6 +136,10 @@ def lint_with_cap(cap: int = LINT_WARNING_CAP) -> None:
         sys.stderr.write(proc.stderr[-5000:])
         raise SystemExit(f"ESLint reported {errors} error(s) (exit {proc.returncode}).")
     if warnings > cap:
+        for item in results:
+            for message in item.get('messages', []):
+                if message.get('severity') == 1:
+                    print(f"{item['filePath']}:{message.get('line')}: {message.get('ruleId')}: {message.get('message')}", flush=True)
         raise SystemExit(
             f"ESLint warnings rose to {warnings}, above the cap of {cap} "
             "(LINT_WARNING_CAP in scripts/check_pr_contracts.py). Fix the new warnings.")
