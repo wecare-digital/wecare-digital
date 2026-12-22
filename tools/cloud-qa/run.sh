@@ -7,6 +7,12 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
 # Pin the commit served in production by Gen 3 (alias routed 100% to a SUCCEEDED deployment) and its Next build identity.
+qa_region=us-east-1
+qa_branch=wecare.digital
+qa_account="$(aws sts get-caller-identity --query Account --output text)"
+[[ "$qa_account" =~ ^[0-9]{12}$ ]]
+qa_bucket="cdk-hnb659fds-assets-$qa_account-$qa_region"
+# Wait for a stable release before pinning. Bound the wait to avoid QA spin.
 cat > "$work/select-qa-job.py" <<'QA_JOB_PY'
 import json, re, sys
 ACTIVE = {"QUEUED", "IN_PROGRESS"}
@@ -30,6 +36,10 @@ def select_ready_deployment(state):
     assert re.fullmatch(r"[0-9a-f]{40}", git.get("CommitId", "")), "Invalid deployed commit"
     assert re.fullmatch(r"[a-z0-9]{6,32}", active["DeploymentId"]), "Invalid deployment id"
     return f'{active["DeploymentId"]} {git["CommitId"]}'
+def classic_job_for(summaries, commit):
+    """Classic job id (ten digits) that built this commit, for the legacy private build evidence."""
+    ok = [j for j in summaries if j.get("status") == "SUCCEED" and j.get("commitId") == commit]
+    return f'{int(max(ok, key=lambda j: int(j["jobId"]))["jobId"]):010d}' if ok else ""
 def read_state():
     import boto3
     client = boto3.client("amplifygen3", region_name="us-east-1")
@@ -38,7 +48,7 @@ def read_state():
                    for d in page["Deployments"]]
     routes = client.get_alias(**app, AliasName="production")["RoutingConfig"]
     active = client.get_deployment(**app, DeploymentId=routes[0]["DeploymentId"]) if len(routes) == 1 else {}
-    # Never persist environment variables or deployment logs in QA state.
+    # Keep only identity fields. The deployment response also includes environment variables.
     git = active.get("SourceConfig", {}).get("GitSource", {})
     active = {k: active.get(k) for k in ("DeploymentId", "Status")}
     active["SourceConfig"] = {"GitSource": {k: git.get(k) for k in ("CommitId", "RepositoryUrl")}}
@@ -61,6 +71,15 @@ if __name__ == "__main__":
         if ready is None:
             sys.exit(75)
         print(ready)
+    elif cmd == "classic-job":
+        print(classic_job_for(json.load(open(sys.argv[2])).get("jobSummaries", []), sys.argv[3]))
+    elif cmd == "evidence-build-id":
+        raw = open(sys.argv[2], "rb").read(4097)
+        assert len(raw) <= 4096, "Oversized build evidence"
+        e = json.loads(raw)
+        assert e.get("revision") == sys.argv[3], "Build evidence revision mismatch"
+        assert re.fullmatch(r"[A-Za-z0-9_-]{1,128}", e.get("buildId", "")), "Invalid private build identity"
+        print(e["buildId"])
     elif cmd == "deployment-build-id":
         import urllib.request
         with urllib.request.urlopen(f"https://{sys.argv[2]}--wecare-digital.amplify.app/", timeout=20) as r:
@@ -95,25 +114,31 @@ for qa_attempt in 1 2 3 4 5 6 7 8; do
     sleep 15
   fi
 done
-# Separate builds of one commit can have different Next build IDs.
-# Pin the deployment itself, never a classic artifact for the same revision.
-qa_evidence_source=gen3-deployment-url
+# Build identity: the apex serves the Gen 3 build, so its Next build id is the one the Gen 3 deployment serves at its own
+# URL. The private build-evidence.json is written by the classic build (kept until classic is retired) and carries the
+# classic build id, which differs from Gen 3's. Read it when it exists for this commit and log whether it agrees; it never
+# decides the identity and its absence never fails QA.
+qa_classic_job=""
+if aws amplify list-jobs --region "$qa_region" --app-id d22dm4b0jn71jw --branch-name "$qa_branch" --max-items 50 --output json > "$work/qa-classic-jobs.json" 2>/dev/null; then
+  qa_classic_job="$(python3 "$work/select-qa-job.py" classic-job "$work/qa-classic-jobs.json" "$qa_revision" 2>/dev/null || true)"
+fi
+qa_key="customer-commerce/validation/$qa_branch/public-performance/$qa_revision/$qa_classic_job/build-evidence.json"
 qa_build_id="$(python3 "$work/select-qa-job.py" deployment-build-id "$qa_job" 2>/dev/null)" || {
-  echo 'QA_NOT_CERTIFIED reason=QA_EVIDENCE_MISSING'
+  echo 'QA_NOT_CERTIFIED reason=BUILD_IDENTITY_UNAVAILABLE'
   exit 75
 }
-printf '{"revision":"%s","buildId":"%s"}' "$qa_revision" "$qa_build_id" > "$work/private-build-evidence.json"
-PUBLIC_QA_EVIDENCE_JSON="$(python3 - "$work/private-build-evidence.json" "$qa_revision" <<'EVIDENCE_PY'
-import json, re, sys
-with open(sys.argv[1], "rb") as f:
-    raw = f.read(4097)
-assert len(raw) <= 4096, "Oversized build evidence"
-e = json.loads(raw)
-assert e.get("revision") == sys.argv[2], "Build evidence revision mismatch"
-assert re.fullmatch(r"[A-Za-z0-9_-]{1,128}", e.get("buildId", "")), "Invalid private build identity"
-print(json.dumps({"revision": e["revision"], "buildId": e["buildId"]}))
-EVIDENCE_PY
-)"
+qa_evidence_source=gen3-deployment-url
+if [[ -n "$qa_classic_job" ]] && aws s3api get-object --region "$qa_region" --bucket "$qa_bucket" --key "$qa_key" "$work/private-build-evidence.json" > /dev/null 2>&1; then
+  if python3 "$work/select-qa-job.py" evidence-build-id "$work/private-build-evidence.json" "$qa_revision" > "$work/private-build-id.txt" 2>/dev/null \
+     && [[ "$(cat "$work/private-build-id.txt")" == "$qa_build_id" ]]; then
+    qa_evidence_source=private-evidence-and-gen3-url
+  else
+    printf 'QA_EVIDENCE_NOTE commit=%s classic_job=%s note=%s\n' "$qa_revision" "$qa_classic_job" 'private build evidence is from the classic build (different build id) or unreadable; identity taken from the Gen 3 deployment URL'
+  fi
+else
+  printf 'QA_EVIDENCE_MISSING commit=%s deployment=%s note=%s\n' "$qa_revision" "$qa_job" 'no private build-evidence.json for this commit; using the Next build id served by the Gen 3 deployment URL'
+fi
+PUBLIC_QA_EVIDENCE_JSON="$(printf '{"revision":"%s","buildId":"%s"}' "$qa_revision" "$qa_build_id")"
 # Recheck after reading evidence, before credentials are stripped.
 qa_read_jobs
 if qa_recheck=$(python3 "$work/select-qa-job.py" select "$work/qa-deployments.json"); then
@@ -128,7 +153,7 @@ else
 fi
 export PUBLIC_QA_EVIDENCE_JSON
 printf 'QA_EVIDENCE deployment=%s revision=%s source=%s\n' "$qa_job" "$qa_revision" "$qa_evidence_source"
-rm -f "$work/qa-deployments.json" "$work/qa-classic-jobs.json" "$work/private-build-evidence.json"
+rm -f "$work/qa-deployments.json" "$work/qa-classic-jobs.json" "$work/private-build-evidence.json" "$work/private-build-id.txt"
 # Strip AWS credentials before dependency installation or browser tests.
 unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_CONTAINER_CREDENTIALS_RELATIVE_URI AWS_CONTAINER_CREDENTIALS_FULL_URI AWS_CONTAINER_AUTHORIZATION_TOKEN AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE
 export AWS_EC2_METADATA_DISABLED=true

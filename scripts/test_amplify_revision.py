@@ -87,6 +87,9 @@ for bad in (state(["SUCCEEDED"], weight=50), state(["SUCCEEDED"], commit="HEAD")
     except AssertionError:
         continue
     raise SystemExit("accepted " + json.dumps(bad))
+jobs = [{"jobId": "1504", "status": "SUCCEED", "commitId": A}, {"jobId": "1505", "status": "SUCCEED", "commitId": B},
+        {"jobId": "1506", "status": "FAILED", "commitId": B}]
+assert classic_job_for(jobs, B) == "0000001505" and classic_job_for(jobs, "c" * 40) == ""
 page = lambda i: '<script id="__NEXT_DATA__" type="application/json">' + json.dumps({"buildId": i}) + '</script>'
 assert home_build_id(page("abc_-1")) == "abc_-1"
 for html in ("<html/>", page("a") + page("a"), page("bad id")):
@@ -102,9 +105,9 @@ for html in ("<html/>", page("a") + page("a"), page("bad id")):
         self.assertLess(shell.index("qa_recheck=$(python3"), shell.index("unset AWS_ACCESS_KEY_ID"))
         self.assertIn("QA_NOT_CERTIFIED reason=REVISION_SUPERSEDED_BEFORE_PREFLIGHT", shell)
         self.assertIn("QA_EVIDENCE_MISSING", shell)
-        self.assertNotIn("aws amplify list-jobs", shell)
-        self.assertNotIn("qa_classic_job", shell)
-        self.assertIn('deployment-build-id "$qa_job"', shell)
+        self.assertIn("QA_EVIDENCE_NOTE", shell)
+        self.assertLess(shell.index("deployment-build-id"), shell.index("PUBLIC_QA_EVIDENCE_JSON="))
+        self.assertNotIn("aws amplify list-jobs --region \"$qa_region\" --app-id d22dm4b0jn71jw --branch-name \"$qa_branch\" --max-results", shell)
         template = json.loads((ROOT / "tools/cloud-qa/cloudformation.json").read_text())
         policy = next(p for p in template["Resources"]["QaRole"]["Properties"]["Policies"] if p["PolicyName"] == "qa-private-build-evidence-read")
         gen3 = next(s for s in policy["PolicyDocument"]["Statement"] if s["Sid"] == "Gen3ProductionRead")

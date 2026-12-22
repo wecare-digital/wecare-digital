@@ -107,7 +107,7 @@ Gen 3 publishes no deployment event (EventBridge has only CloudTrail-based `aws.
 - Google Maps on `/atmos/nano-climate/` (the key is baked at build; the referrer restriction must include `wecare.digital`).
 
 ## Rollback
-**C. Promote the previous Gen 3 deployment (first move, about a minute, rebuilds nothing).** Procedure, rehearsed on 22 Dec 2026 (timings in `docs/runbooks/ONCALL-RELEASE-RUNBOOK.md` section 3):
+**C. Promote the previous Gen 3 deployment (first move, about a minute, rebuilds nothing).** Procedure, rehearsed on 22 Dec 2026 (promote 4 s, apex served the target build 8 s after the command, 22 s with auto-promote disabled; details in `docs/runbooks/ONCALL-RELEASE-RUNBOOK.md` section 3):
 ```bash
 export CI=true
 aws amplifygen3 deployment list --app wecare-digital --env production --output json    # pick the target; `Active: true` marks the serving one
