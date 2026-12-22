@@ -181,7 +181,13 @@ def monitor_gen3(client):
             # Record only after SNS accepts it so a transient outage can be retried.
             sns.publish(TopicArn=TOPIC, Subject="Amplify Gen 3 production deployment failed",
                         Message=f"wecare-digital production deployment {identifier} failed.")
-            ledger.put_item(TableName=RETRY_TABLE, Item=key)
+            try:
+                ledger.put_item(TableName=RETRY_TABLE, Item=key,
+                                ConditionExpression="attribute_not_exists(#claim)",
+                                ExpressionAttributeNames={"#claim": "claim"})
+            except ClientError as exc:
+                if exc.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+                    raise
 
 
 def latest_successful_job():
@@ -357,5 +363,9 @@ def handler(event, _context):
     elif event.get("source") == "schedule":
         start_release("daily", str(latest_successful_job().get("commitId") or ""))
     elif event.get("source") == "reconcile":
-        monitor_gen3(boto3.client("amplifygen3"))
+        try:
+            monitor_gen3(boto3.client("amplifygen3"))
+        except Exception as error:
+            # An alerting failure must not stop release reconciliation.
+            print("gen3 failure monitor error", type(error).__name__, error)
         reconcile()

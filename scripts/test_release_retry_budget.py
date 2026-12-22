@@ -119,6 +119,18 @@ class RetryTests(unittest.TestCase):
         self.trigger.monitor_gen3(self.aws)
         self.assertEqual(len(self.aws.alerts), 1)
 
+    def test_gen3_monitor_error_does_not_stop_reconcile(self):
+        with patch.object(self.trigger, "monitor_gen3", side_effect=RuntimeError("sns down")), \
+                patch.object(self.trigger, "reconcile") as reconcile:
+            self.trigger.handler({"source": "reconcile"}, None)
+        reconcile.assert_called_once()
+    def test_gen3_failed_alert_tolerates_concurrent_claim(self):
+        import datetime
+        self.aws.deployments = [{"DeploymentId": "race", "Status": "FAILED",
+                                 "CreatedAt": datetime.datetime.now(datetime.timezone.utc)}]
+        self.aws.claims.add("gen3/production/failed/race")
+        self.aws.get_item = lambda **kw: {}
+        self.trigger.monitor_gen3(self.aws)
     def test_classic_success_cannot_override_split_gen3(self):
         with patch.object(self.aws, "get_alias", return_value={"RoutingConfig": []}):
             self.trigger.handler({"source": "schedule"}, None)
