@@ -94,6 +94,7 @@ def snapshot(graph_get: Callable, waba_id: str, retained_flow: Callable[[str], b
     if len(known_flows) != _expected_retained_flow_count():
         raise ValueError('Retained Meta Flow inventory changed; review before syncing')
     links = {}
+    unavailable = []
     seen_templates = set()
     for template in templates:
         tid = _numeric_id(template.get('id'))
@@ -115,18 +116,20 @@ def snapshot(graph_get: Callable, waba_id: str, retained_flow: Callable[[str], b
             raise ValueError('Unexpected Flow button action in Meta')
         flow = known_flows[fid]
         # Health is a prerequisite for a verified usable mapping, not authorization to send.
+        # A Flow Meta has deprecated or blocked is not usable, so it gets no mapping. It is
+        # reported (numeric IDs and Meta enums only, never payloads) instead of failing the
+        # whole hourly run; the removal guards in reconcile still cap any resulting deletes.
         if (str(flow.get('status') or '').upper() != 'PUBLISHED'
                 or (flow.get('validation_errors') or [])
                 or (flow.get('health_status') or {}).get('can_send_message') != 'AVAILABLE'):
-            # Name the Flow and the observed enums so the dropped-event record is actionable.
-            # Only the numeric Flow ID and Meta status enums are included, never payloads.
-            raise ValueError(
-                'Meta Flow health/status is not AVAILABLE: flow=%s status=%s can_send_message=%s '
-                'validation_errors=%d' % (
-                    fid,
-                    str(flow.get('status') or 'MISSING')[:24],
-                    str((flow.get('health_status') or {}).get('can_send_message') or 'MISSING')[:24],
-                    len(flow.get('validation_errors') or [])))
+            unavailable.append({
+                'flowId': fid,
+                'templateId': tid,
+                'status': str(flow.get('status') or 'MISSING')[:24],
+                'canSendMessage': str((flow.get('health_status') or {}).get('can_send_message') or 'MISSING')[:24],
+                'validationErrors': len(flow.get('validation_errors') or []),
+            })
+            continue
         name = template.get('name')
         if not isinstance(name, str) or not name:
             raise ValueError('Approved Meta template has no name')
@@ -142,9 +145,10 @@ def snapshot(graph_get: Callable, waba_id: str, retained_flow: Callable[[str], b
             'templateCategory': str(template.get('category') or ''),
             'wabaId': waba_id,
         }
-    if not links:
+    if not links and not unavailable:
         raise ValueError('No approved Meta Flow buttons; refusing destructive sync')
-    return links, {'templateCount': len(templates), 'retainedFlowCount': len(known_flows)}
+    return links, {'templateCount': len(templates), 'retainedFlowCount': len(known_flows),
+                   'unavailableFlowTemplates': unavailable}
 
 
 def reconcile(graph_get: Callable, dynamodb_resource, dynamodb_client,
@@ -183,6 +187,17 @@ def reconcile(graph_get: Callable, dynamodb_resource, dynamodb_client,
     if len(links) + len(set(previous) - set(links)) > MAX_WRITES:
         raise ValueError('Mapping transaction exceeds safe write cap')
     timestamp = int(now if now is not None else time.time())
+    if not links and not previous:
+        # Every Flow-button template points to an unavailable Flow and nothing is stored:
+        # there is nothing to write or remove. Report it rather than failing every hour.
+        return {
+            'success': True,
+            'mappedTemplates': 0,
+            'mappedFlows': 0,
+            'removedStaleLinks': 0,
+            'verifiedAt': timestamp,
+            **meta,
+        }
     serializer = TypeSerializer()
     pack = lambda v: serializer.serialize(v)
     writes = []

@@ -40,3 +40,67 @@ def test_snapshot_accepts_full_canonical_published_inventory():
 def test_snapshot_refuses_when_a_published_flow_is_missing():
     with pytest.raises(ValueError, match="inventory changed"):
         sync.snapshot(_graph(PUBLISHED[:-1]), "123", retained)
+
+
+def _graph_health(flow_ids, blocked):
+    template = {"id": "1", "name": "t", "status": "APPROVED", "category": "UTILITY",
+                "components": [{"type": "BUTTONS", "buttons": [
+                    {"type": "FLOW", "flow_id": PUBLISHED[0], "flow_action": "NAVIGATE", "text": "Open"}]}]}
+    flows = [{"id": fid, "name": fid,
+              "status": "DEPRECATED" if fid in blocked else "PUBLISHED", "validation_errors": [],
+              "health_status": {"can_send_message": "BLOCKED" if fid in blocked else "AVAILABLE"}}
+             for fid in flow_ids]
+
+    def get(edge, params):
+        return {"data": [template] if edge.endswith("message_templates") else flows}
+    return get
+
+
+class _Table:
+    def __init__(self, items):
+        self.items = items
+
+    def scan(self, **_):
+        return {"Items": list(self.items)}
+
+
+class _Resource:
+    def __init__(self, items):
+        self.table = _Table(items)
+
+    def Table(self, _name):
+        return self.table
+
+
+class _Client:
+    def __init__(self):
+        self.calls = []
+
+    def transact_write_items(self, **kwargs):
+        self.calls.append(kwargs)
+
+
+def test_snapshot_skips_template_on_blocked_flow_and_reports_it():
+    links, meta = sync.snapshot(_graph_health(PUBLISHED, {PUBLISHED[0]}), "123", retained)
+    assert links == {}
+    assert meta["unavailableFlowTemplates"] == [{
+        "flowId": PUBLISHED[0], "templateId": "1", "status": "DEPRECATED",
+        "canSendMessage": "BLOCKED", "validationErrors": 0}]
+
+
+def test_reconcile_is_a_no_op_when_only_blocked_flows_and_nothing_stored():
+    client = _Client()
+    result = sync.reconcile(_graph_health(PUBLISHED, {PUBLISHED[0]}), _Resource([]), client,
+                            "123", "tbl", retained, "biz", now=100)
+    assert result["success"] and result["mappedTemplates"] == 0
+    assert result["unavailableFlowTemplates"][0]["flowId"] == PUBLISHED[0]
+    assert client.calls == []
+
+
+def test_reconcile_refuses_to_wipe_stored_mappings_when_flows_become_blocked():
+    stored = [{"flowId": PUBLISHED[0], "templateId": "1", "lastVerifiedAt": 50}]
+    client = _Client()
+    with pytest.raises(ValueError, match="disappeared"):
+        sync.reconcile(_graph_health(PUBLISHED, {PUBLISHED[0]}), _Resource(stored), client,
+                       "123", "tbl", retained, "biz", now=100)
+    assert client.calls == []
