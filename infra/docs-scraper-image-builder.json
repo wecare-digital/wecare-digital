@@ -1,0 +1,169 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Dedicated build-only publisher for the WECARE Docs Scraper container.",
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
+    },
+    "com.aws.cloudformation.Context": {
+      "why": "Build and smoke-test the verified Docs Scraper source in isolation.",
+      "must": [
+        "No Lambda deployment or data access from the build role.",
+        "Push only to the existing Docs Scraper ECR repository; leave the latest tag unchanged.",
+        "Launch manually after exact production CI. Engineering must separately approve runtime promotion."
+      ]
+    }
+  },
+  "Resources": {
+    "BuildLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "LogGroupName": "/aws/codebuild/wecare-docs-scraper-image-build",
+        "RetentionInDays": 14
+      }
+    },
+    "BuildRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "codebuild.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "775261844268"
+                },
+                "ArnEquals": {
+                  "aws:SourceArn": "arn:aws:codebuild:us-east-1:775261844268:project/wecare-docs-scraper-image-build"
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "DocsImageBuildOnly",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "RegistryLogin",
+                  "Effect": "Allow",
+                  "Action": [
+                    "ecr:GetAuthorizationToken"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Sid": "OnlyDocsScraperRepository",
+                  "Effect": "Allow",
+                  "Action": [
+                    "ecr:BatchCheckLayerAvailability",
+                    "ecr:BatchGetImage",
+                    "ecr:DescribeImages",
+                    "ecr:InitiateLayerUpload",
+                    "ecr:UploadLayerPart",
+                    "ecr:CompleteLayerUpload",
+                    "ecr:PutImage"
+                  ],
+                  "Resource": "arn:aws:ecr:us-east-1:775261844268:repository/wecare-docs-scraper"
+                },
+                {
+                  "Sid": "OnlyProjectLogStreams",
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": "arn:aws:logs:us-east-1:775261844268:log-group:/aws/codebuild/wecare-docs-scraper-image-build:log-stream:*"
+                }
+              ]
+            }
+          },
+          {
+            "PolicyName": "DocsPythonCachePullOnly",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "OnlyPinnedPythonCachePull",
+                  "Effect": "Allow",
+                  "Action": [
+                    "ecr:BatchCheckLayerAvailability",
+                    "ecr:BatchGetImage",
+                    "ecr:GetDownloadUrlForLayer",
+                    "ecr:BatchImportUpstreamImage"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/docker-public/docker/library/python"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "BuildProject": {
+      "Type": "AWS::CodeBuild::Project",
+      "DependsOn": "BuildLogs",
+      "Properties": {
+        "Name": "wecare-docs-scraper-image-build",
+        "Description": "Manual verified linux/amd64 Docs Scraper image build, no deployment.",
+        "ServiceRole": {
+          "Fn::GetAtt": [
+            "BuildRole",
+            "Arn"
+          ]
+        },
+        "Artifacts": {
+          "Type": "NO_ARTIFACTS"
+        },
+        "Cache": {
+          "Type": "NO_CACHE"
+        },
+        "Source": {
+          "Type": "NO_SOURCE",
+          "BuildSpec": "version: 0.2\nenv:\n  shell: bash\nphases:\n  pre_build:\n    commands:\n      - |\n        set -euo pipefail\n        test \"$RELEASE_SHA\" = \"df5703ef208791b0b5595000733bdafedbfeac76\"\n        test \"$(aws sts get-caller-identity --query Account --output text)\" = \"775261844268\"\n        git init -q /tmp/docs-release\n        git -C /tmp/docs-release fetch --no-tags --depth=1 https://github.com/wecare-digital/wecare-digital.git \"$RELEASE_SHA\"\n        git -C /tmp/docs-release checkout -q --detach FETCH_HEAD\n        test \"$(git -C /tmp/docs-release rev-parse HEAD)\" = \"$RELEASE_SHA\"\n        cd /tmp/docs-release\n        python3 scripts/require_release_ci.py --commit \"$RELEASE_SHA\"\n        docker info >/dev/null\n  build:\n    commands:\n      - |\n        set -euo pipefail\n        cd /tmp/docs-release\n        DOCKERFILE=amplify/functions/operations/docs-scraper/Dockerfile\n        IMAGE_TAG=\"sha-${RELEASE_SHA}-b${CODEBUILD_BUILD_NUMBER}\"\n        REGISTRY=775261844268.dkr.ecr.us-east-1.amazonaws.com\n        IMAGE=\"$REGISTRY/wecare-docs-scraper:$IMAGE_TAG\"\n        if docker buildx version >/dev/null 2>&1; then\n          docker buildx build --load --platform linux/amd64 --provenance=false --sbom=false --pull --label \"org.opencontainers.image.revision=$RELEASE_SHA\" -t \"$IMAGE\" -f \"$DOCKERFILE\" .\n        else\n          DOCKER_BUILDKIT=0 docker build --platform linux/amd64 --pull --label \"org.opencontainers.image.revision=$RELEASE_SHA\" -t \"$IMAGE\" -f \"$DOCKERFILE\" .\n        fi\n        test \"$(docker image inspect \"$IMAGE\" --format '{{.Os}}/{{.Architecture}}')\" = linux/amd64\n        test \"$(docker image inspect \"$IMAGE\" --format '{{index .Config.Labels \"org.opencontainers.image.revision\"}}')\" = \"$RELEASE_SHA\"\n        docker run --rm -i --network none --user 1000:1000 -e HOME=/tmp -e AWS_EC2_METADATA_DISABLED=true --entrypoint python \"$IMAGE\" - <<'PY'\n        import handler\n        from playwright.sync_api import sync_playwright\n        result = handler.lambda_handler({\"requestContext\":{\"http\":{\"method\":\"OPTIONS\"}}}, None)\n        assert result[\"statusCode\"] in (200, 204), result[\"statusCode\"]\n        with sync_playwright() as browser:\n            c = browser.chromium.launch(headless=True, args=[\"--no-sandbox\"])\n            page = c.new_page()\n            page.set_content(\"<title>Docs image smoke</title>\")\n            assert page.title() == \"Docs image smoke\"\n            c.close()\n        print(\"DOCS_IMAGE_SMOKE_OK\")\n        PY\n        aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin \"$REGISTRY\"\n        docker push \"$IMAGE\"\n        DIGEST=\"$(aws ecr describe-images --region us-east-1 --repository-name wecare-docs-scraper --image-ids imageTag=\"$IMAGE_TAG\" --query 'imageDetails[0].imageDigest' --output text)\"\n        [[ \"$DIGEST\" =~ ^sha256:[a-f0-9]{64}$ ]]\n        printf 'DOCS_VERIFIED_IMAGE commit=%s tag=%s digest=%s\\n' \"$RELEASE_SHA\" \"$IMAGE_TAG\" \"$DIGEST\"\n"
+        },
+        "Environment": {
+          "Type": "LINUX_CONTAINER",
+          "Image": "aws/codebuild/standard:7.0",
+          "ComputeType": "BUILD_GENERAL1_MEDIUM",
+          "ImagePullCredentialsType": "CODEBUILD",
+          "PrivilegedMode": true,
+          "EnvironmentVariables": [
+            {
+              "Name": "RELEASE_SHA",
+              "Type": "PLAINTEXT",
+              "Value": "df5703ef208791b0b5595000733bdafedbfeac76"
+            }
+          ]
+        },
+        "LogsConfig": {
+          "CloudWatchLogs": {
+            "Status": "ENABLED",
+            "GroupName": "/aws/codebuild/wecare-docs-scraper-image-build"
+          }
+        },
+        "ConcurrentBuildLimit": 1,
+        "TimeoutInMinutes": 30,
+        "QueuedTimeoutInMinutes": 15
+      }
+    }
+  },
+  "Outputs": {
+    "ProjectName": {
+      "Value": {
+        "Ref": "BuildProject"
+      }
+    }
+  }
+}

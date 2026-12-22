@@ -83,6 +83,23 @@ Resources:
                 Effect: Allow
                 Action: cognito-idp:ListUsers
                 Resource: !Sub 'arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/us-east-1_46ULYuukt'
+        - PolicyName: F009aScopedTravelAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: F009TravelRecords
+                Effect: Allow
+                Action: [dynamodb:GetItem]
+                Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/wecare-travel-share-records'
+                Condition:
+                  ForAllValues:StringLike:
+                    dynamodb:LeadingKeys: 'f009:*'
+                  'Null':
+                    dynamodb:LeadingKeys: 'false'
+              - Sid: InvokeTravelFlightsLiveAlias
+                Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:wecare-travel-flights:live'
 Outputs:
   RoleArn:
     Value: !GetAtt Role.Arn
