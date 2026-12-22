@@ -141,6 +141,12 @@
                   ]
                 },
                 {
+                  "Sid": "QaBuildEvidence",
+                  "Effect": "Allow",
+                  "Action": "s3:PutObject",
+                  "Resource": "arn:aws:s3:::cdk-hnb659fds-assets-775261844268-us-east-1/customer-commerce/validation/wecare.digital/public-performance/*"
+                },
+                {
                   "Sid": "ArogyaStack",
                   "Effect": "Allow",
                   "Action": [

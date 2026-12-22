@@ -380,6 +380,31 @@ class RetryTests(unittest.TestCase):
             gate.check_amplify(COMMIT, gen3=client)
         with self.assertRaises(auto.ReleaseGateError):
             auto.check_live_commit(COMMIT, client)
+    def test_verify_live_frontend_writes_qa_evidence_only_when_not_dry_run(self):
+        gate, auto = self._scripts()
+        dep = "7"
+        html = ('<script id="__NEXT_DATA__" type="application/json">{"buildId":"abc_DEF-1"}</script>').encode()
+        response = MagicMock(status=200, **{"read.return_value": html})
+        response.headers.get_content_type.return_value = "text/html"
+        opener = MagicMock()
+        opener.open.return_value.__enter__.return_value = response
+        s3 = MagicMock()
+        session = MagicMock()
+        session.client.side_effect = lambda name: s3 if name == "s3" else MagicMock()
+        with patch.object(auto, "session", session), \
+             patch.object(auto, "check_amplify", return_value={"gen3DeploymentId": dep}), \
+             patch.object(auto, "check_live_commit"), \
+             patch.object(auto.urllib.request, "build_opener", return_value=opener):
+            auto.verify_live_frontend(COMMIT, dry_run=True)
+            s3.put_object.assert_not_called()
+            auto.verify_live_frontend(COMMIT)
+            kwargs = s3.put_object.call_args.kwargs
+            self.assertEqual(kwargs["Bucket"], "cdk-hnb659fds-assets-775261844268-us-east-1")
+            self.assertEqual(kwargs["Key"], f"customer-commerce/validation/wecare.digital/public-performance/{COMMIT}/{dep}/build-evidence.json")
+            self.assertEqual(kwargs["ServerSideEncryption"], "AES256")
+            self.assertEqual(json.loads(kwargs["Body"]), {"revision": COMMIT, "buildId": "abc_DEF-1"})
+            s3.put_object.side_effect = RuntimeError("denied")
+            auto.verify_live_frontend(COMMIT)  # upload failure is advisory
     def test_embedded_source_matches(self):
         template = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
         self.assertEqual(template["Resources"]["TriggerFunction"]["Properties"]["Code"]["ZipFile"], SOURCE.read_text())

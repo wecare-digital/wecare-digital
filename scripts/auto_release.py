@@ -667,7 +667,19 @@ def check_live_commit(commit: str, client) -> None:
     live_commit = live["commit"] if live else ""
     if live_commit != commit:
         raise ReleaseGateError(f"Production frontend is {live_commit[:12] or 'unknown'}, not {commit[:12]}; refusing to publish a different backend")
-def verify_live_frontend(commit: str) -> None:
+QA_EVIDENCE_BUCKET = f"cdk-hnb659fds-assets-{ACCOUNT}-{REGION}"
+def write_qa_build_evidence(commit: str, deployment_id: str, build_id: str) -> None:
+    """Private revision/buildId evidence that tools/cloud-qa/run.sh reads, keyed by the Gen 3 deployment id.
+    Advisory for the release: a failed upload is logged and QA reports itself uncertified instead."""
+    key = f"customer-commerce/validation/wecare.digital/public-performance/{commit}/{deployment_id}/build-evidence.json"
+    try:
+        session.client("s3").put_object(Bucket=QA_EVIDENCE_BUCKET, Key=key, ServerSideEncryption="AES256",
+                                        ContentType="application/json",
+                                        Body=json.dumps({"revision": commit, "buildId": build_id}).encode())
+        log(f"QA build evidence written for Gen 3 {deployment_id}")
+    except Exception as exc:  # noqa: BLE001 - advisory evidence must not block a verified release
+        log(f"QA build evidence not written ({type(exc).__name__})")
+def verify_live_frontend(commit: str, dry_run: bool = False) -> None:
     gen3 = session.client("amplifygen3")
     evidence = check_amplify(commit, gen3=gen3)
     check_live_commit(commit, gen3)
@@ -683,6 +695,8 @@ def verify_live_frontend(commit: str) -> None:
     if parser.count != 1 or not isinstance(build_id, str) or not BUILD_ID.fullmatch(build_id):
         raise ReleaseGateError("Production Home is missing its Next build data")
     log(f"Frontend verified: Gen 3 {evidence['gen3DeploymentId']} for {commit}; production Home served HTML")
+    if not dry_run:
+        write_qa_build_evidence(commit, evidence["gen3DeploymentId"], build_id)
 
 
 def main() -> int:
@@ -698,7 +712,7 @@ def main() -> int:
     os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
     if not args.dry_run:
         try:
-            verify_live_frontend(args.commit)
+            verify_live_frontend(args.commit, args.dry_run)
         except (ReleaseGateError, OSError, TypeError, KeyError, ValueError) as exc:
             sys.exit(f"Release blocked before backend publication: {exc}")
 
