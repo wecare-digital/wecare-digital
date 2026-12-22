@@ -200,9 +200,10 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
         if ( !faFlowId.trim() ) { toast.error( 'Flow ID required' ); return; }
         let parsed: any;
         try { parsed = JSON.parse( faFlowJson ); } catch { toast.error( 'Flow JSON is invalid' ); return; }
+        setFaAssetResult( null );
         setBusy( true );
         try { setFaAssetResult( await api.uploadFlowAsset( faFlowId.trim(), parsed, { wabaId: phone.wabaId } ) ); }
-        catch ( e: any ) { toast.error( e?.message || 'Asset upload failed' ); }
+        catch ( e: any ) { setFaAssetResult( { success: false, error: e?.message || 'Asset upload failed' } ); }
         finally { setBusy( false ); }
     };
 
@@ -374,13 +375,14 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                     <div style={ card }>
                         <h3 style={ { marginTop: 0, fontSize: 'var(--text-md)' } }>Upload flow asset (FLOW_JSON)</h3>
                         <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span>Flow ID</span>
-                        <input data-public-ui="" data-public-neutral-placeholder="" value={ faFlowId } onChange={ e => setFaFlowId( e.target.value ) } placeholder="Meta flow id" /></label>
+                        <input data-public-ui="" data-public-neutral-placeholder="" value={ faFlowId } onChange={ e => { setFaFlowId( e.target.value ); setFaAssetResult( null ); } } placeholder="Meta flow id" /></label>
                         <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span>Flow JSON</span>
-                        <textarea data-public-ui="" data-public-neutral-placeholder="" value={ faFlowJson } onChange={ e => setFaFlowJson( e.target.value ) } placeholder='{"version":"7.0","screens":[...]}' /></label>
+                        <textarea data-public-ui="" data-public-neutral-placeholder="" value={ faFlowJson } onChange={ e => { setFaFlowJson( e.target.value ); setFaAssetResult( null ); } } placeholder='{"version":"7.0","screens":[...]}' /></label>
                         <Button variant="primary" disabled={ busy } onClick={ submitFlowAsset }>Upload asset</Button>
                         { faAssetResult && (
                             <div style={ { marginTop: 10, fontSize: 'var(--text-sm)' } }>
-                                <div style={ { color: faAssetResult.hasErrors ? '#374151' : 'var(--accent)', fontWeight: 600 } }>{ faAssetResult.hasErrors ? 'Validation errors' : 'Uploaded' }</div>
+                                <div style={ { color: faAssetResult.success === true && faAssetResult.flowId === faFlowId.trim() && !faAssetResult.hasErrors ? 'var(--accent)' : '#374151', fontWeight: 600 } }>{ faAssetResult.hasErrors ? 'Validation errors' : faAssetResult.success === true && faAssetResult.flowId === faFlowId.trim() ? 'Uploaded' : 'Upload not confirmed' }</div>
+                                { faAssetResult.error && <div role="alert">{ String( faAssetResult.error ) }</div> }
                                 { ( faAssetResult.validationErrors || [] ).map( ( v: any, i: number ) => <div key={ i } style={ { color: '#374151' } }>• { typeof v === 'string' ? v : JSON.stringify( v ) }</div> ) }
                             </div>
                         ) }
