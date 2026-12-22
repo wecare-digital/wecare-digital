@@ -171,7 +171,15 @@ export async function listPublicBlogPosts (): Promise<PublicBlogPost[]> {
  * ------------------------------------------------------------------------- */
 
 /** Statuses worth another attempt. 404 is handled separately; 4xx otherwise is fatal. */
-const RETRYABLE_STATUS = new Set( [ 408, 425, 429, 500, 502, 503, 504 ] );
+/**
+ * 403 IS AN EDGE ANSWER HERE, NOT AN AUTH DECISION. The blog-public Lambda never returns 403
+ * (only 200/304/404/405), so a 403 comes from the Amplify-managed CloudFront in front of
+ * wecare.digital/api. Amplify job 1891 (22 Dec 2026) failed on one post's single edge 403
+ * while every request that reached API Gateway in the same window returned 200; the same
+ * commit then rebuilt. Retry it on the normal six-attempt schedule, so a persistent 403
+ * still fails the build quickly.
+ */
+const RETRYABLE_STATUS = new Set( [ 403, 408, 425, 429, 500, 502, 503, 504 ] );
 const MAX_ATTEMPTS = 6;
 /**
  * A 429 GETS A LONGER BUDGET THAN A FAULT. It is the prod stage's default throttle (100 rps,
