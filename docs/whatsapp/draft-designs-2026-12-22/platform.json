@@ -1,0 +1,436 @@
+[
+  {
+    "number": 2,
+    "category": "Platform",
+    "path": "/hilos",
+    "title": "Hilos consultation",
+    "example": "Help automate our support workflow",
+    "heading": "Business context|Organisation or team",
+    "scope": "Consultation only; deployment and messaging charges are separate.",
+    "flowName": "2-WA-WD-Hilos",
+    "flowId": "1725230865948051",
+    "sku": "GOS7K4M2",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "hilos",
+      "sku": "GOS7K4M2",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 113710
+    },
+    "details": [
+      {
+        "key": "workflow",
+        "label": "Workflow",
+        "hint": "Workflow to improve"
+      },
+      {
+        "key": "channels",
+        "label": "Channels",
+        "hint": "WhatsApp, email, SMS, RCS or voice"
+      },
+      {
+        "key": "goal",
+        "label": "Outcome",
+        "hint": "Describe desired improvements"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "timeline",
+        "label": "Timeline",
+        "hint": "Desired timeframe"
+      },
+      {
+        "key": "volume",
+        "label": "Volume",
+        "hint": "Approximate monthly conversations"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Hilos consultation",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Hilos consultation"
+              },
+              {
+                "type": "TextBody",
+                "text": "Consultation only; deployment and messaging charges are separate."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Help automate our support workflow",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Business context"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "workflow",
+                    "label": "Workflow",
+                    "required": true,
+                    "helper-text": "Workflow to improve",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "channels",
+                    "label": "Channels",
+                    "required": true,
+                    "helper-text": "WhatsApp, email, SMS, RCS or voice"
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "goal",
+                    "label": "Outcome",
+                    "required": true,
+                    "helper-text": "Describe desired improvements",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "workflow": "${form.workflow}",
+                        "channels": "${form.channels}",
+                        "goal": "${form.goal}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "workflow": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "channels": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "goal": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "timeline",
+                    "label": "Timeline",
+                    "required": false,
+                    "helper-text": "Desired timeframe"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "volume",
+                    "label": "Volume",
+                    "required": false,
+                    "helper-text": "Approximate monthly conversations"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "workflow": "${data.workflow}",
+                        "channels": "${data.channels}",
+                        "goal": "${data.goal}",
+                        "timeline": "${form.timeline}",
+                        "volume": "${form.volume}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "workflow": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "channels": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "goal": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "timeline": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "volume": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Workflow"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.workflow}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Channels"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.channels}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Outcome"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.goal}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Timeline"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.timeline}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Volume"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.volume}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "workflow": "${data.workflow}",
+                    "channels": "${data.channels}",
+                    "goal": "${data.goal}",
+                    "timeline": "${data.timeline}",
+                    "volume": "${data.volume}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "workflow": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "channels": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "goal": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "timeline": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "volume": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Consultation only; deployment and messaging charges are separate."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1725230865948051",
+                    "sku": "GOS7K4M2",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "workflow": "${data.workflow}",
+                    "channels": "${data.channels}",
+                    "goal": "${data.goal}",
+                    "timeline": "${data.timeline}",
+                    "volume": "${data.volume}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,1277 @@
+[
+  {
+    "number": 55,
+    "category": "Partner",
+    "path": "/orders",
+    "title": "Referral",
+    "example": "Refer someone who wants help",
+    "heading": "Referral details",
+    "scope": "Free; obtain referral contact through consented secure follow-up.",
+    "flowName": "55-WA-WD-Referral",
+    "flowId": "3760702704092437",
+    "sku": "Z17BTSHR",
+    "skuKind": "reference",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "FREE",
+    "cataloguePricing": {
+      "slug": "referral",
+      "sku": "Z17BTSHR",
+      "referenceSku": "Z17BTSHR",
+      "status": "free",
+      "totalPayablePaise": 0
+    },
+    "details": [
+      {
+        "key": "relationship",
+        "label": "Referral context",
+        "hint": "How you know the person"
+      },
+      {
+        "key": "interest",
+        "label": "Service interest",
+        "hint": "What help may be relevant"
+      },
+      {
+        "key": "consent",
+        "label": "Permission",
+        "hint": "Select Yes only if permission was given; No means do not proceed."
+      }
+    ],
+    "preferences": [
+      {
+        "key": "notes",
+        "label": "Context",
+        "hint": "Optional; do not enter another person's phone or email"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Referral",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Referral"
+              },
+              {
+                "type": "TextBody",
+                "text": "Free; obtain referral contact through consented secure follow-up."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Refer someone who wants help",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Referral details"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "relationship",
+                    "label": "Referral context",
+                    "required": true,
+                    "helper-text": "How you know the person"
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "interest",
+                    "label": "Service interest",
+                    "required": true,
+                    "helper-text": "What help may be relevant",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "RadioButtonsGroup",
+                    "name": "consent",
+                    "label": "Permission",
+                    "required": true,
+                    "data-source": [
+                      {
+                        "id": "YES",
+                        "title": "Yes"
+                      },
+                      {
+                        "id": "NO",
+                        "title": "No"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "relationship": "${form.relationship}",
+                        "interest": "${form.interest}",
+                        "consent": "${form.consent}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "relationship": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "interest": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "consent": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "notes",
+                    "label": "Context",
+                    "required": false,
+                    "helper-text": "Optional; do not enter another person's phone or email",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "relationship": "${data.relationship}",
+                        "interest": "${data.interest}",
+                        "consent": "${data.consent}",
+                        "notes": "${form.notes}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "relationship": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "interest": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "consent": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "notes": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Referral context"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.relationship}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Service interest"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.interest}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Permission"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.consent}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Context"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.notes}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "relationship": "${data.relationship}",
+                    "interest": "${data.interest}",
+                    "consent": "${data.consent}",
+                    "notes": "${data.notes}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "relationship": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "interest": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "consent": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "notes": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Free; obtain referral contact through consented secure follow-up."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request is free."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit referral",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "3760702704092437",
+                    "sku": "Z17BTSHR",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "relationship": "${data.relationship}",
+                    "interest": "${data.interest}",
+                    "consent": "${data.consent}",
+                    "notes": "${data.notes}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 56,
+    "category": "Partner",
+    "path": "/shop/merchandise",
+    "title": "Merchandise",
+    "example": "Ask about partner merchandise",
+    "heading": "Merchandise enquiry",
+    "scope": "Availability, variants and fulfilment confirmed separately.",
+    "flowName": "56-WA-WD-Merchandise",
+    "flowId": "1753113116383428",
+    "sku": "PMD9Q3P6",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "merchandise",
+      "sku": "PMD9Q3P6",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 246671
+    },
+    "details": [
+      {
+        "key": "item",
+        "label": "Item or SKU",
+        "hint": "Known item name or SKU"
+      },
+      {
+        "key": "quantity",
+        "label": "Quantity",
+        "hint": "Number of units"
+      },
+      {
+        "key": "location",
+        "label": "Delivery city",
+        "hint": "City or postcode"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "variant",
+        "label": "Variant",
+        "hint": "Optional colour or size"
+      },
+      {
+        "key": "deadline",
+        "label": "Required by",
+        "hint": "Optional date"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Merchandise",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Merchandise"
+              },
+              {
+                "type": "TextBody",
+                "text": "Availability, variants and fulfilment confirmed separately."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Ask about partner merchandise",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Merchandise enquiry"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "item",
+                    "label": "Item or SKU",
+                    "required": true,
+                    "helper-text": "Known item name or SKU"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "quantity",
+                    "label": "Quantity",
+                    "required": true,
+                    "helper-text": "Number of units"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "location",
+                    "label": "Delivery city",
+                    "required": true,
+                    "helper-text": "City or postcode"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "item": "${form.item}",
+                        "quantity": "${form.quantity}",
+                        "location": "${form.location}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "item": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "quantity": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "variant",
+                    "label": "Variant",
+                    "required": false,
+                    "helper-text": "Optional colour or size"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "deadline",
+                    "label": "Required by",
+                    "required": false,
+                    "helper-text": "Optional date"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "item": "${data.item}",
+                        "quantity": "${data.quantity}",
+                        "location": "${data.location}",
+                        "variant": "${form.variant}",
+                        "deadline": "${form.deadline}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "item": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "quantity": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "variant": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "deadline": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Item or SKU"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.item}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Quantity"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.quantity}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Delivery city"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.location}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Variant"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.variant}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Required by"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.deadline}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "item": "${data.item}",
+                    "quantity": "${data.quantity}",
+                    "location": "${data.location}",
+                    "variant": "${data.variant}",
+                    "deadline": "${data.deadline}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "item": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "quantity": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "variant": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "deadline": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Availability, variants and fulfilment confirmed separately."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1753113116383428",
+                    "sku": "PMD9Q3P6",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "item": "${data.item}",
+                    "quantity": "${data.quantity}",
+                    "location": "${data.location}",
+                    "variant": "${data.variant}",
+                    "deadline": "${data.deadline}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 57,
+    "category": "Partner",
+    "path": "/shop/kiosk",
+    "title": "Kiosk",
+    "example": "Request a kiosk setup",
+    "heading": "Kiosk enquiry",
+    "scope": "Hardware availability and installation quoted after assessment.",
+    "flowName": "57-WA-WD-Kiosk",
+    "flowId": "1806435764380425",
+    "sku": "PKS7K5M4",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "kiosk",
+      "sku": "PKS7K5M4",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 3279763
+    },
+    "details": [
+      {
+        "key": "business",
+        "label": "Business name",
+        "hint": "Organisation or project"
+      },
+      {
+        "key": "location",
+        "label": "Setup location",
+        "hint": "City and postcode"
+      },
+      {
+        "key": "use",
+        "label": "Intended use",
+        "hint": "Describe service and expected traffic"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "connectivity",
+        "label": "Connectivity",
+        "hint": "Optional connection type"
+      },
+      {
+        "key": "timeline",
+        "label": "Timeline",
+        "hint": "Preferred installation date"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Kiosk",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Kiosk"
+              },
+              {
+                "type": "TextBody",
+                "text": "Hardware availability and installation quoted after assessment."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Request a kiosk setup",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Kiosk enquiry"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "business",
+                    "label": "Business name",
+                    "required": true,
+                    "helper-text": "Organisation or project"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "location",
+                    "label": "Setup location",
+                    "required": true,
+                    "helper-text": "City and postcode"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "use",
+                    "label": "Intended use",
+                    "required": true,
+                    "helper-text": "Describe service and expected traffic"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "business": "${form.business}",
+                        "location": "${form.location}",
+                        "use": "${form.use}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "business": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "use": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "connectivity",
+                    "label": "Connectivity",
+                    "required": false,
+                    "helper-text": "Optional connection type"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "timeline",
+                    "label": "Timeline",
+                    "required": false,
+                    "helper-text": "Preferred installation date"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "business": "${data.business}",
+                        "location": "${data.location}",
+                        "use": "${data.use}",
+                        "connectivity": "${form.connectivity}",
+                        "timeline": "${form.timeline}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "business": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "use": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "connectivity": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "timeline": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Business name"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.business}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Setup location"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.location}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Intended use"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.use}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Connectivity"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.connectivity}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Timeline"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.timeline}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "business": "${data.business}",
+                    "location": "${data.location}",
+                    "use": "${data.use}",
+                    "connectivity": "${data.connectivity}",
+                    "timeline": "${data.timeline}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "business": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "use": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "connectivity": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "timeline": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Hardware availability and installation quoted after assessment."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1806435764380425",
+                    "sku": "PKS7K5M4",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "business": "${data.business}",
+                    "location": "${data.location}",
+                    "use": "${data.use}",
+                    "connectivity": "${data.connectivity}",
+                    "timeline": "${data.timeline}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

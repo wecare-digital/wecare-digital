@@ -1,0 +1,2906 @@
+[
+  {
+    "number": 5,
+    "category": "Elsewhere",
+    "path": "/elsewhere/visa",
+    "title": "Visa",
+    "example": "Visa checklist for Japan in June",
+    "heading": "Travel and eligibility",
+    "scope": "Resolve destination against the 250-country catalogue. No passport number or scans; visa approval is authority-controlled.",
+    "flowName": "5-WA-WD-Visa",
+    "flowId": "2299129521041728",
+    "sku": "EVS9P4L7",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "elsewhere-visa",
+      "sku": "EVS9P4L7",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 113710
+    },
+    "details": [
+      {
+        "key": "destination",
+        "label": "Destination or SKU",
+        "hint": "Enter a country name or destination SKU"
+      },
+      {
+        "key": "passport",
+        "label": "Passport country",
+        "hint": "Nationality only"
+      },
+      {
+        "key": "residence",
+        "label": "Residence country",
+        "hint": "Country of residence"
+      },
+      {
+        "key": "purpose",
+        "label": "Trip purpose",
+        "hint": "Tourism, business, study, family or other"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "dates",
+        "label": "Travel dates",
+        "hint": "Planned entry and exit"
+      },
+      {
+        "key": "travellers",
+        "label": "Travellers",
+        "hint": "Number of applicants"
+      },
+      {
+        "key": "host",
+        "label": "Host or funding",
+        "hint": "Optional non-sensitive context"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation",
+      "resolve country names/SKUs against all 250 destination rows"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Visa",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Visa"
+              },
+              {
+                "type": "TextBody",
+                "text": "Enter your destination name or SKU. No passport number or scans; visa approval is authority-controlled."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Visa checklist for Japan in June",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Travel and eligibility"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "destination",
+                    "label": "Destination or SKU",
+                    "required": true,
+                    "helper-text": "Enter a country name or destination SKU"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "passport",
+                    "label": "Passport country",
+                    "required": true,
+                    "helper-text": "Nationality only"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "residence",
+                    "label": "Residence country",
+                    "required": true,
+                    "helper-text": "Country of residence"
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "purpose",
+                    "label": "Trip purpose",
+                    "required": true,
+                    "helper-text": "Tourism, business, study, family or other",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "destination": "${form.destination}",
+                        "passport": "${form.passport}",
+                        "residence": "${form.residence}",
+                        "purpose": "${form.purpose}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "passport": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "residence": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "dates",
+                    "label": "Travel dates",
+                    "required": false,
+                    "helper-text": "Planned entry and exit"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "travellers",
+                    "label": "Travellers",
+                    "required": false,
+                    "helper-text": "Number of applicants"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "host",
+                    "label": "Host or funding",
+                    "required": false,
+                    "helper-text": "Optional non-sensitive context"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "destination": "${data.destination}",
+                        "passport": "${data.passport}",
+                        "residence": "${data.residence}",
+                        "purpose": "${data.purpose}",
+                        "dates": "${form.dates}",
+                        "travellers": "${form.travellers}",
+                        "host": "${form.host}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "passport": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "residence": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "dates": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "travellers": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "host": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Destination or SKU"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.destination}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Passport country"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.passport}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Residence country"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.residence}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Trip purpose"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.purpose}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Travel dates"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.dates}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Travellers"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.travellers}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Host or funding"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.host}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "destination": "${data.destination}",
+                    "passport": "${data.passport}",
+                    "residence": "${data.residence}",
+                    "purpose": "${data.purpose}",
+                    "dates": "${data.dates}",
+                    "travellers": "${data.travellers}",
+                    "host": "${data.host}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "passport": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "residence": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "dates": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "travellers": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "host": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Resolve destination against the 250-country catalogue. No passport number or scans; visa approval is authority-controlled."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "2299129521041728",
+                    "sku": "EVS9P4L7",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "destination": "${data.destination}",
+                    "passport": "${data.passport}",
+                    "residence": "${data.residence}",
+                    "purpose": "${data.purpose}",
+                    "dates": "${data.dates}",
+                    "travellers": "${data.travellers}",
+                    "host": "${data.host}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 6,
+    "category": "Elsewhere",
+    "path": "/elsewhere/trip",
+    "title": "Trip",
+    "example": "Plan a family holiday in Goa",
+    "heading": "Trip details",
+    "scope": "Planning only; availability and bookings are not guaranteed.",
+    "flowName": "6-WA-WD-Trip",
+    "flowId": "1205156715418088",
+    "sku": "ETR6M3K8",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "elsewhere-trip",
+      "sku": "ETR6M3K8",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 113710
+    },
+    "details": [
+      {
+        "key": "origin",
+        "label": "Starting city",
+        "hint": "City or airport"
+      },
+      {
+        "key": "destination",
+        "label": "Destination",
+        "hint": "City or region"
+      },
+      {
+        "key": "dates",
+        "label": "Travel dates",
+        "hint": "Start and end dates"
+      },
+      {
+        "key": "party",
+        "label": "Travellers",
+        "hint": "Adults and children"
+      },
+      {
+        "key": "preferences",
+        "label": "Interests",
+        "hint": "What you want to do"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "budget",
+        "label": "Budget",
+        "hint": "Amount and currency"
+      },
+      {
+        "key": "pace",
+        "label": "Travel pace",
+        "hint": "Relaxed or active"
+      },
+      {
+        "key": "access",
+        "label": "Accessibility",
+        "hint": "Optional accessibility needs"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Trip",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Trip"
+              },
+              {
+                "type": "TextBody",
+                "text": "Planning only; availability and bookings are not guaranteed."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Plan a family holiday in Goa",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Trip details"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "origin",
+                    "label": "Starting city",
+                    "required": true,
+                    "helper-text": "City or airport"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "destination",
+                    "label": "Destination",
+                    "required": true,
+                    "helper-text": "City or region"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "dates",
+                    "label": "Travel dates",
+                    "required": true,
+                    "helper-text": "Start and end dates"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "party",
+                    "label": "Travellers",
+                    "required": true,
+                    "helper-text": "Adults and children"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "preferences",
+                    "label": "Interests",
+                    "required": true,
+                    "helper-text": "What you want to do"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "origin": "${form.origin}",
+                        "destination": "${form.destination}",
+                        "dates": "${form.dates}",
+                        "party": "${form.party}",
+                        "preferences": "${form.preferences}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "origin": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "dates": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "preferences": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "budget",
+                    "label": "Budget",
+                    "required": false,
+                    "helper-text": "Amount and currency"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "pace",
+                    "label": "Travel pace",
+                    "required": false,
+                    "helper-text": "Relaxed or active"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "access",
+                    "label": "Accessibility",
+                    "required": false,
+                    "helper-text": "Optional accessibility needs"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "origin": "${data.origin}",
+                        "destination": "${data.destination}",
+                        "dates": "${data.dates}",
+                        "party": "${data.party}",
+                        "preferences": "${data.preferences}",
+                        "budget": "${form.budget}",
+                        "pace": "${form.pace}",
+                        "access": "${form.access}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "origin": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "dates": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "preferences": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "budget": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "pace": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "access": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Starting city"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.origin}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Destination"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.destination}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Travel dates"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.dates}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Travellers"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.party}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Interests"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.preferences}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Budget"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.budget}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Travel pace"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.pace}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Accessibility"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.access}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "origin": "${data.origin}",
+                    "destination": "${data.destination}",
+                    "dates": "${data.dates}",
+                    "party": "${data.party}",
+                    "preferences": "${data.preferences}",
+                    "budget": "${data.budget}",
+                    "pace": "${data.pace}",
+                    "access": "${data.access}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "origin": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "dates": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "preferences": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "budget": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "pace": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "access": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Planning only; availability and bookings are not guaranteed."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1205156715418088",
+                    "sku": "ETR6M3K8",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "origin": "${data.origin}",
+                    "destination": "${data.destination}",
+                    "dates": "${data.dates}",
+                    "party": "${data.party}",
+                    "preferences": "${data.preferences}",
+                    "budget": "${data.budget}",
+                    "pace": "${data.pace}",
+                    "access": "${data.access}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 7,
+    "category": "Elsewhere",
+    "path": "/elsewhere/activities",
+    "title": "Activities",
+    "example": "Things to do in Dubai tomorrow",
+    "heading": "Activity details",
+    "scope": "Planning only; operator availability and weather apply.",
+    "flowName": "7-WA-WD-Activities",
+    "flowId": "3808838675938631",
+    "sku": "ACT7Q5M3",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "elsewhere-activities",
+      "sku": "ACT7Q5M3",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 17011
+    },
+    "details": [
+      {
+        "key": "destination",
+        "label": "Destination",
+        "hint": "City or region"
+      },
+      {
+        "key": "date",
+        "label": "Activity date",
+        "hint": "YYYY-MM-DD"
+      },
+      {
+        "key": "party",
+        "label": "Travellers",
+        "hint": "Adults and children"
+      },
+      {
+        "key": "interests",
+        "label": "Activity interests",
+        "hint": "Sightseeing, culture, outdoors or other"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "budget",
+        "label": "Budget",
+        "hint": "Amount and currency"
+      },
+      {
+        "key": "time",
+        "label": "Time window",
+        "hint": "Preferred hours"
+      },
+      {
+        "key": "access",
+        "label": "Accessibility",
+        "hint": "Optional accessibility needs"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Activities",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Activities"
+              },
+              {
+                "type": "TextBody",
+                "text": "Planning only; operator availability and weather apply."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Things to do in Dubai tomorrow",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Activity details"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "destination",
+                    "label": "Destination",
+                    "required": true,
+                    "helper-text": "City or region"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "date",
+                    "label": "Activity date",
+                    "required": true,
+                    "helper-text": "YYYY-MM-DD"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "party",
+                    "label": "Travellers",
+                    "required": true,
+                    "helper-text": "Adults and children"
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "interests",
+                    "label": "Activity interests",
+                    "required": true,
+                    "helper-text": "Sightseeing, culture, outdoors or other",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "destination": "${form.destination}",
+                        "date": "${form.date}",
+                        "party": "${form.party}",
+                        "interests": "${form.interests}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "interests": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "budget",
+                    "label": "Budget",
+                    "required": false,
+                    "helper-text": "Amount and currency"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "time",
+                    "label": "Time window",
+                    "required": false,
+                    "helper-text": "Preferred hours"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "access",
+                    "label": "Accessibility",
+                    "required": false,
+                    "helper-text": "Optional accessibility needs"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "destination": "${data.destination}",
+                        "date": "${data.date}",
+                        "party": "${data.party}",
+                        "interests": "${data.interests}",
+                        "budget": "${form.budget}",
+                        "time": "${form.time}",
+                        "access": "${form.access}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "interests": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "budget": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "time": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "access": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Destination"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.destination}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Activity date"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.date}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Travellers"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.party}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Activity interests"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.interests}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Budget"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.budget}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Time window"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.time}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Accessibility"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.access}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "destination": "${data.destination}",
+                    "date": "${data.date}",
+                    "party": "${data.party}",
+                    "interests": "${data.interests}",
+                    "budget": "${data.budget}",
+                    "time": "${data.time}",
+                    "access": "${data.access}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "interests": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "budget": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "time": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "access": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Planning only; operator availability and weather apply."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "3808838675938631",
+                    "sku": "ACT7Q5M3",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "destination": "${data.destination}",
+                    "date": "${data.date}",
+                    "party": "${data.party}",
+                    "interests": "${data.interests}",
+                    "budget": "${data.budget}",
+                    "time": "${data.time}",
+                    "access": "${data.access}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 17,
+    "category": "Elsewhere",
+    "path": "/elsewhere/cruise",
+    "title": "Cruise",
+    "example": "Plan a cruise from Singapore",
+    "heading": "Cruise details",
+    "scope": "Planning service excludes fares and bookings.",
+    "flowName": "17-WA-WD-Cruise",
+    "flowId": "2482048469279402",
+    "sku": "ECR9Q4M6",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "elsewhere-cruise",
+      "sku": "ECR9Q4M6",
+      "referenceSku": "Z0SF06YW",
+      "status": "registered",
+      "totalPayablePaise": 113710
+    },
+    "details": [
+      {
+        "key": "port",
+        "label": "Departure port",
+        "hint": "Port or city"
+      },
+      {
+        "key": "destination",
+        "label": "Destination",
+        "hint": "Region"
+      },
+      {
+        "key": "dates",
+        "label": "Travel dates",
+        "hint": "Preferred month or dates"
+      },
+      {
+        "key": "party",
+        "label": "Travellers",
+        "hint": "Adults and children"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "cabin",
+        "label": "Cabin preference",
+        "hint": "Interior, ocean view, balcony or suite"
+      },
+      {
+        "key": "budget",
+        "label": "Budget",
+        "hint": "Amount and currency"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Cruise",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Cruise"
+              },
+              {
+                "type": "TextBody",
+                "text": "Planning service excludes fares and bookings."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Plan a cruise from Singapore",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Cruise details"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "port",
+                    "label": "Departure port",
+                    "required": true,
+                    "helper-text": "Port or city"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "destination",
+                    "label": "Destination",
+                    "required": true,
+                    "helper-text": "Region"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "dates",
+                    "label": "Travel dates",
+                    "required": true,
+                    "helper-text": "Preferred month or dates"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "party",
+                    "label": "Travellers",
+                    "required": true,
+                    "helper-text": "Adults and children"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "port": "${form.port}",
+                        "destination": "${form.destination}",
+                        "dates": "${form.dates}",
+                        "party": "${form.party}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "port": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "dates": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "cabin",
+                    "label": "Cabin preference",
+                    "required": false,
+                    "helper-text": "Interior, ocean view, balcony or suite"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "budget",
+                    "label": "Budget",
+                    "required": false,
+                    "helper-text": "Amount and currency"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "port": "${data.port}",
+                        "destination": "${data.destination}",
+                        "dates": "${data.dates}",
+                        "party": "${data.party}",
+                        "cabin": "${form.cabin}",
+                        "budget": "${form.budget}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "port": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "dates": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "cabin": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "budget": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Departure port"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.port}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Destination"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.destination}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Travel dates"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.dates}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Travellers"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.party}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Cabin preference"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.cabin}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Budget"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.budget}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "port": "${data.port}",
+                    "destination": "${data.destination}",
+                    "dates": "${data.dates}",
+                    "party": "${data.party}",
+                    "cabin": "${data.cabin}",
+                    "budget": "${data.budget}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "port": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "dates": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "cabin": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "budget": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Planning service excludes fares and bookings."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "2482048469279402",
+                    "sku": "ECR9Q4M6",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "port": "${data.port}",
+                    "destination": "${data.destination}",
+                    "dates": "${data.dates}",
+                    "party": "${data.party}",
+                    "cabin": "${data.cabin}",
+                    "budget": "${data.budget}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 18,
+    "category": "Elsewhere",
+    "path": "/elsewhere/arogya-yatra",
+    "title": "Arogya Yatra",
+    "example": "Plan travel for an appointment",
+    "heading": "Medical travel logistics",
+    "scope": "Travel and appointment coordination only; no diagnosis, urgent care or records requested.",
+    "flowName": "18-WA-WD-Arogya-Yatra",
+    "flowId": "1189834126756820",
+    "sku": "BRX5N8Q3",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "elsewhere-arogya-yatra",
+      "sku": "BRX5N8Q3",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 71526
+    },
+    "details": [
+      {
+        "key": "origin",
+        "label": "Starting city",
+        "hint": "City or region"
+      },
+      {
+        "key": "destination",
+        "label": "Destination city",
+        "hint": "Preferred city"
+      },
+      {
+        "key": "speciality",
+        "label": "Specialty needed",
+        "hint": "Broad specialty only, no medical records"
+      },
+      {
+        "key": "date",
+        "label": "Preferred dates",
+        "hint": "Appointment dates"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "mobility",
+        "label": "Accessibility",
+        "hint": "Optional travel support"
+      },
+      {
+        "key": "party",
+        "label": "Travel companions",
+        "hint": "Number of companions"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Arogya Yatra",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Arogya Yatra"
+              },
+              {
+                "type": "TextBody",
+                "text": "Travel and appointment coordination only; no diagnosis, urgent care or records requested."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Plan travel for an appointment",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Medical travel logistics"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "origin",
+                    "label": "Starting city",
+                    "required": true,
+                    "helper-text": "City or region"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "destination",
+                    "label": "Destination city",
+                    "required": true,
+                    "helper-text": "Preferred city"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "speciality",
+                    "label": "Specialty needed",
+                    "required": true,
+                    "helper-text": "Broad specialty only, no medical records"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "date",
+                    "label": "Preferred dates",
+                    "required": true,
+                    "helper-text": "Appointment dates"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "origin": "${form.origin}",
+                        "destination": "${form.destination}",
+                        "speciality": "${form.speciality}",
+                        "date": "${form.date}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "origin": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "speciality": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "mobility",
+                    "label": "Accessibility",
+                    "required": false,
+                    "helper-text": "Optional travel support"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "party",
+                    "label": "Travel companions",
+                    "required": false,
+                    "helper-text": "Number of companions"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "origin": "${data.origin}",
+                        "destination": "${data.destination}",
+                        "speciality": "${data.speciality}",
+                        "date": "${data.date}",
+                        "mobility": "${form.mobility}",
+                        "party": "${form.party}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "origin": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "speciality": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "mobility": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Starting city"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.origin}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Destination city"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.destination}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Specialty needed"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.speciality}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Preferred dates"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.date}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Accessibility"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.mobility}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Travel companions"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.party}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "origin": "${data.origin}",
+                    "destination": "${data.destination}",
+                    "speciality": "${data.speciality}",
+                    "date": "${data.date}",
+                    "mobility": "${data.mobility}",
+                    "party": "${data.party}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "origin": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "speciality": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "mobility": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Travel and appointment coordination only; no diagnosis, urgent care or records requested."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1189834126756820",
+                    "sku": "BRX5N8Q3",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "origin": "${data.origin}",
+                    "destination": "${data.destination}",
+                    "speciality": "${data.speciality}",
+                    "date": "${data.date}",
+                    "mobility": "${data.mobility}",
+                    "party": "${data.party}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 19,
+    "category": "Elsewhere",
+    "path": "/expo-week",
+    "title": "Expo Week",
+    "example": "Explore travel options for a summer trip",
+    "heading": "Travel fair enquiry",
+    "scope": "No supplier offers or availability guaranteed.",
+    "flowName": "19-WA-WD-Expo-Week",
+    "flowId": "1180271831598848",
+    "sku": "EXP4Q7N5",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "expo-week",
+      "sku": "EXP4Q7N5",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 113710
+    },
+    "details": [
+      {
+        "key": "destination",
+        "label": "Destinations",
+        "hint": "Places or regions"
+      },
+      {
+        "key": "theme",
+        "label": "Travel interests",
+        "hint": "Family, culture, wellness or other"
+      },
+      {
+        "key": "dates",
+        "label": "Travel period",
+        "hint": "Preferred dates"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "budget",
+        "label": "Budget",
+        "hint": "Amount and currency"
+      },
+      {
+        "key": "followup",
+        "label": "Planning help",
+        "hint": "What support is desired"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Expo Week",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Expo Week"
+              },
+              {
+                "type": "TextBody",
+                "text": "No supplier offers or availability guaranteed."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Explore travel options for a summer trip",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Travel fair enquiry"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "destination",
+                    "label": "Destinations",
+                    "required": true,
+                    "helper-text": "Places or regions"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "theme",
+                    "label": "Travel interests",
+                    "required": true,
+                    "helper-text": "Family, culture, wellness or other"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "dates",
+                    "label": "Travel period",
+                    "required": true,
+                    "helper-text": "Preferred dates"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "destination": "${form.destination}",
+                        "theme": "${form.theme}",
+                        "dates": "${form.dates}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "theme": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "dates": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "budget",
+                    "label": "Budget",
+                    "required": false,
+                    "helper-text": "Amount and currency"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "followup",
+                    "label": "Planning help",
+                    "required": false,
+                    "helper-text": "What support is desired"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "destination": "${data.destination}",
+                        "theme": "${data.theme}",
+                        "dates": "${data.dates}",
+                        "budget": "${form.budget}",
+                        "followup": "${form.followup}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "theme": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "dates": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "budget": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "followup": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Destinations"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.destination}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Travel interests"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.theme}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Travel period"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.dates}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Budget"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.budget}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Planning help"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.followup}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "destination": "${data.destination}",
+                    "theme": "${data.theme}",
+                    "dates": "${data.dates}",
+                    "budget": "${data.budget}",
+                    "followup": "${data.followup}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "theme": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "dates": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "budget": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "followup": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "No supplier offers or availability guaranteed."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1180271831598848",
+                    "sku": "EXP4Q7N5",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "destination": "${data.destination}",
+                    "theme": "${data.theme}",
+                    "dates": "${data.dates}",
+                    "budget": "${data.budget}",
+                    "followup": "${data.followup}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

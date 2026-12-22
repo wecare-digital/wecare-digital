@@ -1,0 +1,2381 @@
+[
+  {
+    "number": 21,
+    "category": "Legal",
+    "path": "/dastavez/legal/drafting",
+    "title": "Legal Drafting",
+    "example": "Prepare a draft agreement",
+    "heading": "Drafting enquiry",
+    "scope": "Reference and drafting support only; independent legal review needed.",
+    "flowName": "21-WA-WD-Legal-Drafting",
+    "flowId": "30349714747945511",
+    "sku": "Z153O1IK",
+    "skuKind": "reference",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "type",
+        "label": "Document type",
+        "hint": "Agreement, notice or other"
+      },
+      {
+        "key": "jurisdiction",
+        "label": "Jurisdiction",
+        "hint": "State or country"
+      },
+      {
+        "key": "purpose",
+        "label": "Drafting purpose",
+        "hint": "General context, no confidential details"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "deadline",
+        "label": "Deadline",
+        "hint": "Optional date"
+      },
+      {
+        "key": "language",
+        "label": "Language",
+        "hint": "Preferred language"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Legal Drafting",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Legal Drafting"
+              },
+              {
+                "type": "TextBody",
+                "text": "Reference and drafting support only; independent legal review needed."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Prepare a draft agreement",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Drafting enquiry"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "type",
+                    "label": "Document type",
+                    "required": true,
+                    "helper-text": "Agreement, notice or other"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "jurisdiction",
+                    "label": "Jurisdiction",
+                    "required": true,
+                    "helper-text": "State or country"
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "purpose",
+                    "label": "Drafting purpose",
+                    "required": true,
+                    "helper-text": "General context, no confidential details",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "type": "${form.type}",
+                        "jurisdiction": "${form.jurisdiction}",
+                        "purpose": "${form.purpose}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "jurisdiction": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "deadline",
+                    "label": "Deadline",
+                    "required": false,
+                    "helper-text": "Optional date"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "language",
+                    "label": "Language",
+                    "required": false,
+                    "helper-text": "Preferred language"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "type": "${data.type}",
+                        "jurisdiction": "${data.jurisdiction}",
+                        "purpose": "${data.purpose}",
+                        "deadline": "${form.deadline}",
+                        "language": "${form.language}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "jurisdiction": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "deadline": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "language": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Document type"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.type}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Jurisdiction"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.jurisdiction}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Drafting purpose"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.purpose}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Deadline"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.deadline}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Language"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.language}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "type": "${data.type}",
+                    "jurisdiction": "${data.jurisdiction}",
+                    "purpose": "${data.purpose}",
+                    "deadline": "${data.deadline}",
+                    "language": "${data.language}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "jurisdiction": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "deadline": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "language": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Reference and drafting support only; independent legal review needed."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "30349714747945511",
+                    "sku": "Z153O1IK",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "type": "${data.type}",
+                    "jurisdiction": "${data.jurisdiction}",
+                    "purpose": "${data.purpose}",
+                    "deadline": "${data.deadline}",
+                    "language": "${data.language}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 22,
+    "category": "Legal",
+    "path": "/dastavez/legal/case-status",
+    "title": "Legal Case Status",
+    "example": "Find a public case status",
+    "heading": "Case lookup",
+    "scope": "Use official case status sources; no private identifiers.",
+    "flowName": "22-WA-WD-Legal-Case-Status",
+    "flowId": "1470084474834935",
+    "sku": "Z0LY2WFY",
+    "skuKind": "reference",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "court",
+        "label": "Court or tribunal",
+        "hint": "Court name"
+      },
+      {
+        "key": "case_ref",
+        "label": "Public case ref",
+        "hint": "CNR or public case number"
+      },
+      {
+        "key": "year",
+        "label": "Case year",
+        "hint": "YYYY"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "state",
+        "label": "State",
+        "hint": "Optional state"
+      },
+      {
+        "key": "question",
+        "label": "Question",
+        "hint": "What status is needed"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Legal Case Status",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Legal Case Status"
+              },
+              {
+                "type": "TextBody",
+                "text": "Use official case status sources; no private identifiers."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Find a public case status",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Case lookup"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "court",
+                    "label": "Court or tribunal",
+                    "required": true,
+                    "helper-text": "Court name"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "case_ref",
+                    "label": "Public case ref",
+                    "required": true,
+                    "helper-text": "CNR or public case number"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "year",
+                    "label": "Case year",
+                    "required": true,
+                    "helper-text": "YYYY"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "court": "${form.court}",
+                        "case_ref": "${form.case_ref}",
+                        "year": "${form.year}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "court": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "case_ref": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "year": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "state",
+                    "label": "State",
+                    "required": false,
+                    "helper-text": "Optional state"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "question",
+                    "label": "Question",
+                    "required": false,
+                    "helper-text": "What status is needed"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "court": "${data.court}",
+                        "case_ref": "${data.case_ref}",
+                        "year": "${data.year}",
+                        "state": "${form.state}",
+                        "question": "${form.question}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "court": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "case_ref": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "year": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "state": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "question": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Court or tribunal"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.court}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Public case ref"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.case_ref}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Case year"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.year}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "State"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.state}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Question"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.question}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "court": "${data.court}",
+                    "case_ref": "${data.case_ref}",
+                    "year": "${data.year}",
+                    "state": "${data.state}",
+                    "question": "${data.question}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "court": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "case_ref": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "year": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "state": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "question": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Use official case status sources; no private identifiers."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1470084474834935",
+                    "sku": "Z0LY2WFY",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "court": "${data.court}",
+                    "case_ref": "${data.case_ref}",
+                    "year": "${data.year}",
+                    "state": "${data.state}",
+                    "question": "${data.question}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 23,
+    "category": "Legal",
+    "path": "/dastavez/legal/case-law",
+    "title": "Legal Case Law",
+    "example": "Find judgments on contract disputes",
+    "heading": "Case-law lookup",
+    "scope": "Reference search only; not legal advice.",
+    "flowName": "23-WA-WD-Legal-Case-Law",
+    "flowId": "1521900946525306",
+    "sku": "Z1NIUEZ8",
+    "skuKind": "reference",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "topic",
+        "label": "Legal topic",
+        "hint": "Keywords"
+      },
+      {
+        "key": "court",
+        "label": "Court",
+        "hint": "Court or jurisdiction"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "citation",
+        "label": "Citation",
+        "hint": "Optional public case reference"
+      },
+      {
+        "key": "period",
+        "label": "Date range",
+        "hint": "Optional years"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Legal Case Law",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Legal Case Law"
+              },
+              {
+                "type": "TextBody",
+                "text": "Reference search only; not legal advice."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Find judgments on contract disputes",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Case-law lookup"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "topic",
+                    "label": "Legal topic",
+                    "required": true,
+                    "helper-text": "Keywords"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "court",
+                    "label": "Court",
+                    "required": true,
+                    "helper-text": "Court or jurisdiction"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "topic": "${form.topic}",
+                        "court": "${form.court}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "court": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "citation",
+                    "label": "Citation",
+                    "required": false,
+                    "helper-text": "Optional public case reference"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "period",
+                    "label": "Date range",
+                    "required": false,
+                    "helper-text": "Optional years"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "topic": "${data.topic}",
+                        "court": "${data.court}",
+                        "citation": "${form.citation}",
+                        "period": "${form.period}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "court": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "citation": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "period": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Legal topic"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.topic}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Court"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.court}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Citation"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.citation}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Date range"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.period}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "topic": "${data.topic}",
+                    "court": "${data.court}",
+                    "citation": "${data.citation}",
+                    "period": "${data.period}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "court": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "citation": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "period": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Reference search only; not legal advice."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1521900946525306",
+                    "sku": "Z1NIUEZ8",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "topic": "${data.topic}",
+                    "court": "${data.court}",
+                    "citation": "${data.citation}",
+                    "period": "${data.period}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 24,
+    "category": "Legal",
+    "path": "/dastavez/legal/sections",
+    "title": "Legal Sections",
+    "example": "Find the text of a statutory section",
+    "heading": "Legislation lookup",
+    "scope": "Use official legislation; verify version.",
+    "flowName": "24-WA-WD-Legal-Sections",
+    "flowId": "1149399684553224",
+    "sku": "Z03CSIST",
+    "skuKind": "reference",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "statute",
+        "label": "Act or statute",
+        "hint": "Name of law"
+      },
+      {
+        "key": "section",
+        "label": "Section number",
+        "hint": "Section or rule"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "jurisdiction",
+        "label": "Jurisdiction",
+        "hint": "Optional state"
+      },
+      {
+        "key": "version",
+        "label": "As-of date",
+        "hint": "Optional date"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Legal Sections",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Legal Sections"
+              },
+              {
+                "type": "TextBody",
+                "text": "Use official legislation; verify version."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Find the text of a statutory section",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Legislation lookup"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "statute",
+                    "label": "Act or statute",
+                    "required": true,
+                    "helper-text": "Name of law"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "section",
+                    "label": "Section number",
+                    "required": true,
+                    "helper-text": "Section or rule"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "statute": "${form.statute}",
+                        "section": "${form.section}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "statute": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "section": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "jurisdiction",
+                    "label": "Jurisdiction",
+                    "required": false,
+                    "helper-text": "Optional state"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "version",
+                    "label": "As-of date",
+                    "required": false,
+                    "helper-text": "Optional date"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "statute": "${data.statute}",
+                        "section": "${data.section}",
+                        "jurisdiction": "${form.jurisdiction}",
+                        "version": "${form.version}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "statute": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "section": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "jurisdiction": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "version": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Act or statute"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.statute}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Section number"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.section}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Jurisdiction"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.jurisdiction}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "As-of date"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.version}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "statute": "${data.statute}",
+                    "section": "${data.section}",
+                    "jurisdiction": "${data.jurisdiction}",
+                    "version": "${data.version}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "statute": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "section": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "jurisdiction": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "version": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Use official legislation; verify version."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1149399684553224",
+                    "sku": "Z03CSIST",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "statute": "${data.statute}",
+                    "section": "${data.section}",
+                    "jurisdiction": "${data.jurisdiction}",
+                    "version": "${data.version}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 25,
+    "category": "Legal",
+    "path": "/dastavez/legal/legal-dictionary",
+    "title": "Legal Dictionary",
+    "example": "Explain a legal term",
+    "heading": "Term lookup",
+    "scope": "Plain-language reference, not legal advice.",
+    "flowName": "25-WA-WD-Legal-Legal-Dictionary",
+    "flowId": "2171245660849474",
+    "sku": "Z0VEC85X",
+    "skuKind": "reference",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "term",
+        "label": "Legal term",
+        "hint": "Word or phrase"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "context",
+        "label": "Context",
+        "hint": "Optional general use"
+      },
+      {
+        "key": "language",
+        "label": "Language",
+        "hint": "Preferred language"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Legal Dictionary",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Legal Dictionary"
+              },
+              {
+                "type": "TextBody",
+                "text": "Plain-language reference, not legal advice."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Explain a legal term",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Term lookup"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "term",
+                    "label": "Legal term",
+                    "required": true,
+                    "helper-text": "Word or phrase"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "term": "${form.term}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "term": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "context",
+                    "label": "Context",
+                    "required": false,
+                    "helper-text": "Optional general use",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "language",
+                    "label": "Language",
+                    "required": false,
+                    "helper-text": "Preferred language"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "term": "${data.term}",
+                        "context": "${form.context}",
+                        "language": "${form.language}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "term": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "context": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "language": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Legal term"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.term}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Context"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.context}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Language"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.language}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "term": "${data.term}",
+                    "context": "${data.context}",
+                    "language": "${data.language}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "term": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "context": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "language": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Plain-language reference, not legal advice."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "2171245660849474",
+                    "sku": "Z0VEC85X",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "term": "${data.term}",
+                    "context": "${data.context}",
+                    "language": "${data.language}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 26,
+    "category": "Legal",
+    "path": "/dastavez/legal/templates",
+    "title": "Legal Template",
+    "example": "Find a document template",
+    "heading": "Template enquiry",
+    "scope": "Template only; not a substitute for independent review.",
+    "flowName": "26-WA-WD-Legal-Template",
+    "flowId": "1517753790264756",
+    "sku": "Z1TOOCX4",
+    "skuKind": "reference",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "type",
+        "label": "Template type",
+        "hint": "Notice, agreement or other"
+      },
+      {
+        "key": "jurisdiction",
+        "label": "Jurisdiction",
+        "hint": "State or country"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "language",
+        "label": "Language",
+        "hint": "Preferred language"
+      },
+      {
+        "key": "purpose",
+        "label": "Purpose",
+        "hint": "General context"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Legal Template",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Legal Template"
+              },
+              {
+                "type": "TextBody",
+                "text": "Template only; not a substitute for independent review."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Find a document template",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Template enquiry"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "type",
+                    "label": "Template type",
+                    "required": true,
+                    "helper-text": "Notice, agreement or other"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "jurisdiction",
+                    "label": "Jurisdiction",
+                    "required": true,
+                    "helper-text": "State or country"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "type": "${form.type}",
+                        "jurisdiction": "${form.jurisdiction}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "jurisdiction": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "language",
+                    "label": "Language",
+                    "required": false,
+                    "helper-text": "Preferred language"
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "purpose",
+                    "label": "Purpose",
+                    "required": false,
+                    "helper-text": "General context",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "type": "${data.type}",
+                        "jurisdiction": "${data.jurisdiction}",
+                        "language": "${form.language}",
+                        "purpose": "${form.purpose}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "jurisdiction": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "language": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Template type"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.type}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Jurisdiction"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.jurisdiction}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Language"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.language}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Purpose"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.purpose}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "type": "${data.type}",
+                    "jurisdiction": "${data.jurisdiction}",
+                    "language": "${data.language}",
+                    "purpose": "${data.purpose}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "jurisdiction": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "language": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Template only; not a substitute for independent review."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1517753790264756",
+                    "sku": "Z1TOOCX4",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "type": "${data.type}",
+                    "jurisdiction": "${data.jurisdiction}",
+                    "language": "${data.language}",
+                    "purpose": "${data.purpose}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

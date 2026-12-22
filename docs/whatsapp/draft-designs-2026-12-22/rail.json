@@ -1,0 +1,3723 @@
+[
+  {
+    "number": 8,
+    "category": "Rail",
+    "path": "/elsewhere/rail/pnr-status",
+    "title": "PNR Status",
+    "example": "Check a reservation PNR",
+    "heading": "Reservation enquiry",
+    "scope": "RailCore integration required; reference SKU only, no result promised.",
+    "flowName": "8-WA-WD-Rail-PNR-Status",
+    "flowId": "1171298055713692",
+    "sku": "Z0WQIWIH",
+    "skuKind": "reference",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "pnr",
+        "label": "PNR number",
+        "hint": "10 digits, no ticket photo"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "notes",
+        "label": "Additional detail",
+        "hint": "Optional question"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation",
+      "RailCore integration not yet active"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "PNR Status",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "PNR Status"
+              },
+              {
+                "type": "TextBody",
+                "text": "No result promised."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Check a reservation PNR",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Reservation enquiry"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "pnr",
+                    "label": "PNR number",
+                    "required": true,
+                    "helper-text": "10 digits, no ticket photo"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "pnr": "${form.pnr}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "pnr": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "notes",
+                    "label": "Additional detail",
+                    "required": false,
+                    "helper-text": "Optional question",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "pnr": "${data.pnr}",
+                        "notes": "${form.notes}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "pnr": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "notes": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "PNR number"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.pnr}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Additional detail"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.notes}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "pnr": "${data.pnr}",
+                    "notes": "${data.notes}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "pnr": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "notes": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "RailCore integration required; reference SKU only, no result promised."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1171298055713692",
+                    "sku": "Z0WQIWIH",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "pnr": "${data.pnr}",
+                    "notes": "${data.notes}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 9,
+    "category": "Rail",
+    "path": "/elsewhere/rail/live-train-status",
+    "title": "Live Train Status",
+    "example": "Check train 12301 for today",
+    "heading": "Train enquiry",
+    "scope": "RailCore live data integration required; estimates may change.",
+    "flowName": "9-WA-WD-Rail-Live-Train-Status",
+    "flowId": "4591440351001617",
+    "sku": "Z06TB5HA",
+    "skuKind": "reference",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "train",
+        "label": "Train number",
+        "hint": "5 digits"
+      },
+      {
+        "key": "start_date",
+        "label": "Journey start date",
+        "hint": "YYYY-MM-DD"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "station",
+        "label": "Station code",
+        "hint": "Optional station of interest"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation",
+      "RailCore integration not yet active"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Live Train Status",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Live Train Status"
+              },
+              {
+                "type": "TextBody",
+                "text": "Estimates may change."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Check train 12301 for today",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Train enquiry"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "train",
+                    "label": "Train number",
+                    "required": true,
+                    "helper-text": "5 digits"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "start_date",
+                    "label": "Journey start date",
+                    "required": true,
+                    "helper-text": "YYYY-MM-DD"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "train": "${form.train}",
+                        "start_date": "${form.start_date}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "train": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "start_date": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "station",
+                    "label": "Station code",
+                    "required": false,
+                    "helper-text": "Optional station of interest"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "train": "${data.train}",
+                        "start_date": "${data.start_date}",
+                        "station": "${form.station}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "train": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "start_date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "station": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Train number"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.train}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Journey start date"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.start_date}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Station code"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.station}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "train": "${data.train}",
+                    "start_date": "${data.start_date}",
+                    "station": "${data.station}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "train": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "start_date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "station": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "RailCore live data integration required; estimates may change."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "4591440351001617",
+                    "sku": "Z06TB5HA",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "train": "${data.train}",
+                    "start_date": "${data.start_date}",
+                    "station": "${data.station}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 10,
+    "category": "Rail",
+    "path": "/elsewhere/rail/seat-availability",
+    "title": "Seat Availability",
+    "example": "Check availability from HWH to NDLS",
+    "heading": "Seat enquiry",
+    "scope": "RailCore integration required; not a reservation.",
+    "flowName": "10-WA-WD-Rail-Seat-Availability",
+    "flowId": "1170688858786857",
+    "sku": "Z1057DW7",
+    "skuKind": "reference",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "train",
+        "label": "Train number",
+        "hint": "5 digits"
+      },
+      {
+        "key": "from",
+        "label": "From station",
+        "hint": "Station code or name"
+      },
+      {
+        "key": "to",
+        "label": "To station",
+        "hint": "Station code or name"
+      },
+      {
+        "key": "date",
+        "label": "Journey date",
+        "hint": "YYYY-MM-DD"
+      },
+      {
+        "key": "class",
+        "label": "Travel class",
+        "hint": "SL, 3A, 2A, 1A, CC or other"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "quota",
+        "label": "Quota",
+        "hint": "General, Tatkal or other"
+      },
+      {
+        "key": "party",
+        "label": "Passengers",
+        "hint": "Optional count"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation",
+      "RailCore integration not yet active"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Seat Availability",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Seat Availability"
+              },
+              {
+                "type": "TextBody",
+                "text": "Not a reservation."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Check availability from HWH to NDLS",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Seat enquiry"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "train",
+                    "label": "Train number",
+                    "required": true,
+                    "helper-text": "5 digits"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "from",
+                    "label": "From station",
+                    "required": true,
+                    "helper-text": "Station code or name"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "to",
+                    "label": "To station",
+                    "required": true,
+                    "helper-text": "Station code or name"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "date",
+                    "label": "Journey date",
+                    "required": true,
+                    "helper-text": "YYYY-MM-DD"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "class",
+                    "label": "Travel class",
+                    "required": true,
+                    "helper-text": "SL, 3A, 2A, 1A, CC or other"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "train": "${form.train}",
+                        "from": "${form.from}",
+                        "to": "${form.to}",
+                        "date": "${form.date}",
+                        "class": "${form.class}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "train": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "from": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "to": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "class": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "quota",
+                    "label": "Quota",
+                    "required": false,
+                    "helper-text": "General, Tatkal or other"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "party",
+                    "label": "Passengers",
+                    "required": false,
+                    "helper-text": "Optional count"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "train": "${data.train}",
+                        "from": "${data.from}",
+                        "to": "${data.to}",
+                        "date": "${data.date}",
+                        "class": "${data.class}",
+                        "quota": "${form.quota}",
+                        "party": "${form.party}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "train": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "from": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "to": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "class": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "quota": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Train number"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.train}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "From station"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.from}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "To station"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.to}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Journey date"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.date}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Travel class"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.class}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Quota"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.quota}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Passengers"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.party}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "train": "${data.train}",
+                    "from": "${data.from}",
+                    "to": "${data.to}",
+                    "date": "${data.date}",
+                    "class": "${data.class}",
+                    "quota": "${data.quota}",
+                    "party": "${data.party}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "train": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "from": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "to": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "class": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "quota": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "RailCore integration required; not a reservation."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1170688858786857",
+                    "sku": "Z1057DW7",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "train": "${data.train}",
+                    "from": "${data.from}",
+                    "to": "${data.to}",
+                    "date": "${data.date}",
+                    "class": "${data.class}",
+                    "quota": "${data.quota}",
+                    "party": "${data.party}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 11,
+    "category": "Rail",
+    "path": "/elsewhere/rail/trains-between-stations",
+    "title": "Trains Between Stations",
+    "example": "Find trains from Kolkata to Delhi",
+    "heading": "Route enquiry",
+    "scope": "RailCore integration required; not a reservation.",
+    "flowName": "11-WA-WD-Rail-Trains-Between-Stations",
+    "flowId": "1256749710509578",
+    "sku": "Z1T589UG",
+    "skuKind": "reference",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "from",
+        "label": "From station",
+        "hint": "Station code or name"
+      },
+      {
+        "key": "to",
+        "label": "To station",
+        "hint": "Station code or name"
+      },
+      {
+        "key": "date",
+        "label": "Journey date",
+        "hint": "YYYY-MM-DD"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "time",
+        "label": "Departure window",
+        "hint": "Optional time"
+      },
+      {
+        "key": "class",
+        "label": "Travel class",
+        "hint": "Optional preferred class"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation",
+      "RailCore integration not yet active"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Trains Between Stations",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Trains Between Stations"
+              },
+              {
+                "type": "TextBody",
+                "text": "Not a reservation."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Find trains from Kolkata to Delhi",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Route enquiry"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "from",
+                    "label": "From station",
+                    "required": true,
+                    "helper-text": "Station code or name"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "to",
+                    "label": "To station",
+                    "required": true,
+                    "helper-text": "Station code or name"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "date",
+                    "label": "Journey date",
+                    "required": true,
+                    "helper-text": "YYYY-MM-DD"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "from": "${form.from}",
+                        "to": "${form.to}",
+                        "date": "${form.date}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "from": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "to": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "time",
+                    "label": "Departure window",
+                    "required": false,
+                    "helper-text": "Optional time"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "class",
+                    "label": "Travel class",
+                    "required": false,
+                    "helper-text": "Optional preferred class"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "from": "${data.from}",
+                        "to": "${data.to}",
+                        "date": "${data.date}",
+                        "time": "${form.time}",
+                        "class": "${form.class}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "from": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "to": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "time": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "class": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "From station"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.from}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "To station"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.to}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Journey date"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.date}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Departure window"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.time}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Travel class"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.class}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "from": "${data.from}",
+                    "to": "${data.to}",
+                    "date": "${data.date}",
+                    "time": "${data.time}",
+                    "class": "${data.class}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "from": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "to": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "time": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "class": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "RailCore integration required; not a reservation."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1256749710509578",
+                    "sku": "Z1T589UG",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "from": "${data.from}",
+                    "to": "${data.to}",
+                    "date": "${data.date}",
+                    "time": "${data.time}",
+                    "class": "${data.class}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 12,
+    "category": "Rail",
+    "path": "/elsewhere/rail/train-schedule",
+    "title": "Train Schedule",
+    "example": "Show the timetable for train 12301",
+    "heading": "Timetable enquiry",
+    "scope": "RailCore integration required; schedule subject to change.",
+    "flowName": "12-WA-WD-Rail-Train-Schedule",
+    "flowId": "1398954112200439",
+    "sku": "Z05PE1N8",
+    "skuKind": "reference",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "train",
+        "label": "Train number",
+        "hint": "5 digits"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "station",
+        "label": "Station code",
+        "hint": "Optional stop"
+      },
+      {
+        "key": "date",
+        "label": "Journey date",
+        "hint": "Optional YYYY-MM-DD"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation",
+      "RailCore integration not yet active"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Train Schedule",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Train Schedule"
+              },
+              {
+                "type": "TextBody",
+                "text": "Schedule subject to change."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Show the timetable for train 12301",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Timetable enquiry"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "train",
+                    "label": "Train number",
+                    "required": true,
+                    "helper-text": "5 digits"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "train": "${form.train}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "train": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "station",
+                    "label": "Station code",
+                    "required": false,
+                    "helper-text": "Optional stop"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "date",
+                    "label": "Journey date",
+                    "required": false,
+                    "helper-text": "Optional YYYY-MM-DD"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "train": "${data.train}",
+                        "station": "${form.station}",
+                        "date": "${form.date}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "train": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "station": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Train number"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.train}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Station code"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.station}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Journey date"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.date}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "train": "${data.train}",
+                    "station": "${data.station}",
+                    "date": "${data.date}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "train": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "station": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "RailCore integration required; schedule subject to change."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1398954112200439",
+                    "sku": "Z05PE1N8",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "train": "${data.train}",
+                    "station": "${data.station}",
+                    "date": "${data.date}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 13,
+    "category": "Rail",
+    "path": "/elsewhere/rail/train-fare",
+    "title": "Train Fare",
+    "example": "Check fare for train 12301",
+    "heading": "Fare enquiry",
+    "scope": "RailCore integration required; fares indicative, no ticket purchase.",
+    "flowName": "13-WA-WD-Rail-Train-Fare",
+    "flowId": "1741800247427467",
+    "sku": "Z0XNQHTL",
+    "skuKind": "reference",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "train",
+        "label": "Train number",
+        "hint": "5 digits"
+      },
+      {
+        "key": "from",
+        "label": "From station",
+        "hint": "Station code or name"
+      },
+      {
+        "key": "to",
+        "label": "To station",
+        "hint": "Station code or name"
+      },
+      {
+        "key": "date",
+        "label": "Journey date",
+        "hint": "YYYY-MM-DD"
+      },
+      {
+        "key": "class",
+        "label": "Travel class",
+        "hint": "SL, 3A, 2A, 1A or other"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "quota",
+        "label": "Quota",
+        "hint": "General, Tatkal or other"
+      },
+      {
+        "key": "party",
+        "label": "Passengers",
+        "hint": "Optional passenger count"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation",
+      "RailCore integration not yet active"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Train Fare",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Train Fare"
+              },
+              {
+                "type": "TextBody",
+                "text": "Fares indicative, no ticket purchase."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Check fare for train 12301",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Fare enquiry"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "train",
+                    "label": "Train number",
+                    "required": true,
+                    "helper-text": "5 digits"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "from",
+                    "label": "From station",
+                    "required": true,
+                    "helper-text": "Station code or name"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "to",
+                    "label": "To station",
+                    "required": true,
+                    "helper-text": "Station code or name"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "date",
+                    "label": "Journey date",
+                    "required": true,
+                    "helper-text": "YYYY-MM-DD"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "class",
+                    "label": "Travel class",
+                    "required": true,
+                    "helper-text": "SL, 3A, 2A, 1A or other"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "train": "${form.train}",
+                        "from": "${form.from}",
+                        "to": "${form.to}",
+                        "date": "${form.date}",
+                        "class": "${form.class}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "train": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "from": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "to": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "class": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "quota",
+                    "label": "Quota",
+                    "required": false,
+                    "helper-text": "General, Tatkal or other"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "party",
+                    "label": "Passengers",
+                    "required": false,
+                    "helper-text": "Optional passenger count"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "train": "${data.train}",
+                        "from": "${data.from}",
+                        "to": "${data.to}",
+                        "date": "${data.date}",
+                        "class": "${data.class}",
+                        "quota": "${form.quota}",
+                        "party": "${form.party}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "train": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "from": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "to": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "class": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "quota": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Train number"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.train}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "From station"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.from}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "To station"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.to}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Journey date"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.date}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Travel class"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.class}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Quota"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.quota}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Passengers"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.party}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "train": "${data.train}",
+                    "from": "${data.from}",
+                    "to": "${data.to}",
+                    "date": "${data.date}",
+                    "class": "${data.class}",
+                    "quota": "${data.quota}",
+                    "party": "${data.party}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "train": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "from": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "to": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "class": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "quota": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "RailCore integration required; fares indicative, no ticket purchase."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1741800247427467",
+                    "sku": "Z0XNQHTL",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "train": "${data.train}",
+                    "from": "${data.from}",
+                    "to": "${data.to}",
+                    "date": "${data.date}",
+                    "class": "${data.class}",
+                    "quota": "${data.quota}",
+                    "party": "${data.party}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 14,
+    "category": "Rail",
+    "path": "/elsewhere/rail/live-station-status",
+    "title": "Live Station Status",
+    "example": "Check arrivals at Howrah",
+    "heading": "Station enquiry",
+    "scope": "RailCore integration required; timings are estimates.",
+    "flowName": "14-WA-WD-Rail-Live-Station-Status",
+    "flowId": "1071039882687633",
+    "sku": "Z15SAAV0",
+    "skuKind": "reference",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "station",
+        "label": "Station code",
+        "hint": "Station code or name"
+      },
+      {
+        "key": "window",
+        "label": "Time window",
+        "hint": "Desired next hours"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "direction",
+        "label": "Preference",
+        "hint": "Arrivals, departures or both"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation",
+      "RailCore integration not yet active"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Live Station Status",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Live Station Status"
+              },
+              {
+                "type": "TextBody",
+                "text": "Timings are estimates."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Check arrivals at Howrah",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Station enquiry"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "station",
+                    "label": "Station code",
+                    "required": true,
+                    "helper-text": "Station code or name"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "window",
+                    "label": "Time window",
+                    "required": true,
+                    "helper-text": "Desired next hours"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "station": "${form.station}",
+                        "window": "${form.window}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "station": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "window": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "direction",
+                    "label": "Preference",
+                    "required": false,
+                    "helper-text": "Arrivals, departures or both"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "station": "${data.station}",
+                        "window": "${data.window}",
+                        "direction": "${form.direction}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "station": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "window": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "direction": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Station code"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.station}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Time window"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.window}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Preference"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.direction}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "station": "${data.station}",
+                    "window": "${data.window}",
+                    "direction": "${data.direction}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "station": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "window": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "direction": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "RailCore integration required; timings are estimates."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1071039882687633",
+                    "sku": "Z15SAAV0",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "station": "${data.station}",
+                    "window": "${data.window}",
+                    "direction": "${data.direction}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 15,
+    "category": "Rail",
+    "path": "/elsewhere/rail/coach-position",
+    "title": "Coach Position",
+    "example": "Find coach B2 for train 12301",
+    "heading": "Coach enquiry",
+    "scope": "RailCore integration required; platform and coach position may change.",
+    "flowName": "15-WA-WD-Rail-Coach-Position",
+    "flowId": "1828457675112181",
+    "sku": "Z1FNFAV6",
+    "skuKind": "reference",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "train",
+        "label": "Train number",
+        "hint": "5 digits"
+      },
+      {
+        "key": "station",
+        "label": "Station code",
+        "hint": "Boarding station"
+      },
+      {
+        "key": "date",
+        "label": "Journey date",
+        "hint": "YYYY-MM-DD"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "coach",
+        "label": "Coach number",
+        "hint": "Example B2"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation",
+      "RailCore integration not yet active"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Coach Position",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Coach Position"
+              },
+              {
+                "type": "TextBody",
+                "text": "Platform and coach position may change."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Find coach B2 for train 12301",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Coach enquiry"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "train",
+                    "label": "Train number",
+                    "required": true,
+                    "helper-text": "5 digits"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "station",
+                    "label": "Station code",
+                    "required": true,
+                    "helper-text": "Boarding station"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "date",
+                    "label": "Journey date",
+                    "required": true,
+                    "helper-text": "YYYY-MM-DD"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "train": "${form.train}",
+                        "station": "${form.station}",
+                        "date": "${form.date}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "train": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "station": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "coach",
+                    "label": "Coach number",
+                    "required": false,
+                    "helper-text": "Example B2"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "train": "${data.train}",
+                        "station": "${data.station}",
+                        "date": "${data.date}",
+                        "coach": "${form.coach}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "train": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "station": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "coach": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Train number"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.train}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Station code"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.station}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Journey date"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.date}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Coach number"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.coach}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "train": "${data.train}",
+                    "station": "${data.station}",
+                    "date": "${data.date}",
+                    "coach": "${data.coach}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "train": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "station": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "coach": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "RailCore integration required; platform and coach position may change."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1828457675112181",
+                    "sku": "Z1FNFAV6",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "train": "${data.train}",
+                    "station": "${data.station}",
+                    "date": "${data.date}",
+                    "coach": "${data.coach}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 16,
+    "category": "Rail",
+    "path": "/elsewhere/rail",
+    "title": "Rail Journey Planner",
+    "example": "Plan a rail trip from Kolkata to Delhi",
+    "heading": "Journey plan",
+    "scope": "Planning fee excludes tickets; RailCore lookup pending.",
+    "flowName": "16-WA-WD-Rail-Journey-Planner",
+    "flowId": "1860759518472986",
+    "sku": "ERL5K8Q2",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "elsewhere-rail",
+      "sku": "ERL5K8Q2",
+      "referenceSku": "Z1L06DYN",
+      "status": "registered",
+      "totalPayablePaise": 65361
+    },
+    "details": [
+      {
+        "key": "origin",
+        "label": "Starting station",
+        "hint": "Station code or city"
+      },
+      {
+        "key": "destination",
+        "label": "Destination",
+        "hint": "Station code or city"
+      },
+      {
+        "key": "date",
+        "label": "Journey date",
+        "hint": "YYYY-MM-DD"
+      },
+      {
+        "key": "party",
+        "label": "Travellers",
+        "hint": "Number of passengers"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "class",
+        "label": "Travel class",
+        "hint": "Preferred class"
+      },
+      {
+        "key": "budget",
+        "label": "Budget",
+        "hint": "Amount and currency"
+      },
+      {
+        "key": "connections",
+        "label": "Connections",
+        "hint": "Direct or changes allowed"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation",
+      "RailCore integration not yet active"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Rail Journey Planner",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Rail Journey Planner"
+              },
+              {
+                "type": "TextBody",
+                "text": "Planning fee excludes tickets; Train information will be checked separately."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Plan a rail trip from Kolkata to Delhi",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Journey plan"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "origin",
+                    "label": "Starting station",
+                    "required": true,
+                    "helper-text": "Station code or city"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "destination",
+                    "label": "Destination",
+                    "required": true,
+                    "helper-text": "Station code or city"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "date",
+                    "label": "Journey date",
+                    "required": true,
+                    "helper-text": "YYYY-MM-DD"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "party",
+                    "label": "Travellers",
+                    "required": true,
+                    "helper-text": "Number of passengers"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "origin": "${form.origin}",
+                        "destination": "${form.destination}",
+                        "date": "${form.date}",
+                        "party": "${form.party}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "origin": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "class",
+                    "label": "Travel class",
+                    "required": false,
+                    "helper-text": "Preferred class"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "budget",
+                    "label": "Budget",
+                    "required": false,
+                    "helper-text": "Amount and currency"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "connections",
+                    "label": "Connections",
+                    "required": false,
+                    "helper-text": "Direct or changes allowed"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "origin": "${data.origin}",
+                        "destination": "${data.destination}",
+                        "date": "${data.date}",
+                        "party": "${data.party}",
+                        "class": "${form.class}",
+                        "budget": "${form.budget}",
+                        "connections": "${form.connections}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "origin": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "class": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "budget": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "connections": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Starting station"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.origin}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Destination"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.destination}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Journey date"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.date}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Travellers"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.party}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Travel class"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.class}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Budget"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.budget}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Connections"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.connections}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "origin": "${data.origin}",
+                    "destination": "${data.destination}",
+                    "date": "${data.date}",
+                    "party": "${data.party}",
+                    "class": "${data.class}",
+                    "budget": "${data.budget}",
+                    "connections": "${data.connections}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "origin": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "destination": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "party": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "class": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "budget": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "connections": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Planning fee excludes tickets; RailCore lookup pending."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1860759518472986",
+                    "sku": "ERL5K8Q2",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "origin": "${data.origin}",
+                    "destination": "${data.destination}",
+                    "date": "${data.date}",
+                    "party": "${data.party}",
+                    "class": "${data.class}",
+                    "budget": "${data.budget}",
+                    "connections": "${data.connections}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

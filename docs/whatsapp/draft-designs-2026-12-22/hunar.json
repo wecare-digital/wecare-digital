@@ -1,0 +1,867 @@
+[
+  {
+    "number": 34,
+    "category": "Hunar",
+    "path": "/hunar/kaushal",
+    "title": "Kaushal",
+    "example": "Build business communication skills",
+    "heading": "Learning details",
+    "scope": "Learning guidance; no accredited qualification or job guarantee.",
+    "flowName": "34-WA-WD-Kaushal",
+    "flowId": "2104066696942282",
+    "sku": "KSL9M2Q4",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "hunar-kaushal",
+      "sku": "KSL9M2Q4",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 17011
+    },
+    "details": [
+      {
+        "key": "skill",
+        "label": "Skill goal",
+        "hint": "Skill or subject"
+      },
+      {
+        "key": "level",
+        "label": "Current level",
+        "hint": "Beginner, intermediate or advanced"
+      },
+      {
+        "key": "goal",
+        "label": "Learning outcome",
+        "hint": "What you want to achieve"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "schedule",
+        "label": "Time available",
+        "hint": "Hours per week"
+      },
+      {
+        "key": "language",
+        "label": "Language",
+        "hint": "Preferred language"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Kaushal",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Kaushal"
+              },
+              {
+                "type": "TextBody",
+                "text": "Learning guidance; no accredited qualification or job guarantee."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Build business communication skills",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Learning details"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "skill",
+                    "label": "Skill goal",
+                    "required": true,
+                    "helper-text": "Skill or subject"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "level",
+                    "label": "Current level",
+                    "required": true,
+                    "helper-text": "Beginner, intermediate or advanced"
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "goal",
+                    "label": "Learning outcome",
+                    "required": true,
+                    "helper-text": "What you want to achieve",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "skill": "${form.skill}",
+                        "level": "${form.level}",
+                        "goal": "${form.goal}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "skill": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "level": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "goal": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "schedule",
+                    "label": "Time available",
+                    "required": false,
+                    "helper-text": "Hours per week"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "language",
+                    "label": "Language",
+                    "required": false,
+                    "helper-text": "Preferred language"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "skill": "${data.skill}",
+                        "level": "${data.level}",
+                        "goal": "${data.goal}",
+                        "schedule": "${form.schedule}",
+                        "language": "${form.language}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "skill": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "level": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "goal": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "schedule": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "language": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Skill goal"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.skill}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Current level"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.level}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Learning outcome"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.goal}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Time available"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.schedule}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Language"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.language}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "skill": "${data.skill}",
+                    "level": "${data.level}",
+                    "goal": "${data.goal}",
+                    "schedule": "${data.schedule}",
+                    "language": "${data.language}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "skill": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "level": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "goal": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "schedule": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "language": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Learning guidance; no accredited qualification or job guarantee."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "2104066696942282",
+                    "sku": "KSL9M2Q4",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "skill": "${data.skill}",
+                    "level": "${data.level}",
+                    "goal": "${data.goal}",
+                    "schedule": "${data.schedule}",
+                    "language": "${data.language}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 35,
+    "category": "Hunar",
+    "path": "/hunar/prastuti",
+    "title": "Prastuti",
+    "example": "Improve my CV for a role",
+    "heading": "Presentation details",
+    "scope": "No fabricated credentials; outcomes not guaranteed.",
+    "flowName": "35-WA-WD-Prastuti",
+    "flowId": "2257127545187979",
+    "sku": "PST7K4N2",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "hunar-prastuti",
+      "sku": "PST7K4N2",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 41186
+    },
+    "details": [
+      {
+        "key": "deliverable",
+        "label": "Deliverable",
+        "hint": "CV, profile or pitch deck"
+      },
+      {
+        "key": "target",
+        "label": "Target audience",
+        "hint": "Role or audience"
+      },
+      {
+        "key": "experience",
+        "label": "Experience summary",
+        "hint": "Real experience, without sensitive details"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "language",
+        "label": "Language",
+        "hint": "Preferred language"
+      },
+      {
+        "key": "deadline",
+        "label": "Deadline",
+        "hint": "Optional date"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Prastuti",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Prastuti"
+              },
+              {
+                "type": "TextBody",
+                "text": "No fabricated credentials; outcomes not guaranteed."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Improve my CV for a role",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Presentation details"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "deliverable",
+                    "label": "Deliverable",
+                    "required": true,
+                    "helper-text": "CV, profile or pitch deck"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "target",
+                    "label": "Target audience",
+                    "required": true,
+                    "helper-text": "Role or audience"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "experience",
+                    "label": "Experience summary",
+                    "required": true,
+                    "helper-text": "Real experience, without sensitive details"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "deliverable": "${form.deliverable}",
+                        "target": "${form.target}",
+                        "experience": "${form.experience}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "deliverable": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "target": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "experience": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "language",
+                    "label": "Language",
+                    "required": false,
+                    "helper-text": "Preferred language"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "deadline",
+                    "label": "Deadline",
+                    "required": false,
+                    "helper-text": "Optional date"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "deliverable": "${data.deliverable}",
+                        "target": "${data.target}",
+                        "experience": "${data.experience}",
+                        "language": "${form.language}",
+                        "deadline": "${form.deadline}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "deliverable": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "target": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "experience": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "language": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "deadline": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Deliverable"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.deliverable}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Target audience"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.target}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Experience summary"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.experience}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Language"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.language}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Deadline"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.deadline}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "deliverable": "${data.deliverable}",
+                    "target": "${data.target}",
+                    "experience": "${data.experience}",
+                    "language": "${data.language}",
+                    "deadline": "${data.deadline}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "deliverable": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "target": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "experience": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "language": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "deadline": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "No fabricated credentials; outcomes not guaranteed."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "2257127545187979",
+                    "sku": "PST7K4N2",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "deliverable": "${data.deliverable}",
+                    "target": "${data.target}",
+                    "experience": "${data.experience}",
+                    "language": "${data.language}",
+                    "deadline": "${data.deadline}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

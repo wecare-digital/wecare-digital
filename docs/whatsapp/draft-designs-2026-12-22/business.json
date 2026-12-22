@@ -1,0 +1,832 @@
+[
+  {
+    "number": 38,
+    "category": "Business",
+    "path": "/udyam-bids",
+    "title": "UdyamBids",
+    "example": "Find tenders for IT services",
+    "heading": "Tender search",
+    "scope": "Tender discovery only; verify official bid eligibility and deadlines.",
+    "flowName": "38-WA-WD-UdyamBids",
+    "flowId": "1193004866518216",
+    "sku": "UDB7K4Q9",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "udyam-bids",
+      "sku": "UDB7K4Q9",
+      "referenceSku": "Z0AH0QC7",
+      "status": "registered",
+      "totalPayablePaise": 41186
+    },
+    "details": [
+      {
+        "key": "sector",
+        "label": "Sector",
+        "hint": "Industry or service"
+      },
+      {
+        "key": "region",
+        "label": "Location",
+        "hint": "State or region"
+      },
+      {
+        "key": "keywords",
+        "label": "Keywords",
+        "hint": "Tender subject"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "value",
+        "label": "Value range",
+        "hint": "Optional amount"
+      },
+      {
+        "key": "closing",
+        "label": "Closing date",
+        "hint": "Optional deadline"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "UdyamBids",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "UdyamBids"
+              },
+              {
+                "type": "TextBody",
+                "text": "Tender discovery only; verify official bid eligibility and deadlines."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Find tenders for IT services",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Tender search"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "sector",
+                    "label": "Sector",
+                    "required": true,
+                    "helper-text": "Industry or service"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "region",
+                    "label": "Location",
+                    "required": true,
+                    "helper-text": "State or region"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "keywords",
+                    "label": "Keywords",
+                    "required": true,
+                    "helper-text": "Tender subject"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "sector": "${form.sector}",
+                        "region": "${form.region}",
+                        "keywords": "${form.keywords}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "sector": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "keywords": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "value",
+                    "label": "Value range",
+                    "required": false,
+                    "helper-text": "Optional amount"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "closing",
+                    "label": "Closing date",
+                    "required": false,
+                    "helper-text": "Optional deadline"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "sector": "${data.sector}",
+                        "region": "${data.region}",
+                        "keywords": "${data.keywords}",
+                        "value": "${form.value}",
+                        "closing": "${form.closing}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "sector": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "keywords": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "value": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "closing": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Sector"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.sector}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Location"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.region}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Keywords"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.keywords}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Value range"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.value}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Closing date"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.closing}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "sector": "${data.sector}",
+                    "region": "${data.region}",
+                    "keywords": "${data.keywords}",
+                    "value": "${data.value}",
+                    "closing": "${data.closing}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "sector": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "keywords": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "value": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "closing": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Tender discovery only; verify official bid eligibility and deadlines."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1193004866518216",
+                    "sku": "UDB7K4Q9",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "sector": "${data.sector}",
+                    "region": "${data.region}",
+                    "keywords": "${data.keywords}",
+                    "value": "${data.value}",
+                    "closing": "${data.closing}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 39,
+    "category": "Business",
+    "path": "/get-kosh",
+    "title": "GetKosh",
+    "example": "Ask about GetKosh service",
+    "heading": "Service enquiry",
+    "scope": "Service fee only; not a card balance or stored value.",
+    "flowName": "39-WA-WD-GetKosh",
+    "flowId": "30436512262617218",
+    "sku": "GTK8M5Q2",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "get-kosh",
+      "sku": "GTK8M5Q2",
+      "referenceSku": "Z0ZE0L44",
+      "status": "registered",
+      "totalPayablePaise": 41186
+    },
+    "details": [
+      {
+        "key": "purpose",
+        "label": "Service purpose",
+        "hint": "What help is needed"
+      },
+      {
+        "key": "region",
+        "label": "Location",
+        "hint": "City or state"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "amount",
+        "label": "Amount context",
+        "hint": "Optional amount and currency"
+      },
+      {
+        "key": "notes",
+        "label": "Details",
+        "hint": "Non-sensitive context"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "GetKosh",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "GetKosh"
+              },
+              {
+                "type": "TextBody",
+                "text": "Service fee only; not a card balance or stored value."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Ask about GetKosh service",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Service enquiry"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "purpose",
+                    "label": "Service purpose",
+                    "required": true,
+                    "helper-text": "What help is needed",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "region",
+                    "label": "Location",
+                    "required": true,
+                    "helper-text": "City or state"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "purpose": "${form.purpose}",
+                        "region": "${form.region}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "amount",
+                    "label": "Amount context",
+                    "required": false,
+                    "helper-text": "Optional amount and currency"
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "notes",
+                    "label": "Details",
+                    "required": false,
+                    "helper-text": "Non-sensitive context",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "purpose": "${data.purpose}",
+                        "region": "${data.region}",
+                        "amount": "${form.amount}",
+                        "notes": "${form.notes}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "amount": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "notes": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Service purpose"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.purpose}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Location"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.region}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Amount context"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.amount}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Details"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.notes}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "purpose": "${data.purpose}",
+                    "region": "${data.region}",
+                    "amount": "${data.amount}",
+                    "notes": "${data.notes}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "amount": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "notes": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Service fee only; not a card balance or stored value."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "30436512262617218",
+                    "sku": "GTK8M5Q2",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "purpose": "${data.purpose}",
+                    "region": "${data.region}",
+                    "amount": "${data.amount}",
+                    "notes": "${data.notes}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

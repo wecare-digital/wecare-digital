@@ -1,0 +1,2768 @@
+[
+  {
+    "number": 48,
+    "category": "Requests",
+    "path": "/orders",
+    "title": "Submit Request",
+    "example": "Raise a request for an order",
+    "heading": "Order request",
+    "scope": "Verify order ownership before processing; existing payment logic unchanged.",
+    "flowName": "48-WA-WD-Submit-Request",
+    "flowId": "1582975953885637",
+    "sku": "RSR7M2P9",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "submit-request",
+      "sku": "RSR7M2P9",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 10968
+    },
+    "details": [
+      {
+        "key": "order",
+        "label": "Order reference",
+        "hint": "Existing WECARE.DIGITAL order number"
+      },
+      {
+        "key": "note",
+        "label": "Request details",
+        "hint": "Describe request, max 300 characters"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "deadline",
+        "label": "Deadline",
+        "hint": "Optional date"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation",
+      "owner-bound order/request lookup"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Submit Request",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Submit Request"
+              },
+              {
+                "type": "TextBody",
+                "text": "Verify order ownership before processing; "
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Raise a request for an order",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Order request"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "order",
+                    "label": "Order reference",
+                    "required": true,
+                    "helper-text": "Existing WECARE.DIGITAL order number"
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "note",
+                    "label": "Request details",
+                    "required": true,
+                    "helper-text": "Describe request, max 300 characters",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "order": "${form.order}",
+                        "note": "${form.note}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "order": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "note": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "deadline",
+                    "label": "Deadline",
+                    "required": false,
+                    "helper-text": "Optional date"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "order": "${data.order}",
+                        "note": "${data.note}",
+                        "deadline": "${form.deadline}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "order": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "note": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "deadline": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Order reference"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.order}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Request details"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.note}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Deadline"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.deadline}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "order": "${data.order}",
+                    "note": "${data.note}",
+                    "deadline": "${data.deadline}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "order": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "note": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "deadline": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Verify order ownership before processing; existing payment logic unchanged."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1582975953885637",
+                    "sku": "RSR7M2P9",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "order": "${data.order}",
+                    "note": "${data.note}",
+                    "deadline": "${data.deadline}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 49,
+    "category": "Requests",
+    "path": "/orders",
+    "title": "Request Amendment",
+    "example": "Change details on a request",
+    "heading": "Amendment",
+    "scope": "Verify ownership and acceptance; existing payments preserved.",
+    "flowName": "49-WA-WD-Request-Amendment",
+    "flowId": "1717818846520907",
+    "sku": "RAM5Q8K4",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "request-amendment",
+      "sku": "RAM5Q8K4",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 29099
+    },
+    "details": [
+      {
+        "key": "reference",
+        "label": "Request reference",
+        "hint": "Existing order or request number"
+      },
+      {
+        "key": "change",
+        "label": "Requested change",
+        "hint": "Describe changes, max 300 characters"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "deadline",
+        "label": "Deadline",
+        "hint": "Optional date"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation",
+      "owner-bound order/request lookup"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Request Amendment",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Request Amendment"
+              },
+              {
+                "type": "TextBody",
+                "text": "Verify ownership and acceptance; "
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Change details on a request",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Amendment"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "reference",
+                    "label": "Request reference",
+                    "required": true,
+                    "helper-text": "Existing order or request number"
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "change",
+                    "label": "Requested change",
+                    "required": true,
+                    "helper-text": "Describe changes, max 300 characters",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "reference": "${form.reference}",
+                        "change": "${form.change}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "reference": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "change": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "deadline",
+                    "label": "Deadline",
+                    "required": false,
+                    "helper-text": "Optional date"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "reference": "${data.reference}",
+                        "change": "${data.change}",
+                        "deadline": "${form.deadline}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "reference": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "change": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "deadline": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Request reference"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.reference}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Requested change"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.change}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Deadline"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.deadline}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "reference": "${data.reference}",
+                    "change": "${data.change}",
+                    "deadline": "${data.deadline}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "reference": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "change": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "deadline": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Verify ownership and acceptance; existing payments preserved."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1717818846520907",
+                    "sku": "RAM5Q8K4",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "reference": "${data.reference}",
+                    "change": "${data.change}",
+                    "deadline": "${data.deadline}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 50,
+    "category": "Requests",
+    "path": "/orders",
+    "title": "Drop Docs",
+    "example": "Attach documents to an existing request",
+    "heading": "Document request",
+    "scope": "Secure owner-bound document upload required later; no raw files or passwords in draft.",
+    "flowName": "50-WA-WD-Drop-Docs",
+    "flowId": "4370436156423582",
+    "sku": "RDD9P3M7",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "drop-docs",
+      "sku": "RDD9P3M7",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 29099
+    },
+    "details": [
+      {
+        "key": "reference",
+        "label": "Order reference",
+        "hint": "Existing order or request number"
+      },
+      {
+        "key": "documents",
+        "label": "Document types",
+        "hint": "List document names only"
+      },
+      {
+        "key": "note",
+        "label": "Reason",
+        "hint": "Explain what the documents relate to"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "notes",
+        "label": "Additional details",
+        "hint": "Optional"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation",
+      "owner-bound order/request lookup",
+      "secure upload and scan - not included in static draft"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Drop Docs",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Drop Docs"
+              },
+              {
+                "type": "TextBody",
+                "text": "Secure owner-bound document upload required later; no raw files or passwords here."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Attach documents to an existing request",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Document request"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "reference",
+                    "label": "Order reference",
+                    "required": true,
+                    "helper-text": "Existing order or request number"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "documents",
+                    "label": "Document types",
+                    "required": true,
+                    "helper-text": "List document names only"
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "note",
+                    "label": "Reason",
+                    "required": true,
+                    "helper-text": "Explain what the documents relate to",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "reference": "${form.reference}",
+                        "documents": "${form.documents}",
+                        "note": "${form.note}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "reference": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "documents": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "note": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "notes",
+                    "label": "Additional details",
+                    "required": false,
+                    "helper-text": "Optional",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "reference": "${data.reference}",
+                        "documents": "${data.documents}",
+                        "note": "${data.note}",
+                        "notes": "${form.notes}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "reference": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "documents": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "note": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "notes": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Order reference"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.reference}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Document types"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.documents}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Reason"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.note}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Additional details"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.notes}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "reference": "${data.reference}",
+                    "documents": "${data.documents}",
+                    "note": "${data.note}",
+                    "notes": "${data.notes}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "reference": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "documents": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "note": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "notes": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Secure owner-bound document upload required later; no raw files or passwords in draft."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "4370436156423582",
+                    "sku": "RDD9P3M7",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "reference": "${data.reference}",
+                    "documents": "${data.documents}",
+                    "note": "${data.note}",
+                    "notes": "${data.notes}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 51,
+    "category": "Requests",
+    "path": "/orders",
+    "title": "Track Shipping",
+    "example": "Track my order shipment",
+    "heading": "Shipment enquiry",
+    "scope": "Free; verify ownership and courier status.",
+    "flowName": "51-WA-WD-Track-Shipping",
+    "flowId": "1915311352976462",
+    "sku": "SHT8M5P3",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "FREE",
+    "cataloguePricing": {
+      "slug": "shipments-track",
+      "sku": "SHT8M5P3",
+      "referenceSku": null,
+      "status": "free",
+      "totalPayablePaise": 0
+    },
+    "details": [
+      {
+        "key": "reference",
+        "label": "Order reference",
+        "hint": "Existing WECARE.DIGITAL order or request number"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "tracking",
+        "label": "Tracking reference",
+        "hint": "Optional courier reference"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "owner-bound order/request lookup"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Track Shipping",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Track Shipping"
+              },
+              {
+                "type": "TextBody",
+                "text": "Free; verify ownership and courier status."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Track my order shipment",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Shipment enquiry"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "reference",
+                    "label": "Order reference",
+                    "required": true,
+                    "helper-text": "Existing WECARE.DIGITAL order or request number"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "reference": "${form.reference}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "reference": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "tracking",
+                    "label": "Tracking reference",
+                    "required": false,
+                    "helper-text": "Optional courier reference"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "reference": "${data.reference}",
+                        "tracking": "${form.tracking}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "reference": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "tracking": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Order reference"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.reference}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Tracking reference"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.tracking}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "reference": "${data.reference}",
+                    "tracking": "${data.tracking}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "reference": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "tracking": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Free; verify ownership and courier status."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request is free."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit request",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1915311352976462",
+                    "sku": "SHT8M5P3",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "reference": "${data.reference}",
+                    "tracking": "${data.tracking}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 52,
+    "category": "Requests",
+    "path": "/orders",
+    "title": "Pickup Request",
+    "example": "Arrange pickup of paperwork",
+    "heading": "Pickup details",
+    "scope": "Verify ownership and courier availability; no exact address in draft.",
+    "flowName": "52-WA-WD-Pickup-Request",
+    "flowId": "1182669684213100",
+    "sku": "SHP7Q4N9",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "request-pickup",
+      "sku": "SHP7Q4N9",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 83612
+    },
+    "details": [
+      {
+        "key": "reference",
+        "label": "Order reference",
+        "hint": "Existing order or request number"
+      },
+      {
+        "key": "city",
+        "label": "Pickup city",
+        "hint": "City or postcode"
+      },
+      {
+        "key": "date",
+        "label": "Preferred date",
+        "hint": "YYYY-MM-DD"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "window",
+        "label": "Time window",
+        "hint": "Preferred collection time"
+      },
+      {
+        "key": "notes",
+        "label": "Instructions",
+        "hint": "Optional; address confirmed securely later"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation",
+      "owner-bound order/request lookup"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Pickup Request",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Pickup Request"
+              },
+              {
+                "type": "TextBody",
+                "text": "Verify ownership and courier availability; no exact address here."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Arrange pickup of paperwork",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Pickup details"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "reference",
+                    "label": "Order reference",
+                    "required": true,
+                    "helper-text": "Existing order or request number"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "city",
+                    "label": "Pickup city",
+                    "required": true,
+                    "helper-text": "City or postcode"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "date",
+                    "label": "Preferred date",
+                    "required": true,
+                    "helper-text": "YYYY-MM-DD"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "reference": "${form.reference}",
+                        "city": "${form.city}",
+                        "date": "${form.date}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "reference": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "city": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "window",
+                    "label": "Time window",
+                    "required": false,
+                    "helper-text": "Preferred collection time"
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "notes",
+                    "label": "Instructions",
+                    "required": false,
+                    "helper-text": "Optional; address confirmed securely later",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "reference": "${data.reference}",
+                        "city": "${data.city}",
+                        "date": "${data.date}",
+                        "window": "${form.window}",
+                        "notes": "${form.notes}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "reference": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "city": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "window": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "notes": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Order reference"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.reference}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Pickup city"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.city}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Preferred date"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.date}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Time window"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.window}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Instructions"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.notes}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "reference": "${data.reference}",
+                    "city": "${data.city}",
+                    "date": "${data.date}",
+                    "window": "${data.window}",
+                    "notes": "${data.notes}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "reference": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "city": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "window": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "notes": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Verify ownership and courier availability; no exact address in draft."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1182669684213100",
+                    "sku": "SHP7Q4N9",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "reference": "${data.reference}",
+                    "city": "${data.city}",
+                    "date": "${data.date}",
+                    "window": "${data.window}",
+                    "notes": "${data.notes}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 53,
+    "category": "Requests",
+    "path": "/orders",
+    "title": "Leave Review",
+    "example": "Share feedback about a service",
+    "heading": "Feedback",
+    "scope": "Free and voluntary; no personal details required.",
+    "flowName": "53-WA-WD-Leave-Review",
+    "flowId": "1510021217731471",
+    "sku": "Z0JYT33O",
+    "skuKind": "reference",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "FREE",
+    "cataloguePricing": {
+      "slug": "leave-review",
+      "sku": "Z0JYT33O",
+      "referenceSku": "Z0JYT33O",
+      "status": "free",
+      "totalPayablePaise": 0
+    },
+    "details": [
+      {
+        "key": "topic",
+        "label": "Feedback topic",
+        "hint": "Service, feature or improvement"
+      },
+      {
+        "key": "feedback",
+        "label": "Your feedback",
+        "hint": "Your experience or idea"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "suggestion",
+        "label": "Suggestion",
+        "hint": "Optional improvement"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Leave Review",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Leave Review"
+              },
+              {
+                "type": "TextBody",
+                "text": "Free and voluntary; no personal details required."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Share feedback about a service",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Feedback"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "topic",
+                    "label": "Feedback topic",
+                    "required": true,
+                    "helper-text": "Service, feature or improvement"
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "feedback",
+                    "label": "Your feedback",
+                    "required": true,
+                    "helper-text": "Your experience or idea",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "topic": "${form.topic}",
+                        "feedback": "${form.feedback}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "feedback": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "suggestion",
+                    "label": "Suggestion",
+                    "required": false,
+                    "helper-text": "Optional improvement"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "topic": "${data.topic}",
+                        "feedback": "${data.feedback}",
+                        "suggestion": "${form.suggestion}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "feedback": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "suggestion": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Feedback topic"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.topic}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Your feedback"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.feedback}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Suggestion"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.suggestion}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "topic": "${data.topic}",
+                    "feedback": "${data.feedback}",
+                    "suggestion": "${data.suggestion}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "feedback": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "suggestion": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Free and voluntary; no personal details required."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request is free."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit feedback",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1510021217731471",
+                    "sku": "Z0JYT33O",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "topic": "${data.topic}",
+                    "feedback": "${data.feedback}",
+                    "suggestion": "${data.suggestion}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 54,
+    "category": "Requests",
+    "path": "/orders",
+    "title": "Subscribe",
+    "example": "Update my WECARE.DIGITAL profile",
+    "heading": "Your profile",
+    "scope": "Free profile and optional WhatsApp opt-in; verified sender identity and consent stored by backend, never infer consent.",
+    "flowName": "54-WA-WD-Subscribe",
+    "flowId": "1646535770024206",
+    "sku": "SUB7Q4M2",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "FREE",
+    "cataloguePricing": {
+      "slug": "subscribe",
+      "sku": "SUB7Q4M2",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 8067
+    },
+    "details": [
+      {
+        "key": "full_name",
+        "label": "Full name",
+        "hint": "Name to use for service"
+      },
+      {
+        "key": "consent",
+        "label": "Opt-in preference",
+        "hint": "Select Yes for updates, No to decline."
+      }
+    ],
+    "preferences": [
+      {
+        "key": "company",
+        "label": "Organisation",
+        "hint": "Optional"
+      },
+      {
+        "key": "designation",
+        "label": "Job title",
+        "hint": "Optional"
+      },
+      {
+        "key": "city",
+        "label": "City",
+        "hint": "Optional"
+      },
+      {
+        "key": "country",
+        "label": "Country",
+        "hint": "Optional"
+      },
+      {
+        "key": "interests",
+        "label": "Update interests",
+        "hint": "Optional"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "separate explicit opt-in and consent recording"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Subscribe",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Subscribe"
+              },
+              {
+                "type": "TextBody",
+                "text": "Free profile and optional WhatsApp opt-in; choose whether to receive messages."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Update my WECARE.DIGITAL profile",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Your profile"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "full_name",
+                    "label": "Full name",
+                    "required": true,
+                    "helper-text": "Name to use for service"
+                  },
+                  {
+                    "type": "RadioButtonsGroup",
+                    "name": "consent",
+                    "label": "Opt-in preference",
+                    "required": true,
+                    "data-source": [
+                      {
+                        "id": "YES",
+                        "title": "Yes"
+                      },
+                      {
+                        "id": "NO",
+                        "title": "No"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "full_name": "${form.full_name}",
+                        "consent": "${form.consent}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "full_name": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "consent": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "company",
+                    "label": "Organisation",
+                    "required": false,
+                    "helper-text": "Optional"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "designation",
+                    "label": "Job title",
+                    "required": false,
+                    "helper-text": "Optional"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "city",
+                    "label": "City",
+                    "required": false,
+                    "helper-text": "Optional"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "country",
+                    "label": "Country",
+                    "required": false,
+                    "helper-text": "Optional"
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "interests",
+                    "label": "Update interests",
+                    "required": false,
+                    "helper-text": "Optional",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "full_name": "${data.full_name}",
+                        "consent": "${data.consent}",
+                        "company": "${form.company}",
+                        "designation": "${form.designation}",
+                        "city": "${form.city}",
+                        "country": "${form.country}",
+                        "interests": "${form.interests}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "full_name": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "consent": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "company": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "designation": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "city": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "country": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "interests": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Full name"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.full_name}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Opt-in preference"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.consent}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Organisation"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.company}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Job title"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.designation}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "City"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.city}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Country"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.country}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Update interests"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.interests}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "full_name": "${data.full_name}",
+                    "consent": "${data.consent}",
+                    "company": "${data.company}",
+                    "designation": "${data.designation}",
+                    "city": "${data.city}",
+                    "country": "${data.country}",
+                    "interests": "${data.interests}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "full_name": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "consent": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "company": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "designation": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "city": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "country": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "interests": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Free profile and optional WhatsApp opt-in; verified sender identity and consent stored by backend, never infer consent."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request is free."
+              },
+              {
+                "type": "Footer",
+                "label": "Save preferences",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1646535770024206",
+                    "sku": "SUB7Q4M2",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "full_name": "${data.full_name}",
+                    "consent": "${data.consent}",
+                    "company": "${data.company}",
+                    "designation": "${data.designation}",
+                    "city": "${data.city}",
+                    "country": "${data.country}",
+                    "interests": "${data.interests}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

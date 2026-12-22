@@ -1,0 +1,868 @@
+[
+  {
+    "number": 3,
+    "category": "Atmos",
+    "path": "/atmos/nano-climate",
+    "title": "Nano Climate history",
+    "example": "Air and weather history for Kolkata",
+    "heading": "Location and report",
+    "scope": "Historical report request; free website insights remain separate; not safety advice.",
+    "flowName": "3-WA-WD-Nano-Climate",
+    "flowId": "1661705088515610",
+    "sku": "NCL8K4M2",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "atmos-nano-climate",
+      "sku": "NCL8K4M2",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 41186
+    },
+    "details": [
+      {
+        "key": "location",
+        "label": "Location",
+        "hint": "City, district or postcode"
+      },
+      {
+        "key": "report",
+        "label": "Report type",
+        "hint": "Air quality, weather or both"
+      },
+      {
+        "key": "period",
+        "label": "Date range",
+        "hint": "YYYY-MM-DD to YYYY-MM-DD"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "purpose",
+        "label": "Purpose",
+        "hint": "Optional report use"
+      },
+      {
+        "key": "format",
+        "label": "Format",
+        "hint": "Preferred report format"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Nano Climate history",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Nano Climate history"
+              },
+              {
+                "type": "TextBody",
+                "text": "Historical report request; free website insights remain separate; not safety advice."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Air and weather history for Kolkata",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Location and report"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "location",
+                    "label": "Location",
+                    "required": true,
+                    "helper-text": "City, district or postcode"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "report",
+                    "label": "Report type",
+                    "required": true,
+                    "helper-text": "Air quality, weather or both"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "period",
+                    "label": "Date range",
+                    "required": true,
+                    "helper-text": "YYYY-MM-DD to YYYY-MM-DD"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "location": "${form.location}",
+                        "report": "${form.report}",
+                        "period": "${form.period}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "report": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "period": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "purpose",
+                    "label": "Purpose",
+                    "required": false,
+                    "helper-text": "Optional report use",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "format",
+                    "label": "Format",
+                    "required": false,
+                    "helper-text": "Preferred report format"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "location": "${data.location}",
+                        "report": "${data.report}",
+                        "period": "${data.period}",
+                        "purpose": "${form.purpose}",
+                        "format": "${form.format}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "report": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "period": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "format": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Location"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.location}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Report type"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.report}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Date range"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.period}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Purpose"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.purpose}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Format"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.format}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "location": "${data.location}",
+                    "report": "${data.report}",
+                    "period": "${data.period}",
+                    "purpose": "${data.purpose}",
+                    "format": "${data.format}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "report": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "period": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "format": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Historical report request; free website insights remain separate; not safety advice."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1661705088515610",
+                    "sku": "NCL8K4M2",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "location": "${data.location}",
+                    "report": "${data.report}",
+                    "period": "${data.period}",
+                    "purpose": "${data.purpose}",
+                    "format": "${data.format}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 4,
+    "category": "Atmos",
+    "path": "/atmos/mattercount",
+    "title": "MatterCount",
+    "example": "Help organise sustainability records",
+    "heading": "Environmental records",
+    "scope": "Environmental support only; free tools remain separate.",
+    "flowName": "4-WA-WD-MatterCount",
+    "flowId": "1041959601610704",
+    "sku": "MCT7Q4K2",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "atmos-mattercount",
+      "sku": "MCT7Q4K2",
+      "referenceSku": "Z0MGB18J",
+      "status": "registered",
+      "totalPayablePaise": 41186
+    },
+    "details": [
+      {
+        "key": "organisation",
+        "label": "Organisation",
+        "hint": "Business or project name"
+      },
+      {
+        "key": "sector",
+        "label": "Sector",
+        "hint": "Industry or activity"
+      },
+      {
+        "key": "scope",
+        "label": "Records needed",
+        "hint": "Environmental records or sustainability support"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "period",
+        "label": "Reporting period",
+        "hint": "Dates"
+      },
+      {
+        "key": "notes",
+        "label": "Constraints",
+        "hint": "Scope and existing data"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "MatterCount",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "MatterCount"
+              },
+              {
+                "type": "TextBody",
+                "text": "Environmental support only; free tools remain separate."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Help organise sustainability records",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Environmental records"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "organisation",
+                    "label": "Organisation",
+                    "required": true,
+                    "helper-text": "Business or project name"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "sector",
+                    "label": "Sector",
+                    "required": true,
+                    "helper-text": "Industry or activity"
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "scope",
+                    "label": "Records needed",
+                    "required": true,
+                    "helper-text": "Environmental records or sustainability support"
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "organisation": "${form.organisation}",
+                        "sector": "${form.sector}",
+                        "scope": "${form.scope}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "organisation": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "sector": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "scope": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "period",
+                    "label": "Reporting period",
+                    "required": false,
+                    "helper-text": "Dates"
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "notes",
+                    "label": "Constraints",
+                    "required": false,
+                    "helper-text": "Scope and existing data",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "organisation": "${data.organisation}",
+                        "sector": "${data.sector}",
+                        "scope": "${data.scope}",
+                        "period": "${form.period}",
+                        "notes": "${form.notes}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "organisation": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "sector": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "scope": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "period": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "notes": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Organisation"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.organisation}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Sector"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.sector}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Records needed"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.scope}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Reporting period"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.period}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Constraints"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.notes}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "organisation": "${data.organisation}",
+                    "sector": "${data.sector}",
+                    "scope": "${data.scope}",
+                    "period": "${data.period}",
+                    "notes": "${data.notes}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "organisation": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "sector": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "scope": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "period": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "notes": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Environmental support only; free tools remain separate."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1041959601610704",
+                    "sku": "MCT7Q4K2",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "organisation": "${data.organisation}",
+                    "sector": "${data.sector}",
+                    "scope": "${data.scope}",
+                    "period": "${data.period}",
+                    "notes": "${data.notes}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]
