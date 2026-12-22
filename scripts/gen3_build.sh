@@ -51,6 +51,13 @@ export PYTHONPATH="$pydeps${PYTHONPATH:+:$PYTHONPATH}"
 "$PY" -c "import boto3, pytest; print('boto3', boto3.__version__, 'pytest', pytest.__version__)"
 
 gate "source revision"
+# A deployment uploaded from a git worktree carries a `.git` pointer file whose target does not
+# exist in the build sandbox; contract tests treat a present `.git` as a usable repository.
+# Remove it only inside the Gen 3 build sandbox (never on a developer machine).
+if [ -f .git ] && ! git rev-parse HEAD >/dev/null 2>&1 && [ -n "${AWS_LAMBDA_MICROVM_IMAGE_ARN:-}" ]; then
+  echo "removing dangling .git pointer file from the build sandbox copy"
+  rm -f .git
+fi
 revision="${AWS_COMMIT_ID:-}"
 if ! printf '%s' "$revision" | grep -Eq '^[0-9a-f]{40}$'; then
   if git rev-parse HEAD >/dev/null 2>&1; then
