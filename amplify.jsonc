@@ -1,0 +1,24 @@
+{
+  // Amplify Gen 3 definition of the WECARE.DIGITAL static site (Next.js `output: 'export'`).
+  // Production still runs on classic Amplify Hosting (app d22dm4b0jn71jw, amplify.yml).
+  // Cut-over and rollback: docs/runbooks/gen3-cutover.md
+  //
+  // Gen 3 builds run on Node.js 24 only (.nvmrc is ignored); package.json engines is >=24.
+  // Backend Lambda package staging is NOT part of this build: it runs in the
+  // wecare-release-automation CodeBuild flow (scripts/stage_backend_packages.py).
+  "name": "wecare-digital",
+  "deploy": {
+    "install": "npm ci --no-audit --no-fund",
+    "build": "npm run build",
+    "output_directory": "out"
+  },
+  // Only in-app redirects live here. Gen 3 routes cannot proxy to other hosts and set no response
+  // headers, so /api/*, /r/*, /auth/*, /get/* and the security headers are handled by the CloudFront
+  // front door (amplify/infra/gen3-front-door.json). Unknown paths get the exported 404 page.
+  "routes": {
+    "/dastavez/drafting/": { "to": "/dastavez/legal/drafting/", "status": 301 },
+    "/dastavez/drafting": { "to": "/dastavez/legal/drafting/", "status": 301 },
+    "/dastavez/legal-reference/": { "to": "/dastavez/legal/case-law/", "status": 301 },
+    "/dastavez/legal-reference": { "to": "/dastavez/legal/case-law/", "status": 301 }
+  }
+}

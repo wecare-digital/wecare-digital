@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Offline tests for the Gen 3 front door template. Needs PyYAML and node (any version with `vm`).
+
+    python3 tools/gen3-front-door/test_generate.py
+
+Not part of the Amplify build contracts on purpose: it imports PyYAML, which the Amplify build image lacks.
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import generate  # noqa: E402
+
+TEMPLATE = json.loads(generate.OUT.read_text())
+RES = TEMPLATE["Resources"]
+
+
+def code(name: str, **subs: str) -> str:
+    body = RES[name]["Properties"]["FunctionCode"]
+    if isinstance(body, dict):
+        body = body["Fn::Sub"]
+        for k, v in subs.items():
+            body = body.replace("${" + k + "}", v)
+    return body
+
+
+def run_js(source: str, event: dict) -> dict:
+    harness = (
+        "const vm=require('vm');const src=%s;const ev=%s;"
+        "const ctx={};vm.createContext(ctx);vm.runInContext(src,ctx);"
+        "console.log(JSON.stringify(vm.runInContext('handler('+JSON.stringify(ev)+')',ctx)));"
+    ) % (json.dumps(source), json.dumps(event))
+    return json.loads(subprocess.run(["node", "-e", harness], capture_output=True, text=True, check=True).stdout)
+
+
+def request(uri: str, qs: dict | None = None, headers: dict | None = None) -> dict:
+    return {"request": {"uri": uri, "querystring": qs or {}, "headers": headers or {}, "method": "GET"}}
+
+
+def response(uri: str, status: int, headers: dict | None = None) -> dict:
+    return {"request": {"uri": uri, "headers": {}}, "response": {"statusCode": status, "headers": headers or {}}}
+
+
+class FrontDoor(unittest.TestCase):
+    def test_committed_template_is_generator_output(self):
+        self.assertEqual(generate.OUT.read_text(), json.dumps(generate.build(), indent=2, ensure_ascii=False) + "\n")
+
+    def test_template_fits_cloudformation_template_url_limit(self):
+        self.assertLess(len(generate.OUT.read_bytes()), 1_000_000)
+
+    def test_functions_fit_cloudfront_limit(self):
+        for name, res in RES.items():
+            if res["Type"] == "AWS::CloudFront::Function":
+                self.assertLess(len(code(name).encode()), 10_240, name)
+
+    def test_price_class_and_hostname(self):
+        cfg = RES["Distribution"]["Properties"]["DistributionConfig"]
+        self.assertEqual(cfg["PriceClass"], "PriceClass_200")
+        self.assertEqual(cfg["Aliases"], {"Fn::If": ["Attach", [{"Ref": "Hostname"}], {"Ref": "AWS::NoValue"}]})
+        self.assertEqual(cfg["DefaultCacheBehavior"]["AllowedMethods"], ["GET", "HEAD", "OPTIONS"])
+
+    def test_proxy_behaviours_match_classic_rules(self):
+        cfg = RES["Distribution"]["Properties"]["DistributionConfig"]
+        origins = {o["Id"]: o for o in cfg["Origins"]}
+        self.assertEqual(origins["api"]["DomainName"], "zllr9lrg7j.execute-api.us-east-1.amazonaws.com")
+        self.assertEqual(origins["api"]["OriginPath"], "/prod")
+        self.assertEqual(origins["auth"]["DomainName"], "rcjr7v32bd.execute-api.us-east-1.amazonaws.com")
+        self.assertNotIn("OriginPath", origins["auth"])
+        self.assertEqual(origins["get"]["DomainName"], "d1kf2rchz7yras.cloudfront.net")
+        by_path = {b["PathPattern"]: b for b in cfg["CacheBehaviors"]}
+        for path, origin in (("/api/*", "api"), ("/r/*", "api"), ("/auth/state", "auth"), ("/auth/step", "auth"),
+                             ("/get/*", "get")):
+            b = by_path[path]
+            self.assertEqual(b["TargetOriginId"], origin, path)
+            self.assertEqual(b["CachePolicyId"], "4135ea2d-6df8-44a3-9df3-4b5a84be39ad", path)  # CachingDisabled
+            self.assertEqual(b["OriginRequestPolicyId"], "b689b0a8-53d0-40ab-baf2-68738e2966ac", path)
+            self.assertEqual(sorted(b["AllowedMethods"]), sorted(["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]))
+
+    def test_security_header_values_equal_customhttp(self):
+        base = {k: v for k, v in generate.headers_of(generate.rules()[0]).items() if k in generate.SECURITY_KEYS}
+        site = code("SiteResponseFunction")
+        out = run_js(site, response("/shop/", 200))["headers"]
+        self.assertEqual(out["content-security-policy"]["value"], base["Content-Security-Policy"])
+        self.assertEqual(out["content-security-policy-report-only"]["value"], base["Content-Security-Policy-Report-Only"])
+        for key in ("x-frame-options", "x-content-type-options", "referrer-policy", "permissions-policy",
+                    "strict-transport-security"):
+            self.assertEqual(out[key]["value"], base[next(k for k in base if k.lower() == key)])
+
+    def test_cache_control_by_path(self):
+        site = code("SiteResponseFunction")
+        expect = {
+            "/": "public, max-age=0, must-revalidate, s-maxage=31536000",
+            "/shop/": "public, max-age=0, must-revalidate, s-maxage=31536000",
+            "/404.html": "no-store, max-age=0, must-revalidate",
+            "/robots.txt": "no-store, max-age=0, must-revalidate",
+            "/atmos/nano-climate/": "no-store, max-age=0, must-revalidate",
+            "/nano-climate-globe.html": "no-store, max-age=0, must-revalidate",
+            "/fonts/InterVariable-4.1.woff2": "public, max-age=31536000, immutable",
+            "/_next/static/chunks/a.js": "public, max-age=31536000, immutable",
+            "/images/a/b.png": "public, max-age=86400, stale-while-revalidate=604800",
+            "/vendor/pdfjs/6.5.438/x.mjs": "public, max-age=31536000, immutable",
+        }
+        for uri, value in expect.items():
+            got = run_js(site, response(uri, 200))["headers"]["cache-control"]["value"]
+            self.assertEqual(got, value, uri)
+
+    def test_no_cache_control_on_errors_and_redirects(self):
+        site = code("SiteResponseFunction")
+        for status in (301, 302, 404):
+            self.assertNotIn("cache-control", run_js(site, response("/shop/", status))["headers"])
+
+    def test_csp_variants(self):
+        site = code("SiteResponseFunction")
+        rules = generate.rules()
+        short = generate.variant(rules, "/_next/static/**/*")["Content-Security-Policy"]
+        nano = generate.variant(rules, "/atmos/nano-climate*")["Content-Security-Policy"]
+        default = generate.headers_of(rules[0])["Content-Security-Policy"]
+        csp = lambda uri: run_js(site, response(uri, 200))["headers"]["content-security-policy"]["value"]  # noqa: E731
+        self.assertEqual(csp("/_next/static/chunks/a.js"), short)
+        self.assertEqual(csp("/fonts/InterVariable-4.1.woff2"), short)
+        self.assertEqual(csp("/vendor/global-public.abc.css"), short)
+        self.assertEqual(csp("/nano-climate-globe.html"), nano)
+        self.assertEqual(csp("/atmos/nano-climate"), nano)
+        self.assertEqual(csp("/atmos/nano-climate/"), default)
+        self.assertEqual(csp("/shop/"), default)
+
+    def test_slash_redirect_and_dastavez_rules(self):
+        fn = code("SiteRequestFunction")
+        r = run_js(fn, request("/shop", {"a": {"value": "1"}, "b": {"value": "2"}}))
+        self.assertEqual((r["statusCode"], r["headers"]["location"]["value"]), (301, "/shop/?a=1&b=2"))
+        self.assertIn("content-security-policy", r["headers"])
+        for src, dst in (("/dastavez/drafting", "/dastavez/legal/drafting/"), ("/dastavez/drafting/", "/dastavez/legal/drafting/"),
+                         ("/dastavez/legal-reference", "/dastavez/legal/case-law/"),
+                         ("/dastavez/legal-reference/", "/dastavez/legal/case-law/")):
+            r = run_js(fn, request(src))
+            self.assertEqual((r["statusCode"], r["headers"]["location"]["value"]), (301, dst), src)
+        for uri in ("/", "/shop/", "/x.js", "/_next/static/chunks/a.js", "/404.html"):
+            self.assertEqual(run_js(fn, request(uri))["uri"], uri, uri)
+        r = run_js(fn, request("/.well-known/apple-app-site-association"))
+        self.assertEqual(r["headers"]["content-type"]["value"], "application/json")
+
+    def test_api_prefix_strip_and_origin_presentation(self):
+        proxy = "ProxyRequestFunction"
+        test = code(proxy, Hostname="gen3.wecare.digital", ViewerOriginRewrite="https://wecare.digital")
+        hdrs = {"origin": {"value": "https://gen3.wecare.digital"}, "referer": {"value": "https://gen3.wecare.digital/auth/?x=1"}}
+        r = run_js(test, request("/api/seo-tools/blog-public", headers=hdrs))
+        self.assertEqual(r["uri"], "/seo-tools/blog-public")
+        self.assertEqual(r["headers"]["origin"]["value"], "https://wecare.digital")
+        self.assertEqual(r["headers"]["referer"]["value"], "https://wecare.digital/auth/?x=1")
+        other = run_js(test, request("/auth/step", headers={"origin": {"value": "https://evil.example"}}))
+        self.assertEqual(other["uri"], "/auth/step")
+        self.assertEqual(other["headers"]["origin"]["value"], "https://evil.example")
+        prod = code(proxy, Hostname="wecare.digital", ViewerOriginRewrite="")
+        r = run_js(prod, request("/api/x", headers={"origin": {"value": "https://wecare.digital"}}))
+        self.assertEqual((r["uri"], r["headers"]["origin"]["value"]), ("/x", "https://wecare.digital"))
+        self.assertEqual(run_js(prod, request("/r/abc"))["uri"], "/r/abc")
+
+    def test_get_prefix_strip_and_cache(self):
+        self.assertEqual(run_js(code("GetStripFunction"), request("/get/o/a.png"))["uri"], "/o/a.png")
+        fn = code("GetResponseFunction")
+        self.assertEqual(run_js(fn, response("/o/a.png", 200))["headers"]["cache-control"]["value"],
+                         "public, max-age=86400, stale-while-revalidate=604800")
+        self.assertEqual(run_js(fn, response("/secure/x", 200))["headers"]["cache-control"]["value"],
+                         "no-store, max-age=0, must-revalidate")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
