@@ -157,6 +157,8 @@ class PinnedReleaseBuildspec(unittest.TestCase):
         spec = template["Resources"]["ReleaseProject"]["Properties"]["Source"]["BuildSpec"]
         validation = spec[spec.index('        commit='):spec.index('        export PYTHONDONTWRITEBYTECODE')]
         release = spec[spec.index('        live='):]
+        live_line = release.split("\n", 1)[0]
+        release = release.replace(live_line, '        live=$(aws)', 1)  # fake the Gen 3 lookup
         release = release.replace('(cd "$dir" && /tmp/venv/bin/python scripts/auto_release.py', '(fake_release')
         script = """set -euo pipefail
 reason=test

@@ -1,15 +1,19 @@
 """Source of the wecare-release-automation-trigger Lambda. It is embedded
 verbatim as ZipFile code in release-automation.json; change both together.
 
-- Amplify job SUCCEED on wecare.digital -> start the release CodeBuild build (circuit breaker applies;
-  the build is started with RELEASE_SHA so coverage can be matched on the exact commit; duplicate job events are claimed once).
+- The commit source is the newest SUCCEEDED Gen 3 production deployment (amplifygen3), accepted only
+  while the production alias routes 100% to a successful deployment of that exact commit.
+- Classic Amplify job SUCCEED on wecare.digital (kept until the classic app is retired) -> start the release
+  CodeBuild build only for the Gen 3 deployment of the same commit (circuit breaker applies; the build is
+  started with RELEASE_SHA; one claim per Gen 3 deployment id, so a duplicate delivery releases once and
+  a redeploy of the same SHA, which has a new deployment id, releases again).
 - Amplify job FAILED on wecare.digital -> at most one automatic retry per exact
   commit, only for an explicit transient infrastructure failure; otherwise alert.
-- Daily schedule -> start a build pinned to the latest successful frontend (deploys anything missed, reports drift).
+- Daily schedule -> start a build pinned to the latest successful Gen 3 deployment (deploys anything missed, reports drift).
 - CodeBuild release or docs-image build FAILED/FAULT/TIMED_OUT -> one alarm email,
   so a build that dies before auto_release.py can report is still noticed.
-- Reconcile (every 15 minutes) -> start a release only when the newest SUCCEED Amplify
-  commit has no successful backend build, nothing is running, and the
+- Reconcile (every 15 minutes) -> start a release only when the newest SUCCEEDED Gen 3
+  deployment commit has no successful backend build, nothing is running, and the
   circuit breaker is closed. This recovers events that were dropped or lost.
 - Failure budget: at most MAX_ATTEMPTS automatic attempts per failure fingerprint,
   whatever the commit and whatever the date. Neither a new commit nor midnight resets
@@ -181,17 +185,51 @@ def monitor_gen3(client):
             # Record only after SNS accepts it so a transient outage can be retried.
             sns.publish(TopicArn=TOPIC, Subject="Amplify Gen 3 production deployment failed",
                         Message=f"wecare-digital production deployment {identifier} failed.")
-            ledger.put_item(TableName=RETRY_TABLE, Item=key)
+            try:
+                ledger.put_item(TableName=RETRY_TABLE, Item=key,
+                                ConditionExpression="attribute_not_exists(#claim)",
+                                ExpressionAttributeNames={"#claim": "claim"})
+            except ClientError as exc:
+                if exc.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+                    raise
 
 
+def job_commit(deployment_id):
+    """Commit of a SUCCEEDED Gen 3 production deployment, else ''."""
+    try:
+        deployment = boto3.client("amplifygen3").get_deployment(**GEN3, DeploymentId=str(deployment_id))
+        if deployment.get("Status") != "SUCCEEDED":
+            return ""
+        return str(deployment.get("SourceConfig", {}).get("GitSource", {}).get("CommitId") or "")
+    except Exception as exc:
+        print("could not read deployment commit", type(exc).__name__)
+        return ""
 def latest_successful_job():
+    """Newest SUCCEEDED Gen 3 production deployment, only while the alias gate accepts its commit."""
+    client = boto3.client("amplifygen3")
+    done = [d for page in client.get_paginator("list_deployments_for_environment").paginate(**GEN3)
+            for d in page["Deployments"] if d.get("Status") == "SUCCEEDED"]
+    if not done:
+        return {}
+    newest = max(done, key=lambda d: d.get("EndedAt") or d["CreatedAt"])
+    deployment_id = str(newest["DeploymentId"])
+    commit = job_commit(deployment_id)
+    if not commit or not production_deployment(client, commit):
+        return {}
+    return {"deploymentId": deployment_id, "commitId": commit, "endTime": newest.get("EndedAt") or newest["CreatedAt"]}
+def classic_job_commit(job_id):
+    try:
+        summary = amplify.get_job(appId=APP, branchName=BRANCH, jobId=str(job_id))["job"]["summary"]
+        return str(summary.get("commitId") or "") if summary.get("status") == "SUCCEED" else ""
+    except Exception as exc:
+        print("could not read job commit", type(exc).__name__)
+        return ""
+def latest_classic_job():
     jobs = amplify.list_jobs(appId=APP, branchName=BRANCH, maxResults=10).get("jobSummaries", [])
     done = next((j for j in jobs if j.get("status") == "SUCCEED"), {})
     if done and production_deployment(boto3.client("amplifygen3"), done.get("commitId") or ""):
         return done
     return {}
-
-
 def current_build(build, commit, job_end):
     if build["buildStatus"] != "SUCCEEDED":
         return False
@@ -208,7 +246,7 @@ def reconcile():
     done = latest_successful_job()
     commit = str(done.get("commitId") or "")
     if not SHA_RE.fullmatch(commit):
-        print("no successful Amplify job to reconcile")
+        print("no successful Gen 3 deployment to reconcile")
         return
     builds = recent_builds()
     if any(b["buildStatus"] == "IN_PROGRESS" for b in builds):
@@ -221,10 +259,10 @@ def reconcile():
     if isinstance(job_end, str):
         job_end = datetime.datetime.fromisoformat(job_end)
     if any(current_build(build, commit, job_end) for build in builds):
-        print("newest successful Amplify job is already released", commit)
+        print("newest successful Gen 3 deployment is already released", commit)
         return
-    job_id = str(done.get("jobId"))
-    # Budget per unresolved failure, not per Amplify job: keyed by the last successful
+    job_id = done["deploymentId"]
+    # Budget per unresolved failure, not per deployment: keyed by the last successful
     # build (the incident epoch) and the failed phase of the newest failed build, so a
     # new job, SHA or day does not reset it. A successful build starts a new incident.
     last_ok = next((b["id"].split(":")[-1] for b in builds if b["buildStatus"] == "SUCCEEDED"), "none")
@@ -233,9 +271,9 @@ def reconcile():
                   if p.get("phaseStatus") not in (None, "SUCCEEDED")), "none") if failed else "unreleased"
     key = hashlib.sha256(f"{last_ok}|{phase}".encode()).hexdigest()[:16]
     if not budget(f"reconcile-{key}", "start", done.get("commitId", "")):
-        print("reconcile budget exhausted for", key, "(last job", job_id + ")")
+        print("reconcile budget exhausted for", key, "(deployment", job_id + ")")
         return
-    if not start_release(f"reconcile job {job_id}", commit):
+    if not start_release(f"reconcile deployment {job_id}", commit):
         refund(f"reconcile-{key}", "start")
 
 
@@ -309,13 +347,6 @@ def maybe_retry(job_id):
         raise
 
 
-def job_commit(job_id):
-    try:
-        summary = amplify.get_job(appId=APP, branchName=BRANCH, jobId=str(job_id))["job"]["summary"]
-        return str(summary.get("commitId") or "") if summary.get("status") == "SUCCEED" else ""
-    except Exception as exc:
-        print("could not read job commit", type(exc).__name__)
-        return ""
 def handler(event, _context):
     if event.get("source") == "aws.amplify":
         detail = event.get("detail", {})
@@ -325,12 +356,19 @@ def handler(event, _context):
             job_id = str(detail.get("jobId") or "")
             if not job_id.isdigit():
                 return
-            commit = job_commit(job_id)
-            latest = latest_successful_job()
+            commit = classic_job_commit(job_id)
+            latest = latest_classic_job()
             # An old event for a previous deployment of the SAME SHA is also stale.
             if (not SHA_RE.fullmatch(commit) or commit != latest.get("commitId")
                     or job_id != str(latest.get("jobId"))):
                 return
+            # Gen 3 is the commit source: release only the Gen 3 deployment of this commit.
+            # If it is not live yet, the 15-minute reconcile releases it.
+            gen3 = latest_successful_job()
+            if gen3.get("commitId") != commit:
+                print("Gen 3 has not deployed", commit, "yet; reconcile will cover")
+                return
+            deployment_id = gen3["deploymentId"]
             # EventBridge is at-least-once. A successful or in-flight build for
             # this exact event must not be queued again, even after a cold start.
             reason = f"amplify job {job_id}"
@@ -340,16 +378,17 @@ def handler(event, _context):
                         and env.get("RELEASE_SHA") == commit
                         and env.get("RELEASE_CONTRACT") == "exact-sha-v1"
                         and not env.get("DRY_RUN")
-                        and env.get("RELEASE_REASON") in (reason, f"reconcile job {job_id}")):
+                        and env.get("RELEASE_REASON") in (reason, f"reconcile job {job_id}",
+                                                          f"reconcile deployment {deployment_id}")):
                     print("exact Amplify event already covered", job_id, commit)
                     return
-            # Persist one claim per verified job, not per SHA: a deliberate
-            # redeploy of the same SHA can still be released. If starting is
-            # blocked or fails, the existing bounded reconciliation recovers it.
-            if claim(commit, f"release-job-{job_id}", job_id):
+            # Persist one claim per Gen 3 deployment id, not per SHA: a deliberate
+            # redeploy of the same SHA has a new id and can still be released. If
+            # starting is blocked or fails, the bounded reconciliation recovers it.
+            if claim(commit, f"release-gen3-{deployment_id}", deployment_id):
                 start_release(reason, commit)
             else:
-                print("duplicate successful Amplify event", job_id)
+                print("duplicate successful Gen 3 deployment", deployment_id)
         elif detail.get("jobStatus") == "FAILED":
             maybe_retry(detail.get("jobId"))
     elif event.get("source") == "aws.codebuild":
@@ -357,5 +396,9 @@ def handler(event, _context):
     elif event.get("source") == "schedule":
         start_release("daily", str(latest_successful_job().get("commitId") or ""))
     elif event.get("source") == "reconcile":
-        monitor_gen3(boto3.client("amplifygen3"))
+        try:
+            monitor_gen3(boto3.client("amplifygen3"))
+        except Exception as error:
+            # An alerting failure must not stop release reconciliation.
+            print("gen3 failure monitor error", type(error).__name__, error)
         reconcile()

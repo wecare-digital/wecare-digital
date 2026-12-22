@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "amplify/infra/release-automation-trigger.py"
@@ -37,7 +37,7 @@ class FakeAWS:
         return {"RoutingConfig": [{"DeploymentId": "active", "Weight": 100}]}
 
     def get_deployment(self, **kw):
-        return {"DeploymentId": "active", "Status": "SUCCEEDED",
+        return {"DeploymentId": kw["DeploymentId"], "Status": "SUCCEEDED",
                 "SourceConfig": {"GitSource": {"CommitId": self.done["commitId"],
                     "RepositoryUrl": "https://github.com/wecare-digital/wecare-digital"}}}
 
@@ -45,7 +45,14 @@ class FakeAWS:
         return self
 
     def paginate(self, **kw):
-        yield {"Deployments": getattr(self, "deployments", [])}
+        import datetime
+        newest = []
+        if self.done is not None:
+            ended = self.done.get("endTime")
+            newest = [{"DeploymentId": str(self.done["jobId"]), "Status": "SUCCEEDED",
+                       "CreatedAt": datetime.datetime(2026, 1, 1),
+                       "EndedAt": datetime.datetime.fromisoformat(ended) if ended else datetime.datetime(2026, 1, 1)}]
+        yield {"Deployments": getattr(self, "deployments", []) + newest}
 
     def get_item(self, **kw):
         return {"Item": kw["Key"]} if kw["Key"]["claim"]["S"] in self.claims else {}
@@ -119,6 +126,66 @@ class RetryTests(unittest.TestCase):
         self.trigger.monitor_gen3(self.aws)
         self.assertEqual(len(self.aws.alerts), 1)
 
+    def test_gen3_monitor_error_does_not_stop_reconcile(self):
+        with patch.object(self.trigger, "monitor_gen3", side_effect=RuntimeError("sns down")), \
+                patch.object(self.trigger, "reconcile") as reconcile:
+            self.trigger.handler({"source": "reconcile"}, None)
+        reconcile.assert_called_once()
+    def test_gen3_failed_alert_tolerates_concurrent_claim(self):
+        import datetime
+        self.aws.deployments = [{"DeploymentId": "race", "Status": "FAILED",
+                                 "CreatedAt": datetime.datetime.now(datetime.timezone.utc)}]
+        self.aws.claims.add("gen3/production/failed/race")
+        self.aws.get_item = lambda **kw: {}
+        self.trigger.monitor_gen3(self.aws)
+    def test_gen3_old_failed_deployment_sends_no_email(self):
+        import datetime
+        old = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=25)
+        self.aws.deployments = [{"DeploymentId": "old", "Status": "FAILED", "CreatedAt": old},
+                                {"DeploymentId": "old2", "Status": "FAILED", "CreatedAt": old, "EndedAt": old}]
+        self.trigger.monitor_gen3(self.aws)
+        self.assertEqual(self.aws.alerts, [])
+    def test_latest_job_is_newest_succeeded_gen3_deployment_gated_by_alias(self):
+        import datetime
+        early, late = datetime.datetime(2026, 1, 1), datetime.datetime(2026, 1, 2)
+        self.aws.deployments = [{"DeploymentId": "new-failed", "Status": "FAILED", "CreatedAt": late},
+                                {"DeploymentId": "running", "Status": "RUNNING", "CreatedAt": late}]
+        self.aws.done = {"jobId": "9", "commitId": COMMIT, "endTime": "2026-01-01T05:00:00"}
+        got = self.trigger.latest_successful_job()
+        self.assertEqual((got["deploymentId"], got["commitId"]), ("9", COMMIT))
+        self.assertEqual(self.trigger.job_commit("9"), COMMIT)
+        with patch.object(self.aws, "get_alias", return_value={"RoutingConfig": [
+                {"DeploymentId": "a", "Weight": 50}, {"DeploymentId": "b", "Weight": 50}]}):
+            self.assertEqual(self.trigger.latest_successful_job(), {})
+        self.aws.done = None
+        self.assertEqual(self.trigger.latest_successful_job(), {})
+    def test_reconcile_and_daily_use_gen3_commit_not_classic(self):
+        self.aws.done = {"jobId": "7", "commitId": COMMIT, "endTime": "2026-01-01T02:00:00"}
+        self.aws.list_jobs = lambda **kw: self.fail("classic list_jobs must not be read")
+        self.trigger.handler({"source": "reconcile"}, None)
+        self.trigger.handler({"source": "schedule"}, None)
+        reasons = [{e["name"]: e["value"] for e in k["environmentVariablesOverride"]}["RELEASE_REASON"] for k in self.aws.started]
+        self.assertEqual(reasons, ["reconcile deployment 7", "daily"])
+    def test_same_sha_redeploy_releases_again_and_duplicate_delivery_once(self):
+        self.aws.status = "SUCCEED"
+        event = {"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
+                                                      "jobStatus": "SUCCEED", "jobId": "5"}}
+        for _ in range(3):  # duplicate delivery of one deployment
+            self.trigger.handler(event, None)
+        self.assertEqual(len(self.aws.started), 1)
+        self.assertEqual(self.aws.claims, {f"test/test/{COMMIT}/release-gen3-5"})
+        self.aws.done["jobId"] = "6"  # redeploy of the same SHA: new Gen 3 deployment id
+        event["detail"]["jobId"] = "6"
+        self.trigger.handler(event, None)
+        self.trigger.handler(event, None)
+        self.assertEqual(len(self.aws.started), 2)
+        self.assertEqual(self.aws.claims, {f"test/test/{COMMIT}/release-gen3-{i}" for i in (5, 6)})
+    def test_classic_event_waits_for_gen3_deployment_of_the_same_commit(self):
+        self.aws.status = "SUCCEED"
+        with patch.object(self.trigger, "latest_successful_job", return_value={"deploymentId": "1", "commitId": "b" * 40}):
+            self.trigger.handler({"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
+                                                                      "jobStatus": "SUCCEED", "jobId": "5"}}, None)
+        self.assertEqual((self.aws.started, self.aws.claims), ([], set()))
     def test_classic_success_cannot_override_split_gen3(self):
         with patch.object(self.aws, "get_alias", return_value={"RoutingConfig": []}):
             self.trigger.handler({"source": "schedule"}, None)
@@ -415,6 +482,8 @@ class RetryTests(unittest.TestCase):
         self.assertIn('commit="${RELEASE_SHA:-}"', spec)
         self.assertIn("RELEASE_SHA_REQUIRED", spec)
         self.assertIn('if [ "$live" != "$commit" ]; then', spec)
+        self.assertIn("r.newest_gen3_deployment(", spec)  # Gen 3 gate on the exact SHA, not classic list-jobs
+        self.assertNotIn("aws amplify list-jobs", spec)
         self.assertIn("RELEASE_SUPERSEDED", spec)
         self.assertNotIn("commit=$(aws amplify", spec)  # the commit never comes from "the newest job"
         self.assertNotIn("for round", spec)
@@ -447,6 +516,34 @@ class RetryTests(unittest.TestCase):
         self._reconcile([{"id": "p:a", "buildStatus": "SUCCEEDED", "startTime": "2026-01-01T01:00:00",
                           "endTime": "2026-01-01T01:10:00", "environment": env}])
         self.assertEqual(len(self.aws.started), 1)
+    def _scripts(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        self.addCleanup(sys.path.remove, str(ROOT / "scripts"))
+        import require_release_ci as gate
+        fake_boto = MagicMock()
+        with patch.dict(sys.modules, {"boto3": fake_boto}):
+            sys.modules.pop("auto_release", None)
+            import auto_release
+        self.addCleanup(sys.modules.pop, "auto_release", None)
+        return gate, auto_release
+    def test_gate_scripts_compare_with_gen3_deployment_commit(self):
+        gate, auto = self._scripts()
+        other = "b" * 40
+        client = types.SimpleNamespace(list_jobs=lambda **kw: self.fail("classic list_jobs must not be read"))
+        for name in ("get_paginator", "paginate", "get_alias", "get_deployment"):
+            setattr(client, name, getattr(self.aws, name))
+        self.aws.done = {"jobId": "5", "commitId": COMMIT}
+        self.assertEqual(gate.check_amplify(COMMIT, gen3=client), {"gen3DeploymentId": "active"})
+        auto.check_live_commit(COMMIT, client)
+        with self.assertRaises(gate.PendingEvidenceError):
+            gate.check_amplify(other, gen3=client)
+        with self.assertRaises(auto.ReleaseGateError):
+            auto.check_live_commit(other, client)
+        self.aws.done = None
+        with self.assertRaises(gate.PendingEvidenceError):
+            gate.check_amplify(COMMIT, gen3=client)
+        with self.assertRaises(auto.ReleaseGateError):
+            auto.check_live_commit(COMMIT, client)
     def test_embedded_source_matches(self):
         template = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
         self.assertEqual(template["Resources"]["TriggerFunction"]["Properties"]["Code"]["ZipFile"], SOURCE.read_text())

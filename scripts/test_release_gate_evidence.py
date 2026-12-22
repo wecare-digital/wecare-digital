@@ -201,25 +201,20 @@ class HttpTests(unittest.TestCase):
 
 
 class AmplifyTests(unittest.TestCase):
-    class Client:
-        def __init__(self, jobs=None, error=None):
-            self.jobs, self.error = jobs, error
-
-        def list_jobs(self, **kw):
-            assert kw["appId"] == gate.AMPLIFY_APP_ID and kw["branchName"] == "wecare.digital"
-            if self.error:
-                raise self.error
-            return {"jobSummaries": self.jobs}
-
-    def job(self, jobid, status, commit=COMMIT):
-        return {"jobId": str(jobid), "status": status, "commitId": commit}
-
-    def test_success(self):
+    def api(self, deployments, commit=COMMIT, error=None):
         api = Mock()
+        api.get_paginator.return_value.paginate.return_value = [{"Deployments": deployments}]
+        if error:
+            api.get_paginator.side_effect = error
         api.get_alias.return_value = {"RoutingConfig": [{"DeploymentId": "abc", "Weight": 100}]}
         api.get_deployment.return_value = {"DeploymentId": "abc", "Status": "SUCCEEDED",
-            "SourceConfig": {"GitSource": {"CommitId": COMMIT, "RepositoryUrl": "https://github.com/" + REPO}}}
-        got = gate.check_amplify(COMMIT, client=self.Client([self.job(5, "SUCCEED")]), gen3=api)
+            "SourceConfig": {"GitSource": {"CommitId": commit, "RepositoryUrl": "https://github.com/" + REPO}}}
+        return api
+    def dep(self, status="SUCCEEDED", hour=1):
+        return {"DeploymentId": "abc", "Status": status, "CreatedAt": __import__("datetime").datetime(2026, 1, 1, hour)}
+    def test_success(self):
+        api = self.api([self.dep()])
+        got = gate.check_amplify(COMMIT, gen3=api)
         with self.assertRaises(gate.PendingEvidenceError):
             gate.check_gen3(HEAD, api)
         api.get_alias.return_value["RoutingConfig"][0]["Weight"] = 50
@@ -228,30 +223,16 @@ class AmplifyTests(unittest.TestCase):
         api.get_alias.side_effect = RuntimeError
         with self.assertRaises(gate.ReleaseGateError):
             gate.check_gen3(COMMIT, api)
-        self.assertEqual(got, {"amplifyJobId": "5", "amplifyStatus": "SUCCEED", "gen3DeploymentId": "abc"})
-
-    def test_failed_and_cancelled_block(self):
-        for status in ("FAILED", "CANCELLED"):
-            with self.assertRaises(gate.ReleaseGateError):
-                gate.check_amplify(COMMIT, client=self.Client([self.job(5, status)]))
-
+        self.assertEqual(got, {"gen3DeploymentId": "abc"})
     def test_pending_and_missing_are_retryable(self):
-        for jobs in ([self.job(5, "RUNNING")], [self.job(5, "SUCCEED", "c" * 40)], []):
+        for deployments, commit in (([self.dep("RUNNING")], COMMIT), ([self.dep()], "c" * 40), ([], COMMIT)):
             with self.assertRaises(gate.PendingEvidenceError):
-                gate.check_amplify(COMMIT, client=self.Client(jobs))
-
-    def test_newest_job_for_commit_wins(self):
-        jobs = [self.job(5, "SUCCEED"), self.job(6, "FAILED")]
-        with self.assertRaises(gate.ReleaseGateError):
-            gate.check_amplify(COMMIT, client=self.Client(jobs))
-
+                gate.check_amplify(COMMIT, gen3=self.api(deployments, commit))
     def test_api_failure_and_malformed_block(self):
         with self.assertRaises(gate.ReleaseGateError):
-            gate.check_amplify(COMMIT, client=self.Client(error=RuntimeError("AccessDenied")))
+            gate.check_amplify(COMMIT, gen3=self.api([], error=RuntimeError("AccessDenied")))
         with self.assertRaises(gate.ReleaseGateError):
-            gate.check_amplify(COMMIT, client=self.Client(jobs=None))
-
-
+            gate.check_amplify(COMMIT, gen3=self.api([{"Status": "SUCCEEDED"}]))
 class WaitTests(unittest.TestCase):
     def setUp(self):
         self.now = 0.0
