@@ -68,12 +68,10 @@ CORS_CORE_ORIGINS = [
     # 301'd here, and a redirecting host is useless as an allowed origin because the
     # browser matches the request origin literally.
     'https://wecare.digital',
-    'https://d22dm4b0jn71jw.amplifyapp.com',
     'capacitor://localhost',   # iOS native app
     'https://localhost',       # Android native app
 ]
 CORS_RECOMMENDED_ORIGINS = CORS_CORE_ORIGINS + [
-    'https://wecare.digital',
     'ionic://localhost',
     'http://localhost:3000',
 ]

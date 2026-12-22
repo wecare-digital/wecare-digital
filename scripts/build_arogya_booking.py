@@ -29,6 +29,13 @@ REQUIRED_MODULES = {
 }
 
 
+# Amplify apps whose production-branch builds may supply the source commit when the
+# snapshot has no .git: the classic app, plus the Gen 3 app id when it is supplied
+# (comma-separated) in AMPLIFY_GEN3_APP_ID. Any other app id is still refused.
+CLASSIC_AMPLIFY_APP_ID = 'd22dm4b0jn71jw'
+def trusted_amplify_app_ids():
+    extra = [v.strip() for v in os.environ.get('AMPLIFY_GEN3_APP_ID', '').split(',') if v.strip()]
+    return {CLASSIC_AMPLIFY_APP_ID, *extra}
 def source_commit():
     # Amplify may provide a source snapshot without a .git directory. Trust only
     # the production build's commit identifier, after its exact-commit CI gate.
@@ -36,7 +43,7 @@ def source_commit():
         commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
         if os.environ.get('AWS_BRANCH') == 'wecare.digital' and os.environ.get('AWS_COMMIT_ID') != commit:
             raise ValueError('Amplify source commit does not match checkout')
-    elif os.environ.get('AWS_BRANCH') == 'wecare.digital' and os.environ.get('AWS_APP_ID') == 'd22dm4b0jn71jw':
+    elif os.environ.get('AWS_BRANCH') == 'wecare.digital' and os.environ.get('AWS_APP_ID') in trusted_amplify_app_ids():
         commit = os.environ.get('AWS_COMMIT_ID', '')
     else:
         raise ValueError('A git checkout or the production Amplify source snapshot is required')
