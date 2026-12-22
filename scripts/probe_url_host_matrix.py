@@ -91,7 +91,7 @@ def matrix() -> list[dict]:
     # www.wecare.digital is not used (owner, 22 Dec 2026): every www path returns 404,
     # with no redirect to the apex.
     for path in ("/", "/contact/", "/blog/"):
-        rows.append(_row("host", f"{WWW}{path}", 404, "www is not used: 404, no redirect",
+        rows.append(_row("host", f"{WWW}{path}", 404, "www is not used: 404, browser sent to apex",
                          terminal_url=f"{WWW}{path}"))
     rows.append(_row("host", f"http://{SITE.split('://')[1]}/", 200,
                      "http apex reaches https apex", terminal_url=f"{SITE}/"))
@@ -105,7 +105,7 @@ def matrix() -> list[dict]:
                      "the Cognito OAuth redirect URI itself (_app.tsx redirectSignIn)"))
     # www answers 404 directly, so an OAuth code sent to www never reaches the apex.
     rows.append(_row("host", f"{WWW}/?code=zzztest&state=zzz", 404,
-                     "www has no OAuth landing route: 404, no redirect",
+                     "www has no OAuth landing route: 404, browser sent to apex",
                      terminal_url=f"{WWW}/?code=zzztest&state=zzz"))
     # ── the 404 fallback ─────────────────────────────────────────────────────────────
     # 404 is load-bearing and must never become 200: a non-404 status on /<*> matches

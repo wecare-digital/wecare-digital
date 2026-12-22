@@ -17,6 +17,8 @@ for (const host of ['www.wecare.digital', 'unused.wecare.digital']) {
     assert.equal(response.headers.location, undefined);
     assert.equal(response.headers['x-robots-tag'].value, 'noindex');
     assert.equal(response.headers['cache-control'].value, 'no-store');
+    assert.equal(response.headers.refresh.value, '0; url=https://wecare.digital/');
+    assert.match(response.body.data, /<meta http-equiv="refresh" content="0; url=https:\/\/wecare\.digital\/">/);
   }
 }
-console.log('All 8 www 404 cases passed; template and source match.');
+console.log('All 8 www 404 cases passed (404 status, browser sent to https://wecare.digital/); template and source match.');

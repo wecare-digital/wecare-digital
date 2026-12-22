@@ -24,7 +24,7 @@
           "Comment": "www.wecare.digital is not used: every www request returns 404.",
           "Runtime": "cloudfront-js-2.0"
         },
-        "FunctionCode": "function handler(event) {\n  return {\n    statusCode: 404,\n    statusDescription: 'Not Found',\n    headers: {\n      'content-type': {value: 'text/plain; charset=utf-8'},\n      'cache-control': {value: 'no-store'},\n      'x-robots-tag': {value: 'noindex'},\n      'x-content-type-options': {value: 'nosniff'},\n      'referrer-policy': {value: 'no-referrer'},\n      'content-security-policy': {value: \"default-src 'none'; frame-ancestors 'none'\"}\n    },\n    body: {encoding: 'text', data: 'Not Found'}\n  };\n}\n"
+        "FunctionCode": "function handler(event) {\n  return {\n    statusCode: 404,\n    statusDescription: 'Not Found',\n    headers: {\n      'content-type': {value: 'text/html; charset=utf-8'},\n      'cache-control': {value: 'no-store'},\n      'x-robots-tag': {value: 'noindex'},\n      'x-content-type-options': {value: 'nosniff'},\n      'referrer-policy': {value: 'no-referrer'},\n      'content-security-policy': {value: \"default-src 'none'; frame-ancestors 'none'\"},\n      'refresh': {value: '0; url=https://wecare.digital/'}\n    },\n    body: {\n      encoding: 'text',\n      data: '<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\"><meta http-equiv=\"refresh\" content=\"0; url=https://wecare.digital/\"><title>Not Found</title></head><body><a href=\"https://wecare.digital/\">wecare.digital</a></body></html>'\n    }\n  };\n}\n"
       }
     },
     "Distribution": {
