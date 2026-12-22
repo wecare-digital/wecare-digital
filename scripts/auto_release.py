@@ -18,7 +18,12 @@ What it does, in order:
 4. wecare-arogya-booking (CloudFormation): when the built zip differs from the
    live CodeSha256, a change set is created and executed ONLY if it modifies
    nothing but the Function's Code/Runtime. Anything else is left for a human.
-5. One SNS email summarising what changed, what failed, and what is behind.
+5. Backend package staging (scripts/stage_backend_packages.py): the reviewed
+   shop-checkout, Arogya, customer-auth, Nano Climate and security-runtime packages
+   are built and staged under customer-commerce/<name>-release/<sha>/ in the CDK
+   assets bucket. This used to run inside the Amplify site build; it lives here so
+   any site host (classic Amplify or Gen 3) builds only the site.
+6. One SNS email summarising what changed, what failed, and what is behind.
 
 Usage: python scripts/auto_release.py --commit <sha> [--reason TEXT] [--dry-run]
 Exit code 1 when any step failed.
@@ -545,6 +550,15 @@ def release_docs_scraper(commit: str, dry_run: bool) -> None:
                   f"(digest {digest})")
 
 
+def stage_backend_packages(commit: str, dry_run: bool) -> None:
+    """Stage (never publish) the reviewed backend packages for this exact commit."""
+    proc = run([sys.executable, "scripts/stage_backend_packages.py", "--commit", commit,
+                *(["--dry-run"] if dry_run else [])])
+    sys.stdout.write(proc.stdout[-6000:])
+    if proc.returncode != 0:
+        raise RuntimeError("backend package staging failed: " + (proc.stderr or proc.stdout)[-500:])
+    if not dry_run:
+        report.append(f"staged backend packages for {commit[:12]}")
 def release_arogya(dry_run: bool) -> None:
     out = Path(tempfile.mkdtemp(prefix="arogya-"))
     proc = run([sys.executable, "scripts/build_arogya_booking.py", "--output", str(out)])
@@ -688,7 +702,8 @@ def main() -> int:
         except (ReleaseGateError, OSError, TypeError, KeyError, ValueError) as exc:
             sys.exit(f"Release blocked before backend publication: {exc}")
 
-    for step in (lambda: release_zip_fleet(args.dry_run), lambda: release_payment(args.dry_run),
+    for step in (lambda: stage_backend_packages(args.commit, args.dry_run),
+                 lambda: release_zip_fleet(args.dry_run), lambda: release_payment(args.dry_run),
                  lambda: release_docs_scraper(args.commit, args.dry_run), lambda: release_arogya(args.dry_run),
                  lambda: record_express49_package_evidence(args.commit),
                  check_catalogue_slug_parity):

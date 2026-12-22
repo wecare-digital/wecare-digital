@@ -42,12 +42,28 @@ class AmplifyRevisionTests(unittest.TestCase):
     def test_amplify_checks_before_expensive_work(self):
         spec = (ROOT / "amplify.yml").read_text()
         check = spec.index("python3 scripts/check_amplify_revision.py")
-        for step in ("nvm install", "npm ci --cache", "npm run build", "python3 scripts/stage_shop_checkout_packages.py"):
+        for step in ("nvm install", "npm ci --cache", "npm run build"):
             self.assertLess(check, spec.index(step))
         self.assertIn('failures/${AWS_COMMIT_ID:-unknown}/${AWS_JOB_ID:-unknown}', spec)
-        for name in ("revision", "npm-ci", "release-contracts", "site-build", "shop-stage"):
+        for name in ("revision", "npm-ci", "release-contracts", "site-build"):
             self.assertIn(f'$BUILD_FAILURE_DIAGNOSTICS/{name}-failure.log', spec)
 
+
+    def test_site_build_does_not_stage_backend_packages(self):
+        spec = (ROOT / "amplify.yml").read_text()
+        for gone in ("stage_shop_checkout_packages", "stage_customer_auth_package", "stage_nano_climate_package",
+                     "stage_security_runtime_packages", "build_arogya_booking", "SHOP_RELEASE_COMMIT",
+                     "pip install --disable-pip-version-check --no-input --quiet boto3"):
+            self.assertNotIn(gone, spec)
+        release = (ROOT / "scripts/auto_release.py").read_text()
+        self.assertIn("scripts/stage_backend_packages.py", release)
+        stager = (ROOT / "scripts/stage_backend_packages.py").read_text()
+        for script in ("stage_shop_checkout_packages.py", "build_arogya_booking.py", "stage_customer_auth_package.py",
+                       "stage_nano_climate_package.py", "stage_security_runtime_packages.py"):
+            self.assertIn(script, stager)
+        for prefix in ("shop-checkout-release", "arogya-booking-release", "customer-auth-release",
+                       "nano-climate-release", "security-runtime-release"):
+            self.assertIn(prefix, stager)
 
     def test_cloud_qa_waits_for_stable_deployment(self):
         shell = (ROOT / "tools/cloud-qa/run.sh").read_text()

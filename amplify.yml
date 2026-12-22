@@ -74,25 +74,10 @@ frontend:
         # browser key passes; that one fails the build before anything deploys.
         # Compares fingerprints only, so no secret is read or printed.
         - python3 scripts/verify_public_bundle_secrets.py > /tmp/wecare-public-bundle-check.log 2>&1 || { aws s3 cp /tmp/wecare-public-bundle-check.log "$BUILD_FAILURE_DIAGNOSTICS/public-bundle-failure.log" --only-show-errors || true; cat /tmp/wecare-public-bundle-check.log; exit 1; }; cat /tmp/wecare-public-bundle-check.log
-        # Stage only reviewed, content-addressed Lambda packages AFTER all site
-        # compilation and public-credential checks pass. Staging DOES NOT publish.
-        # Amplify provides AWS_COMMIT_ID even when no .git checkout is mounted.
-        - test -n "$AWS_COMMIT_ID"; export SHOP_RELEASE_COMMIT="$AWS_COMMIT_ID"; python3 -m pip install --disable-pip-version-check --no-input --quiet boto3 || { echo "Checkout artifact dependency installation failed (commit $SHOP_RELEASE_COMMIT)" > /tmp/wecare-stage-dependency-failure.log; aws s3 cp /tmp/wecare-stage-dependency-failure.log "$BUILD_FAILURE_DIAGNOSTICS/stage-dependency-failure.log" --only-show-errors || true; exit 1; }
-        - python3 scripts/stage_shop_checkout_packages.py --commit "$SHOP_RELEASE_COMMIT" --output /tmp/wecare-shop-checkout-release > /tmp/wecare-shop-staging.log 2>&1 || { aws s3 cp /tmp/wecare-shop-staging.log "$BUILD_FAILURE_DIAGNOSTICS/shop-stage-failure.log" --only-show-errors || true; cat /tmp/wecare-shop-staging.log; exit 1; }; cat /tmp/wecare-shop-staging.log
-        - for f in /tmp/wecare-shop-checkout-release/*.zip /tmp/wecare-shop-checkout-release/manifest.json; do aws s3 cp "$f" "s3://$CUSTOMER_COMMERCE_RUNTIME_BUCKET/customer-commerce/shop-checkout-release/$SHOP_RELEASE_COMMIT/$(basename "$f")" --only-show-errors || { echo "Shop checkout artifact staging failed for $(basename "$f")" | tee /tmp/wecare-shop-upload-failure.log; aws s3 cp /tmp/wecare-shop-upload-failure.log "$BUILD_FAILURE_DIAGNOSTICS/shop-upload-failure.log" --only-show-errors || true; exit 1; }; done
-        # Stage the appointment Lambda only for the exact verified production commit.
-        # No IAM changes, stack execution or provider activation occurs here.
-        - if [ "${AWS_BRANCH:-}" = "wecare.digital" ]; then python3 scripts/build_arogya_booking.py --output /tmp/wecare-arogya-release && python3 scripts/build_arogya_booking.py --output /tmp/wecare-arogya-release --verify || exit 1; fi
-        - if [ "${AWS_BRANCH:-}" = "wecare.digital" ]; then for f in arogya-booking.zip arogya-booking.json manifest.json; do aws s3 cp "/tmp/wecare-arogya-release/$f" "s3://$CUSTOMER_COMMERCE_RUNTIME_BUCKET/customer-commerce/arogya-booking-release/$AWS_COMMIT_ID/$f" --only-show-errors || exit 1; done; fi
-        # Stage the standalone OTP code after the production CI gate; never mutate live aliases here.
-        - if [ "${AWS_BRANCH:-}" = "wecare.digital" ]; then python3 scripts/stage_customer_auth_package.py --commit "$AWS_COMMIT_ID" --output /tmp/wecare-customer-auth-release || exit 1; fi
-        - if [ "${AWS_BRANCH:-}" = "wecare.digital" ]; then for f in wecare-customer-whatsapp-auth.zip manifest.json; do aws s3 cp "/tmp/wecare-customer-auth-release/$f" "s3://$CUSTOMER_COMMERCE_RUNTIME_BUCKET/customer-commerce/customer-auth-release/$AWS_COMMIT_ID/$f" --only-show-errors || exit 1; done; fi
-        # Staging only: preserve existing release, alias, credential and vendor-version gates.
-        # Stage the Nano Climate gateway from the exact CI-verified production source, without publishing.
-        - if [ "${AWS_BRANCH:-}" = "wecare.digital" ]; then python3 scripts/stage_nano_climate_package.py --commit "$AWS_COMMIT_ID" --output /tmp/wecare-nano-climate-release || exit 1; fi
-        - if [ "${AWS_BRANCH:-}" = "wecare.digital" ]; then for f in wecare-vayulok-environment.zip manifest.json; do aws s3 cp "/tmp/wecare-nano-climate-release/$f" "s3://$CUSTOMER_COMMERCE_RUNTIME_BUCKET/customer-commerce/nano-climate-release/$AWS_COMMIT_ID/$f" --only-show-errors || exit 1; done; fi
-        - if [ "${AWS_BRANCH:-}" = "wecare.digital" ]; then python3 scripts/stage_security_runtime_packages.py --commit "$AWS_COMMIT_ID" --output /tmp/wecare-security-runtime-release || exit 1; fi
-        - if [ "${AWS_BRANCH:-}" = "wecare.digital" ]; then for f in /tmp/wecare-security-runtime-release/*.zip /tmp/wecare-security-runtime-release/manifest.json; do aws s3 cp "$f" "s3://$CUSTOMER_COMMERCE_RUNTIME_BUCKET/customer-commerce/security-runtime-release/$AWS_COMMIT_ID/$(basename "$f")" --only-show-errors || exit 1; done; fi
+        # Backend Lambda package staging (shop checkout, Arogya, customer auth, Nano Climate,
+        # security runtime) is NOT part of the site build. It runs in the wecare-release-automation
+        # CodeBuild flow (scripts/stage_backend_packages.py, called by scripts/auto_release.py) for the
+        # exact commit after this build succeeds, so a Gen 3 site build needs none of it.
         # Keep source revision evidence private, never in the public export.
         - rm -f out/revision.txt; export PRIVATE_BUILD_EVIDENCE_DIR="$(mktemp -d /tmp/wecare-build-evidence.XXXXXX)"; export PRIVATE_BUILD_EVIDENCE="$PRIVATE_BUILD_EVIDENCE_DIR/build.json"; python3 scripts/public_build_evidence.py --export-dir out --revision "$AWS_COMMIT_ID" --output "$PRIVATE_BUILD_EVIDENCE" || exit 1; test -n "$AWS_JOB_ID" || exit 1; aws s3 cp "$PRIVATE_BUILD_EVIDENCE" "$WEB_BUILD_DIAGNOSTICS/public-performance/$AWS_COMMIT_ID/$AWS_JOB_ID/build-evidence.json" --only-show-errors || exit 1
         # Phase 6: capture actual built public asset sizes in the existing private,

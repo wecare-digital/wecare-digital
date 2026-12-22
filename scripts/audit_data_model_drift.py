@@ -19,16 +19,10 @@ What this does and does not compare
 It compares **exact table-name literals found in Python source** with
 `ListTables`. That is a fact on both sides.
 
-It deliberately does NOT try to map Amplify model names in
-`amplify/data/consumer.ts` to physical tables. An earlier version of this script
-assumed `Model` -> `stack-wecare-digital-Model` and produced 61 false positives:
-the declared models are singular (`Contact`, `Message`) while the live tables are
-`ContactsTable`, `MessagesTable`, and `backend.ts` resolves them indirectly through
-`backend.data.resources.cfnResources.amplifyDynamoDbTables[modelName]`. The two
-naming worlds do not line up, and guessing a convention produced noise rather than
-signal. That mismatch is itself worth understanding - see
-`docs/execution/data-store-inventory.md` - but it is not something this script can
-assert.
+It does not try to map model names to physical tables. The Amplify Gen 2 model
+definitions (`amplify/data/resource.ts`) were never deployed and were removed; the
+live tables are owned by `scripts/provision_*.py` and `amplify/infra/*.json`. See
+`docs/execution/data-store-inventory.md`.
 
     python scripts/audit_data_model_drift.py
     python scripts/audit_data_model_drift.py --json

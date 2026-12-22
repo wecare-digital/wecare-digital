@@ -94,7 +94,11 @@ async function run(name,width,fn,settings={}) {
           }
           return json(route,settings.orderForms?{...profile,phone:'+12025550123',username:'',companyName:'',designation:''}:profile);
         }
-        if(body.action==='profile')return json(route,profileSaved?profile:{status:'PROFILE_REQUIRED'});
+        if(body.action==='profile'){
+          // Only an incomplete saved profile opens the one-time Auth form.
+          const reviewing=name==='checkout' && new URL(req.frame().url()).pathname.replace(/\/$/,'')==='/auth';
+          return json(route,profileSaved?(reviewing?{...profile,profileComplete:false}:profile):{status:'PROFILE_REQUIRED'});
+        }
         if(url.pathname==='/api/ecommerce/prepare-checkout'&&body.action==='quote'){
           assert.equal(body.lineItems.length,1);
           assert.equal(body.lineItems[0].quantity,1,'Only one unit may be quoted');

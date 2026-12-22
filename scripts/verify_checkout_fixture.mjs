@@ -316,9 +316,9 @@ async function runScenario(browser,width,mode) {
     await page.locator('#auth-code').fill('000000');
     phase='auth verification and checkout navigation';
     await page.getByRole('button',{name:'Verify',exact:true}).click();
-    await page.getByRole('region',{name:'Customer details',exact:true}).waitFor({state:'visible'});
-    assert.equal(new URL(page.url()).pathname.replace(/\/$/,''),'/auth','OTP success reviews owned profile before navigating');
     if(mode==='profile'){
+      await page.getByRole('region',{name:'Customer details',exact:true}).waitFor({state:'visible'});
+      assert.equal(new URL(page.url()).pathname.replace(/\/$/,''),'/auth','Incomplete profile is completed in Auth before navigating');
       phase='complete required profile in Auth';
       phase='enter synthetic profile name';
       const firstName=page.getByLabel('First name',{exact:true});
@@ -362,13 +362,11 @@ async function runScenario(browser,width,mode) {
       assert.equal(await page.getByLabel('WhatsApp username',{exact:true}).inputValue(),'');
       await captureSnapshot('complete-required-auth-profile');
       assert.equal(await action.count(),1,'One profile save action');
-    } else {
-      assert.equal(await page.getByLabel('First name',{exact:true}).inputValue(),profile.firstName);
-      assert.equal(await page.getByLabel('Last name',{exact:true}).inputValue(),profile.lastName);
+      await action.click();
     }
-    await page.getByRole('region',{name:'Customer details',exact:true}).getByRole('button',{name:'Save & continue',exact:true}).click();
-    await page.waitForURL('**/checkout/');
+    await waitForDestination(page,url=>url.pathname.replace(/\/$/,'')==='/checkout');
     assert.ok(profileSaved);
+    assert.equal(events.filter(event=>event==='profile:saved').length,mode==='profile'?1:0,'Complete returning customers continue without rewriting their profile');
     assert.equal(prepare,0,'Saving during Auth never starts payment');
     // Existing customers land on the same editable, outlined fields, not a summary.
     await page.getByRole('region',{name:'Checkout details'}).waitFor();
@@ -822,7 +820,7 @@ async function verifyPaidRequestJourney(amendment = false) {
         : { itemSubtotalPaise: 4900, supplyGstPaise: 882, delightPaise: 28, expressPaise: 4900,
           convenienceFeePaise: 266, convenienceGstPaise: 48 }) };
     assert.equal(requestQuote.itemSubtotalPaise + requestQuote.supplyGstPaise - requestQuote.delightPaise + requestQuote.expressPaise + requestQuote.convenienceFeePaise + requestQuote.convenienceGstPaise, amount, 'Synthetic request quote reconciles exactly');
-    let phase = 'idle', prepares = 0, verifies = 0, rechecks = 0, resumes = 0, quotes = 0, invoiceReads = 0, statusReads = 0;
+    let phase = 'idle', prepares = 0, verifies = 0, rechecks = 0, resumes = 0, quotes = 0, invoiceReads = 0, statusReads = 0, profileWrites = 0;
     let archiveMode = '', archiveReads = [];
     const linkedFixture=[{referenceId:'WD-PAY-LINKEDSUB',orderNumber:'WD-ORD-ABC23457',createdAt:1700001000,paidAt:1700000999,amountPaise:8067,currency:'INR',service:'Subscribe'},{referenceId:'WD-PAY-LINKEDCNT',orderNumber:'WD-ORD-ABC23458',createdAt:1700002000,paidAt:1700001999,amountPaise:30000,currency:'INR',service:'Contribute'}];
     const archiveUrl = new URL('/qa-fixture/archive-invoice.png?X-Amz-Signature=synthetic-only', origin).href;
@@ -853,7 +851,10 @@ async function verifyPaidRequestJourney(amendment = false) {
         if (url.pathname === '/api/ecommerce/customer-session' && method === 'POST') return json(route,
           { accessToken: 'qa-only-not-a-real-token', expiresAt: Date.now()+3600000 });
         if (url.pathname === '/api/ecommerce/prepare-checkout' && method === 'POST' && req.postDataJSON().action === 'profile') return json(route,profile);
-        if (url.pathname === '/api/customer/profile' && method === 'POST') return json(route,profile);
+        if (url.pathname === '/api/customer/profile' && method === 'POST') {
+          if(req.postDataJSON()?.fullName)profileWrites++;
+          return json(route,profile);
+        }
         if (url.pathname === '/api/ecommerce/my-orders' && method === 'POST') return json(route, { orders: [{
           orderNumber: number, referenceId: 'qa-order-ref', createdAt: 1700000000,
           amountPaise: 30000, currency: 'INR', currencyUnexpected: false, status: 'captured',
@@ -956,11 +957,12 @@ async function verifyPaidRequestJourney(amendment = false) {
       await page.evaluate(() => {sessionStorage.setItem('qa-sign-in','yes');localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false}));});
       await page.locator('#auth-code').fill('000000');
       await page.getByRole('button', { name: 'Verify', exact: true }).click();
-      await page.getByRole('region',{name:'Customer details',exact:true}).getByRole('button',{name:'Save & continue',exact:true}).click();
+      // Complete returning customers do not repeat the profile form.
       // New web requests are retired. Authentication and status discovery must
       // remain available, but no new draft, quote or payment may be initiated.
       await waitForDestination(page,url=>url.pathname==='/'&&!url.search&&!url.hash);
       assert.ok(statusReads >= 1, 'Check owned legacy status before retiring an idle request');
+      assert.equal(profileWrites,0,'Complete customers do not rewrite profile through retired request links');
       assert.equal(await page.getByRole('textbox', { name: noteLabel }).count(), 0);
       assert.equal(await page.locator('.sr-form').count(), 0);
       assert.equal(quotes, 0);

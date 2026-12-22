@@ -136,6 +136,20 @@
                   "Resource": "arn:aws:s3:::cdk-hnb659fds-assets-775261844268-us-east-1/arogya-booking/releases/*"
                 },
                 {
+                  "Sid": "StageBackendPackages",
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:PutObject"
+                  ],
+                  "Resource": [
+                    "arn:aws:s3:::cdk-hnb659fds-assets-775261844268-us-east-1/customer-commerce/shop-checkout-release/*",
+                    "arn:aws:s3:::cdk-hnb659fds-assets-775261844268-us-east-1/customer-commerce/arogya-booking-release/*",
+                    "arn:aws:s3:::cdk-hnb659fds-assets-775261844268-us-east-1/customer-commerce/customer-auth-release/*",
+                    "arn:aws:s3:::cdk-hnb659fds-assets-775261844268-us-east-1/customer-commerce/nano-climate-release/*",
+                    "arn:aws:s3:::cdk-hnb659fds-assets-775261844268-us-east-1/customer-commerce/security-runtime-release/*"
+                  ]
+                },
+                {
                   "Sid": "ArogyaStack",
                   "Effect": "Allow",
                   "Action": [
