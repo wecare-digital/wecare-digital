@@ -556,12 +556,12 @@ def _ts_value(block: str, field: str) -> Any:
 @check('A1 canonical F001 record is PUBLISHED with one Flow ID in both twins')
 def _() -> None:
     cf = M['canonical_flows']
-    expect(cf.CANONICAL_FLOWS['subscribe'] == ('2413873616105042', 'PUBLISHED', 'WD-F001-SUBSCRIBE-PROFILE'),
+    expect(cf.CANONICAL_FLOWS['subscribe'] == ('1646535770024206', 'PUBLISHED', '54-WA-WD-Subscribe'),
            f"python record is {cf.CANONICAL_FLOWS['subscribe']}")
     block = _ts_block(TS_CANONICAL.read_text(encoding='utf-8'), 'subscribe: {')
-    expect(_ts_value(block, 'flowId') == '2413873616105042', 'TS flowId differs')
+    expect(_ts_value(block, 'flowId') == '1646535770024206', 'TS flowId differs')
     expect(_ts_value(block, 'status') == 'PUBLISHED', 'TS status differs')
-    expect(_ts_value(block, 'metaName') == 'WD-F001-SUBSCRIBE-PROFILE', 'TS metaName differs')
+    expect(_ts_value(block, 'metaName') == '54-WA-WD-Subscribe', 'TS metaName differs')
 
 
 @check('A2 launch contract agrees field for field between Python and TypeScript')
@@ -1151,7 +1151,7 @@ def _() -> None:
     expect(row['entryMode'] == 'none' and row['requiresPayment'] is False, 'draft launch policy')
     # A metadata update is not permission to publish or activate a registry row.
     biz._graph_api = lambda *a, **k: {'data': [{'id': draft_id, 'name': name, 'status': 'PUBLISHED'},
-                                                {'id': F001_ID(), 'name': 'WD-F001-SUBSCRIBE-PROFILE',
+                                                {'id': F001_ID(), 'name': '54-WA-WD-Subscribe',
                                                  'status': 'DEPRECATED'}]}
     status, body = _resp(biz._sync_flows({'wabaId': '2094615664435155'}, {}))
     row = registry().items[draft_id]
@@ -1172,7 +1172,7 @@ def _() -> None:
     def fake_graph(endpoint: str, *a: Any, **k: Any) -> Dict[str, Any]:
         return {'data': [
             {'id': old_id, 'name': 'Old subscribe design', 'status': 'DEPRECATED'},
-            {'id': F001_ID(), 'name': 'WD-F001-SUBSCRIBE-PROFILE', 'status': 'DEPRECATED'},
+            {'id': F001_ID(), 'name': '54-WA-WD-Subscribe', 'status': 'DEPRECATED'},
             {'id': draft_id, 'name': '2-WA-WD-Hilos', 'status': 'DRAFT'},
             {'id': flight_id, 'name': '1-WA-WD-Flight', 'status': 'PUBLISHED'},
             {'id': unknown_id, 'name': 'Unknown design', 'status': 'PUBLISHED'},
