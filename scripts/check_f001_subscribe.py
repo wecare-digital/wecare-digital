@@ -556,12 +556,12 @@ def _ts_value(block: str, field: str) -> Any:
 @check('A1 canonical F001 record is PUBLISHED with one Flow ID in both twins')
 def _() -> None:
     cf = M['canonical_flows']
-    expect(cf.CANONICAL_FLOWS['subscribe'] == ('1646535770024206', 'PUBLISHED', '54-WA-WD-Subscribe'),
+    expect(cf.CANONICAL_FLOWS['subscribe'] == ('1703927017928832', 'PUBLISHED', '54-WA-WD-Subscribe-v2'),
            f"python record is {cf.CANONICAL_FLOWS['subscribe']}")
     block = _ts_block(TS_CANONICAL.read_text(encoding='utf-8'), 'subscribe: {')
-    expect(_ts_value(block, 'flowId') == '1646535770024206', 'TS flowId differs')
+    expect(_ts_value(block, 'flowId') == '1703927017928832', 'TS flowId differs')
     expect(_ts_value(block, 'status') == 'PUBLISHED', 'TS status differs')
-    expect(_ts_value(block, 'metaName') == '54-WA-WD-Subscribe', 'TS metaName differs')
+    expect(_ts_value(block, 'metaName') == '54-WA-WD-Subscribe-v2', 'TS metaName differs')
 
 
 @check('A2 launch contract agrees field for field between Python and TypeScript')
@@ -587,7 +587,7 @@ def _() -> None:
 
 @check('A4 no retired Subscribe Flow IDs or the old Subscribe template remain wired')
 def _() -> None:
-    stale = ('1262971692700761', '951987930811295', '1557815099200456', '1386523953464380')
+    stale = ('1646535770024206', '1262971692700761', '951987930811295', '1557815099200456', '1386523953464380')
     wired = (INBOUND, BIZ / 'handler.py', BIZ / 'flows' / 'subscribe_profile.py', BIZ / 'flows' / 'router.py',
              SHARED / 'lambda_utils' / 'canonical_flows.py', TS_CANONICAL, TS_SETTINGS, TS_FLOW_HUB)
     for path in wired:
@@ -1118,7 +1118,7 @@ def _() -> None:
     draft_id = '1725230865948051'
     status, _ = _resp(biz._upsert_flow_registry({'flowId': F001_ID()}, auth=None))
     expect(status == 403, 'anonymous registry write allowed')
-    for old_id in (F001_ID(), 'generic1'):
+    for old_id in ('1646535770024206', 'generic1'):
         status, _ = _resp(biz._upsert_flow_registry({'flowId': old_id}, auth=ADMIN))
         expect(status == 404, 'old or unknown Flow re-registered')
     status, body = _resp(biz._upsert_flow_registry({'flowId': draft_id, 'flowCode': 'G1',
@@ -1151,12 +1151,12 @@ def _() -> None:
     expect(row['entryMode'] == 'none' and row['requiresPayment'] is False, 'draft launch policy')
     # A metadata update is not permission to publish or activate a registry row.
     biz._graph_api = lambda *a, **k: {'data': [{'id': draft_id, 'name': name, 'status': 'PUBLISHED'},
-                                                {'id': F001_ID(), 'name': '54-WA-WD-Subscribe',
+                                                {'id': '1646535770024206', 'name': '54-WA-WD-Subscribe',
                                                  'status': 'DEPRECATED'}]}
     status, body = _resp(biz._sync_flows({'wabaId': '2094615664435155'}, {}))
     row = registry().items[draft_id]
     expect(row['status'] == 'DRAFT' and row['metaStatus'] == 'PUBLISHED', 'sync overwrote registry status')
-    expect(F001_ID() not in registry().items and body['notRegistered'] == 1 and body['synced'] == 1,
+    expect('1646535770024206' not in registry().items and body['notRegistered'] == 1 and body['synced'] == 1,
            f'a retired Flow was registered: {body}')
 
 
@@ -1172,7 +1172,7 @@ def _() -> None:
     def fake_graph(endpoint: str, *a: Any, **k: Any) -> Dict[str, Any]:
         return {'data': [
             {'id': old_id, 'name': 'Old subscribe design', 'status': 'DEPRECATED'},
-            {'id': F001_ID(), 'name': '54-WA-WD-Subscribe', 'status': 'DEPRECATED'},
+            {'id': '1646535770024206', 'name': '54-WA-WD-Subscribe', 'status': 'DEPRECATED'},
             {'id': draft_id, 'name': '2-WA-WD-Hilos', 'status': 'DRAFT'},
             {'id': flight_id, 'name': '1-WA-WD-Flight', 'status': 'PUBLISHED'},
             {'id': unknown_id, 'name': 'Unknown design', 'status': 'PUBLISHED'},
@@ -1245,7 +1245,7 @@ def _() -> None:
                      'body': json.dumps(body or {}), 'queryStringParameters': {'capability': 'subscribe'}}
             return biz.handler(event, None)['statusCode']
         expect(call('POST', '/wa-business/flow-registry', 'Operator', {'flowId': 'x'}) == 403, 'Operator wrote registry')
-        expect(call('POST', '/wa-business/flow-registry', 'Admin', {'flowId': 'zzz', 'flowCode': 'Z'}) == 200, 'Admin refused')
+        expect(call('POST', '/wa-business/flow-registry', 'Admin', {'flowId': 'zzz', 'flowCode': 'Z'}) == 404, 'Admin registered unknown asset')
         expect(call('POST', '/wa-business/flows/publish', 'Operator', {'flowId': 'x'}) == 403, 'Operator published')
         expect(call('GET', '/wa-business/flows/publish', 'Admin') == 405, 'GET publishes')
         expect(call('GET', '/wa-business/flow-logs', 'Viewer') == 403, 'Viewer read flow logs')
