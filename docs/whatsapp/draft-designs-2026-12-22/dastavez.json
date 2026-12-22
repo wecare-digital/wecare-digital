@@ -1,0 +1,439 @@
+[
+  {
+    "number": 20,
+    "category": "Dastavez",
+    "path": "/dastavez/registration",
+    "title": "Registration",
+    "example": "Help with registration paperwork",
+    "heading": "Registration details",
+    "scope": "Paperwork support; acceptance and timing controlled by authority.",
+    "flowName": "20-WA-WD-Dastavez-Registration",
+    "flowId": "1965587941072172",
+    "sku": "DRG7M4Q9",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "dastavez-registration",
+      "sku": "DRG7M4Q9",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 113710
+    },
+    "details": [
+      {
+        "key": "type",
+        "label": "Registration type",
+        "hint": "Business, document or other"
+      },
+      {
+        "key": "authority",
+        "label": "Authority or state",
+        "hint": "Jurisdiction"
+      },
+      {
+        "key": "stage",
+        "label": "Current stage",
+        "hint": "New, pending or correction"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "timeline",
+        "label": "Deadline",
+        "hint": "Optional date"
+      },
+      {
+        "key": "notes",
+        "label": "Support needed",
+        "hint": "Non-sensitive context"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Registration",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Registration"
+              },
+              {
+                "type": "TextBody",
+                "text": "Paperwork support; acceptance and timing controlled by authority."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Help with registration paperwork",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Registration details"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "type",
+                    "label": "Registration type",
+                    "required": true,
+                    "helper-text": "Business, document or other",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "authority",
+                    "label": "Authority or state",
+                    "required": true,
+                    "helper-text": "Jurisdiction",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "stage",
+                    "label": "Current stage",
+                    "required": true,
+                    "helper-text": "New, pending or correction",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "type": "${form.type}",
+                        "authority": "${form.authority}",
+                        "stage": "${form.stage}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "authority": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "stage": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "timeline",
+                    "label": "Deadline",
+                    "required": false,
+                    "helper-text": "Optional date",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "notes",
+                    "label": "Support needed",
+                    "required": false,
+                    "helper-text": "Non-sensitive context",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "type": "${data.type}",
+                        "authority": "${data.authority}",
+                        "stage": "${data.stage}",
+                        "timeline": "${form.timeline}",
+                        "notes": "${form.notes}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "authority": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "stage": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "timeline": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "notes": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Registration type"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.type}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Authority or state"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.authority}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Current stage"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.stage}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Deadline"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.timeline}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Support needed"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.notes}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "type": "${data.type}",
+                    "authority": "${data.authority}",
+                    "stage": "${data.stage}",
+                    "timeline": "${data.timeline}",
+                    "notes": "${data.notes}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "authority": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "stage": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "timeline": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "notes": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Paperwork support; acceptance and timing controlled by authority."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1965587941072172",
+                    "sku": "DRG7M4Q9",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "type": "${data.type}",
+                    "authority": "${data.authority}",
+                    "stage": "${data.stage}",
+                    "timeline": "${data.timeline}",
+                    "notes": "${data.notes}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

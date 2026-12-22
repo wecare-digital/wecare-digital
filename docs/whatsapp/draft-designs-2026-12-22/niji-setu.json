@@ -1,0 +1,913 @@
+[
+  {
+    "number": 36,
+    "category": "Niji Setu",
+    "path": "/niji-setu/parichay",
+    "title": "Parichay",
+    "example": "Create a digital professional profile",
+    "heading": "Profile details",
+    "scope": "Only share information intended for public profile; approval before publishing.",
+    "flowName": "36-WA-WD-Parichay",
+    "flowId": "1031767099396036",
+    "sku": "NJP7M4Q2",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "niji-setu-parichay",
+      "sku": "NJP7M4Q2",
+      "referenceSku": "Z1PKNLA4",
+      "status": "registered",
+      "totalPayablePaise": 17011
+    },
+    "details": [
+      {
+        "key": "display_name",
+        "label": "Display name",
+        "hint": "Name to appear publicly"
+      },
+      {
+        "key": "role",
+        "label": "Role or business",
+        "hint": "Professional role"
+      },
+      {
+        "key": "summary",
+        "label": "Profile summary",
+        "hint": "Public-facing summary"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "links",
+        "label": "Public links",
+        "hint": "Optional public URLs"
+      },
+      {
+        "key": "style",
+        "label": "Style",
+        "hint": "Preferred style"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Parichay",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Parichay"
+              },
+              {
+                "type": "TextBody",
+                "text": "Only share information intended for public profile; approval before publishing."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Create a digital professional profile",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Profile details"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "display_name",
+                    "label": "Display name",
+                    "required": true,
+                    "helper-text": "Name to appear publicly",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "role",
+                    "label": "Role or business",
+                    "required": true,
+                    "helper-text": "Professional role",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "summary",
+                    "label": "Profile summary",
+                    "required": true,
+                    "helper-text": "Public-facing summary",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "display_name": "${form.display_name}",
+                        "role": "${form.role}",
+                        "summary": "${form.summary}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "display_name": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "role": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "summary": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "links",
+                    "label": "Public links",
+                    "required": false,
+                    "helper-text": "Optional public URLs",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "style",
+                    "label": "Style",
+                    "required": false,
+                    "helper-text": "Preferred style",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "display_name": "${data.display_name}",
+                        "role": "${data.role}",
+                        "summary": "${data.summary}",
+                        "links": "${form.links}",
+                        "style": "${form.style}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "display_name": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "role": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "summary": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "links": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "style": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Display name"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.display_name}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Role or business"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.role}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Profile summary"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.summary}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Public links"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.links}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Style"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.style}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "display_name": "${data.display_name}",
+                    "role": "${data.role}",
+                    "summary": "${data.summary}",
+                    "links": "${data.links}",
+                    "style": "${data.style}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "display_name": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "role": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "summary": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "links": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "style": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Only share information intended for public profile; approval before publishing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1031767099396036",
+                    "sku": "NJP7M4Q2",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "display_name": "${data.display_name}",
+                    "role": "${data.role}",
+                    "summary": "${data.summary}",
+                    "links": "${data.links}",
+                    "style": "${data.style}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 37,
+    "category": "Niji Setu",
+    "path": "/niji-setu/khata",
+    "title": "Khata",
+    "example": "Create an invoice for a service",
+    "heading": "Invoice details",
+    "scope": "Invoice preparation only; no bank or card data; confirm tax treatment.",
+    "flowName": "37-WA-WD-Khata",
+    "flowId": "1689885322681696",
+    "sku": "NJK6Q8M3",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "niji-setu-khata",
+      "sku": "NJK6Q8M3",
+      "referenceSku": "Z0V6NTDO",
+      "status": "registered",
+      "totalPayablePaise": 41186
+    },
+    "details": [
+      {
+        "key": "business",
+        "label": "Business name",
+        "hint": "Issuer name"
+      },
+      {
+        "key": "customer",
+        "label": "Customer name",
+        "hint": "Recipient display name"
+      },
+      {
+        "key": "items",
+        "label": "Line items",
+        "hint": "Description and quantity"
+      },
+      {
+        "key": "amount",
+        "label": "Amount and currency",
+        "hint": "Invoice amount"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "date",
+        "label": "Invoice date",
+        "hint": "Optional date"
+      },
+      {
+        "key": "tax",
+        "label": "Tax details",
+        "hint": "Optional non-sensitive tax requirements"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Khata",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Khata"
+              },
+              {
+                "type": "TextBody",
+                "text": "Invoice preparation only; no bank or card data; confirm tax treatment."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Create an invoice for a service",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Invoice details"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "business",
+                    "label": "Business name",
+                    "required": true,
+                    "helper-text": "Issuer name",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "customer",
+                    "label": "Customer name",
+                    "required": true,
+                    "helper-text": "Recipient display name",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "items",
+                    "label": "Line items",
+                    "required": true,
+                    "helper-text": "Description and quantity",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "amount",
+                    "label": "Amount and currency",
+                    "required": true,
+                    "helper-text": "Invoice amount",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "business": "${form.business}",
+                        "customer": "${form.customer}",
+                        "items": "${form.items}",
+                        "amount": "${form.amount}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "business": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "customer": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "items": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "amount": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "date",
+                    "label": "Invoice date",
+                    "required": false,
+                    "helper-text": "Optional date",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "tax",
+                    "label": "Tax details",
+                    "required": false,
+                    "helper-text": "Optional non-sensitive tax requirements",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "business": "${data.business}",
+                        "customer": "${data.customer}",
+                        "items": "${data.items}",
+                        "amount": "${data.amount}",
+                        "date": "${form.date}",
+                        "tax": "${form.tax}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "business": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "customer": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "items": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "amount": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "tax": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Business name"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.business}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Customer name"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.customer}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Line items"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.items}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Amount and currency"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.amount}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Invoice date"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.date}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Tax details"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.tax}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "business": "${data.business}",
+                    "customer": "${data.customer}",
+                    "items": "${data.items}",
+                    "amount": "${data.amount}",
+                    "date": "${data.date}",
+                    "tax": "${data.tax}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "business": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "customer": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "items": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "amount": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "tax": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Invoice preparation only; no bank or card data; confirm tax treatment."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1689885322681696",
+                    "sku": "NJK6Q8M3",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "business": "${data.business}",
+                    "customer": "${data.customer}",
+                    "items": "${data.items}",
+                    "amount": "${data.amount}",
+                    "date": "${data.date}",
+                    "tax": "${data.tax}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

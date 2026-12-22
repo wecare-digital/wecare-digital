@@ -1,0 +1,11 @@
+# 56 replacement Flow design package — 22 December 2026
+
+Design-only branch, source revision `15422aedecf125bc891e6aebd68950aa730cb001`. **No Meta assets updated, no publishes, no trigger, payment, or infrastructure activation.** The published Flight ID 1829483885020943 remains unchanged.
+
+Each category JSON contains the exact approved Flow ID, name, SKU (registered or reference), menu route, product scope, required fields, optional preferences, separate payment intent, source catalogue pricing when present, server dependencies, and a **Flow JSON 7.3 candidate**. Extract the `flowJson` member as the upload document. These are static manual-entry drafts (Start → Details → Preferences → Review → Confirm), not a completed clone of the Flight endpoint or a verified Meta asset. Native Back allows editing; dynamic prefill, live search, explicit review edit controls and accepted-submission confirmation require endpoint work. Each candidate must pass Meta asset validator and owner preview before saving; never publish without separate approval.
+
+Payment: four free designs (Track Shipping, Leave Review, Subscribe, Referral), 52 intended paid. A reference SKU is not a purchasable SKU; timing, actual prices and quote availability must be confirmed later. No payment occurs here. No customer data, payment data or secret values are in this package.
+
+Visa: one Flow, 250 real destination records in visa-destinations.json. Customer types destination name or SKU. Server-side resolution, search/pagination and confirmation of the exact SKU remain integration work. Rail: nine distinct designs; RailCore access and verified responses remain integration work. Drop Docs lists document types only; secure upload/verification is a separate requirement. Order-linked requests require verified ownership. Subscription/referral consent must be handled explicitly and no referral proceeds without permission. No sensitive identifiers beyond necessary reservation/order refs requested.
+
+The current approved AWS registry has 57 IDs (one published, 56 drafts). The current asset-upload API restricts noncanonical draft updates to a separate draft exception; do not bypass that gate. Use an approved Meta asset upload workflow with live draft/ownership checks, never change status, and read back validation errors. Source GitHub assets are not equivalent to Meta uploads.

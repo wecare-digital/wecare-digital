@@ -1,0 +1,1313 @@
+[
+  {
+    "number": 30,
+    "category": "Aastha",
+    "path": "/aastha/vidhi",
+    "title": "Vidhi",
+    "example": "Guide me through a self-led puja",
+    "heading": "Ritual details",
+    "scope": "Traditional guidance; practices vary.",
+    "flowName": "30-WA-WD-Vidhi",
+    "flowId": "1058443793940220",
+    "sku": "RPG8N4K6",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "aastha-vidhi",
+      "sku": "RPG8N4K6",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 53274
+    },
+    "details": [
+      {
+        "key": "puja",
+        "label": "Puja or observance",
+        "hint": "Name of ritual"
+      },
+      {
+        "key": "tradition",
+        "label": "Tradition",
+        "hint": "Family or regional tradition"
+      },
+      {
+        "key": "location",
+        "label": "Location",
+        "hint": "City or region"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "date",
+        "label": "Date",
+        "hint": "Optional date"
+      },
+      {
+        "key": "language",
+        "label": "Language",
+        "hint": "Preferred language"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Vidhi",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Vidhi"
+              },
+              {
+                "type": "TextBody",
+                "text": "Traditional guidance; practices vary."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Guide me through a self-led puja",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ritual details"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "puja",
+                    "label": "Puja or observance",
+                    "required": true,
+                    "helper-text": "Name of ritual",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "tradition",
+                    "label": "Tradition",
+                    "required": true,
+                    "helper-text": "Family or regional tradition",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "location",
+                    "label": "Location",
+                    "required": true,
+                    "helper-text": "City or region",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "puja": "${form.puja}",
+                        "tradition": "${form.tradition}",
+                        "location": "${form.location}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "puja": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "tradition": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "date",
+                    "label": "Date",
+                    "required": false,
+                    "helper-text": "Optional date",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "language",
+                    "label": "Language",
+                    "required": false,
+                    "helper-text": "Preferred language",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "puja": "${data.puja}",
+                        "tradition": "${data.tradition}",
+                        "location": "${data.location}",
+                        "date": "${form.date}",
+                        "language": "${form.language}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "puja": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "tradition": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "language": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Puja or observance"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.puja}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Tradition"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.tradition}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Location"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.location}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Date"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.date}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Language"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.language}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "puja": "${data.puja}",
+                    "tradition": "${data.tradition}",
+                    "location": "${data.location}",
+                    "date": "${data.date}",
+                    "language": "${data.language}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "puja": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "tradition": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "language": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Traditional guidance; practices vary."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1058443793940220",
+                    "sku": "RPG8N4K6",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "puja": "${data.puja}",
+                    "tradition": "${data.tradition}",
+                    "location": "${data.location}",
+                    "date": "${data.date}",
+                    "language": "${data.language}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 31,
+    "category": "Aastha",
+    "path": "/aastha/samagri",
+    "title": "Samagri",
+    "example": "Checklist for a puja",
+    "heading": "Puja essentials",
+    "scope": "Contents and availability confirmed separately.",
+    "flowName": "31-WA-WD-Samagri",
+    "flowId": "1510078357945428",
+    "sku": "RDK6P3M9",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "aastha-samagri",
+      "sku": "RDK6P3M9",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 113710
+    },
+    "details": [
+      {
+        "key": "puja",
+        "label": "Puja or observance",
+        "hint": "Name"
+      },
+      {
+        "key": "location",
+        "label": "Delivery city",
+        "hint": "City or postcode"
+      },
+      {
+        "key": "quantity",
+        "label": "Quantity",
+        "hint": "Number of sets"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "tradition",
+        "label": "Tradition",
+        "hint": "Optional family practice"
+      },
+      {
+        "key": "date",
+        "label": "Required by",
+        "hint": "Optional date"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Samagri",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Samagri"
+              },
+              {
+                "type": "TextBody",
+                "text": "Contents and availability confirmed separately."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Checklist for a puja",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Puja essentials"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "puja",
+                    "label": "Puja or observance",
+                    "required": true,
+                    "helper-text": "Name",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "location",
+                    "label": "Delivery city",
+                    "required": true,
+                    "helper-text": "City or postcode",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "quantity",
+                    "label": "Quantity",
+                    "required": true,
+                    "helper-text": "Number of sets",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "puja": "${form.puja}",
+                        "location": "${form.location}",
+                        "quantity": "${form.quantity}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "puja": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "quantity": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "tradition",
+                    "label": "Tradition",
+                    "required": false,
+                    "helper-text": "Optional family practice",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "date",
+                    "label": "Required by",
+                    "required": false,
+                    "helper-text": "Optional date",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "puja": "${data.puja}",
+                        "location": "${data.location}",
+                        "quantity": "${data.quantity}",
+                        "tradition": "${form.tradition}",
+                        "date": "${form.date}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "puja": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "quantity": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "tradition": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Puja or observance"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.puja}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Delivery city"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.location}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Quantity"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.quantity}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Tradition"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.tradition}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Required by"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.date}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "puja": "${data.puja}",
+                    "location": "${data.location}",
+                    "quantity": "${data.quantity}",
+                    "tradition": "${data.tradition}",
+                    "date": "${data.date}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "puja": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "quantity": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "tradition": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Contents and availability confirmed separately."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1510078357945428",
+                    "sku": "RDK6P3M9",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "puja": "${data.puja}",
+                    "location": "${data.location}",
+                    "quantity": "${data.quantity}",
+                    "tradition": "${data.tradition}",
+                    "date": "${data.date}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 32,
+    "category": "Aastha",
+    "path": "/aastha/panchang",
+    "title": "Panchang",
+    "example": "Ask about a suitable observance date",
+    "heading": "Calendar guidance",
+    "scope": "Traditional and interpretive; no guaranteed predictions.",
+    "flowName": "32-WA-WD-Panchang",
+    "flowId": "29776312835332050",
+    "sku": "PNC6K4Q8",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "aastha-panchang",
+      "sku": "PNC6K4Q8",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 17011
+    },
+    "details": [
+      {
+        "key": "topic",
+        "label": "Guidance topic",
+        "hint": "Panchang, astrology or Vastu"
+      },
+      {
+        "key": "location",
+        "label": "Location",
+        "hint": "City or region"
+      },
+      {
+        "key": "date",
+        "label": "Date or period",
+        "hint": "YYYY-MM-DD or range"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "tradition",
+        "label": "Tradition",
+        "hint": "Optional calendar convention"
+      },
+      {
+        "key": "language",
+        "label": "Language",
+        "hint": "Preferred language"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Panchang",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Panchang"
+              },
+              {
+                "type": "TextBody",
+                "text": "Traditional and interpretive; no guaranteed predictions."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Ask about a suitable observance date",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Calendar guidance"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "topic",
+                    "label": "Guidance topic",
+                    "required": true,
+                    "helper-text": "Panchang, astrology or Vastu",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "location",
+                    "label": "Location",
+                    "required": true,
+                    "helper-text": "City or region",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "date",
+                    "label": "Date or period",
+                    "required": true,
+                    "helper-text": "YYYY-MM-DD or range",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "topic": "${form.topic}",
+                        "location": "${form.location}",
+                        "date": "${form.date}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "tradition",
+                    "label": "Tradition",
+                    "required": false,
+                    "helper-text": "Optional calendar convention",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "language",
+                    "label": "Language",
+                    "required": false,
+                    "helper-text": "Preferred language",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "topic": "${data.topic}",
+                        "location": "${data.location}",
+                        "date": "${data.date}",
+                        "tradition": "${form.tradition}",
+                        "language": "${form.language}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "tradition": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "language": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Guidance topic"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.topic}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Location"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.location}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Date or period"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.date}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Tradition"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.tradition}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Language"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.language}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "topic": "${data.topic}",
+                    "location": "${data.location}",
+                    "date": "${data.date}",
+                    "tradition": "${data.tradition}",
+                    "language": "${data.language}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "location": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "date": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "tradition": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "language": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Traditional and interpretive; no guaranteed predictions."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "29776312835332050",
+                    "sku": "PNC6K4Q8",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "topic": "${data.topic}",
+                    "location": "${data.location}",
+                    "date": "${data.date}",
+                    "tradition": "${data.tradition}",
+                    "language": "${data.language}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

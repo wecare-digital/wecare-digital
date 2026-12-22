@@ -1,0 +1,2994 @@
+[
+  {
+    "number": 40,
+    "category": "Bharat Search",
+    "path": "/bharat-search/indices",
+    "title": "Market Indices",
+    "example": "Find exchange market disclosures",
+    "heading": "Market search",
+    "scope": "Authoritative sources only; not investment advice.",
+    "flowName": "40-WA-WD-Bharat-Indices",
+    "flowId": "2687352948437295",
+    "sku": "BSI8K4M2",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "query",
+        "label": "Search topic",
+        "hint": "Index, security or disclosure"
+      },
+      {
+        "key": "exchange",
+        "label": "Exchange",
+        "hint": "NSE, BSE or other"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "period",
+        "label": "Date range",
+        "hint": "Optional date range"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Market Indices",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Market Indices"
+              },
+              {
+                "type": "TextBody",
+                "text": "Authoritative sources only; not investment advice."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Find exchange market disclosures",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Market search"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "query",
+                    "label": "Search topic",
+                    "required": true,
+                    "helper-text": "Index, security or disclosure",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "exchange",
+                    "label": "Exchange",
+                    "required": true,
+                    "helper-text": "NSE, BSE or other",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "query": "${form.query}",
+                        "exchange": "${form.exchange}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "query": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "exchange": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "period",
+                    "label": "Date range",
+                    "required": false,
+                    "helper-text": "Optional date range",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "query": "${data.query}",
+                        "exchange": "${data.exchange}",
+                        "period": "${form.period}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "query": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "exchange": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "period": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Search topic"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.query}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Exchange"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.exchange}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Date range"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.period}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "query": "${data.query}",
+                    "exchange": "${data.exchange}",
+                    "period": "${data.period}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "query": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "exchange": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "period": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Authoritative sources only; not investment advice."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "2687352948437295",
+                    "sku": "BSI8K4M2",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "query": "${data.query}",
+                    "exchange": "${data.exchange}",
+                    "period": "${data.period}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 41,
+    "category": "Bharat Search",
+    "path": "/bharat-search/economy",
+    "title": "Economy",
+    "example": "Find inflation and economic data",
+    "heading": "Economic search",
+    "scope": "Official indicators; not forecasts or financial advice.",
+    "flowName": "41-WA-WD-Bharat-Economy",
+    "flowId": "1847085093105671",
+    "sku": "BSE7K5M3",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "indicator",
+        "label": "Indicator",
+        "hint": "Economic series or topic"
+      },
+      {
+        "key": "region",
+        "label": "Geography",
+        "hint": "India, state or national"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "period",
+        "label": "Date range",
+        "hint": "Optional"
+      },
+      {
+        "key": "source",
+        "label": "Source preference",
+        "hint": "Optional official source"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Economy",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Economy"
+              },
+              {
+                "type": "TextBody",
+                "text": "Official indicators; not forecasts or financial advice."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Find inflation and economic data",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Economic search"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "indicator",
+                    "label": "Indicator",
+                    "required": true,
+                    "helper-text": "Economic series or topic",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "region",
+                    "label": "Geography",
+                    "required": true,
+                    "helper-text": "India, state or national",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "indicator": "${form.indicator}",
+                        "region": "${form.region}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "indicator": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "period",
+                    "label": "Date range",
+                    "required": false,
+                    "helper-text": "Optional",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "source",
+                    "label": "Source preference",
+                    "required": false,
+                    "helper-text": "Optional official source",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "indicator": "${data.indicator}",
+                        "region": "${data.region}",
+                        "period": "${form.period}",
+                        "source": "${form.source}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "indicator": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "period": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "source": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Indicator"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.indicator}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Geography"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.region}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Date range"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.period}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Source preference"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.source}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "indicator": "${data.indicator}",
+                    "region": "${data.region}",
+                    "period": "${data.period}",
+                    "source": "${data.source}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "indicator": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "period": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "source": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Official indicators; not forecasts or financial advice."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1847085093105671",
+                    "sku": "BSE7K5M3",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "indicator": "${data.indicator}",
+                    "region": "${data.region}",
+                    "period": "${data.period}",
+                    "source": "${data.source}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 42,
+    "category": "Bharat Search",
+    "path": "/bharat-search/jan-suvidha",
+    "title": "Jan Suvidha",
+    "example": "Find a government service portal",
+    "heading": "Public service search",
+    "scope": "Official service information; no login credentials.",
+    "flowName": "42-WA-WD-Bharat-Jan-Suvidha",
+    "flowId": "2287738818799700",
+    "sku": "BSJ6Q8K4",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "service",
+        "label": "Service needed",
+        "hint": "Public service or department"
+      },
+      {
+        "key": "region",
+        "label": "Location",
+        "hint": "State or city"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "purpose",
+        "label": "Purpose",
+        "hint": "Optional non-sensitive context"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Jan Suvidha",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Jan Suvidha"
+              },
+              {
+                "type": "TextBody",
+                "text": "Official service information; no login credentials."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Find a government service portal",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Public service search"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "service",
+                    "label": "Service needed",
+                    "required": true,
+                    "helper-text": "Public service or department",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "region",
+                    "label": "Location",
+                    "required": true,
+                    "helper-text": "State or city",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "service": "${form.service}",
+                        "region": "${form.region}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "service": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "purpose",
+                    "label": "Purpose",
+                    "required": false,
+                    "helper-text": "Optional non-sensitive context",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "service": "${data.service}",
+                        "region": "${data.region}",
+                        "purpose": "${form.purpose}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "service": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Service needed"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.service}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Location"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.region}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Purpose"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.purpose}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "service": "${data.service}",
+                    "region": "${data.region}",
+                    "purpose": "${data.purpose}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "service": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Official service information; no login credentials."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "2287738818799700",
+                    "sku": "BSJ6Q8K4",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "service": "${data.service}",
+                    "region": "${data.region}",
+                    "purpose": "${data.purpose}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 43,
+    "category": "Bharat Search",
+    "path": "/bharat-search/registry",
+    "title": "Registry",
+    "example": "Locate an official business register",
+    "heading": "Registry search",
+    "scope": "Official register lookup; no private IDs.",
+    "flowName": "43-WA-WD-Bharat-Registry",
+    "flowId": "1171285298972327",
+    "sku": "BSR9M2K5",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "type",
+        "label": "Register type",
+        "hint": "Business, professional or institution"
+      },
+      {
+        "key": "query",
+        "label": "Search name",
+        "hint": "Public name or public registration reference"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "region",
+        "label": "Jurisdiction",
+        "hint": "Optional state or region"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Registry",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Registry"
+              },
+              {
+                "type": "TextBody",
+                "text": "Official register lookup; no private IDs."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Locate an official business register",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Registry search"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "type",
+                    "label": "Register type",
+                    "required": true,
+                    "helper-text": "Business, professional or institution",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "query",
+                    "label": "Search name",
+                    "required": true,
+                    "helper-text": "Public name or public registration reference",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "type": "${form.type}",
+                        "query": "${form.query}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "query": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "region",
+                    "label": "Jurisdiction",
+                    "required": false,
+                    "helper-text": "Optional state or region",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "type": "${data.type}",
+                        "query": "${data.query}",
+                        "region": "${form.region}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "query": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Register type"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.type}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Search name"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.query}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Jurisdiction"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.region}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "type": "${data.type}",
+                    "query": "${data.query}",
+                    "region": "${data.region}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "query": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Official register lookup; no private IDs."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1171285298972327",
+                    "sku": "BSR9M2K5",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "type": "${data.type}",
+                    "query": "${data.query}",
+                    "region": "${data.region}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 44,
+    "category": "Bharat Search",
+    "path": "/bharat-search/yojana",
+    "title": "Yojana",
+    "example": "Find schemes for small businesses",
+    "heading": "Scheme search",
+    "scope": "Verify eligibility and applications on official portals.",
+    "flowName": "44-WA-WD-Bharat-Yojana",
+    "flowId": "1871950597175748",
+    "sku": "BSY5K8Q2",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "topic",
+        "label": "Scheme topic",
+        "hint": "Sector or eligibility category"
+      },
+      {
+        "key": "region",
+        "label": "State or region",
+        "hint": "Location"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "context",
+        "label": "Applicant context",
+        "hint": "Broad non-sensitive context"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Yojana",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Yojana"
+              },
+              {
+                "type": "TextBody",
+                "text": "Verify eligibility and applications on official portals."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Find schemes for small businesses",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Scheme search"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "topic",
+                    "label": "Scheme topic",
+                    "required": true,
+                    "helper-text": "Sector or eligibility category",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "region",
+                    "label": "State or region",
+                    "required": true,
+                    "helper-text": "Location",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "topic": "${form.topic}",
+                        "region": "${form.region}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "context",
+                    "label": "Applicant context",
+                    "required": false,
+                    "helper-text": "Broad non-sensitive context",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "topic": "${data.topic}",
+                        "region": "${data.region}",
+                        "context": "${form.context}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "context": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Scheme topic"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.topic}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "State or region"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.region}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Applicant context"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.context}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "topic": "${data.topic}",
+                    "region": "${data.region}",
+                    "context": "${data.context}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "context": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Verify eligibility and applications on official portals."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1871950597175748",
+                    "sku": "BSY5K8Q2",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "topic": "${data.topic}",
+                    "region": "${data.region}",
+                    "context": "${data.context}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 45,
+    "category": "Bharat Search",
+    "path": "/bharat-search/ip",
+    "title": "Intellectual Property",
+    "example": "Search public trademark information",
+    "heading": "IP search",
+    "scope": "Official IP discovery, not clearance or legal advice.",
+    "flowName": "45-WA-WD-Bharat-IP",
+    "flowId": "30209197721998206",
+    "sku": "BIP7Q4M6",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "type",
+        "label": "IP type",
+        "hint": "Patent, trademark or design"
+      },
+      {
+        "key": "query",
+        "label": "Search term",
+        "hint": "Public term or public registration ref"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "region",
+        "label": "Jurisdiction",
+        "hint": "Optional"
+      },
+      {
+        "key": "period",
+        "label": "Date range",
+        "hint": "Optional"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Intellectual Property",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Intellectual Property"
+              },
+              {
+                "type": "TextBody",
+                "text": "Official IP discovery, not clearance or legal advice."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Search public trademark information",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "IP search"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "type",
+                    "label": "IP type",
+                    "required": true,
+                    "helper-text": "Patent, trademark or design",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "query",
+                    "label": "Search term",
+                    "required": true,
+                    "helper-text": "Public term or public registration ref",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "type": "${form.type}",
+                        "query": "${form.query}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "query": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "region",
+                    "label": "Jurisdiction",
+                    "required": false,
+                    "helper-text": "Optional",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "period",
+                    "label": "Date range",
+                    "required": false,
+                    "helper-text": "Optional",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "type": "${data.type}",
+                        "query": "${data.query}",
+                        "region": "${form.region}",
+                        "period": "${form.period}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "query": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "period": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "IP type"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.type}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Search term"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.query}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Jurisdiction"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.region}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Date range"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.period}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "type": "${data.type}",
+                    "query": "${data.query}",
+                    "region": "${data.region}",
+                    "period": "${data.period}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "query": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "period": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Official IP discovery, not clearance or legal advice."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "30209197721998206",
+                    "sku": "BIP7Q4M6",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "type": "${data.type}",
+                    "query": "${data.query}",
+                    "region": "${data.region}",
+                    "period": "${data.period}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 46,
+    "category": "Bharat Search",
+    "path": "/bharat-search/geography",
+    "title": "Geography",
+    "example": "Find district tourism information",
+    "heading": "Geography search",
+    "scope": "Use authoritative geographic sources.",
+    "flowName": "46-WA-WD-Bharat-Geography",
+    "flowId": "2180358382872832",
+    "sku": "BSG8M5Q3",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "place",
+        "label": "Place or district",
+        "hint": "State, city or district"
+      },
+      {
+        "key": "topic",
+        "label": "Topic",
+        "hint": "Population, administration, products or tourism"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "period",
+        "label": "As-of year",
+        "hint": "Optional"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Geography",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Geography"
+              },
+              {
+                "type": "TextBody",
+                "text": "Use authoritative geographic sources."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Find district tourism information",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Geography search"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "place",
+                    "label": "Place or district",
+                    "required": true,
+                    "helper-text": "State, city or district",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "topic",
+                    "label": "Topic",
+                    "required": true,
+                    "helper-text": "Population, administration, products or tourism",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "place": "${form.place}",
+                        "topic": "${form.topic}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "place": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "period",
+                    "label": "As-of year",
+                    "required": false,
+                    "helper-text": "Optional",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "place": "${data.place}",
+                        "topic": "${data.topic}",
+                        "period": "${form.period}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "place": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "period": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Place or district"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.place}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Topic"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.topic}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "As-of year"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.period}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "place": "${data.place}",
+                    "topic": "${data.topic}",
+                    "period": "${data.period}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "place": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "period": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Use authoritative geographic sources."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "2180358382872832",
+                    "sku": "BSG8M5Q3",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "place": "${data.place}",
+                    "topic": "${data.topic}",
+                    "period": "${data.period}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 47,
+    "category": "Bharat Search",
+    "path": "/bharat-search/statistics",
+    "title": "Statistics",
+    "example": "Find national employment data",
+    "heading": "Statistics search",
+    "scope": "Official dataset discovery, dates and definitions may vary.",
+    "flowName": "47-WA-WD-Bharat-Statistics",
+    "flowId": "1874252263608177",
+    "sku": "BSS6K7P4",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": null,
+    "details": [
+      {
+        "key": "topic",
+        "label": "Dataset topic",
+        "hint": "Demography, health, labour or other"
+      },
+      {
+        "key": "region",
+        "label": "Geography",
+        "hint": "India or state"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "period",
+        "label": "Date range",
+        "hint": "Optional"
+      },
+      {
+        "key": "format",
+        "label": "Output format",
+        "hint": "Optional preferred format"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Statistics",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Statistics"
+              },
+              {
+                "type": "TextBody",
+                "text": "Official dataset discovery, dates and definitions may vary."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Find national employment data",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Statistics search"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "topic",
+                    "label": "Dataset topic",
+                    "required": true,
+                    "helper-text": "Demography, health, labour or other",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "region",
+                    "label": "Geography",
+                    "required": true,
+                    "helper-text": "India or state",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "topic": "${form.topic}",
+                        "region": "${form.region}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "period",
+                    "label": "Date range",
+                    "required": false,
+                    "helper-text": "Optional",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "format",
+                    "label": "Output format",
+                    "required": false,
+                    "helper-text": "Optional preferred format",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "topic": "${data.topic}",
+                        "region": "${data.region}",
+                        "period": "${form.period}",
+                        "format": "${form.format}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "period": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "format": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Dataset topic"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.topic}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Geography"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.region}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Date range"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.period}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Output format"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.format}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "topic": "${data.topic}",
+                    "region": "${data.region}",
+                    "period": "${data.period}",
+                    "format": "${data.format}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "topic": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "region": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "period": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "format": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Official dataset discovery, dates and definitions may vary."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1874252263608177",
+                    "sku": "BSS6K7P4",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "topic": "${data.topic}",
+                    "region": "${data.region}",
+                    "period": "${data.period}",
+                    "format": "${data.format}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

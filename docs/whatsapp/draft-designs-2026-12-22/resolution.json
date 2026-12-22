@@ -1,0 +1,1313 @@
+[
+  {
+    "number": 27,
+    "category": "Resolution",
+    "path": "/shop/guided-resolution",
+    "title": "Guided Resolution",
+    "example": "Help organise next steps for a dispute",
+    "heading": "Matter details",
+    "scope": "Coordination only; outcomes not guaranteed.",
+    "flowName": "27-WA-WD-Guided-Resolution",
+    "flowId": "1194086636507812",
+    "sku": "CGR9N6M4",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "guided-resolution",
+      "sku": "CGR9N6M4",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 246671
+    },
+    "details": [
+      {
+        "key": "type",
+        "label": "Matter type",
+        "hint": "General category"
+      },
+      {
+        "key": "stage",
+        "label": "Current stage",
+        "hint": "Initial, ongoing or closed"
+      },
+      {
+        "key": "goal",
+        "label": "Desired outcome",
+        "hint": "General outcome"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "timeline",
+        "label": "Deadline",
+        "hint": "Optional"
+      },
+      {
+        "key": "context",
+        "label": "Context",
+        "hint": "Non-confidential summary"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Guided Resolution",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Guided Resolution"
+              },
+              {
+                "type": "TextBody",
+                "text": "Coordination only; outcomes not guaranteed."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Help organise next steps for a dispute",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Matter details"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "type",
+                    "label": "Matter type",
+                    "required": true,
+                    "helper-text": "General category",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "stage",
+                    "label": "Current stage",
+                    "required": true,
+                    "helper-text": "Initial, ongoing or closed",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "goal",
+                    "label": "Desired outcome",
+                    "required": true,
+                    "helper-text": "General outcome",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "type": "${form.type}",
+                        "stage": "${form.stage}",
+                        "goal": "${form.goal}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "stage": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "goal": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "timeline",
+                    "label": "Deadline",
+                    "required": false,
+                    "helper-text": "Optional",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "context",
+                    "label": "Context",
+                    "required": false,
+                    "helper-text": "Non-confidential summary",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "type": "${data.type}",
+                        "stage": "${data.stage}",
+                        "goal": "${data.goal}",
+                        "timeline": "${form.timeline}",
+                        "context": "${form.context}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "stage": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "goal": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "timeline": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "context": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Matter type"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.type}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Current stage"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.stage}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Desired outcome"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.goal}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Deadline"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.timeline}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Context"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.context}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "type": "${data.type}",
+                    "stage": "${data.stage}",
+                    "goal": "${data.goal}",
+                    "timeline": "${data.timeline}",
+                    "context": "${data.context}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "stage": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "goal": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "timeline": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "context": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Coordination only; outcomes not guaranteed."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1194086636507812",
+                    "sku": "CGR9N6M4",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "type": "${data.type}",
+                    "stage": "${data.stage}",
+                    "goal": "${data.goal}",
+                    "timeline": "${data.timeline}",
+                    "context": "${data.context}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 28,
+    "category": "Resolution",
+    "path": "/shop/case-submission",
+    "title": "Case Submission",
+    "example": "Organise material for a case submission",
+    "heading": "Submission details",
+    "scope": "No sensitive documents in this draft; secure transfer later.",
+    "flowName": "28-WA-WD-Case-Submission",
+    "flowId": "1873243613879546",
+    "sku": "CCS7K3P8",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "case-submission",
+      "sku": "CCS7K3P8",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 186234
+    },
+    "details": [
+      {
+        "key": "type",
+        "label": "Case type",
+        "hint": "General category"
+      },
+      {
+        "key": "recipient",
+        "label": "Recipient authority",
+        "hint": "Body receiving submission"
+      },
+      {
+        "key": "stage",
+        "label": "Current stage",
+        "hint": "Preparation or submission"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "deadline",
+        "label": "Deadline",
+        "hint": "Optional date"
+      },
+      {
+        "key": "materials",
+        "label": "Materials needed",
+        "hint": "Describe document types only"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Case Submission",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Case Submission"
+              },
+              {
+                "type": "TextBody",
+                "text": "No sensitive documents here; secure transfer later."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Organise material for a case submission",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Submission details"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "type",
+                    "label": "Case type",
+                    "required": true,
+                    "helper-text": "General category",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "recipient",
+                    "label": "Recipient authority",
+                    "required": true,
+                    "helper-text": "Body receiving submission",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "stage",
+                    "label": "Current stage",
+                    "required": true,
+                    "helper-text": "Preparation or submission",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "type": "${form.type}",
+                        "recipient": "${form.recipient}",
+                        "stage": "${form.stage}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "recipient": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "stage": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "deadline",
+                    "label": "Deadline",
+                    "required": false,
+                    "helper-text": "Optional date",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "materials",
+                    "label": "Materials needed",
+                    "required": false,
+                    "helper-text": "Describe document types only",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "type": "${data.type}",
+                        "recipient": "${data.recipient}",
+                        "stage": "${data.stage}",
+                        "deadline": "${form.deadline}",
+                        "materials": "${form.materials}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "recipient": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "stage": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "deadline": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "materials": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Case type"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.type}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Recipient authority"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.recipient}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Current stage"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.stage}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Deadline"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.deadline}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Materials needed"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.materials}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "type": "${data.type}",
+                    "recipient": "${data.recipient}",
+                    "stage": "${data.stage}",
+                    "deadline": "${data.deadline}",
+                    "materials": "${data.materials}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "recipient": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "stage": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "deadline": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "materials": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "No sensitive documents in this draft; secure transfer later."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "1873243613879546",
+                    "sku": "CCS7K3P8",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "type": "${data.type}",
+                    "recipient": "${data.recipient}",
+                    "stage": "${data.stage}",
+                    "deadline": "${data.deadline}",
+                    "materials": "${data.materials}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 29,
+    "category": "Resolution",
+    "path": "/shop/paperwork",
+    "title": "Paperwork",
+    "example": "Prepare documents for an active matter",
+    "heading": "Paperwork details",
+    "scope": "Preparation support, not legal representation.",
+    "flowName": "29-WA-WD-Paperwork",
+    "flowId": "2644975425926624",
+    "sku": "CPW5M9Q2",
+    "skuKind": "registered",
+    "expectedStatus": "DRAFT",
+    "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
+    "cataloguePricing": {
+      "slug": "paperwork",
+      "sku": "CPW5M9Q2",
+      "referenceSku": null,
+      "status": "registered",
+      "totalPayablePaise": 113710
+    },
+    "details": [
+      {
+        "key": "type",
+        "label": "Document type",
+        "hint": "General document type"
+      },
+      {
+        "key": "purpose",
+        "label": "Purpose",
+        "hint": "What the paperwork is for"
+      },
+      {
+        "key": "stage",
+        "label": "Current stage",
+        "hint": "Current status"
+      }
+    ],
+    "preferences": [
+      {
+        "key": "deadline",
+        "label": "Deadline",
+        "hint": "Optional date"
+      },
+      {
+        "key": "notes",
+        "label": "Requirements",
+        "hint": "Non-confidential requirements"
+      }
+    ],
+    "requiresServer": [
+      "verified sender identity",
+      "product and SKU mapping",
+      "validation and deduplication",
+      "approve payment timing before activation"
+    ],
+    "flowJson": {
+      "version": "7.3",
+      "routing_model": {
+        "START": [
+          "DETAILS"
+        ],
+        "DETAILS": [
+          "PREFERENCES"
+        ],
+        "PREFERENCES": [
+          "REVIEW"
+        ],
+        "REVIEW": [
+          "CONFIRMATION"
+        ],
+        "CONFIRMATION": []
+      },
+      "screens": [
+        {
+          "id": "START",
+          "title": "Paperwork",
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Paperwork"
+              },
+              {
+                "type": "TextBody",
+                "text": "Preparation support, not legal representation."
+              },
+              {
+                "type": "Form",
+                "name": "start_form",
+                "children": [
+                  {
+                    "type": "TextArea",
+                    "name": "description",
+                    "label": "Describe your need",
+                    "required": false,
+                    "helper-text": "Example: Prepare documents for an active matter",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "DETAILS"
+                      },
+                      "payload": {
+                        "description": "${form.description}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "DETAILS",
+          "title": "Details",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Paperwork details"
+              },
+              {
+                "type": "Form",
+                "name": "details_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "type",
+                    "label": "Document type",
+                    "required": true,
+                    "helper-text": "General document type",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "purpose",
+                    "label": "Purpose",
+                    "required": true,
+                    "helper-text": "What the paperwork is for",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "TextInput",
+                    "name": "stage",
+                    "label": "Current stage",
+                    "required": true,
+                    "helper-text": "Current status",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Continue",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "PREFERENCES"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "type": "${form.type}",
+                        "purpose": "${form.purpose}",
+                        "stage": "${form.stage}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "PREFERENCES",
+          "title": "Preferences",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "stage": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Optional preferences"
+              },
+              {
+                "type": "Form",
+                "name": "preferences_form",
+                "children": [
+                  {
+                    "type": "TextInput",
+                    "name": "deadline",
+                    "label": "Deadline",
+                    "required": false,
+                    "helper-text": "Optional date",
+                    "max-length": 100
+                  },
+                  {
+                    "type": "TextArea",
+                    "name": "notes",
+                    "label": "Requirements",
+                    "required": false,
+                    "helper-text": "Non-confidential requirements",
+                    "max-length": 300
+                  },
+                  {
+                    "type": "Footer",
+                    "label": "Review",
+                    "on-click-action": {
+                      "name": "navigate",
+                      "next": {
+                        "type": "screen",
+                        "name": "REVIEW"
+                      },
+                      "payload": {
+                        "description": "${data.description}",
+                        "type": "${data.type}",
+                        "purpose": "${data.purpose}",
+                        "stage": "${data.stage}",
+                        "deadline": "${form.deadline}",
+                        "notes": "${form.notes}"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "REVIEW",
+          "title": "Review",
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "stage": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "deadline": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "notes": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Review your request"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Use Back to edit before continuing."
+              },
+              {
+                "type": "TextCaption",
+                "text": "Document type"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.type}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Purpose"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.purpose}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Current stage"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.stage}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Deadline"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.deadline}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Requirements"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.notes}"
+              },
+              {
+                "type": "TextCaption",
+                "text": "Original description"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.description}"
+              },
+              {
+                "type": "Footer",
+                "label": "Next",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "description": "${data.description}",
+                    "type": "${data.type}",
+                    "purpose": "${data.purpose}",
+                    "stage": "${data.stage}",
+                    "deadline": "${data.deadline}",
+                    "notes": "${data.notes}"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "CONFIRMATION",
+          "title": "Confirm",
+          "terminal": true,
+          "success": true,
+          "data": {
+            "description": {
+              "type": "string",
+              "__example__": "Example request"
+            },
+            "type": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "purpose": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "stage": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "deadline": {
+              "type": "string",
+              "__example__": "Example"
+            },
+            "notes": {
+              "type": "string",
+              "__example__": "Example"
+            }
+          },
+          "layout": {
+            "type": "SingleColumnLayout",
+            "children": [
+              {
+                "type": "TextHeading",
+                "text": "Ready to submit?"
+              },
+              {
+                "type": "TextBody",
+                "text": "Preparation support, not legal representation."
+              },
+              {
+                "type": "TextCaption",
+                "text": "This request does not make a payment. Any applicable charges must be confirmed separately."
+              },
+              {
+                "type": "Footer",
+                "label": "Submit for review",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "flow_id": "2644975425926624",
+                    "sku": "CPW5M9Q2",
+                    "design_version": "1",
+                    "description": "${data.description}",
+                    "type": "${data.type}",
+                    "purpose": "${data.purpose}",
+                    "stage": "${data.stage}",
+                    "deadline": "${data.deadline}",
+                    "notes": "${data.notes}"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

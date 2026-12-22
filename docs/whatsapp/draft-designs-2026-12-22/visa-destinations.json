@@ -1,0 +1,1752 @@
+[
+  {
+    "name": "Afghanistan",
+    "code": "AF",
+    "sku": "EV1DC7D7",
+    "productId": "1ce1b2df-bc58-5747-afd6-f0108efa02d3",
+    "path": "/elsewhere/visa/afghanistan/"
+  },
+  {
+    "name": "Albania",
+    "code": "AL",
+    "sku": "EV55437B",
+    "productId": "b81f5012-d78e-5997-88a9-3da113bfab76",
+    "path": "/elsewhere/visa/albania/"
+  },
+  {
+    "name": "Algeria",
+    "code": "DZ",
+    "sku": "EVFF94FF",
+    "productId": "238e9400-883a-538a-a70f-b09e4e7d7f68",
+    "path": "/elsewhere/visa/algeria/"
+  },
+  {
+    "name": "American Samoa",
+    "code": "AS",
+    "sku": "EV8D0FFF",
+    "productId": "42231b9a-1eae-5977-9aa4-a003eb442225",
+    "path": "/elsewhere/visa/american-samoa/"
+  },
+  {
+    "name": "Andorra",
+    "code": "AD",
+    "sku": "EV05E16F",
+    "productId": "f66e2dd2-d8a4-52b1-93fb-57a69f02ca4d",
+    "path": "/elsewhere/visa/andorra/"
+  },
+  {
+    "name": "Angola",
+    "code": "AO",
+    "sku": "EV4BD926",
+    "productId": "25ee38f4-e586-5052-b8ad-8f8a1ee4cac8",
+    "path": "/elsewhere/visa/angola/"
+  },
+  {
+    "name": "Anguilla",
+    "code": "AI",
+    "sku": "EV2D92BA",
+    "productId": "a3951a7a-8874-51c9-bb63-30bedd322553",
+    "path": "/elsewhere/visa/anguilla/"
+  },
+  {
+    "name": "Antarctica",
+    "code": "AQ",
+    "sku": "EVD5E353",
+    "productId": "82e495d8-8915-56ed-8d69-b66ae912a79c",
+    "path": "/elsewhere/visa/antarctica/"
+  },
+  {
+    "name": "Antigua and Barbuda",
+    "code": "AG",
+    "sku": "EVDAE184",
+    "productId": "3ef7c96e-892b-5157-9ac4-dc60972188b0",
+    "path": "/elsewhere/visa/antigua-and-barbuda/"
+  },
+  {
+    "name": "Argentina",
+    "code": "AR",
+    "sku": "EV868DCB",
+    "productId": "e8105e94-4e6a-566a-b064-a41f20a692a1",
+    "path": "/elsewhere/visa/argentina/"
+  },
+  {
+    "name": "Armenia",
+    "code": "AM",
+    "sku": "EVE503F4",
+    "productId": "a7388ba9-2ca2-5555-a5ff-86503f77837b",
+    "path": "/elsewhere/visa/armenia/"
+  },
+  {
+    "name": "Aruba",
+    "code": "AW",
+    "sku": "EV410C11",
+    "productId": "a55e19f8-309c-595d-9e44-2dade1dfe61d",
+    "path": "/elsewhere/visa/aruba/"
+  },
+  {
+    "name": "Australia",
+    "code": "AU",
+    "sku": "EVD4C76D",
+    "productId": "4e88a91c-3338-5076-a724-656e598ea94b",
+    "path": "/elsewhere/visa/australia/"
+  },
+  {
+    "name": "Austria",
+    "code": "AT",
+    "sku": "EVAE101D",
+    "productId": "01f19b22-f9cf-56c9-bc69-9f10a43933fe",
+    "path": "/elsewhere/visa/austria/"
+  },
+  {
+    "name": "Azerbaijan",
+    "code": "AZ",
+    "sku": "EVCB128E",
+    "productId": "8a69bd4e-901f-5fd4-a25c-29cd2d64265b",
+    "path": "/elsewhere/visa/azerbaijan/"
+  },
+  {
+    "name": "Bahrain",
+    "code": "BH",
+    "sku": "EVB55CF8",
+    "productId": "9e099289-7ecb-5019-87f2-666422e755a2",
+    "path": "/elsewhere/visa/bahrain/"
+  },
+  {
+    "name": "Bangladesh",
+    "code": "BD",
+    "sku": "EV9E792A",
+    "productId": "e8efbfd5-3b9b-5ed6-9884-13f73495d8ab",
+    "path": "/elsewhere/visa/bangladesh/"
+  },
+  {
+    "name": "Barbados",
+    "code": "BB",
+    "sku": "EV94E11F",
+    "productId": "d31649f2-da73-5d6a-a604-0b54c048b588",
+    "path": "/elsewhere/visa/barbados/"
+  },
+  {
+    "name": "Belarus",
+    "code": "BY",
+    "sku": "EV830740",
+    "productId": "5c382d82-dc98-5e34-b59d-8e96dcf601bd",
+    "path": "/elsewhere/visa/belarus/"
+  },
+  {
+    "name": "Belgium",
+    "code": "BE",
+    "sku": "EVA92EE5",
+    "productId": "cb591622-0f01-5c91-9f66-a666d899d942",
+    "path": "/elsewhere/visa/belgium/"
+  },
+  {
+    "name": "Belize",
+    "code": "BZ",
+    "sku": "EV238EEC",
+    "productId": "8d9332c9-594e-583d-a74f-04e895851823",
+    "path": "/elsewhere/visa/belize/"
+  },
+  {
+    "name": "Benin",
+    "code": "BJ",
+    "sku": "EV5659CA",
+    "productId": "9e04248f-7ac3-5cfd-a3f1-04205c240cbf",
+    "path": "/elsewhere/visa/benin/"
+  },
+  {
+    "name": "Bermuda",
+    "code": "BM",
+    "sku": "EVC65228",
+    "productId": "f41694cb-61cb-5e48-8d4d-39afc42ba385",
+    "path": "/elsewhere/visa/bermuda/"
+  },
+  {
+    "name": "Bhutan",
+    "code": "BT",
+    "sku": "EV3AD92B",
+    "productId": "b7f3ef84-a87c-5edf-9290-01d1dd7c6783",
+    "path": "/elsewhere/visa/bhutan/"
+  },
+  {
+    "name": "Bolivia",
+    "code": "BO",
+    "sku": "EV30D1A6",
+    "productId": "2903dc11-0a0f-5861-801d-cf7869721b65",
+    "path": "/elsewhere/visa/bolivia/"
+  },
+  {
+    "name": "Bonaire, Sint Eustatius and Saba",
+    "code": "BQ",
+    "sku": "EV9FA36E",
+    "productId": "30a61288-5c59-5be4-89fe-a5c348a2b190",
+    "path": "/elsewhere/visa/bonaire-sint-eustatius-and-saba/"
+  },
+  {
+    "name": "Bosnia and Herzegovina",
+    "code": "BA",
+    "sku": "EV4EE4E7",
+    "productId": "1e069dd2-1e8d-5921-9f3d-0181cf56ae5d",
+    "path": "/elsewhere/visa/bosnia-herzegovina/"
+  },
+  {
+    "name": "Botswana",
+    "code": "BW",
+    "sku": "EVDF946E",
+    "productId": "29fe5d4a-9d38-5120-b21e-21b9b01b8f85",
+    "path": "/elsewhere/visa/botswana/"
+  },
+  {
+    "name": "Bouvet Island",
+    "code": "BV",
+    "sku": "EVB3D8D5",
+    "productId": "1a7d4d44-abb1-58cf-8714-73b3720741fa",
+    "path": "/elsewhere/visa/bouvet-island/"
+  },
+  {
+    "name": "Brazil",
+    "code": "BR",
+    "sku": "EVCB1210",
+    "productId": "262d3b3c-b557-52d0-93c4-e5099201e421",
+    "path": "/elsewhere/visa/brazil/"
+  },
+  {
+    "name": "British Indian Ocean Territory",
+    "code": "IO",
+    "sku": "EV2CBAC7",
+    "productId": "5936ab7e-79e8-5536-ab73-9cebb25885a7",
+    "path": "/elsewhere/visa/british-indian-ocean-territory/"
+  },
+  {
+    "name": "British Virgin Islands",
+    "code": "VG",
+    "sku": "EV9B7091",
+    "productId": "6f4cecfa-f6bc-5506-b21c-f4513da9d61c",
+    "path": "/elsewhere/visa/british-virgin-islands/"
+  },
+  {
+    "name": "Brunei Darussalam",
+    "code": "BN",
+    "sku": "EVBDAC6B",
+    "productId": "53662366-d6da-5d68-ba83-98bc4dc5c1f9",
+    "path": "/elsewhere/visa/brunei-darussalam/"
+  },
+  {
+    "name": "Bulgaria",
+    "code": "BG",
+    "sku": "EVEA61F6",
+    "productId": "51159854-59ac-584c-be5a-3b97de8f00e2",
+    "path": "/elsewhere/visa/bulgaria/"
+  },
+  {
+    "name": "Burkina Faso",
+    "code": "BF",
+    "sku": "EVD17A8A",
+    "productId": "2169a4a7-2b37-5be7-856c-79cfc04d99c6",
+    "path": "/elsewhere/visa/burkina-faso/"
+  },
+  {
+    "name": "Burundi",
+    "code": "BI",
+    "sku": "EVEF0411",
+    "productId": "bd63400c-3f82-5707-9f1c-4fecaf043d7e",
+    "path": "/elsewhere/visa/burundi/"
+  },
+  {
+    "name": "Cambodia",
+    "code": "KH",
+    "sku": "EV3B5633",
+    "productId": "8d9ab975-ff8c-5040-a75d-b9deff8ebc5f",
+    "path": "/elsewhere/visa/cambodia/"
+  },
+  {
+    "name": "Cameroon",
+    "code": "CM",
+    "sku": "EVC456FD",
+    "productId": "5a6a63c8-7b08-5e3d-bec8-c733873eaa4b",
+    "path": "/elsewhere/visa/cameroon/"
+  },
+  {
+    "name": "Canada",
+    "code": "CA",
+    "sku": "EV76FD38",
+    "productId": "5e3fabf2-1b7b-54ac-bb65-a289de9fa9cf",
+    "path": "/elsewhere/visa/canada/"
+  },
+  {
+    "name": "Cape Verde",
+    "code": "CV",
+    "sku": "EV809F4A",
+    "productId": "c3a5f174-e646-52ff-92c1-e11b6f4769ce",
+    "path": "/elsewhere/visa/cabo-verde/"
+  },
+  {
+    "name": "Cayman Islands",
+    "code": "KY",
+    "sku": "EV49ABDE",
+    "productId": "8816b090-9335-5ffd-9ff9-521b275e2585",
+    "path": "/elsewhere/visa/cayman-islands/"
+  },
+  {
+    "name": "Central African Republic",
+    "code": "CF",
+    "sku": "EV69A202",
+    "productId": "b6d91064-d700-5e94-a427-92485d2225ac",
+    "path": "/elsewhere/visa/central-african-republic/"
+  },
+  {
+    "name": "Chad",
+    "code": "TD",
+    "sku": "EV11418C",
+    "productId": "f3841351-b0fb-5c4d-bbe0-8a5304514ec4",
+    "path": "/elsewhere/visa/chad/"
+  },
+  {
+    "name": "Chile",
+    "code": "CL",
+    "sku": "EV87D9C2",
+    "productId": "90408f3c-bb51-5cda-b233-4f7e09aeeb7d",
+    "path": "/elsewhere/visa/chile/"
+  },
+  {
+    "name": "China",
+    "code": "CN",
+    "sku": "EVB82A5B",
+    "productId": "c679fe27-eb69-5a16-a8ff-b0aaf1f7170f",
+    "path": "/elsewhere/visa/china/"
+  },
+  {
+    "name": "Christmas Island",
+    "code": "CX",
+    "sku": "EV98029A",
+    "productId": "c3406dc3-6957-5937-9dfd-11ad8fda3abe",
+    "path": "/elsewhere/visa/christmas-island/"
+  },
+  {
+    "name": "Cocos (Keeling) Islands",
+    "code": "CC",
+    "sku": "EV4F6C8E",
+    "productId": "ae11ab3c-a62c-53f0-9e5c-b48ab5a2d12e",
+    "path": "/elsewhere/visa/cocos-islands/"
+  },
+  {
+    "name": "Colombia",
+    "code": "CO",
+    "sku": "EV24ED71",
+    "productId": "162ec84c-110a-5732-9da0-21094bb32dbf",
+    "path": "/elsewhere/visa/colombia/"
+  },
+  {
+    "name": "Comoros",
+    "code": "KM",
+    "sku": "EV81266F",
+    "productId": "f8633b65-5b82-5149-a0ae-a489ba67ed72",
+    "path": "/elsewhere/visa/comoros/"
+  },
+  {
+    "name": "Cook Islands",
+    "code": "CK",
+    "sku": "EV065039",
+    "productId": "99497aab-c145-58af-865e-d64703dcf34e",
+    "path": "/elsewhere/visa/cook-islands/"
+  },
+  {
+    "name": "Costa Rica",
+    "code": "CR",
+    "sku": "EVBA60A8",
+    "productId": "6e0666c2-9937-53c6-baaa-8d6b24da52f1",
+    "path": "/elsewhere/visa/costa-rica/"
+  },
+  {
+    "name": "Croatia",
+    "code": "HR",
+    "sku": "EV6D00CC",
+    "productId": "a9b4c1ef-3333-5299-9130-26e35e75d336",
+    "path": "/elsewhere/visa/croatia/"
+  },
+  {
+    "name": "Cuba",
+    "code": "CU",
+    "sku": "EV9E4046",
+    "productId": "95f3e0fd-179e-59ab-b951-6ef0d24575a7",
+    "path": "/elsewhere/visa/cuba/"
+  },
+  {
+    "name": "Curaçao",
+    "code": "CW",
+    "sku": "EVDD5815",
+    "productId": "da48757e-177e-530c-a72b-47c515e8beb6",
+    "path": "/elsewhere/visa/curacao/"
+  },
+  {
+    "name": "Cyprus",
+    "code": "CY",
+    "sku": "EV79E3F5",
+    "productId": "ae2d318e-ff1a-54b2-9212-f55a9793b1a7",
+    "path": "/elsewhere/visa/cyprus/"
+  },
+  {
+    "name": "Czech Republic",
+    "code": "CZ",
+    "sku": "EV50DC59",
+    "productId": "92560d5b-1d10-5346-a74c-72c2f504b966",
+    "path": "/elsewhere/visa/czechia/"
+  },
+  {
+    "name": "Côte d’Ivoire",
+    "code": "CI",
+    "sku": "EVE9A5FA",
+    "productId": "64669fcd-8b08-5ddc-9c4d-46d74074b737",
+    "path": "/elsewhere/visa/ivory-coast/"
+  },
+  {
+    "name": "Democratic Republic of the Congo",
+    "code": "CD",
+    "sku": "EV16EA26",
+    "productId": "0aa5b579-7008-5379-a4ef-006dd78858e1",
+    "path": "/elsewhere/visa/democratic-republic-of-the-congo/"
+  },
+  {
+    "name": "Denmark",
+    "code": "DK",
+    "sku": "EV92F401",
+    "productId": "249a7954-8e2d-50e7-89be-56916b70f449",
+    "path": "/elsewhere/visa/denmark/"
+  },
+  {
+    "name": "Djibouti",
+    "code": "DJ",
+    "sku": "EVD7A55D",
+    "productId": "74029025-69fb-5750-a3be-da0857fcb126",
+    "path": "/elsewhere/visa/djibouti/"
+  },
+  {
+    "name": "Dominica",
+    "code": "DM",
+    "sku": "EVFF1852",
+    "productId": "7abc126a-58ce-5389-959b-51da133fd67a",
+    "path": "/elsewhere/visa/dominica/"
+  },
+  {
+    "name": "Dominican Republic",
+    "code": "DO",
+    "sku": "EVF668F0",
+    "productId": "26ea6930-6d56-5149-b452-cb995ddd77c1",
+    "path": "/elsewhere/visa/dominican-republic/"
+  },
+  {
+    "name": "Ecuador",
+    "code": "EC",
+    "sku": "EV45AD44",
+    "productId": "0ef5bcea-3ae3-5af4-8bb3-290964dd0e99",
+    "path": "/elsewhere/visa/ecuador/"
+  },
+  {
+    "name": "Egypt",
+    "code": "EG",
+    "sku": "EV04808B",
+    "productId": "ef41cc98-7c6f-5ca7-9a0f-62011077452c",
+    "path": "/elsewhere/visa/egypt/"
+  },
+  {
+    "name": "El Salvador",
+    "code": "SV",
+    "sku": "EV868C32",
+    "productId": "89958f13-fb55-5e1c-a96c-c41ef0fe9407",
+    "path": "/elsewhere/visa/el-salvador/"
+  },
+  {
+    "name": "Equatorial Guinea",
+    "code": "GQ",
+    "sku": "EV0003D3",
+    "productId": "b28af49e-4a23-5106-8dab-16be40bc9c02",
+    "path": "/elsewhere/visa/equatorial-guinea/"
+  },
+  {
+    "name": "Eritrea",
+    "code": "ER",
+    "sku": "EVD1F3B8",
+    "productId": "d0a2c490-5d62-5849-97aa-c7a301c498a8",
+    "path": "/elsewhere/visa/eritrea/"
+  },
+  {
+    "name": "Estonia",
+    "code": "EE",
+    "sku": "EV4CDFEE",
+    "productId": "82852818-d340-576f-92b6-89405435c955",
+    "path": "/elsewhere/visa/estonia/"
+  },
+  {
+    "name": "Eswatini",
+    "code": "SZ",
+    "sku": "EV228DBD",
+    "productId": "f016ee7b-73e9-5ca0-84b9-8ca8d4d92179",
+    "path": "/elsewhere/visa/eswatini/"
+  },
+  {
+    "name": "Ethiopia",
+    "code": "ET",
+    "sku": "EV2E81DC",
+    "productId": "c1687245-8038-5b41-b4e7-1989ca084a8f",
+    "path": "/elsewhere/visa/ethiopia/"
+  },
+  {
+    "name": "Falkland Islands",
+    "code": "FK",
+    "sku": "EV68F6F6",
+    "productId": "ae137043-1845-5847-9cc6-0a6f72024a41",
+    "path": "/elsewhere/visa/falkland-islands/"
+  },
+  {
+    "name": "Faroe Islands",
+    "code": "FO",
+    "sku": "EV895F3F",
+    "productId": "b754638d-e075-5f89-9e2e-a9b943ec88f3",
+    "path": "/elsewhere/visa/faroe-islands/"
+  },
+  {
+    "name": "Fiji",
+    "code": "FJ",
+    "sku": "EVB50E5F",
+    "productId": "53dfbd74-2353-5ee7-9752-7bb8197c5efa",
+    "path": "/elsewhere/visa/fiji/"
+  },
+  {
+    "name": "Finland",
+    "code": "FI",
+    "sku": "EV7FC1D3",
+    "productId": "31f9e517-e59e-54d7-9a50-17a0d63c771f",
+    "path": "/elsewhere/visa/finland/"
+  },
+  {
+    "name": "France",
+    "code": "FR",
+    "sku": "EV3BFDAB",
+    "productId": "09b31c90-573c-599f-8c92-3079dab4549f",
+    "path": "/elsewhere/visa/france/"
+  },
+  {
+    "name": "French Guiana",
+    "code": "GF",
+    "sku": "EVAC4E58",
+    "productId": "4a65d3ce-dfac-5f42-bc1d-30d1610aec89",
+    "path": "/elsewhere/visa/french-guiana/"
+  },
+  {
+    "name": "French Polynesia",
+    "code": "PF",
+    "sku": "EV65475C",
+    "productId": "12601d55-f546-517a-838d-e0151a71fdda",
+    "path": "/elsewhere/visa/french-polynesia/"
+  },
+  {
+    "name": "French Southern Territories",
+    "code": "TF",
+    "sku": "EV90FDF0",
+    "productId": "2c840051-0a3b-538f-aa99-847d6af509af",
+    "path": "/elsewhere/visa/french-southern-territories/"
+  },
+  {
+    "name": "Gabon",
+    "code": "GA",
+    "sku": "EV861C20",
+    "productId": "9b6a7f78-1dea-5f50-a9fe-ce42e487406c",
+    "path": "/elsewhere/visa/gabon/"
+  },
+  {
+    "name": "Georgia",
+    "code": "GE",
+    "sku": "EVD0E5F7",
+    "productId": "77bd3e81-f0ff-5acf-b909-8d235ed0546f",
+    "path": "/elsewhere/visa/georgia/"
+  },
+  {
+    "name": "Germany",
+    "code": "DE",
+    "sku": "EV2BB294",
+    "productId": "ddcae64b-df84-5964-a484-be36017de7da",
+    "path": "/elsewhere/visa/germany/"
+  },
+  {
+    "name": "Ghana",
+    "code": "GH",
+    "sku": "EV6FC74C",
+    "productId": "a7aa5239-1b2d-549d-818e-de9bda4ec57f",
+    "path": "/elsewhere/visa/ghana/"
+  },
+  {
+    "name": "Gibraltar",
+    "code": "GI",
+    "sku": "EVDF71C6",
+    "productId": "a50aea1e-2c01-598c-87ea-a5f250ceef65",
+    "path": "/elsewhere/visa/gibraltar/"
+  },
+  {
+    "name": "Greece",
+    "code": "GR",
+    "sku": "EVD141BA",
+    "productId": "38f7a25a-0239-5e8e-8f2b-d3822240b6a7",
+    "path": "/elsewhere/visa/greece/"
+  },
+  {
+    "name": "Greenland",
+    "code": "GL",
+    "sku": "EV320469",
+    "productId": "e0e89b6a-83d4-562c-b8a1-ce7d06ddf665",
+    "path": "/elsewhere/visa/greenland/"
+  },
+  {
+    "name": "Grenada",
+    "code": "GD",
+    "sku": "EV928D51",
+    "productId": "404135b5-023c-5e1b-a387-5702edb78caf",
+    "path": "/elsewhere/visa/grenada/"
+  },
+  {
+    "name": "Guadeloupe",
+    "code": "GP",
+    "sku": "EV530CB6",
+    "productId": "6d64a909-4321-5e59-9991-120063b3aef2",
+    "path": "/elsewhere/visa/guadeloupe/"
+  },
+  {
+    "name": "Guam",
+    "code": "GU",
+    "sku": "EV6B2B01",
+    "productId": "e10404ef-b169-52bd-899b-a088293eea9b",
+    "path": "/elsewhere/visa/guam/"
+  },
+  {
+    "name": "Guatemala",
+    "code": "GT",
+    "sku": "EV6D7E37",
+    "productId": "9c30e475-3e55-5b61-a178-5576da883b90",
+    "path": "/elsewhere/visa/guatemala/"
+  },
+  {
+    "name": "Guernsey",
+    "code": "GG",
+    "sku": "EVEB58E1",
+    "productId": "0f9a3eb0-3adb-5f0e-a27d-8c62b3434971",
+    "path": "/elsewhere/visa/guernsey/"
+  },
+  {
+    "name": "Guinea",
+    "code": "GN",
+    "sku": "EVE63F52",
+    "productId": "cee4e6da-4cd9-55b6-b7dc-7758adf16429",
+    "path": "/elsewhere/visa/guinea/"
+  },
+  {
+    "name": "Guinea-Bissau",
+    "code": "GW",
+    "sku": "EVE7F513",
+    "productId": "eaa3d516-8666-5751-bf7f-f0dbb67a5406",
+    "path": "/elsewhere/visa/guinea-bissau/"
+  },
+  {
+    "name": "Guyana",
+    "code": "GY",
+    "sku": "EV7E0FB6",
+    "productId": "77eae532-9392-566e-badd-150d96bd79af",
+    "path": "/elsewhere/visa/guyana/"
+  },
+  {
+    "name": "Haiti",
+    "code": "HT",
+    "sku": "EV9C9F67",
+    "productId": "c038f211-b062-5538-b1a6-77ca99010089",
+    "path": "/elsewhere/visa/haiti/"
+  },
+  {
+    "name": "Heard Island and McDonald Islands",
+    "code": "HM",
+    "sku": "EVE021A6",
+    "productId": "86ce81f8-1f74-51bd-a5ff-e747e604c84e",
+    "path": "/elsewhere/visa/heard-island-and-mcdonald-islands/"
+  },
+  {
+    "name": "Honduras",
+    "code": "HN",
+    "sku": "EV3EEB8D",
+    "productId": "8c5e3f07-daeb-5013-b806-540543011d71",
+    "path": "/elsewhere/visa/honduras/"
+  },
+  {
+    "name": "Hong Kong",
+    "code": "HK",
+    "sku": "EVCD177F",
+    "productId": "c7569132-943f-5e2a-95e4-ee118de93604",
+    "path": "/elsewhere/visa/hong-kong/"
+  },
+  {
+    "name": "Hungary",
+    "code": "HU",
+    "sku": "EVB209BC",
+    "productId": "7f347827-84d1-5ecb-a5f3-3a5faff25e5d",
+    "path": "/elsewhere/visa/hungary/"
+  },
+  {
+    "name": "Iceland",
+    "code": "IS",
+    "sku": "EV8F0929",
+    "productId": "b06c5cf4-3b93-5061-aff8-3074f5e59a50",
+    "path": "/elsewhere/visa/iceland/"
+  },
+  {
+    "name": "India",
+    "code": "IN",
+    "sku": "EV46A6F2",
+    "productId": "72d69f1d-163a-5f24-afc6-ed1b123448ce",
+    "path": "/elsewhere/visa/india/"
+  },
+  {
+    "name": "Indonesia",
+    "code": "ID",
+    "sku": "EV35DECE",
+    "productId": "87fb2ded-ff1c-5395-9002-88ffd17a25ee",
+    "path": "/elsewhere/visa/indonesia/"
+  },
+  {
+    "name": "Iran",
+    "code": "IR",
+    "sku": "EV180B48",
+    "productId": "fadc07a5-6d33-5ffb-a544-8d099ce62121",
+    "path": "/elsewhere/visa/iran/"
+  },
+  {
+    "name": "Iraq",
+    "code": "IQ",
+    "sku": "EV3FD939",
+    "productId": "c8834dc6-46e2-5f49-b32d-ee870a1b683c",
+    "path": "/elsewhere/visa/iraq/"
+  },
+  {
+    "name": "Ireland",
+    "code": "IE",
+    "sku": "EVD6689C",
+    "productId": "3ee1cfa0-da09-56c9-993d-1e869aea4655",
+    "path": "/elsewhere/visa/ireland/"
+  },
+  {
+    "name": "Isle of Man",
+    "code": "IM",
+    "sku": "EVA7CE13",
+    "productId": "9b154036-076a-5021-997d-b886336795c9",
+    "path": "/elsewhere/visa/isle-of-man/"
+  },
+  {
+    "name": "Israel",
+    "code": "IL",
+    "sku": "EV8FDD3A",
+    "productId": "71a8dc7e-12d5-51e9-b670-5c5ec7967e9b",
+    "path": "/elsewhere/visa/israel/"
+  },
+  {
+    "name": "Italy",
+    "code": "IT",
+    "sku": "EV6EEF9C",
+    "productId": "eb28c55e-3446-50af-a06a-d293c47ee551",
+    "path": "/elsewhere/visa/italy/"
+  },
+  {
+    "name": "Jamaica",
+    "code": "JM",
+    "sku": "EV90F94D",
+    "productId": "21c2aa50-7533-551c-a3be-b757b43d07bb",
+    "path": "/elsewhere/visa/jamaica/"
+  },
+  {
+    "name": "Japan",
+    "code": "JP",
+    "sku": "EVDD6151",
+    "productId": "328cebab-df11-55b4-b794-af1e92a5cb2d",
+    "path": "/elsewhere/visa/japan/"
+  },
+  {
+    "name": "Jersey",
+    "code": "JE",
+    "sku": "EV41681C",
+    "productId": "db3dd2bd-0963-52b3-a9f0-eaf88b5abd97",
+    "path": "/elsewhere/visa/jersey/"
+  },
+  {
+    "name": "Jordan",
+    "code": "JO",
+    "sku": "EV92ED22",
+    "productId": "7edad665-eace-5072-931e-cb1b2add357a",
+    "path": "/elsewhere/visa/jordan/"
+  },
+  {
+    "name": "Kazakhstan",
+    "code": "KZ",
+    "sku": "EV142A15",
+    "productId": "e05948d9-7025-548a-9372-4250fdc38301",
+    "path": "/elsewhere/visa/kazakhstan/"
+  },
+  {
+    "name": "Kenya",
+    "code": "KE",
+    "sku": "EV795FD5",
+    "productId": "e56b2921-42b7-59b8-aa28-9ea4add76ac2",
+    "path": "/elsewhere/visa/kenya/"
+  },
+  {
+    "name": "Kiribati",
+    "code": "KI",
+    "sku": "EV038237",
+    "productId": "5b499262-4c3f-5eb3-8804-c31c43b0c7b9",
+    "path": "/elsewhere/visa/kiribati/"
+  },
+  {
+    "name": "Kosovo",
+    "code": "LOCAL-KOSOVO",
+    "sku": "EVDEC238",
+    "productId": "8ddbda58-8e9b-5578-b11a-0ae95df29335",
+    "path": "/elsewhere/visa/kosovo/"
+  },
+  {
+    "name": "Kuwait",
+    "code": "KW",
+    "sku": "EVF8DADD",
+    "productId": "4e7ec508-bea9-583b-a06c-0cb086d073f9",
+    "path": "/elsewhere/visa/kuwait/"
+  },
+  {
+    "name": "Kyrgyzstan",
+    "code": "KG",
+    "sku": "EV9CC29D",
+    "productId": "3c4b7ed8-ee35-5a92-a5c2-a55e2fd4a29f",
+    "path": "/elsewhere/visa/kyrgyzstan/"
+  },
+  {
+    "name": "Laos",
+    "code": "LA",
+    "sku": "EVB7F02F",
+    "productId": "e7a9509b-a055-59d1-af2a-11af809b981e",
+    "path": "/elsewhere/visa/laos/"
+  },
+  {
+    "name": "Latvia",
+    "code": "LV",
+    "sku": "EVC63867",
+    "productId": "1ab8b205-9514-56a1-a51e-bf53835c6a5f",
+    "path": "/elsewhere/visa/latvia/"
+  },
+  {
+    "name": "Lebanon",
+    "code": "LB",
+    "sku": "EVF4229B",
+    "productId": "767e56c9-cb81-51ad-9272-e70b990d4bef",
+    "path": "/elsewhere/visa/lebanon/"
+  },
+  {
+    "name": "Lesotho",
+    "code": "LS",
+    "sku": "EV79CD26",
+    "productId": "c9fd9f8b-4cc8-533c-95ae-f30f64c4303f",
+    "path": "/elsewhere/visa/lesotho/"
+  },
+  {
+    "name": "Liberia",
+    "code": "LR",
+    "sku": "EV2A9714",
+    "productId": "e63783c6-621c-59b5-aba1-0a6571186dda",
+    "path": "/elsewhere/visa/liberia/"
+  },
+  {
+    "name": "Libya",
+    "code": "LY",
+    "sku": "EV46EFE8",
+    "productId": "4becf08d-e4f0-5f1f-9a24-6050b1266403",
+    "path": "/elsewhere/visa/libya/"
+  },
+  {
+    "name": "Liechtenstein",
+    "code": "LI",
+    "sku": "EV4D2A0C",
+    "productId": "fff8e1e4-ce7c-529e-9386-a1512efc26a8",
+    "path": "/elsewhere/visa/liechtenstein/"
+  },
+  {
+    "name": "Lithuania",
+    "code": "LT",
+    "sku": "EV2CA45A",
+    "productId": "88b857aa-5d50-5d77-ac26-981f42bf2801",
+    "path": "/elsewhere/visa/lithuania/"
+  },
+  {
+    "name": "Luxembourg",
+    "code": "LU",
+    "sku": "EVB1D890",
+    "productId": "73882d20-d971-5a20-94ea-dd8f6b49a0be",
+    "path": "/elsewhere/visa/luxembourg/"
+  },
+  {
+    "name": "Macau",
+    "code": "MO",
+    "sku": "EVAAB319",
+    "productId": "91d52538-2bbb-5b14-aa7e-92fd2ade52d8",
+    "path": "/elsewhere/visa/macao/"
+  },
+  {
+    "name": "Madagascar",
+    "code": "MG",
+    "sku": "EV78832F",
+    "productId": "e8ed1f3b-7bef-545c-a64b-6660eb7d027b",
+    "path": "/elsewhere/visa/madagascar/"
+  },
+  {
+    "name": "Malawi",
+    "code": "MW",
+    "sku": "EVDA873E",
+    "productId": "1a247dde-a164-5a93-acfc-e746ace0603a",
+    "path": "/elsewhere/visa/malawi/"
+  },
+  {
+    "name": "Malaysia",
+    "code": "MY",
+    "sku": "EVE3DE8D",
+    "productId": "5213b739-2780-5a2f-8382-1754f08baa9e",
+    "path": "/elsewhere/visa/malaysia/"
+  },
+  {
+    "name": "Maldives",
+    "code": "MV",
+    "sku": "EVE037FD",
+    "productId": "767cfdfa-5546-591a-b81d-855c63c8a369",
+    "path": "/elsewhere/visa/maldives/"
+  },
+  {
+    "name": "Mali",
+    "code": "ML",
+    "sku": "EV5640C8",
+    "productId": "b0222d51-1a43-5b12-9a5c-72796571a6ac",
+    "path": "/elsewhere/visa/mali/"
+  },
+  {
+    "name": "Malta",
+    "code": "MT",
+    "sku": "EV6D2455",
+    "productId": "47854ace-b3d0-50dc-96c2-d526639bf525",
+    "path": "/elsewhere/visa/malta/"
+  },
+  {
+    "name": "Marshall Islands",
+    "code": "MH",
+    "sku": "EV53A657",
+    "productId": "a775eda2-c0b2-5c81-b9b1-8faa4142a3c6",
+    "path": "/elsewhere/visa/marshall-islands/"
+  },
+  {
+    "name": "Martinique",
+    "code": "MQ",
+    "sku": "EV56C6F0",
+    "productId": "5c08e197-8332-5cfa-a390-72093ef2090f",
+    "path": "/elsewhere/visa/martinique/"
+  },
+  {
+    "name": "Mauritania",
+    "code": "MR",
+    "sku": "EV286F32",
+    "productId": "c648161d-9b8a-57cd-b3c5-bde23531c65f",
+    "path": "/elsewhere/visa/mauritania/"
+  },
+  {
+    "name": "Mauritius",
+    "code": "MU",
+    "sku": "EVF4FD3D",
+    "productId": "6f4f19fe-ec64-5f19-8c07-067d3ada787a",
+    "path": "/elsewhere/visa/mauritius/"
+  },
+  {
+    "name": "Mayotte",
+    "code": "YT",
+    "sku": "EVC4A80A",
+    "productId": "3d56b2a2-255a-52f4-a33b-6305e7bbb084",
+    "path": "/elsewhere/visa/mayotte/"
+  },
+  {
+    "name": "Mexico",
+    "code": "MX",
+    "sku": "EV8D13A8",
+    "productId": "89b929bf-fcb3-5c7b-8f25-1cc458b4b15b",
+    "path": "/elsewhere/visa/mexico/"
+  },
+  {
+    "name": "Micronesia",
+    "code": "FM",
+    "sku": "EV5A02C9",
+    "productId": "a1c08203-b77d-5763-b1a4-4cbaf717754e",
+    "path": "/elsewhere/visa/micronesia/"
+  },
+  {
+    "name": "Moldova",
+    "code": "MD",
+    "sku": "EVD152BE",
+    "productId": "b38def16-f132-52b0-9900-59452dcb116c",
+    "path": "/elsewhere/visa/moldova/"
+  },
+  {
+    "name": "Monaco",
+    "code": "MC",
+    "sku": "EV8FAE4E",
+    "productId": "b3bb481d-4889-507e-b9b2-1959cbd130c1",
+    "path": "/elsewhere/visa/monaco/"
+  },
+  {
+    "name": "Mongolia",
+    "code": "MN",
+    "sku": "EVD2242C",
+    "productId": "a7cd2e64-fad2-58e6-a340-2a527eb14ed2",
+    "path": "/elsewhere/visa/mongolia/"
+  },
+  {
+    "name": "Montenegro",
+    "code": "ME",
+    "sku": "EV2D2D43",
+    "productId": "cf199587-7168-5007-a5cc-8007d32c990d",
+    "path": "/elsewhere/visa/montenegro/"
+  },
+  {
+    "name": "Montserrat",
+    "code": "MS",
+    "sku": "EV7DD68A",
+    "productId": "db9aba7e-fa35-590d-940b-ad8d8826c143",
+    "path": "/elsewhere/visa/montserrat/"
+  },
+  {
+    "name": "Morocco",
+    "code": "MA",
+    "sku": "EV5D1069",
+    "productId": "56a89b52-6e9f-5094-a0e0-f49dcb47ee2e",
+    "path": "/elsewhere/visa/morocco/"
+  },
+  {
+    "name": "Mozambique",
+    "code": "MZ",
+    "sku": "EVBE7C23",
+    "productId": "20c81701-9169-529b-87a3-e0ec7a02ab35",
+    "path": "/elsewhere/visa/mozambique/"
+  },
+  {
+    "name": "Myanmar",
+    "code": "MM",
+    "sku": "EV8AEA55",
+    "productId": "10de01ac-3be1-579e-b0a2-e62c3201b666",
+    "path": "/elsewhere/visa/myanmar/"
+  },
+  {
+    "name": "Namibia",
+    "code": "NA",
+    "sku": "EVD91DCF",
+    "productId": "e29aa66e-02a2-518b-8985-c554f4d5694d",
+    "path": "/elsewhere/visa/namibia/"
+  },
+  {
+    "name": "Nauru",
+    "code": "NR",
+    "sku": "EV28238A",
+    "productId": "cad84ed1-5c0d-5892-8de4-1ef1119dce08",
+    "path": "/elsewhere/visa/nauru/"
+  },
+  {
+    "name": "Nepal",
+    "code": "NP",
+    "sku": "EVA0A5C0",
+    "productId": "77e89af0-4c11-598d-9adf-bead70a15997",
+    "path": "/elsewhere/visa/nepal/"
+  },
+  {
+    "name": "Netherlands",
+    "code": "NL",
+    "sku": "EVA7910B",
+    "productId": "14b333f6-9f50-504a-9965-ba736c35593b",
+    "path": "/elsewhere/visa/netherlands/"
+  },
+  {
+    "name": "New Caledonia",
+    "code": "NC",
+    "sku": "EV68F605",
+    "productId": "26ef1bf3-8418-54f5-9610-1f443d2341dd",
+    "path": "/elsewhere/visa/new-caledonia/"
+  },
+  {
+    "name": "New Zealand",
+    "code": "NZ",
+    "sku": "EVA5BEB9",
+    "productId": "58f58881-6422-54f8-af0e-b66c6d375d02",
+    "path": "/elsewhere/visa/new-zealand/"
+  },
+  {
+    "name": "Nicaragua",
+    "code": "NI",
+    "sku": "EVDD3859",
+    "productId": "ca7c0cf4-c412-5e96-8a26-a625bb7a60ea",
+    "path": "/elsewhere/visa/nicaragua/"
+  },
+  {
+    "name": "Niger",
+    "code": "NE",
+    "sku": "EVD9EAFB",
+    "productId": "24c43212-6944-5e99-9e05-fdd5156be4e2",
+    "path": "/elsewhere/visa/niger/"
+  },
+  {
+    "name": "Nigeria",
+    "code": "NG",
+    "sku": "EVE35AD1",
+    "productId": "43739116-1d58-5a0d-ac5e-e9a9a4841bd4",
+    "path": "/elsewhere/visa/nigeria/"
+  },
+  {
+    "name": "Niue",
+    "code": "NU",
+    "sku": "EVCB4FAA",
+    "productId": "1bbe105a-6551-54ab-940d-1623279dab24",
+    "path": "/elsewhere/visa/niue/"
+  },
+  {
+    "name": "Norfolk Island",
+    "code": "NF",
+    "sku": "EV1943B0",
+    "productId": "3f75d6b9-c15d-547b-897f-4eac32751a2e",
+    "path": "/elsewhere/visa/norfolk-island/"
+  },
+  {
+    "name": "North Korea",
+    "code": "KP",
+    "sku": "EV30C582",
+    "productId": "fff59f7d-d789-5bd4-8f97-cf35b447c397",
+    "path": "/elsewhere/visa/north-korea/"
+  },
+  {
+    "name": "North Macedonia",
+    "code": "MK",
+    "sku": "EVB33826",
+    "productId": "576440a3-3ddc-5331-8f34-df5b03b43504",
+    "path": "/elsewhere/visa/north-macedonia/"
+  },
+  {
+    "name": "Northern Mariana Islands",
+    "code": "MP",
+    "sku": "EV17B9D0",
+    "productId": "41eb7da4-a5b0-5510-b004-938c6e7c5771",
+    "path": "/elsewhere/visa/northern-mariana-islands/"
+  },
+  {
+    "name": "Norway",
+    "code": "NO",
+    "sku": "EV317D36",
+    "productId": "17770952-fa20-5935-906e-c29b2c188508",
+    "path": "/elsewhere/visa/norway/"
+  },
+  {
+    "name": "Oman",
+    "code": "OM",
+    "sku": "EVFE1AC1",
+    "productId": "ee0e2a15-b4ff-549a-a56c-d8c3fc11e3f7",
+    "path": "/elsewhere/visa/oman/"
+  },
+  {
+    "name": "Pakistan",
+    "code": "PK",
+    "sku": "EV361BDB",
+    "productId": "70637c83-d24d-537f-85b6-010586df7e37",
+    "path": "/elsewhere/visa/pakistan/"
+  },
+  {
+    "name": "Palau",
+    "code": "PW",
+    "sku": "EVBF02A2",
+    "productId": "e59218d9-efe7-57f7-95e9-01627d90a8d8",
+    "path": "/elsewhere/visa/palau/"
+  },
+  {
+    "name": "Palestine",
+    "code": "PS",
+    "sku": "EV98A671",
+    "productId": "110983b5-bec5-5d8c-87f1-b12a230d6746",
+    "path": "/elsewhere/visa/palestine/"
+  },
+  {
+    "name": "Panama",
+    "code": "PA",
+    "sku": "EV4F95EB",
+    "productId": "0b2b03d8-2ee8-562d-8b85-127f8a35fb90",
+    "path": "/elsewhere/visa/panama/"
+  },
+  {
+    "name": "Papua New Guinea",
+    "code": "PG",
+    "sku": "EV937771",
+    "productId": "ec7e481e-8c60-5e77-846a-4d6937def571",
+    "path": "/elsewhere/visa/papua-new-guinea/"
+  },
+  {
+    "name": "Paraguay",
+    "code": "PY",
+    "sku": "EVF858B5",
+    "productId": "1177b29f-1194-5ff6-b59f-2c9c96493a02",
+    "path": "/elsewhere/visa/paraguay/"
+  },
+  {
+    "name": "Peru",
+    "code": "PE",
+    "sku": "EV2A11DC",
+    "productId": "42416c20-25fa-5267-a022-4e441f7e6d0f",
+    "path": "/elsewhere/visa/peru/"
+  },
+  {
+    "name": "Philippines",
+    "code": "PH",
+    "sku": "EV5A34A6",
+    "productId": "b006079a-d84c-557b-91fb-759122ddeaa8",
+    "path": "/elsewhere/visa/philippines/"
+  },
+  {
+    "name": "Pitcairn Island",
+    "code": "PN",
+    "sku": "EV77FB56",
+    "productId": "3d0bf060-aeca-56b0-b3db-0722fb69cad5",
+    "path": "/elsewhere/visa/pitcairn-island/"
+  },
+  {
+    "name": "Poland",
+    "code": "PL",
+    "sku": "EVB3BDD1",
+    "productId": "f89bdd7f-5b63-528a-8e87-8ca52a9f853b",
+    "path": "/elsewhere/visa/poland/"
+  },
+  {
+    "name": "Portugal",
+    "code": "PT",
+    "sku": "EV45C7FE",
+    "productId": "fcf6e44d-8916-564c-ac63-202a8056d5cf",
+    "path": "/elsewhere/visa/portugal/"
+  },
+  {
+    "name": "Puerto Rico",
+    "code": "PR",
+    "sku": "EV58FD94",
+    "productId": "2926ade5-c870-5b35-9321-b3cbf1fc2b5e",
+    "path": "/elsewhere/visa/puerto-rico/"
+  },
+  {
+    "name": "Qatar",
+    "code": "QA",
+    "sku": "EVBF9719",
+    "productId": "e8d7da01-74ec-5c08-b9e5-0e5305dee776",
+    "path": "/elsewhere/visa/qatar/"
+  },
+  {
+    "name": "Republic of the Congo",
+    "code": "CG",
+    "sku": "EVD23E81",
+    "productId": "a4ac5952-f630-5599-89a9-a1a982d82b51",
+    "path": "/elsewhere/visa/congo-republic/"
+  },
+  {
+    "name": "Romania",
+    "code": "RO",
+    "sku": "EVC9DA9E",
+    "productId": "44a311d8-0026-59da-86de-21f49156c8bd",
+    "path": "/elsewhere/visa/romania/"
+  },
+  {
+    "name": "Russia",
+    "code": "RU",
+    "sku": "EVFF9091",
+    "productId": "3e6032ec-334b-5922-ac48-cda141479e46",
+    "path": "/elsewhere/visa/russia/"
+  },
+  {
+    "name": "Rwanda",
+    "code": "RW",
+    "sku": "EV962D96",
+    "productId": "3d7d68c8-2af7-5db3-b75f-83f4fac5904b",
+    "path": "/elsewhere/visa/rwanda/"
+  },
+  {
+    "name": "Réunion",
+    "code": "RE",
+    "sku": "EV5FC86A",
+    "productId": "172aece4-9ca0-5e8d-b1b0-2c41324876ba",
+    "path": "/elsewhere/visa/reunion/"
+  },
+  {
+    "name": "Saint Barthélemy",
+    "code": "BL",
+    "sku": "EV52BE71",
+    "productId": "48152073-eff7-5088-ab0c-a802d6ac75af",
+    "path": "/elsewhere/visa/saint-barthelemy/"
+  },
+  {
+    "name": "Saint Helena",
+    "code": "SH",
+    "sku": "EV2D8EF5",
+    "productId": "eccaa312-21e0-5b46-a68d-fa98c559ccd4",
+    "path": "/elsewhere/visa/saint-helena/"
+  },
+  {
+    "name": "Saint Kitts and Nevis",
+    "code": "KN",
+    "sku": "EVC56CE7",
+    "productId": "adf40ae2-df57-561a-81cf-c986075db719",
+    "path": "/elsewhere/visa/saint-kitts-and-nevis/"
+  },
+  {
+    "name": "Saint Lucia",
+    "code": "LC",
+    "sku": "EV32B495",
+    "productId": "9131f8fb-a409-5a82-ab7e-11863ada03c8",
+    "path": "/elsewhere/visa/saint-lucia/"
+  },
+  {
+    "name": "Saint Martin",
+    "code": "MF",
+    "sku": "EV8298A0",
+    "productId": "1cd9d936-3bf5-5d81-9723-af14ce6090bc",
+    "path": "/elsewhere/visa/saint-martin/"
+  },
+  {
+    "name": "Saint Pierre and Miquelon",
+    "code": "PM",
+    "sku": "EV2EA888",
+    "productId": "bdc2f52c-fe53-57bf-be7a-46ab29578e24",
+    "path": "/elsewhere/visa/saint-pierre-miquelon/"
+  },
+  {
+    "name": "Saint Vincent and the Grenadines",
+    "code": "VC",
+    "sku": "EV5959B7",
+    "productId": "8ef49588-01a7-5311-a10b-5b9c4804bef7",
+    "path": "/elsewhere/visa/saint-vincent-and-the-grenadines/"
+  },
+  {
+    "name": "Samoa",
+    "code": "WS",
+    "sku": "EV1DD2C7",
+    "productId": "a84f7f1d-d918-5118-a6ea-8252e45240ef",
+    "path": "/elsewhere/visa/samoa/"
+  },
+  {
+    "name": "San Marino",
+    "code": "SM",
+    "sku": "EV829AC6",
+    "productId": "ec36b8b6-b1db-51f1-ac8d-b0d8239f02ec",
+    "path": "/elsewhere/visa/san-marino/"
+  },
+  {
+    "name": "Saudi Arabia",
+    "code": "SA",
+    "sku": "EVC4CCF8",
+    "productId": "3efdd4fd-4706-5d9c-a2c1-59a3d7c361a0",
+    "path": "/elsewhere/visa/saudi-arabia/"
+  },
+  {
+    "name": "Senegal",
+    "code": "SN",
+    "sku": "EV09CB74",
+    "productId": "34a407ac-68e8-56b7-9cbe-ca61debf4f08",
+    "path": "/elsewhere/visa/senegal/"
+  },
+  {
+    "name": "Serbia",
+    "code": "RS",
+    "sku": "EV514845",
+    "productId": "19d52fa4-500d-5b93-9efe-1e1f84e6b14d",
+    "path": "/elsewhere/visa/serbia/"
+  },
+  {
+    "name": "Seychelles",
+    "code": "SC",
+    "sku": "EVCD8394",
+    "productId": "f58935ef-b8e9-5442-8018-ce49ed613806",
+    "path": "/elsewhere/visa/seychelles/"
+  },
+  {
+    "name": "Sierra Leone",
+    "code": "SL",
+    "sku": "EV4F79E0",
+    "productId": "ed5ed436-8a8c-5a5d-af62-5c8f57a953cc",
+    "path": "/elsewhere/visa/sierra-leone/"
+  },
+  {
+    "name": "Singapore",
+    "code": "SG",
+    "sku": "EVD1F093",
+    "productId": "8b20eaca-01c2-5320-a5d6-dbcb268f5c23",
+    "path": "/elsewhere/visa/singapore/"
+  },
+  {
+    "name": "Sint Maarten (Dutch part)",
+    "code": "SX",
+    "sku": "EV202B88",
+    "productId": "4fa709c4-3981-5765-bddd-9456e9e01370",
+    "path": "/elsewhere/visa/sint-maarten-dutch-part/"
+  },
+  {
+    "name": "Slovakia",
+    "code": "SK",
+    "sku": "EV179279",
+    "productId": "02622147-2df2-5814-96ab-f9c1224ab99f",
+    "path": "/elsewhere/visa/slovakia/"
+  },
+  {
+    "name": "Slovenia",
+    "code": "SI",
+    "sku": "EV818D18",
+    "productId": "66d79eff-4739-5ba0-b832-e70a4fae02d0",
+    "path": "/elsewhere/visa/slovenia/"
+  },
+  {
+    "name": "Solomon Islands",
+    "code": "SB",
+    "sku": "EV60C678",
+    "productId": "29de5f31-f9c1-5912-97d4-5dd5f40715ba",
+    "path": "/elsewhere/visa/solomon-islands/"
+  },
+  {
+    "name": "Somalia",
+    "code": "SO",
+    "sku": "EVF68153",
+    "productId": "3c6f8ad4-d394-5511-bddf-05d730fb7c56",
+    "path": "/elsewhere/visa/somalia/"
+  },
+  {
+    "name": "South Africa",
+    "code": "ZA",
+    "sku": "EV94E184",
+    "productId": "3f012ccf-2ec2-5bc9-8bd6-d252fdc0c907",
+    "path": "/elsewhere/visa/south-africa/"
+  },
+  {
+    "name": "South Georgia and the South Sandwich Islands",
+    "code": "GS",
+    "sku": "EV120670",
+    "productId": "b1dc9186-750c-5f76-b5ec-7ee678504aef",
+    "path": "/elsewhere/visa/south-georgia-and-the-south-sandwich-islands/"
+  },
+  {
+    "name": "South Korea",
+    "code": "KR",
+    "sku": "EVE1416B",
+    "productId": "300aef3a-d0fd-50d2-a9fa-ae83d1b2c5af",
+    "path": "/elsewhere/visa/south-korea/"
+  },
+  {
+    "name": "South Sudan",
+    "code": "SS",
+    "sku": "EV6DB9F2",
+    "productId": "ceecc99c-20dd-5d15-ac1e-9742253e3776",
+    "path": "/elsewhere/visa/south-sudan/"
+  },
+  {
+    "name": "Spain",
+    "code": "ES",
+    "sku": "EVC998D1",
+    "productId": "671b031a-c608-50d9-8d26-30b34d922898",
+    "path": "/elsewhere/visa/spain/"
+  },
+  {
+    "name": "Sri Lanka",
+    "code": "LK",
+    "sku": "EVB767B9",
+    "productId": "9de8be6d-9f69-5c2d-91dc-aef124bd31ed",
+    "path": "/elsewhere/visa/sri-lanka/"
+  },
+  {
+    "name": "Sudan",
+    "code": "SD",
+    "sku": "EV65EC45",
+    "productId": "c099d420-708d-50fb-b9cb-bace88c44688",
+    "path": "/elsewhere/visa/sudan/"
+  },
+  {
+    "name": "Suriname",
+    "code": "SR",
+    "sku": "EV362E29",
+    "productId": "27c148ed-bc2f-5c74-b3e5-68454b533cad",
+    "path": "/elsewhere/visa/suriname/"
+  },
+  {
+    "name": "Svalbard and Jan Mayen",
+    "code": "SJ",
+    "sku": "EV694BCD",
+    "productId": "84070a8b-e4d4-54d5-9dee-ca77cf902b98",
+    "path": "/elsewhere/visa/svalbard-and-jan-mayen/"
+  },
+  {
+    "name": "Sweden",
+    "code": "SE",
+    "sku": "EVA3AC5D",
+    "productId": "ec95bfcb-4f31-5bf1-bcb6-b95932ff605a",
+    "path": "/elsewhere/visa/sweden/"
+  },
+  {
+    "name": "Switzerland",
+    "code": "CH",
+    "sku": "EV4B0602",
+    "productId": "1c9d1538-dd7e-53a4-8645-ab83407731b5",
+    "path": "/elsewhere/visa/switzerland/"
+  },
+  {
+    "name": "Syria",
+    "code": "SY",
+    "sku": "EVEB88CC",
+    "productId": "1d055be6-e1a5-5cfc-aa6f-80760c98387e",
+    "path": "/elsewhere/visa/syria/"
+  },
+  {
+    "name": "São Tomé and Príncipe",
+    "code": "ST",
+    "sku": "EVC8D88F",
+    "productId": "39733faf-38db-5103-9f02-eb28a743dedc",
+    "path": "/elsewhere/visa/sao-tome-and-principe/"
+  },
+  {
+    "name": "Taiwan",
+    "code": "TW",
+    "sku": "EVBE1978",
+    "productId": "f30a9e78-d969-5bad-83b3-bc8f76f60b01",
+    "path": "/elsewhere/visa/taiwan/"
+  },
+  {
+    "name": "Tajikistan",
+    "code": "TJ",
+    "sku": "EVB0C158",
+    "productId": "866410e6-d7f7-57f6-875f-bf38c174e81e",
+    "path": "/elsewhere/visa/tajikistan/"
+  },
+  {
+    "name": "Tanzania",
+    "code": "TZ",
+    "sku": "EV5B7105",
+    "productId": "90855ba0-bf16-5b9f-ae53-ced8c6f60b52",
+    "path": "/elsewhere/visa/tanzania/"
+  },
+  {
+    "name": "Thailand",
+    "code": "TH",
+    "sku": "EV26FD5D",
+    "productId": "9dd52723-ab98-5727-8621-c748c004cb50",
+    "path": "/elsewhere/visa/thailand/"
+  },
+  {
+    "name": "The Bahamas",
+    "code": "BS",
+    "sku": "EV18B2C6",
+    "productId": "d6489cdb-bdf7-508b-ada1-faf45e918f93",
+    "path": "/elsewhere/visa/bahamas/"
+  },
+  {
+    "name": "The Gambia",
+    "code": "GM",
+    "sku": "EVA7132B",
+    "productId": "41c49ead-c084-5345-98f1-227f20582712",
+    "path": "/elsewhere/visa/gambia/"
+  },
+  {
+    "name": "Timor-Leste",
+    "code": "TL",
+    "sku": "EV552F3A",
+    "productId": "62d943f3-def2-551f-9e6d-693fc4e14df1",
+    "path": "/elsewhere/visa/timor-leste/"
+  },
+  {
+    "name": "Togo",
+    "code": "TG",
+    "sku": "EV6B467E",
+    "productId": "c322b735-5ca0-5448-93c8-1cd4dac9e02f",
+    "path": "/elsewhere/visa/togo/"
+  },
+  {
+    "name": "Tokelau",
+    "code": "TK",
+    "sku": "EV65FC2C",
+    "productId": "9b225b0e-f40e-5320-b70d-302653f0b692",
+    "path": "/elsewhere/visa/tokelau/"
+  },
+  {
+    "name": "Tonga",
+    "code": "TO",
+    "sku": "EVC4998D",
+    "productId": "996fd9f5-cb72-5d4d-9c0a-265171ee2c59",
+    "path": "/elsewhere/visa/tonga/"
+  },
+  {
+    "name": "Trinidad and Tobago",
+    "code": "TT",
+    "sku": "EV20EC6C",
+    "productId": "bc175344-bbab-56cc-aade-acab10bfb1ed",
+    "path": "/elsewhere/visa/trinidad-and-tobago/"
+  },
+  {
+    "name": "Tunisia",
+    "code": "TN",
+    "sku": "EVB312E0",
+    "productId": "c3ec21f6-447f-51e5-a540-3ba9195984bf",
+    "path": "/elsewhere/visa/tunisia/"
+  },
+  {
+    "name": "Turkmenistan",
+    "code": "TM",
+    "sku": "EV33682E",
+    "productId": "78f754c5-a88e-5c53-a3b6-e3ff8e01c405",
+    "path": "/elsewhere/visa/turkmenistan/"
+  },
+  {
+    "name": "Turks and Caicos Islands",
+    "code": "TC",
+    "sku": "EVF1435B",
+    "productId": "4a950e8b-cdbe-5011-84a3-e278522d1c28",
+    "path": "/elsewhere/visa/turks-and-caicos-islands/"
+  },
+  {
+    "name": "Tuvalu",
+    "code": "TV",
+    "sku": "EV6BE779",
+    "productId": "67fa6de2-2d56-5160-87a6-543e476677d4",
+    "path": "/elsewhere/visa/tuvalu/"
+  },
+  {
+    "name": "Türkiye",
+    "code": "TR",
+    "sku": "EV31689D",
+    "productId": "0abcbe23-ef23-5941-a00e-9d9f7070a278",
+    "path": "/elsewhere/visa/turkiye/"
+  },
+  {
+    "name": "US Virgin Islands",
+    "code": "VI",
+    "sku": "EV3F1D75",
+    "productId": "677b64d0-19f2-5d5c-be09-5dc27b6114eb",
+    "path": "/elsewhere/visa/us-virgin-islands/"
+  },
+  {
+    "name": "Uganda",
+    "code": "UG",
+    "sku": "EV890C04",
+    "productId": "2f0560eb-213f-5d6c-ad1e-6e6443f51bd1",
+    "path": "/elsewhere/visa/uganda/"
+  },
+  {
+    "name": "Ukraine",
+    "code": "UA",
+    "sku": "EV4B48FA",
+    "productId": "abeb1867-c4cf-5d13-8287-311db5e54c72",
+    "path": "/elsewhere/visa/ukraine/"
+  },
+  {
+    "name": "United Arab Emirates",
+    "code": "AE",
+    "sku": "EV48B11A",
+    "productId": "532de6f6-aed1-5b47-8e40-37129cb6b8e2",
+    "path": "/elsewhere/visa/united-arab-emirates/"
+  },
+  {
+    "name": "United Kingdom",
+    "code": "GB",
+    "sku": "EV72A6A7",
+    "productId": "7174d3e8-6b01-53f2-b859-0f4b04207115",
+    "path": "/elsewhere/visa/united-kingdom/"
+  },
+  {
+    "name": "United States",
+    "code": "US",
+    "sku": "EVDA4B71",
+    "productId": "fe4d4117-e686-57db-9c5f-baa4f6245275",
+    "path": "/elsewhere/visa/united-states/"
+  },
+  {
+    "name": "United States Minor Outlying Islands",
+    "code": "UM",
+    "sku": "EVD34363",
+    "productId": "4c93c689-83ce-5ad5-8403-3b7f239f07a4",
+    "path": "/elsewhere/visa/united-states-minor-outlying-islands/"
+  },
+  {
+    "name": "Uruguay",
+    "code": "UY",
+    "sku": "EVFA4E2C",
+    "productId": "268e0e03-cccc-5e18-ba1e-44b52418a04b",
+    "path": "/elsewhere/visa/uruguay/"
+  },
+  {
+    "name": "Uzbekistan",
+    "code": "UZ",
+    "sku": "EV66B6D8",
+    "productId": "16c9c16e-2fa9-561a-8563-71a7079a166d",
+    "path": "/elsewhere/visa/uzbekistan/"
+  },
+  {
+    "name": "Vanuatu",
+    "code": "VU",
+    "sku": "EV813DAD",
+    "productId": "8377acfe-8aa4-57ac-9097-095ba8c2ef88",
+    "path": "/elsewhere/visa/vanuatu/"
+  },
+  {
+    "name": "Vatican City",
+    "code": "VA",
+    "sku": "EVFEB643",
+    "productId": "577c8082-8a21-54ff-876b-6bb084e62d70",
+    "path": "/elsewhere/visa/vatican/"
+  },
+  {
+    "name": "Venezuela",
+    "code": "VE",
+    "sku": "EV895CD0",
+    "productId": "a373de66-0c77-51bd-926c-0c4916533684",
+    "path": "/elsewhere/visa/venezuela/"
+  },
+  {
+    "name": "Vietnam",
+    "code": "VN",
+    "sku": "EV3539EB",
+    "productId": "cf2f61f9-60fa-5e81-90cc-2f2524840547",
+    "path": "/elsewhere/visa/vietnam/"
+  },
+  {
+    "name": "Wallis and Futuna",
+    "code": "WF",
+    "sku": "EV6A8182",
+    "productId": "d5163656-fd79-5d55-82ae-004f95036d88",
+    "path": "/elsewhere/visa/wallis-futuna-islands/"
+  },
+  {
+    "name": "Western Sahara",
+    "code": "EH",
+    "sku": "EV540F4E",
+    "productId": "caf64a82-722a-59b6-ab85-3ea4413c013b",
+    "path": "/elsewhere/visa/western-sahara/"
+  },
+  {
+    "name": "Yemen",
+    "code": "YE",
+    "sku": "EVB8CAA3",
+    "productId": "a2b1c3a3-dcb2-5e00-a947-07bd9103de63",
+    "path": "/elsewhere/visa/yemen/"
+  },
+  {
+    "name": "Zambia",
+    "code": "ZM",
+    "sku": "EVB8DB20",
+    "productId": "b579c5b3-c607-5673-a3a0-df2791a56774",
+    "path": "/elsewhere/visa/zambia/"
+  },
+  {
+    "name": "Zimbabwe",
+    "code": "ZW",
+    "sku": "EV8DDD6A",
+    "productId": "11b2e3f5-1afe-58c6-bb34-ec72d754fb41",
+    "path": "/elsewhere/visa/zimbabwe/"
+  },
+  {
+    "name": "Åland Islands",
+    "code": "AX",
+    "sku": "EV9AF048",
+    "productId": "c9f1fb00-98ad-5186-af6c-3eff53a28b68",
+    "path": "/elsewhere/visa/aland-islands/"
+  }
+]
