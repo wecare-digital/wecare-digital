@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { canonicalOrderPhone, matchingCustomerOrders } from '../src/lib/customerOrderHistory.ts';
+assert.equal(canonicalOrderPhone('+91 (555) 010-0001'), '915550100001');
+assert.equal(canonicalOrderPhone(''), '');
+assert.equal(canonicalOrderPhone('unknown-5550100001'), '');
+const own = { orderId: 'a', customerPhone: '+91 5550100001' };
+const foreign = { orderId: 'b', customerPhone: '+91 5550100002' };
+const missing = { orderId: 'c' };
+assert.deepEqual(matchingCustomerOrders('915550100001', [own, foreign, missing, own]), [own]);
+assert.deepEqual(matchingCustomerOrders('', [missing]), []);
+assert.deepEqual(matchingCustomerOrders('5550100001', [own]), []);
+console.log('Customer order exact match, no blank phone, no inferred country code, dedup: PASS');

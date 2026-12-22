@@ -51,6 +51,7 @@ CHECKS = (
     "check_public_design_reference.cjs",
     "check_ws_staff_access.mjs",
     "check_ws_order_links.mjs",
+    "check_customer_order_history.mjs",
     "test_ws_claims.cjs",
     "test_ws_mount.mjs",
     "test_launch_qa_browser.mjs",
