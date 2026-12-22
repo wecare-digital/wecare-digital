@@ -307,21 +307,34 @@ def _process_delivery(data: Dict, request_id: str):
     # the measured window that is not a theoretical race - it means the delivered count
     # is a floor rather than a measurement.
     incoming_rank = rcs_status.rank(status)
+    update_expression = (
+        'SET #s = :status, dlrTime = :dlr, updatedAt = :now, '
+        f'{rcs_status.RANK_ATTRIBUTE} = :rank'
+    )
+    values = {
+        ':status': status,
+        ':dlr': data.get('event_time', ''),
+        ':now': now,
+        ':rank': incoming_rank,
+    }
+    if status == 'failed':
+        # Keep the failure class on the message row. Until now the row said only
+        # `failed`; the category and the unreachable verdict lived in CloudWatch, whose
+        # retention on this function is 7 days, so "which recipients cannot receive RCS
+        # and why" could not be answered after a week. Same UpdateItem, no extra call.
+        update_expression += ', failureCategory = :fcat, rcsUnreachable = :unr'
+        values[':fcat'] = failure_category or 'UNKNOWN'
+        values[':unr'] = bool(unreachable)
+        if reason_text:
+            update_expression += ', failureReason = :freason'
+            values[':freason'] = reason_text[:200]
     try:
         dynamodb.Table(MESSAGES_TABLE).update_item(
             Key={'id': message_id},
-            UpdateExpression=(
-                'SET #s = :status, dlrTime = :dlr, updatedAt = :now, '
-                f'{rcs_status.RANK_ATTRIBUTE} = :rank'
-            ),
+            UpdateExpression=update_expression,
             ConditionExpression=rcs_status.condition_expression(),
             ExpressionAttributeNames={'#s': 'status'},
-            ExpressionAttributeValues={
-                ':status': status,
-                ':dlr': data.get('event_time', ''),
-                ':now': now,
-                ':rank': incoming_rank,
-            },
+            ExpressionAttributeValues=values,
         )
     except Exception as e:
         # A ConditionalCheckFailedException here is the guard working, not a fault: it
@@ -336,7 +349,14 @@ def _process_delivery(data: Dict, request_id: str):
                 'requestId': request_id,
             }))
         else:
-            logger.debug(f'MessagesTable RCS DLR update skipped for {message_id}: {e}')
+            # Was logger.debug, which LOG_LEVEL=INFO drops: an AccessDenied or a
+            # validation error here lost every status update with no trace.
+            logger.warning(json.dumps({
+                'event': 'rcs_delivery_store_failed',
+                'messageId': message_id,
+                'error': type(e).__name__,
+                'requestId': request_id,
+            }))
 
 
 def _process_inbound(data: Dict, request_id: str):
