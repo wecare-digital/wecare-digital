@@ -26,7 +26,7 @@ Scope: every public route under `src/pages` (Workspace `/ws` routes are covered 
 | `/shop` | Shared tail | None |
 | `/shop/[slug]`, `/hilos`, `/anew`, `/expo-week` | Embedded in the product block | Product CTAs are `ActionLink`; checkout slot owned by `ProductBuyBox` |
 | `/aastha/panchang`, `/aastha/samagri`, `/aastha/vidhi` | Samagri and Vidhi embedded, Panchang shared tail | None |
-| `/dastavez/drafting`, `/dastavez/registration`, `/dastavez/legal-reference` | Embedded | None |
+| `/dastavez/legal/drafting`, `/dastavez/registration`, `/dastavez/legal/case-law` | Embedded | None |
 | `/hunar/kaushal`, `/hunar/prastuti` | Embedded | None |
 | `/niji-setu/khata`, `/niji-setu/parichay` | Shared tail | None |
 | `/udyam-bids`, `/get-kosh` | Shared tail | None |
