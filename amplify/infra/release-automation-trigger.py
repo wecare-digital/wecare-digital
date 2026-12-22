@@ -2,7 +2,7 @@
 verbatim as ZipFile code in release-automation.json; change both together.
 
 - Amplify job SUCCEED on wecare.digital -> start the release CodeBuild build (circuit breaker applies;
-  the build is started with RELEASE_SHA so coverage can be matched on the exact commit).
+  the build is started with RELEASE_SHA so coverage can be matched on the exact commit; duplicate job events are claimed once).
 - Amplify job FAILED on wecare.digital -> at most one automatic retry per exact
   commit, only for an explicit transient infrastructure failure; otherwise alert.
 - Daily schedule -> start a build pinned to the latest successful frontend (deploys anything missed, reports drift).
@@ -281,10 +281,34 @@ def handler(event, _context):
         if detail.get("appId") != APP or detail.get("branchName") != BRANCH:
             return
         if detail.get("jobStatus") == "SUCCEED":
-            job_id = detail.get("jobId")
+            job_id = str(detail.get("jobId") or "")
+            if not job_id.isdigit():
+                return
             commit = job_commit(job_id)
-            if commit and commit == latest_successful_job().get("commitId"):
-                start_release(f"amplify job {job_id}", commit)
+            latest = latest_successful_job()
+            # An old event for a previous deployment of the SAME SHA is also stale.
+            if (not SHA_RE.fullmatch(commit) or commit != latest.get("commitId")
+                    or job_id != str(latest.get("jobId"))):
+                return
+            # EventBridge is at-least-once. A successful or in-flight build for
+            # this exact event must not be queued again, even after a cold start.
+            reason = f"amplify job {job_id}"
+            for build in recent_builds():
+                env = {v["name"]: v["value"] for v in build.get("environment", {}).get("environmentVariables", [])}
+                if (build["buildStatus"] in ("IN_PROGRESS", "SUCCEEDED")
+                        and env.get("RELEASE_SHA") == commit
+                        and env.get("RELEASE_CONTRACT") == "exact-sha-v1"
+                        and not env.get("DRY_RUN")
+                        and env.get("RELEASE_REASON") in (reason, f"reconcile job {job_id}")):
+                    print("exact Amplify event already covered", job_id, commit)
+                    return
+            # Persist one claim per verified job, not per SHA: a deliberate
+            # redeploy of the same SHA can still be released. If starting is
+            # blocked or fails, the existing bounded reconciliation recovers it.
+            if claim(commit, f"release-job-{job_id}", job_id):
+                start_release(reason, commit)
+            else:
+                print("duplicate successful Amplify event", job_id)
         elif detail.get("jobStatus") == "FAILED":
             maybe_retry(detail.get("jobId"))
     elif event.get("source") == "aws.codebuild":

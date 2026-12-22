@@ -216,6 +216,50 @@ class RetryTests(unittest.TestCase):
                                                                   "jobStatus": "SUCCEED", "jobId": "5"}}, None)
         env = {e["name"]: e["value"] for e in self.aws.started[0]["environmentVariablesOverride"]}
         self.assertEqual(env, {"RELEASE_REASON": "amplify job 5", "RELEASE_SHA": COMMIT})
+    def test_duplicate_success_event_claimed_once_even_without_build_history(self):
+        self.aws.status = "SUCCEED"
+        event = {"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
+                                                      "jobStatus": "SUCCEED", "jobId": "5"}}
+        self.trigger.handler(event, None)
+        self.trigger.handler(event, None)
+        self.assertEqual(len(self.aws.started), 1)
+        self.assertEqual(len(self.aws.claims), 1)
+        # Same SHA, different actual deployment: not a duplicate.
+        self.aws.done["jobId"] = "6"
+        self.trigger.handler(event, None)
+        self.assertEqual(len(self.aws.started), 1)
+        event["detail"]["jobId"] = "6"
+        self.trigger.handler(event, None)
+        self.assertEqual(len(self.aws.started), 2)
+
+    def test_existing_exact_job_build_across_trigger_upgrade_is_not_requeued(self):
+        self.aws.status = "SUCCEED"
+        event = {"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
+                                                      "jobStatus": "SUCCEED", "jobId": "5"}}
+        env = {"environmentVariables": [
+            {"name": "RELEASE_SHA", "value": COMMIT},
+            {"name": "RELEASE_CONTRACT", "value": "exact-sha-v1"},
+            {"name": "RELEASE_REASON", "value": "amplify job 5"}]}
+        for reason in ("amplify job 5", "reconcile job 5"):
+            env["environmentVariables"][-1]["value"] = reason
+            for state in ("IN_PROGRESS", "SUCCEEDED"):
+                self.aws.builds = [{"id": "p:existing", "buildStatus": state, "environment": env}]
+                self.trigger.handler(event, None)
+        self.assertEqual(self.aws.started, [])
+
+    def test_claimed_event_blocked_by_limit_can_be_reconciled(self):
+        self.aws.status = "SUCCEED"
+        self.aws.start_error = "AccountLimitExceededException"
+        event = {"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
+                                                      "jobStatus": "SUCCEED", "jobId": "5"}}
+        self.trigger.handler(event, None)
+        self.assertEqual(self.aws.started, [])
+        self.aws.start_error = None
+        self.trigger.handler(event, None)
+        self.assertEqual(self.aws.started, [])
+        self._reconcile([])
+        self.assertEqual(len(self.aws.started), 1)
+
     def test_symbolic_revision_cannot_launch_backend(self):
         self.aws.commit = "HEAD"
         self.aws.status = "SUCCEED"
