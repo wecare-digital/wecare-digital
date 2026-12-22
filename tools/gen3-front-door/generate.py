@@ -8,7 +8,7 @@ Amplify Hosting app (d22dm4b0jn71jw) does with its customRules and customHttp.ym
   * /r/*    -> API Gateway zllr9lrg7j stage prod, path kept              (classic: /r/<*>   -> /prod/r/<*>)
   * /auth/state and /auth/step -> API Gateway rcjr7v32bd ($default)      (classic: exact rewrites)
   * /get/*  -> CloudFront d1kf2rchz7yras, `/get` stripped                (classic: /get/<*> -> /<*>)
-  * 4 x 301 redirects, slash-less path -> 301 to the slash form, unknown path -> HTML 404 page
+  * slash-less path -> 301 to the slash form, unknown path -> HTML 404 page
   * the security headers of customHttp.yml, per path
 
 Usage: python3 tools/gen3-front-door/generate.py > amplify/infra/gen3-front-door.json
@@ -26,12 +26,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "amplify/infra/gen3-front-door.json"
 
-REDIRECTS = {
-    "/dastavez/drafting/": "/dastavez/legal/drafting/",
-    "/dastavez/drafting": "/dastavez/legal/drafting/",
-    "/dastavez/legal-reference/": "/dastavez/legal/case-law/",
-    "/dastavez/legal-reference": "/dastavez/legal/case-law/",
-}
+# No path redirects: retired /dastavez/drafting and /dastavez/legal-reference answer with the origin 404.
+REDIRECTS = {}
 SECURITY_KEYS = ("X-Frame-Options", "X-Content-Type-Options", "Referrer-Policy", "Permissions-Policy",
                  "Strict-Transport-Security", "Content-Security-Policy", "Content-Security-Policy-Report-Only")
 # Amplify answers this unextensioned file with a slash redirect and a JSON content type; keep that.
@@ -283,7 +279,7 @@ def build() -> dict:
                                      "HeadersConfig": {"HeaderBehavior": "none"},
                                      "CookiesConfig": {"CookieBehavior": "none"},
                                      "QueryStringsConfig": {"QueryStringBehavior": "none"}}}}},
-        "SiteRequestFunction": fn("site-request", "Slash redirect and the four dastavez 301s",
+        "SiteRequestFunction": fn("site-request", "Slash redirect",
                                   prelude(variants) + REQUEST_FUNCTION % {"redirects": json.dumps(REDIRECTS), "json": JSON_REDIRECT}),
         "ProxyRequestFunction": {**fn("proxy-request", "Strip /api; test host presents the production Origin to the API", {"Fn::Sub": PROXY_FUNCTION})},
         "GetStripFunction": fn("get-strip", "/get/<*> -> /<*>", STRIP_FUNCTION % {"prefix": "get"}),

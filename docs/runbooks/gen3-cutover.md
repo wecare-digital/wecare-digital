@@ -8,7 +8,7 @@ Nothing in this runbook has been run against the apex.
 
 | Piece | Name / id | Notes |
 |---|---|---|
-| Gen 3 app | `wecare-digital` (us-east-1), envs `preview`, `production` | Config in `amplify.jsonc` (Node 24 build, output `out`, four dastavez 301 routes). `production` has never been deployed. |
+| Gen 3 app | `wecare-digital` (us-east-1), envs `preview`, `production` | Config in `amplify.jsonc` (Node 24 build, output `out`). `production` has never been deployed. |
 | Gen 3 preview | `https://preview-7dgj--wecare-digital.amplify.app` | Built with `NEXT_PUBLIC_API_BASE=https://gen3.wecare.digital/api`. |
 | Gen 3 variables | `aws amplifygen3 var list --app wecare-digital -e production` | All `NEXT_PUBLIC_*` copied from the classic branch. `NEXT_PUBLIC_GOOGLE_BROWSER_KEY` is a secret. `preview` points at `gen3.wecare.digital`, `production` at `wecare.digital`. The classic branch's `WECARE_GITHUB_ACTIONS_READ_TOKEN` was not copied. |
 | Front door stack | `wecare-gen3-front-door`, template `amplify/infra/gen3-front-door.json` | CloudFront, 6 CloudFront Functions, 2 cache policies, 1 response headers policy, 404 Lambda behind an origin group, Route 53 alias for the test hostname. PriceClass_200. Regenerate with `python3 tools/gen3-front-door/generate.py > amplify/infra/gen3-front-door.json`. |
