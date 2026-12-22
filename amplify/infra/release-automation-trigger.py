@@ -22,6 +22,7 @@ verbatim as ZipFile code in release-automation.json; change both together.
 """
 import datetime
 import hashlib
+import json
 import os
 import re
 
@@ -169,6 +170,14 @@ def production_deployment(client, commit):
             or git.get("RepositoryUrl", "").removesuffix(".git") != "https://github.com/wecare-digital/wecare-digital"):
         return None
     return deployment_id
+
+
+def emit_metric(name):
+    """CloudWatch Embedded Metric Format line: Wecare/Release <name> = 1, no extra IAM."""
+    print(json.dumps({"_aws": {"Timestamp": int(datetime.datetime.now(datetime.timezone.utc).timestamp() * 1000),
+                               "CloudWatchMetrics": [{"Namespace": "Wecare/Release", "Dimensions": [[]],
+                                                      "Metrics": [{"Name": name, "Unit": "Count"}]}]},
+                      name: 1}))
 
 
 def monitor_gen3(client):
@@ -398,7 +407,10 @@ def handler(event, _context):
     elif event.get("source") == "reconcile":
         try:
             monitor_gen3(boto3.client("amplifygen3"))
+            emit_metric("Gen3MonitorRuns")
         except Exception as error:
-            # An alerting failure must not stop release reconciliation.
+            # A monitor failure must not stop release reconciliation, but it must be
+            # visible: the Gen3MonitorErrors alarm pages the owner.
             print("gen3 failure monitor error", type(error).__name__, error)
+            emit_metric("Gen3MonitorErrors")
         reconcile()

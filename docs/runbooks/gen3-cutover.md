@@ -1,19 +1,17 @@
 # Amplify Gen 3 cut-over and rollback
 
-Production runs on Gen 3 behind `wecare-gen3-front-door-prod`. Keep classic Amplify available until the retirement review. Check the classic build revision and endpoint health before routing traffic there. A frozen branch can lag production. The original migration record below describes the cut-over, not the current deployment state.
-
-Status 22 Dec 2026 (historical): Gen 3 site and front door were built and verified on the test hostname `gen3.wecare.digital`.
-
+Status 22 Dec 2026 (end of day): **the apex `wecare.digital` has been served by Amplify Gen 3 since 07:56 UTC 22 Dec 2026**, through the front door stack `wecare-gen3-front-door-prod` (CloudFront `E3S985W8REDBY8`, origin `wecare-digital.amplify.app`, apex A and AAAA aliases in zone `Z03939753QJGZ6ZD6BXO8`). Gen 3 `production` has 14+ SUCCEEDED deployments, deploy on push is on (`SourceConfig.GitSource` branch `wecare.digital`, trigger `PUSH`, auto-promote on, `ALL_AT_ONCE`), and release automation reads Gen 3 (#3981, #3988). The classic app `d22dm4b0jn71jw` has no domain association any more, is still Git-connected and still builds every push; the owner retires it after 29 Dec. The temporary `wecare-gen3-compatibility` app is gone. `gen3.wecare.digital` (stack `wecare-gen3-front-door`) still exists as a test hostname.
+The sections "Before the cut-over day" and "Cut-over" are the plan that was executed; keep them as history. The current procedures are "Release automation now", "Rollback" and "Classic retirement checklist".
 ## What exists
 
 | Piece | Name / id | Notes |
 |---|---|---|
-| Gen 3 app | `wecare-digital` (us-east-1), envs `preview`, `production` | Config in `amplify.jsonc` (Node 24 build, output `out`). `production` has never been deployed. |
+| Gen 3 app | `wecare-digital` (us-east-1), envs `preview`, `production` | Config in `amplify.jsonc` (Node 24 build, output `out`). `production` serves the apex (14+ deployments since 22 Dec). |
 | Gen 3 preview | `https://preview-7dgj--wecare-digital.amplify.app` | Built with `NEXT_PUBLIC_API_BASE=https://gen3.wecare.digital/api`. |
 | Gen 3 variables | `aws amplifygen3 var list --app wecare-digital -e production` | All `NEXT_PUBLIC_*` copied from the classic branch. `NEXT_PUBLIC_GOOGLE_BROWSER_KEY` is a secret. `preview` points at `gen3.wecare.digital`, `production` at `wecare.digital`. The classic branch's `WECARE_GITHUB_ACTIONS_READ_TOKEN` was not copied. |
 | Front door stack | `wecare-gen3-front-door`, template `amplify/infra/gen3-front-door.json` | CloudFront, 6 CloudFront Functions, 2 cache policies, 1 response headers policy, 404 Lambda behind an origin group, Route 53 alias for the test hostname. PriceClass_200. Regenerate with `python3 tools/gen3-front-door/generate.py > amplify/infra/gen3-front-door.json`. |
 | Certificate | `arn:aws:acm:us-east-1:775261844268:certificate/f75d0db0-d476-443a-b787-96c4931862d2` | Existing, DNS validated, covers `wecare.digital` and `*.wecare.digital`. Used by classic and by the front door. No new certificate. |
-| Zone | `Z03939753QJGZ6ZD6BXO8`, DNSSEC `SIGNING` | Apex A/AAAA are alias records (no TTL, Route 53 uses 60 s for alias answers) to `d2av2go6w170k.cloudfront.net` (classic). |
+| Zone | `Z03939753QJGZ6ZD6BXO8`, DNSSEC `SIGNING` | Apex A/AAAA are alias records (no TTL, Route 53 uses 60 s for alias answers) to the production front door (`d31szmma6lxrm2.cloudfront.net`, `E3S985W8REDBY8`) since the cut-over. |
 
 What the front door reproduces from classic: `/api/*` to API Gateway `zllr9lrg7j` stage `prod` with `/api` stripped, `/r/*` to the same API with the path kept, `/auth/state` and `/auth/step` to `rcjr7v32bd`, `/get/*` to `d1kf2rchz7yras` with `/get` stripped, the four dastavez 301s, the slash redirect (`/shop` to `/shop/`, query kept), an HTML 404 page with status 404, and the `customHttp.yml` headers per path. `tools/gen3-front-door/test_generate.py` runs the CloudFront Function code under node against these rules.
 
@@ -94,12 +92,11 @@ The apex alias is held by the classic app's CloudFront distribution in an AWS-ma
 6. Turn on deploy-on-push for Gen 3 only after step 5 and after the release rewiring below:
    `aws amplifygen3 app edit --app wecare-digital --git https://github.com/wecare-digital/wecare-digital --git-branch wecare.digital`, then `aws amplifygen3 env get --app wecare-digital --env production`.
 
-## Release automation after the cut-over
-Gen 3 publishes no deployment event (EventBridge has only CloudTrail-based `aws.amplifygen3` schemas). Release automation therefore polls Gen 3 (PR #3988):
-- `wecare-release-automation-trigger` reads the newest SUCCEEDED production deployment with `ListDeploymentsForEnvironment` and `GetDeployment`, accepts it only while the `production` alias routes 100% to it (`GetAlias`), and starts the release build from the existing `ReconcileRule` (every 15 minutes) and `DailyRule`.
-- The same reconcile emails `wecare-alarm-notifications` once per FAILED Gen 3 production deployment. `BuildFailedRule` stays: it alerts on failed CodeBuild release and docs-image builds.
-- The classic EventBridge rule `wecare-release-automation-amplify`, its Lambda permission, the classic `amplify:*` IAM statements and the classic retry path were removed from `amplify/infra/release-automation.json` and the trigger. Delete any leftover `wecare-amplify-build-failed` rule (it belonged to the classic app) through its own stack.
-
+## Release automation now
+Gen 3 publishes no deployment event (EventBridge has only CloudTrail-based `aws.amplifygen3` schemas), so the release automation polls.
+- `wecare-release-automation-trigger` reconcile (rule `wecare-release-automation-reconcile`, every 15 minutes) reads `ListDeploymentsForEnvironment`, `GetAlias` and `GetDeployment` on `wecare-digital`/`production`. It releases the newest SUCCEEDED deployment's commit only while the `production` alias routes 100% to a SUCCEEDED deployment of that exact commit from this repository (#3981, #3988). One claim per deployment id. The same run emails once per FAILED deployment.
+- `scripts/require_release_ci.py` and the release build run the same alias gate; `scripts/release_exact_commit.py` and `scripts/commerce_release_audit.py` read Gen 3 as well. Cloud QA pins the Gen 3 production commit (`tools/cloud-qa/run.sh`).
+- Still classic until retirement: rule `wecare-release-automation-amplify` (a classic job SUCCEED only starts a build for the Gen 3 deployment of the same commit), classic `build-evidence.json` written by the classic build (QA uses it when present, else the Gen 3 deployment URL), and the QA role's classic `amplify:ListJobs`. Keep `wecare-amplify-build-failed` enabled until the owner approves retirement.
 ## Watch for 24 hours
 
 - Distribution `5xx` and `4xx` rate (`AWS/CloudFront`, region us-east-1, dimension `DistributionId`), `OriginLatency` for the `/api` behaviours.
@@ -109,10 +106,20 @@ Gen 3 publishes no deployment event (EventBridge has only CloudTrail-based `aws.
 - `wecare-release-automation` builds (must stay green), `wecare-gen3-front-door-prod-not-found` Lambda errors, Gen 3 deployment status.
 - Google Maps on `/atmos/nano-climate/` (the key is baked at build; the referrer restriction must include `wecare.digital`).
 
-## Rollback while classic remains available
-To roll back now, redeploy the previous good commit on Gen 3 (`python3 scripts/release_exact_commit.py --commit <sha> --start`) and revert the bad commit through a PR.
-
-**A. Serve classic through the same front door (about 2 minutes, measured on the test host).** DNS and the alias stay as they are; only the site origin changes. The classic branch URL keeps serving because the app is still Git-connected:
+## Rollback
+**C. Promote the previous Gen 3 deployment (first move, about a minute, rebuilds nothing).** Procedure, rehearsed on 22 Dec 2026 (timings in `docs/runbooks/ONCALL-RELEASE-RUNBOOK.md` section 3):
+```bash
+export CI=true
+aws amplifygen3 deployment list --app wecare-digital --env production --output json    # pick the target; `Active: true` marks the serving one
+aws amplifygen3 env edit --app wecare-digital --env production --auto-promote disable
+aws amplifygen3 deployment promote --app wecare-digital --env production --id <target>
+curl -s https://wecare.digital/ | grep -o '"buildId":"[^"]*"'                          # equals the buildId at https://<target>--wecare-digital.amplify.app/
+# to undo: promote the original id again, then
+aws amplifygen3 env edit --app wecare-digital --env production --auto-promote enable
+aws amplifygen3 env get --app wecare-digital --env production --output json            # ActiveDeployment is the id you expect
+```
+While auto-promote is disabled, merges are built but not live and the release automation refuses to release (alias gate). Re-enable it as soon as the revert PR has deployed. A deployment shown as `EXPIRED` cannot be promoted: revert through a PR instead.
+**A. Serve classic through the same front door (about 2 minutes, measured on the test host; only while the classic app still builds).** DNS and the alias stay as they are; only the site origin changes. Valid until classic retirement; afterwards use C or a revert PR:
 ```bash
 aws cloudformation update-stack --stack-name wecare-gen3-front-door-prod --use-previous-template --capabilities CAPABILITY_IAM \
   --parameters ParameterKey=SiteOriginDomain,ParameterValue=wecare-digital.d22dm4b0jn71jw.amplifyapp.com \
@@ -120,15 +127,13 @@ aws cloudformation update-stack --stack-name wecare-gen3-front-door-prod --use-p
                ParameterKey=CreateDnsRecord,UsePreviousValue=true ParameterKey=ViewerOriginRewrite,UsePreviousValue=true
 aws cloudformation wait stack-update-complete --stack-name wecare-gen3-front-door-prod
 ```
-Check `curl -s https://wecare.digital/ | grep -o 'buildId":"[^"]*'` equals the classic build id. Flip back with the Gen 3 host. Headers, redirects, `/api`, `/r`, `/auth` and `/get` behave the same on both origins (tested).
-
-**B. Give the apex back to classic Amplify.** Use only if the front door itself is the problem:
-1. `aws amplify create-domain-association --app-id d22dm4b0jn71jw --domain-name wecare.digital --sub-domain-settings prefix=,branchName=wecare.digital --certificate-settings type=CUSTOM,customCertificateArn=arn:aws:acm:us-east-1:775261844268:certificate/f75d0db0-d476-443a-b787-96c4931862d2` (the same settings as `domain.json` from the backup). The alias is still on our distribution, so first remove it: `update-stack ... AttachAlias=false`.
-2. `until aws amplify get-domain-association --app-id d22dm4b0jn71jw --domain-name wecare.digital --query domainAssociation.domainStatus --output text | grep -q AVAILABLE; do sleep 15; done`; the time this takes is not measured, plan on minutes.
-3. UPSERT the apex A and AAAA aliases back to `d2av2go6w170k.cloudfront.net` (value from `domain.json`; Amplify may assign a new distribution name, use the one it reports) with hosted zone id `Z2FDTNDATAQYW2`.
-
-A is the first move. B costs an outage of its own.
-
-## After 7 clean days
-
-Delete the `wecare-gen3-front-door` test stack and the `gen3` record, and delete app `wecare-gen3-compatibility`. Keep `wecare-digital` (Gen 3) and `wecare-gen3-front-door-prod`.
+Check `curl -s https://wecare.digital/ | grep -o 'buildId":"[^"]*'` equals the classic build id. Flip back with the Gen 3 host `wecare-digital.amplify.app`.
+**B. Give the apex back to classic Amplify.** Use only if the front door itself is the problem, and only before classic is retired. Steps: (1) `update-stack ... AttachAlias=false`; (2) `aws amplify create-domain-association --app-id d22dm4b0jn71jw --domain-name wecare.digital --sub-domain-settings prefix=,branchName=wecare.digital --certificate-settings type=CUSTOM,customCertificateArn=arn:aws:acm:us-east-1:775261844268:certificate/f75d0db0-d476-443a-b787-96c4931862d2`; (3) poll `get-domain-association` until `AVAILABLE` (time not measured); (4) UPSERT apex A and AAAA aliases to the distribution Amplify reports, hosted zone id `Z2FDTNDATAQYW2`. B costs an outage of its own.
+## Classic retirement checklist (owner retires classic after 29 Dec 2026)
+Do not start before the owner says so. Each step is separate and reversible except the last.
+1. Confirm 7 clean days: Gen 3 deployments all SUCCEEDED, `wecare-release-automation` builds green, Cloud QA green with `QA_EVIDENCE` lines.
+2. Move the private build evidence into the Gen 3 build (`amplify.jsonc`/build gates), or accept the Gen 3 URL fallback in Cloud QA (`QA_EVIDENCE_MISSING`).
+3. PR: remove classic reads. `amplify/infra/release-automation-trigger.py` (`latest_classic_job`, `classic_job_commit`, the `amplify` client) and `release-automation.json` (classic `amplify:*` grants, rule `wecare-release-automation-amplify`); `tools/cloud-qa/run.sh` and `tools/cloud-qa/cloudformation.json` (classic `ClassicBranchJobsUntilRetirement` statement and the `aws amplify list-jobs` evidence lookup); `scripts/check_amplify_revision.py` and `amplify.yml` if they still assume `AWS_COMMIT_ID`/`AWS_JOB_ID`. Change sets by hand for each stack (describe, check only intended changes, execute).
+4. Delete the disabled rule `wecare-amplify-build-failed` and the CloudWatch alarms or dashboards that name the classic app.
+5. Take the test hostname down: stack `wecare-gen3-front-door` and the `gen3.wecare.digital` records (after Rollback A is no longer needed).
+6. Disconnect Git from the classic app, wait one day, then `aws amplify delete-app --app-id d22dm4b0jn71jw` (no domain association remains; the branch URL stops serving). Irreversible.

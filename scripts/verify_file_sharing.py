@@ -3,18 +3,22 @@
 
 Checks the whole chain, not just that the resources exist:
 
-    browser -> wecare.digital (Gen 3 front door, amplify/infra/gen3-front-door.json, /get/* behaviour)
+    browser -> wecare.digital (front-door CloudFront E3S985W8REDBY8, Amplify Gen 3 app wecare-digital behind it)
+            -> front-door behavior  /get/*  (origin "get" = the file-share distribution)
             -> CloudFront E2GP22R4BIFGQ3 (no alias, default *.cloudfront.net cert)
             -> OAC -> private S3 bucket wecare-digital-get
             -> Lambda@Edge origin-response turns any 4xx into 302 -> wecare.digital
 
-Two separate things have to stay true for a bad link to redirect rather than
+Three separate things have to stay true for a bad link to redirect rather than
 error, and each one has broken at least once while this was being built:
 
-1. The edge function must be attached at **origin-response**. A CloudFront
+1. The front door must route ``/get/*`` to the file-share distribution. (The classic
+   Amplify ``/get/<*>`` customRules rewrite was retired with the classic app; Gen 3
+   serves the site and has no such rule.)
+2. The edge function must be attached at **origin-response**. A CloudFront
    Function on viewer-response silently never runs, because CloudFront skips
    viewer-response edge functions when the origin returns 400 or higher.
-2. The edge function must mutate the origin response in place. Returning a fresh
+3. The edge function must mutate the origin response in place. Returning a fresh
    dict deletes the read-only ``Via`` header and CloudFront answers 502 with
    completely clean Lambda logs.
 
@@ -44,6 +48,7 @@ except ImportError:  # pragma: no cover
     sys.exit("boto3 is required: pip install boto3  (or use .venv/bin/python)")
 
 REGION = "us-east-1"
+FRONT_DOOR_ID = "E3S985W8REDBY8"
 DIST_ID = "E2GP22R4BIFGQ3"
 BUCKET = "wecare-digital-get"
 EDGE_FN = "wecare-get-miss-redirect"
@@ -117,6 +122,29 @@ def _fetch(url: str, follow: bool = False) -> tuple[int, dict]:
         return 0, {"X-Fetch-Error": type(exc).__name__}
 
 
+def check_front_door(r: Result) -> None:
+    """The /get/* behavior of the wecare.digital front door must target the file-share distribution."""
+    cf = boto3.client("cloudfront", region_name=REGION)
+    config = cf.get_distribution_config(Id=FRONT_DOOR_ID)["DistributionConfig"]
+    share_domain = cf.get_distribution(Id=DIST_ID)["Distribution"]["DomainName"]
+    behaviors = {b["PathPattern"]: b for b in config.get("CacheBehaviors", {}).get("Items", [])}
+    behavior = behaviors.get("/get/*")
+    if behavior is None:
+        r.add("front door /get/* behavior present", False, "no /get/* cache behavior on the front door")
+        return
+    origins = {o["Id"]: o["DomainName"] for o in config["Origins"]["Items"]}
+    target = origins.get(behavior["TargetOriginId"])
+    r.add("front door /get/* behavior present", True, f"origin {behavior['TargetOriginId']}")
+    r.add("front door /get/* targets the file-share distribution", target == share_domain,
+          f"{target} vs {share_domain}")
+    r.add("front door /get/* redirects viewers to HTTPS",
+          behavior["ViewerProtocolPolicy"] in ("redirect-to-https", "https-only"),
+          behavior["ViewerProtocolPolicy"])
+    # CloudFront's /get/* does not match a bare /get; the site (not the share) must answer it with a redirect.
+    for bare in ("/get", "/get/"):
+        status, headers = _fetch(f"{SITE}{bare}")
+        r.add(f"bare {bare} redirects rather than serving the SPA", status in (301, 302, 307, 308),
+              f"HTTP {status} -> {headers.get('Location')}")
 def check_distribution(r: Result) -> None:
     cf = boto3.client("cloudfront", region_name=REGION)
     dist = cf.get_distribution(Id=DIST_ID)["Distribution"]
@@ -246,7 +274,7 @@ def check_live_behaviour(r: Result) -> None:
         f"HTTP {status} Location={headers.get('Location', 'absent')}",
     )
 
-    # and refused at the distribution too, not just through the front door
+    # and refused at the distribution too, not just through the Amplify hop
     dist = boto3.client("cloudfront", region_name=REGION).get_distribution(Id=DIST_ID)
     status, headers = _fetch(
         f"https://{dist['Distribution']['DomainName']}/{GATED_PROBE_KEY}"
@@ -301,7 +329,7 @@ def main() -> int:
     args = ap.parse_args()
 
     r = Result()
-    for fn in (check_distribution, check_bucket, check_live_behaviour):
+    for fn in (check_front_door, check_distribution, check_bucket, check_live_behaviour):
         try:
             fn(r)
         except Exception as exc:  # noqa: BLE001 - report, do not abort the rest

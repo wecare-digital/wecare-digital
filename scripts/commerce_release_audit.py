@@ -8,7 +8,6 @@ import sys
 from pathlib import Path
 
 import boto3
-from require_release_ci import production_deployment
 
 FUNCTIONS = (
     'wecare-checkout', 'wecare-invoice-engine', 'wecare-outbound-whatsapp',
@@ -32,8 +31,8 @@ def _provider_read(lam, path, waba):
     return json.loads(payload['body'])
 
 
-def audit_release(lam, hosting, manifest, expected_commit):
-    """Compare published versions and hosted commit; provider approval remains an external read."""
+def audit_release(lam, hosting, manifest, expected_commit, *, app_name='wecare-digital', env_name='production'):
+    """Compare published versions and the commit Amplify Gen 3 production serves; provider approval remains an external read."""
     expected_hashes = {row['name']: row['sha'] for row in manifest}
     configs = {name: lam.get_function_configuration(FunctionName=name, Qualifier='live')
                for name in FUNCTIONS}
@@ -87,11 +86,15 @@ def audit_release(lam, hosting, manifest, expected_commit):
             for row in configurations)
     except Exception as error:
         provider['read_error_type'] = type(error).__name__
-    # `hosting` is an amplifygen3 client. Production must route 100% to a SUCCEEDED deployment of the commit.
-    deployment = production_deployment(hosting, expected_commit)
-    website = {'deployment_id': deployment, 'status': 'SUCCEEDED' if deployment else 'NOT_LIVE',
-               'commit': expected_commit if deployment else None,
-               'matches_expected_commit': bool(deployment)}
+    app = {'AppName': app_name, 'EnvironmentName': env_name}
+    routes = hosting.get_alias(**app, AliasName='production')['RoutingConfig']
+    # Gen 3 serves exactly what the production alias routes to; a split or empty route is never "released".
+    fully_routed = len(routes) == 1 and routes[0]['Weight'] == 100
+    deployment = (hosting.get_deployment(**app, DeploymentId=routes[0]['DeploymentId']) if fully_routed
+                  else {'DeploymentId': None, 'Status': 'NOT_FULLY_ROUTED', 'SourceConfig': {}})
+    commit = deployment.get('SourceConfig', {}).get('GitSource', {}).get('CommitId')
+    website = {'deployment_id': deployment['DeploymentId'], 'status': deployment['Status'], 'commit': commit,
+               'matches_expected_commit': deployment['Status'] == 'SUCCEEDED' and commit == expected_commit}
     ready = (all(row['package_matches'] and row['active']
                  and row.get('payment_expectations_match', True) for row in rows)
              and not smoke_mode
@@ -108,10 +111,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manifest', type=Path, required=True)
     parser.add_argument('--expected-commit', required=True)
+    parser.add_argument('--app-name', default='wecare-digital', help='Amplify Gen 3 app')
     args = parser.parse_args()
     result = audit_release(boto3.client('lambda', region_name='us-east-1'),
                            boto3.client('amplifygen3', region_name='us-east-1'),
-                           json.loads(args.manifest.read_text()), args.expected_commit)
+                           json.loads(args.manifest.read_text()), args.expected_commit,
+                           app_name=args.app_name)
     print(json.dumps(result, indent=2))
     return 0 if result['release_complete'] else 1
 

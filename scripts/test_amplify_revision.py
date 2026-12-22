@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Provider-free regression tests for the daily cloud QA runner (Gen 3 deployment pinning)."""
+"""Provider-free regression tests for the Amplify revision and diagnostic gates."""
 import os
 import base64
 import gzip
@@ -47,9 +47,10 @@ class AmplifyRevisionTests(unittest.TestCase):
         self.assertIn('failures/${AWS_COMMIT_ID:-unknown}/${AWS_JOB_ID:-unknown}', spec)
         for name in ("revision", "npm-ci", "release-contracts", "site-build"):
             self.assertIn(f'$BUILD_FAILURE_DIAGNOSTICS/{name}-failure.log', spec)
+
+
     def test_site_build_does_not_stage_backend_packages(self):
-        self.assertTrue((ROOT / "amplify.yml").is_file(), "retain the rollback build until retirement")
-        spec = (ROOT / "amplify.jsonc").read_text()
+        spec = (ROOT / "amplify.yml").read_text()
         for gone in ("stage_shop_checkout_packages", "stage_customer_auth_package", "stage_nano_climate_package",
                      "stage_security_runtime_packages", "build_arogya_booking", "SHOP_RELEASE_COMMIT",
                      "pip install --disable-pip-version-check --no-input --quiet boto3"):
@@ -68,36 +69,47 @@ class AmplifyRevisionTests(unittest.TestCase):
         shell = (ROOT / "tools/cloud-qa/run.sh").read_text()
         selector = shell.split("<<'QA_JOB_PY'\n", 1)[1].split("\nQA_JOB_PY\n", 1)[0]
         definitions = selector.split('if __name__ == "__main__":', 1)[0]
-        self.assertNotIn("aws amplify ", shell)
-        self.assertNotIn("d22dm4b0jn71jw", shell)
-        fixtures = (
-            "def d(i, status, end): return {'DeploymentId': i, 'Status': status, 'CreatedAt': end, 'EndedAt': end}\n"
-            "commits = {'d1': 'a'*40, 'd2': 'b'*40}\n"
-            "pick = lambda ds: select_ready_deployment(ds, commits.__getitem__)\n"
-            "a, b = d('d1', 'SUCCEEDED', 1), d('d2', 'SUCCEEDED', 2)\n"
-            "assert pick([a, b]) == 'd2 ' + 'b'*40\n"
-            "for s in ['QUEUED', 'IN_PROGRESS', 'SOMETHING_NEW']:\n"
-            "    assert pick([a, dict(b, Status=s)]) is None\n"
-            "assert pick([a, dict(b, Status='FAILED')]) == 'd1 ' + 'a'*40\n"
-            "for bad in ([], [dict(b, Status='FAILED')]):\n"
-            "    try:\n        pick(bad)\n    except AssertionError:\n        pass\n"
-            "    else:\n        raise AssertionError('invalid deployments accepted')\n"
-            "route = {'DeploymentId':'d2','Weight':100}\n"
-            "alias = {'AliasName':'production','Type':'ENVIRONMENT','RoutingConfig':[route]}\n"
-            "git = {'RepositoryUrl':'https://github.com/wecare-digital/wecare-digital','CommitId':commits['d2']}\n"
-            "detail = dict(b, Aliases=[alias], SourceConfig={'GitSource':git})\n"
-            "assert live_commit(detail,'d2') == commits['d2']\n"
-            "for routes in [[], [dict(route, Weight=50)], [dict(route, DeploymentId='d1')]]:\n"
-            "    alias['RoutingConfig'] = routes\n"
-            "    assert select_ready_deployment([b], lambda i: live_commit(detail,i)) is None\n"
-            "commits['d2'] = 'HEAD'\n"
-            "try:\n    pick([a, b])\nexcept AssertionError:\n    pass\nelse:\n    raise AssertionError('symbolic commit accepted')\n"
-        )
+        fixtures = """
+import json
+A, B = "a" * 40, "b" * 40
+def state(statuses, commit=B, weight=100, dep="depl0002", repo="https://github.com/wecare-digital/wecare-digital", active_status="SUCCEEDED"):
+    return {"deployments": [{"DeploymentId": f"depl000{i}", "Status": s} for i, s in enumerate(statuses)],
+            "routes": [{"DeploymentId": dep, "Weight": weight}],
+            "active": {"DeploymentId": dep, "Status": active_status,
+                       "SourceConfig": {"GitSource": {"CommitId": commit, "RepositoryUrl": repo}}}}
+assert select_ready_deployment(state(["SUCCEEDED", "FAILED", "SUCCEEDED"])) == "depl0002 " + B
+for busy in ("QUEUED", "IN_PROGRESS"):
+    assert select_ready_deployment(state(["SUCCEEDED", busy, "SUCCEEDED"])) is None
+for bad in (state(["SUCCEEDED"], weight=50), state(["SUCCEEDED"], commit="HEAD"), state(["SUCCEEDED"], repo="https://github.com/x/y"),
+            state(["SUCCEEDED"], active_status="FAILED"), state(["WEIRD"])):
+    try:
+        select_ready_deployment(bad)
+    except AssertionError:
+        continue
+    raise SystemExit("accepted " + json.dumps(bad))
+page = lambda i: '<script id="__NEXT_DATA__" type="application/json">' + json.dumps({"buildId": i}) + '</script>'
+assert home_build_id(page("abc_-1")) == "abc_-1"
+for html in ("<html/>", page("a") + page("a"), page("bad id")):
+    try:
+        home_build_id(html)
+    except AssertionError:
+        continue
+    raise SystemExit("accepted bad page")
+"""
         run = subprocess.run([sys.executable, "-c", definitions + "\n" + fixtures],
                              capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertLess(shell.index("qa_recheck=$(python3"), shell.index("unset AWS_ACCESS_KEY_ID"))
         self.assertIn("QA_NOT_CERTIFIED reason=REVISION_SUPERSEDED_BEFORE_PREFLIGHT", shell)
+        self.assertIn("QA_EVIDENCE_MISSING", shell)
+        self.assertNotIn("aws amplify list-jobs", shell)
+        self.assertNotIn("qa_classic_job", shell)
+        self.assertIn('deployment-build-id "$qa_job"', shell)
+        template = json.loads((ROOT / "tools/cloud-qa/cloudformation.json").read_text())
+        policy = next(p for p in template["Resources"]["QaRole"]["Properties"]["Policies"] if p["PolicyName"] == "qa-private-build-evidence-read")
+        gen3 = next(s for s in policy["PolicyDocument"]["Statement"] if s["Sid"] == "Gen3ProductionRead")
+        self.assertEqual(sorted(gen3["Action"]), ["amplifygen3:GetAlias", "amplifygen3:GetDeployment", "amplifygen3:ListDeploymentsForEnvironment"])
+        self.assertTrue(all("app/wecare-digital/environment/production" in r for r in gen3["Resource"]))
 
     def test_cloud_qa_high_or_critical_findings_fail(self):
         shell = (ROOT / "tools/cloud-qa/run.sh").read_text()

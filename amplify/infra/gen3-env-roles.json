@@ -1,0 +1,182 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "WECARE.DIGITAL Amplify Gen 3 environment execution roles (production, preview). The site is a static export: the build calls no AWS API (it only fetches public HTTPS endpoints), the app has no server code, no integrations and no backend. So the roles hold only what every Gen 3 deployment needs: its build/runtime/access logs and cache invalidation. Applied with `aws amplifygen3 env edit --app wecare-digital --env <env> --role-arn <arn>`. Stack: wecare-gen3-env-roles.",
+  "Resources": {
+    "PreviewBuildRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": "wecare-gen3-preview-build",
+        "Description": "Least-privilege Amplify Gen 3 execution role for wecare-digital/preview: build and runtime logs and cache invalidation only. Replaces the CLI-created PowerUserAccess role.",
+        "MaxSessionDuration": 3600,
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "AWSAmplifyGen3Service",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "amplifygen3.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "775261844268"
+                },
+                "ArnEquals": {
+                  "aws:SourceArn": "arn:aws:amplifygen3:us-east-1:775261844268:app/wecare-digital/environment/preview"
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "gen3-baseline",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "PushLogs",
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": [
+                    "arn:aws:logs:us-east-1:775261844268:log-group:/aws/amplifygen3/wecare-digital/build:log-stream:*",
+                    "arn:aws:logs:us-east-1:775261844268:log-group:/aws/amplifygen3/wecare-digital/preview/*:log-stream:*"
+                  ]
+                },
+                {
+                  "Sid": "CreateLogGroups",
+                  "Effect": "Allow",
+                  "Action": "logs:CreateLogGroup",
+                  "Resource": [
+                    "arn:aws:logs:us-east-1:775261844268:log-group:/aws/amplifygen3/wecare-digital/build:*",
+                    "arn:aws:logs:us-east-1:775261844268:log-group:/aws/amplifygen3/wecare-digital/preview/*:*"
+                  ]
+                },
+                {
+                  "Sid": "CacheInvalidation",
+                  "Effect": "Allow",
+                  "Action": [
+                    "amplifygen3:StartCacheRevalidation",
+                    "amplifygen3:ResetCache"
+                  ],
+                  "Resource": "arn:aws:amplifygen3:us-east-1:775261844268:app/wecare-digital/environment/preview/deployment/*"
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "wecare-digital"
+          },
+          {
+            "Key": "purpose",
+            "Value": "amplify-gen3-preview-execution"
+          }
+        ]
+      }
+    },
+    "ProductionBuildRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": "wecare-gen3-production-build",
+        "Description": "Least-privilege Amplify Gen 3 execution role for wecare-digital/production: build and runtime logs and cache invalidation only. Replaces the CLI-created PowerUserAccess role.",
+        "MaxSessionDuration": 3600,
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "AWSAmplifyGen3Service",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "amplifygen3.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "775261844268"
+                },
+                "ArnEquals": {
+                  "aws:SourceArn": "arn:aws:amplifygen3:us-east-1:775261844268:app/wecare-digital/environment/production"
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "gen3-baseline",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "PushLogs",
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": [
+                    "arn:aws:logs:us-east-1:775261844268:log-group:/aws/amplifygen3/wecare-digital/build:log-stream:*",
+                    "arn:aws:logs:us-east-1:775261844268:log-group:/aws/amplifygen3/wecare-digital/production/*:log-stream:*"
+                  ]
+                },
+                {
+                  "Sid": "CreateLogGroups",
+                  "Effect": "Allow",
+                  "Action": "logs:CreateLogGroup",
+                  "Resource": [
+                    "arn:aws:logs:us-east-1:775261844268:log-group:/aws/amplifygen3/wecare-digital/build:*",
+                    "arn:aws:logs:us-east-1:775261844268:log-group:/aws/amplifygen3/wecare-digital/production/*:*"
+                  ]
+                },
+                {
+                  "Sid": "CacheInvalidation",
+                  "Effect": "Allow",
+                  "Action": [
+                    "amplifygen3:StartCacheRevalidation",
+                    "amplifygen3:ResetCache"
+                  ],
+                  "Resource": "arn:aws:amplifygen3:us-east-1:775261844268:app/wecare-digital/environment/production/deployment/*"
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "managed-by",
+            "Value": "wecare-digital"
+          },
+          {
+            "Key": "purpose",
+            "Value": "amplify-gen3-production-execution"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "PreviewRoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "PreviewBuildRole",
+          "Arn"
+        ]
+      }
+    },
+    "ProductionRoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ProductionBuildRole",
+          "Arn"
+        ]
+      }
+    }
+  }
+}

@@ -10,27 +10,22 @@ SHA = "a" * 40
 OTHER = "b" * 40
 
 
-REPO = "https://github.com/wecare-digital/wecare-digital"
-class FakeAmplify:
-    """Fake amplifygen3 client. `jobs` are existing deployments: {"DeploymentId", "Status", "commit", "EndedAt"}."""
-    def __init__(self, jobs=(), final="SUCCEEDED", built=SHA, live=None):
-        self.deps = {j["DeploymentId"]: dict(j) for j in jobs}
-        self.final, self.built, self.started, self.live = final, built, [], live
-    def get_paginator(self, name):
-        assert name == "list_deployments_for_environment"
-        return SimpleNamespace(paginate=lambda **kw: [{"Deployments": [
-            {"DeploymentId": i, "Status": d["Status"], "CreatedAt": d.get("EndedAt") or 0, "EndedAt": d.get("EndedAt")}
-            for i, d in self.deps.items()]}])
-    def create_deployment(self, **kw):
-        self.started.append(kw)
-        self.deps["9"] = {"DeploymentId": "9", "Status": self.final, "commit": self.built, "EndedAt": 1}
-        return {"DeploymentId": "9", "Status": "QUEUED"}
-    def get_deployment(self, **kw):
-        d = self.deps[kw["DeploymentId"]]
-        return {"DeploymentId": d["DeploymentId"], "Status": d["Status"], "EndedAt": d.get("EndedAt"),
-                "SourceConfig": {"GitSource": {"CommitId": d["commit"], "RepositoryUrl": REPO}}}
+END = datetime(2026, 1, 1, tzinfo=timezone.utc)
+class FakeGen3:
+    """deployments: {id: (commit, status)}; `live` is the deployment id the production alias serves."""
+    def __init__(self, deployments=None, live="d1", weight=100, repo=rel.REPO_URL):
+        self.deployments = deployments if deployments is not None else {"d1": (SHA, "SUCCEEDED")}
+        self.live, self.weight, self.repo = live, weight, repo
     def get_alias(self, **kw):
-        return {"RoutingConfig": [{"DeploymentId": self.live or next(reversed(self.deps)), "Weight": 100}]}
+        return {"RoutingConfig": [{"DeploymentId": self.live, "Weight": self.weight}]}
+    def get_deployment(self, **kw):
+        commit, status = self.deployments[kw["DeploymentId"]]
+        return {"DeploymentId": kw["DeploymentId"], "Status": status, "EndedAt": END,
+                "SourceConfig": {"GitSource": {"CommitId": commit, "RepositoryUrl": self.repo}}}
+    def get_paginator(self, name):
+        outer = self
+        return SimpleNamespace(paginate=lambda **kw: [{"Deployments": [
+            {"DeploymentId": k, "Status": v[1], "CreatedAt": END} for k, v in outer.deployments.items()]}])
 class FakeCodeBuild:
     def __init__(self, builds=(), final="SUCCEEDED", sha=SHA):
         self.builds, self.final, self.sha, self.started = list(builds), final, sha, []
@@ -45,7 +40,7 @@ class FakeCodeBuild:
     def batch_get_builds(self, ids):
         if ids == ["new"]:
             return {"builds": [{"id": "new", "buildStatus": self.final,
-                                "environment": {"environmentVariables": [{"name": "RELEASE_SHA", "value": self.sha},
+                                "startTime": END, "environment": {"environmentVariables": [{"name": "RELEASE_SHA", "value": self.sha},
                                                                          {"name": "RELEASE_CONTRACT", "value": rel.RELEASE_CONTRACT}]}}]}
         return {"builds": [b for b in self.builds if b["id"] in ids]}
 
@@ -63,65 +58,58 @@ class ExactCommitRelease(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(rel.ReleaseError):
                 rel.require_sha(bad)
 
-    def test_amplify_job_is_started_with_the_full_sha(self):
-        amplify, codebuild = FakeAmplify(), FakeCodeBuild()
-        out = rel.release(amplify, codebuild, SHA, **FAST)
-        self.assertEqual(amplify.started[0]["SourceConfig"], {"GitSource": {"GitRef": SHA}})
-        self.assertEqual((amplify.started[0]["AppName"], amplify.started[0]["EnvironmentName"]),
-                         ("wecare-digital", "production"))
+    def test_release_build_is_started_with_the_full_sha_for_the_live_deployment(self):
+        codebuild = FakeCodeBuild()
+        out = rel.release(FakeGen3(), codebuild, SHA, **FAST)
         env = {e["name"]: e["value"] for e in codebuild.started[0]["environmentVariablesOverride"]}
         self.assertEqual(env["RELEASE_SHA"], SHA)
-        self.assertEqual(out["commit"], SHA)
-
-    def test_existing_successful_amplify_job_is_reused(self):
-        amplify = FakeAmplify(jobs=[{"DeploymentId": "5", "commit": SHA, "Status": "SUCCEEDED", "EndedAt": 1}])
-        rel.release(amplify, FakeCodeBuild(), SHA, **FAST)
-        self.assertEqual(amplify.started, [])
-
-    def test_noncurrent_deployment_blocks_before_backend_start(self):
-        service = FakeAmplify(jobs=[{"DeploymentId": n, "commit": SHA,
-                                    "Status": "SUCCEEDED", "EndedAt": int(n)}
-                                   for n in ("5", "6")], live="5")
-        for routes in (None, [], [{"DeploymentId": "6", "Weight": 90},
-                                  {"DeploymentId": "5", "Weight": 10}]):
+        self.assertEqual((out["commit"], out["deployment"]), (SHA, "d1"))
+    def test_production_must_serve_exactly_the_commit(self):
+        for gen3 in (FakeGen3(deployments={"d1": (OTHER, "SUCCEEDED")}),
+                     FakeGen3(weight=50),
+                     FakeGen3(repo="https://github.com/someone/else"),
+                     FakeGen3(deployments={"d1": (SHA, "FAILED")})):
             codebuild = FakeCodeBuild()
-            if routes is not None:
-                service.get_alias = lambda **kw: {"RoutingConfig": routes}
-            with self.assertRaisesRegex(rel.ReleaseError, "fully routed"):
-                rel.release(service, codebuild, SHA, **FAST)
+            with self.subTest(gen3=vars(gen3)), self.assertRaises(rel.ReleaseError):
+                rel.release(gen3, codebuild, SHA, **FAST)
             self.assertEqual(codebuild.started, [])
-
-    def test_amplify_failure_blocks_codebuild(self):
-        codebuild = FakeCodeBuild()
-        with self.assertRaises(rel.ReleaseError):
-            rel.release(FakeAmplify(final="FAILED"), codebuild, SHA, **FAST)
-        self.assertEqual(codebuild.started, [])
-
-    def test_amplify_job_for_another_commit_is_rejected(self):
-        with self.assertRaises(rel.ReleaseError):
-            rel.release(FakeAmplify(built=OTHER), FakeCodeBuild(), SHA, **FAST)
-
+    def test_built_but_not_live_names_the_promote_command(self):
+        gen3 = FakeGen3(deployments={"d1": (OTHER, "SUCCEEDED"), "d0": (SHA, "SUCCEEDED")})
+        with self.assertRaisesRegex(rel.ReleaseError, "deployment promote .* --id d0"):
+            rel.release(gen3, FakeCodeBuild(), SHA, **FAST)
+    def test_not_deployed_at_all_asks_for_a_merge(self):
+        with self.assertRaisesRegex(rel.ReleaseError, "no Gen 3 production deployment"):
+            rel.release(FakeGen3(deployments={"d1": (OTHER, "SUCCEEDED")}), FakeCodeBuild(), SHA, **FAST)
+    def test_in_progress_deployment_is_waited_for(self):
+        gen3 = FakeGen3(deployments={"d1": (OTHER, "SUCCEEDED"), "d2": (SHA, "IN_PROGRESS")}, live="d1")
+        def finish(_):
+            gen3.deployments["d2"] = (SHA, "SUCCEEDED")
+            gen3.live = "d2"
+        self.assertEqual(rel.wait_production(gen3, SHA, timeout=10, interval=0, sleep=finish), "d2")
+        stuck = FakeGen3(deployments={"d2": (SHA, "IN_PROGRESS")}, live="d2")
+        clock = iter(range(100))
+        with self.assertRaisesRegex(rel.ReleaseError, "did not finish"):
+            rel.wait_production(stuck, SHA, timeout=3, interval=0, clock=lambda: next(clock), sleep=lambda _: None)
     def test_codebuild_failure_or_wrong_commit_fails(self):
         with self.assertRaises(rel.ReleaseError):
-            rel.release(FakeAmplify(), FakeCodeBuild(final="FAILED"), SHA, **FAST)
+            rel.release(FakeGen3(), FakeCodeBuild(final="FAILED"), SHA, **FAST)
         with self.assertRaises(rel.ReleaseError):
-            rel.release(FakeAmplify(), FakeCodeBuild(sha=OTHER), SHA, **FAST)
+            rel.release(FakeGen3(), FakeCodeBuild(sha=OTHER), SHA, **FAST)
 
     def test_build_for_a_different_sha_does_not_count(self):
         old = {"id": "old", "buildStatus": "SUCCEEDED",
                "environment": {"environmentVariables": [{"name": "RELEASE_SHA", "value": OTHER}]}}
         codebuild = FakeCodeBuild(builds=[old])
-        rel.release(FakeAmplify(), codebuild, SHA, **FAST)
+        rel.release(FakeGen3(), codebuild, SHA, **FAST)
         self.assertEqual(len(codebuild.started), 1)
 
 
-    def test_legacy_project_blocks_before_amplify_start(self):
-        amplify, codebuild = FakeAmplify(), FakeCodeBuild()
+    def test_legacy_project_blocks_before_anything_starts(self):
+        codebuild = FakeCodeBuild()
         codebuild.batch_get_projects = lambda **kw: {"projects": [{"environment": {}}]}
         with self.assertRaisesRegex(rel.ReleaseError, "release stack must be applied"):
-            rel.release(amplify, codebuild, SHA, **FAST)
-        self.assertEqual(amplify.started, [])
-
+            rel.release(FakeGen3(), codebuild, SHA, **FAST)
+        self.assertEqual(codebuild.started, [])
     def test_legacy_or_dry_run_success_does_not_count(self):
         for extra in ([], [{"name": "RELEASE_CONTRACT", "value": rel.RELEASE_CONTRACT},
                            {"name": "DRY_RUN", "value": "1"}]):
@@ -129,36 +117,27 @@ class ExactCommitRelease(unittest.TestCase):
                 old = {"id": "old", "buildStatus": "SUCCEEDED",
                        "environment": {"environmentVariables": [{"name": "RELEASE_SHA", "value": SHA}, *extra]}}
                 codebuild = FakeCodeBuild(builds=[old])
-                rel.release(FakeAmplify(), codebuild, SHA, **FAST)
+                rel.release(FakeGen3(), codebuild, SHA, **FAST)
                 self.assertEqual(len(codebuild.started), 1)
 
 
-    def test_failed_or_cancelled_gen3_deployment_is_started_again(self):
-        for status in ("FAILED", "CANCELLED", "EXPIRED"):
-            with self.subTest(status=status):
-                amplify = FakeAmplify(jobs=[{"DeploymentId": "5", "commit": SHA, "Status": status, "EndedAt": 1}])
-                rel.release(amplify, FakeCodeBuild(), SHA, **FAST)
-                self.assertEqual(len(amplify.started), 1)
-    def test_verify_requires_current_deployment_and_exact_log_marker(self):
-        end = datetime(2026, 1, 1, tzinfo=timezone.utc)
-        job = {"DeploymentId": "5", "commit": SHA, "Status": "SUCCEEDED", "EndedAt": end}
-        amplify = FakeAmplify(jobs=[job], live="5")
-        build = {"id": "current", "buildStatus": "SUCCEEDED", "startTime": end,
+    def test_verify_requires_live_deployment_and_exact_log_marker(self):
+        gen3 = FakeGen3()
+        build = {"id": "current", "buildStatus": "SUCCEEDED", "startTime": END,
                  "logs": {"groupName": "test", "streamName": "current"},
                  "environment": {"environmentVariables": [
                      {"name": "RELEASE_SHA", "value": SHA},
                      {"name": "RELEASE_CONTRACT", "value": rel.RELEASE_CONTRACT}]}}
         codebuild = FakeCodeBuild(builds=[build])
         logs = SimpleNamespace(filter_log_events=lambda **kw: {"events": [{"message": f"RELEASED_SHA={OTHER}"}]})
-        self.assertIsNone(rel.verify(amplify, codebuild, logs, SHA))
+        self.assertIsNone(rel.verify(gen3, codebuild, logs, SHA))
         logs.filter_log_events = lambda **kw: {"events": [{"message": f"RELEASED_SHA={SHA}"}]}
-        self.assertEqual(rel.verify(amplify, codebuild, logs, SHA)["codebuild"], "current")
-        self.assertEqual(rel.verify(amplify, codebuild, logs, SHA)["gen3Deployment"], "5")
-        amplify.deps["6"] = {"DeploymentId": "6", "commit": OTHER, "Status": "SUCCEEDED", "EndedAt": end}
-        amplify.live = "6"  # production no longer routes to the deployment of this commit
-        self.assertIsNone(rel.verify(amplify, codebuild, logs, SHA))
-        amplify.live = "5"
-        build["startTime"] = end - timedelta(minutes=5)
-        self.assertIsNone(rel.verify(amplify, codebuild, logs, SHA))
+        out = rel.verify(gen3, codebuild, logs, SHA)
+        self.assertEqual((out["codebuild"], out["deployment"]), ("current", "d1"))
+        build["startTime"] = END - timedelta(minutes=5)
+        self.assertIsNone(rel.verify(gen3, codebuild, logs, SHA))
+        build["startTime"] = END
+        with self.assertRaises(rel.ReleaseError):
+            rel.verify(FakeGen3(deployments={"d1": (OTHER, "SUCCEEDED")}), codebuild, logs, SHA)
 if __name__ == "__main__":
     unittest.main()

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Release one exact commit and prove Amplify Gen 3 and CodeBuild both succeeded for it.
-
-The commit must be an explicit, full SHA on the protected production branch. Exit 0 only when a Gen 3 production deployment that the production alias routes 100% to AND a wecare-release-automation
-build, both for that same SHA, finished successfully.
-
+"""Release one exact commit and prove Gen 3 production and CodeBuild both succeeded for it.
+The commit must be an explicit, full SHA on the protected production branch. Exit 0 only when the Gen 3 `production` alias routes
+100% to a SUCCEEDED deployment of that SHA AND a wecare-release-automation build for that same SHA finished successfully
+(the same proof the release automation uses).
+`aws amplifygen3 deploy` cannot target a remote commit, so this tool never deploys. Production deploys on push to the branch; a
+commit that is already built but not live is promoted with `aws amplifygen3 deployment promote --app wecare-digital --env production --id <id>`.
   python3 scripts/release_exact_commit.py --commit <sha>                  # read-only verification
-  python3 scripts/release_exact_commit.py --commit <sha> --start --wait   # launch and verify
+  python3 scripts/release_exact_commit.py --commit <sha> --start --wait   # wait for the deployment, launch the release build, verify
 """
 import argparse
 from datetime import timedelta
@@ -14,13 +15,15 @@ import re
 import sys
 import time
 
-from require_release_ci import GEN3, ReleaseGateError, check_protected_ancestry, production_deployment
+from require_release_ci import ReleaseGateError, check_protected_ancestry
 
+GEN3 = {"AppName": "wecare-digital", "EnvironmentName": "production"}
+BRANCH = "wecare.digital"
+REPO_URL = "https://github.com/wecare-digital/wecare-digital"
 PROJECT = "wecare-release-automation"
 RELEASE_CONTRACT = "exact-sha-v1"
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 GEN3_ACTIVE = {"QUEUED", "IN_PROGRESS"}
-GEN3_REUSABLE = GEN3_ACTIVE | {"SUCCEEDED"}
 BUILD_DONE = {"SUCCEEDED", "FAILED", "FAULT", "STOPPED", "TIMED_OUT"}
 
 
@@ -34,37 +37,46 @@ def require_sha(value: str) -> str:
     return value
 
 
-def deployment_commit(gen3, deployment_id: str) -> str:
-    detail = gen3.get_deployment(**GEN3, DeploymentId=str(deployment_id))
-    return str(detail.get("SourceConfig", {}).get("GitSource", {}).get("CommitId") or "").lower()
-def amplify_job_for(gen3, sha: str):
-    """Newest Gen 3 production deployment of exactly `sha` among the 20 most recent, else None."""
-    deployments = [d for page in gen3.get_paginator("list_deployments_for_environment").paginate(**GEN3)
-                   for d in page["Deployments"]]
-    deployments.sort(key=lambda d: d.get("EndedAt") or d["CreatedAt"], reverse=True)
-    return next((d for d in deployments[:20] if deployment_commit(gen3, d["DeploymentId"]) == sha), None)
-def ensure_amplify_job(gen3, sha: str) -> str:
-    job = amplify_job_for(gen3, sha)
-    if job and job.get("Status") in GEN3_REUSABLE:
-        return str(job["DeploymentId"])
-    started = gen3.create_deployment(**GEN3, SourceConfig={"GitSource": {"GitRef": sha}},
-                                     Description=f"pinned release {sha}")
-    return str(started["DeploymentId"])
-def wait_amplify(gen3, job_id: str, sha: str, timeout=3600, interval=30, clock=time.monotonic, sleep=time.sleep) -> dict:
+def production_deployment(gen3, sha: str):
+    """Deployment id when the production alias routes 100% to a SUCCEEDED deployment of exactly `sha`, else None."""
+    routes = gen3.get_alias(**GEN3, AliasName="production")["RoutingConfig"]
+    if len(routes) != 1 or routes[0]["Weight"] != 100:
+        return None
+    deployment = gen3.get_deployment(**GEN3, DeploymentId=routes[0]["DeploymentId"])
+    git = deployment.get("SourceConfig", {}).get("GitSource", {})
+    if (deployment.get("Status") != "SUCCEEDED" or deployment["DeploymentId"] != routes[0]["DeploymentId"]
+            or git.get("CommitId") != sha or git.get("RepositoryUrl", "").removesuffix(".git") != REPO_URL):
+        return None
+    return deployment["DeploymentId"]
+def deployments_of(gen3, sha: str, limit=15):
+    """(id, status) of the newest production deployments built from `sha`."""
+    listed = [d for page in gen3.get_paginator("list_deployments_for_environment").paginate(**GEN3)
+              for d in page["Deployments"]]
+    listed.sort(key=lambda d: d["CreatedAt"], reverse=True)
+    found = []
+    for item in listed[:limit]:
+        git = gen3.get_deployment(**GEN3, DeploymentId=item["DeploymentId"]).get("SourceConfig", {}).get("GitSource", {})
+        if git.get("CommitId") == sha:
+            found.append((item["DeploymentId"], item["Status"]))
+    return found
+def wait_production(gen3, sha: str, timeout=3600, interval=30, clock=time.monotonic, sleep=time.sleep) -> str:
+    """Wait while a deployment of `sha` is building, then require that production serves it."""
     deadline = clock() + timeout
     while True:
-        detail = gen3.get_deployment(**GEN3, DeploymentId=job_id)
-        got = str(detail.get("SourceConfig", {}).get("GitSource", {}).get("CommitId") or "").lower()
-        if got != sha:
-            raise ReleaseError(f"Gen 3 deployment {job_id} built {got or 'no commit'}, not {sha}")
-        status = detail.get("Status")
-        if status == "SUCCEEDED":
-            return {"jobId": job_id, "endTime": detail.get("EndedAt")}
-        if status not in GEN3_ACTIVE:
-            raise ReleaseError(f"Gen 3 deployment {job_id} ended {status} for {sha}")
-        if clock() > deadline:
-            raise ReleaseError(f"Gen 3 deployment {job_id} did not finish within {timeout}s")
-        sleep(interval)
+        live = production_deployment(gen3, sha)
+        if live:
+            return live
+        found = deployments_of(gen3, sha)
+        if any(status in GEN3_ACTIVE for _, status in found):
+            if clock() > deadline:
+                raise ReleaseError(f"a Gen 3 deployment of {sha} did not finish within {timeout}s")
+            sleep(interval)
+            continue
+        built = [dep for dep, status in found if status == "SUCCEEDED"]
+        if built:
+            raise ReleaseError(f"{sha} is built as Gen 3 deployment {built[0]} but production does not serve it; promote it with "
+                               f"`aws amplifygen3 deployment promote --app wecare-digital --env production --id {built[0]}`")
+        raise ReleaseError(f"no Gen 3 production deployment of {sha}; production deploys on push to {BRANCH}, so merge the commit first")
 def release_environment(record) -> dict:
     return {variable["name"]: variable["value"]
             for variable in record.get("environment", {}).get("environmentVariables", [])}
@@ -119,34 +131,28 @@ def wait_build(codebuild, build_id: str, sha: str, timeout=5400, interval=30, cl
         sleep(interval)
 
 
-def release(amplify, codebuild, sha: str, **wait) -> dict:
+def deployment_end(gen3, deployment_id: str):
+    return gen3.get_deployment(**GEN3, DeploymentId=deployment_id).get("EndedAt")
+def release(gen3, codebuild, sha: str, **wait) -> dict:
     sha = require_sha(sha)
     projects = codebuild.batch_get_projects(names=[PROJECT]).get("projects", [])
     if not projects or release_environment(projects[0]).get("RELEASE_CONTRACT") != RELEASE_CONTRACT:
         raise ReleaseError("The exact-SHA release stack must be applied before starting a production release")
-    job_id = ensure_amplify_job(amplify, sha)
-    job = wait_amplify(amplify, job_id, sha, **wait)
-    if not job.get("endTime") or production_deployment(amplify, sha) != job_id:
-        raise ReleaseError("Requested deployment is not the fully routed production version")
-    build_id = ensure_build(codebuild, sha, job["endTime"])
+    deployment_id = wait_production(gen3, sha, **wait)
+    build_id = ensure_build(codebuild, sha, deployment_end(gen3, deployment_id))
     wait_build(codebuild, build_id, sha, **wait)
-    return {"commit": sha, "gen3Deployment": job_id, "codebuild": build_id}
-
-
+    return {"commit": sha, "deployment": deployment_id, "codebuild": build_id}
 def verify(gen3, codebuild, logs, sha: str):
-    job = amplify_job_for(gen3, sha)
-    if job is None or job.get("Status") in GEN3_ACTIVE:
-        return None
-    if job.get("Status") != "SUCCEEDED":
-        raise ReleaseError(f"Amplify Gen 3 has no successful production deployment for {sha}")
-    # Only the deployment production routes 100% to counts as released.
-    if production_deployment(gen3, sha) != job["DeploymentId"]:
-        return None
-    job = {"jobId": job["DeploymentId"], "endTime": job.get("EndedAt")}
-    if not job["endTime"]:
+    live = production_deployment(gen3, sha)
+    if live is None:
+        if any(status in GEN3_ACTIVE for _, status in deployments_of(gen3, sha)):
+            return None
+        raise ReleaseError(f"Gen 3 production does not route 100% to a successful deployment of {sha}")
+    ended = deployment_end(gen3, live)
+    if not ended:
         return None
     for build in recent_builds(codebuild):
-        if not build_matches(build, sha, job["endTime"]):
+        if not build_matches(build, sha, ended):
             continue
         if build["buildStatus"] == "IN_PROGRESS":
             return None
@@ -159,15 +165,13 @@ def verify(gen3, codebuild, logs, sha: str):
         events = logs.filter_log_events(logGroupName=location["groupName"], logStreamNames=[location["streamName"]],
                                         filterPattern=f'"{marker}"').get("events", [])
         if any(event["message"].strip() == marker for event in events):
-            return {"commit": sha, "gen3Deployment": str(job["jobId"]), "codebuild": build["id"]}
+            return {"commit": sha, "deployment": live, "codebuild": build["id"]}
         return None
     return None
-
-
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--commit", required=True, help="full 40-character commit SHA on the protected branch")
-    parser.add_argument("--start", action="store_true", help="start an exact-commit release if needed")
+    parser.add_argument("--start", action="store_true", help="wait for the Gen 3 deployment of the commit, then start the exact-commit release build if needed")
     parser.add_argument("--wait", action="store_true", help="wait for exact-commit release evidence")
     parser.add_argument("--timeout", type=int, default=5400, help="maximum wait in seconds")
     args = parser.parse_args(argv)
@@ -175,15 +179,15 @@ def main(argv=None) -> int:
         import boto3
         sha = require_sha(args.commit)
         check_protected_ancestry(sha, Path(__file__).resolve().parents[1])
-        amplify, codebuild, logs = (boto3.client(service, region_name="us-east-1")
-                                    for service in ("amplifygen3", "codebuild", "logs"))
+        gen3, codebuild, logs = (boto3.client(service, region_name="us-east-1")
+                                 for service in ("amplifygen3", "codebuild", "logs"))
         deadline = time.monotonic() + args.timeout
         if args.start:
-            release(amplify, codebuild, sha, timeout=args.timeout)
+            release(gen3, codebuild, sha, timeout=args.timeout)
         while True:
-            result = verify(amplify, codebuild, logs, sha)
+            result = verify(gen3, codebuild, logs, sha)
             if result:
-                print("RELEASE_VERIFIED commit={commit} gen3_deployment={gen3Deployment} codebuild={codebuild}".format(**result))
+                print("RELEASE_VERIFIED commit={commit} gen3_deployment={deployment} codebuild={codebuild}".format(**result))
                 return 0
             if not args.wait or time.monotonic() >= deadline:
                 print(f"RELEASE_PENDING commit={sha}")

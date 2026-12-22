@@ -131,6 +131,35 @@ class RetryTests(unittest.TestCase):
                 patch.object(self.trigger, "reconcile") as reconcile:
             self.trigger.handler({"source": "reconcile"}, None)
         reconcile.assert_called_once()
+    def _metrics(self, event):
+        import contextlib, io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.trigger.handler(event, None)
+        lines = [json.loads(l) for l in out.getvalue().splitlines() if l.startswith('{"_aws"')]
+        return [m["Name"] for l in lines for m in l["_aws"]["CloudWatchMetrics"][0]["Metrics"]], lines
+    def test_gen3_monitor_failure_emits_error_metric_and_reconcile_still_runs(self):
+        with patch.object(self.trigger, "monitor_gen3", side_effect=RuntimeError("UnknownServiceError")), \
+                patch.object(self.trigger, "reconcile") as reconcile:
+            names, lines = self._metrics({"source": "reconcile"})
+        self.assertEqual(names, ["Gen3MonitorErrors"])
+        self.assertEqual(lines[0]["Gen3MonitorErrors"], 1)
+        self.assertEqual(lines[0]["_aws"]["CloudWatchMetrics"][0]["Namespace"], "Wecare/Release")
+        reconcile.assert_called_once()
+    def test_gen3_monitor_success_emits_run_metric_only(self):
+        with patch.object(self.trigger, "monitor_gen3"), patch.object(self.trigger, "reconcile"):
+            names, _ = self._metrics({"source": "reconcile"})
+        self.assertEqual(names, ["Gen3MonitorRuns"])
+    def test_template_alarms_on_gen3_monitor_errors_and_missing_runs(self):
+        res = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())["Resources"]
+        topic = "arn:aws:sns:us-east-1:775261844268:wecare-alarm-notifications"
+        err, miss = (res[k]["Properties"] for k in ("Gen3MonitorErrorsAlarm", "Gen3MonitorMissingAlarm"))
+        self.assertEqual((err["Namespace"], err["MetricName"], err["Period"], err["Threshold"], err["ComparisonOperator"]),
+                         ("Wecare/Release", "Gen3MonitorErrors", 900, 1, "GreaterThanOrEqualToThreshold"))
+        self.assertEqual((miss["MetricName"], miss["Period"], miss["ComparisonOperator"], miss["TreatMissingData"]),
+                         ("Gen3MonitorRuns", 3600, "LessThanThreshold", "breaching"))
+        for alarm in (err, miss):
+            self.assertEqual(alarm["AlarmActions"], [topic])
     def test_gen3_failed_alert_tolerates_concurrent_claim(self):
         import datetime
         self.aws.deployments = [{"DeploymentId": "race", "Status": "FAILED",
@@ -544,31 +573,6 @@ class RetryTests(unittest.TestCase):
             gate.check_amplify(COMMIT, gen3=client)
         with self.assertRaises(auto.ReleaseGateError):
             auto.check_live_commit(COMMIT, client)
-    def test_verify_live_frontend_writes_qa_evidence_only_when_not_dry_run(self):
-        gate, auto = self._scripts()
-        dep = "7"
-        html = ('<script id="__NEXT_DATA__" type="application/json">{"buildId":"abc_DEF-1"}</script>').encode()
-        response = MagicMock(status=200, **{"read.return_value": html})
-        response.headers.get_content_type.return_value = "text/html"
-        opener = MagicMock()
-        opener.open.return_value.__enter__.return_value = response
-        s3 = MagicMock()
-        session = MagicMock()
-        session.client.side_effect = lambda name: s3 if name == "s3" else MagicMock()
-        with patch.object(auto, "session", session), \
-             patch.object(auto, "check_amplify", return_value={"gen3DeploymentId": dep}), \
-             patch.object(auto, "check_live_commit"), \
-             patch.object(auto.urllib.request, "build_opener", return_value=opener):
-            auto.verify_live_frontend(COMMIT, dry_run=True)
-            s3.put_object.assert_not_called()
-            auto.verify_live_frontend(COMMIT)
-            kwargs = s3.put_object.call_args.kwargs
-            self.assertEqual(kwargs["Bucket"], "cdk-hnb659fds-assets-775261844268-us-east-1")
-            self.assertEqual(kwargs["Key"], f"customer-commerce/validation/wecare.digital/public-performance/{COMMIT}/{dep}/build-evidence.json")
-            self.assertEqual(kwargs["ServerSideEncryption"], "AES256")
-            self.assertEqual(json.loads(kwargs["Body"]), {"revision": COMMIT, "buildId": "abc_DEF-1"})
-            s3.put_object.side_effect = RuntimeError("denied")
-            auto.verify_live_frontend(COMMIT)  # upload failure is advisory
     def test_embedded_source_matches(self):
         template = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
         self.assertEqual(template["Resources"]["TriggerFunction"]["Properties"]["Code"]["ZipFile"], SOURCE.read_text())

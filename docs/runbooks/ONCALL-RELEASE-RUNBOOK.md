@@ -5,46 +5,52 @@ Scope: AWS account in `ONCALL-RUNBOOK.md`, us-east-1 only. Branch `wecare.digita
 ## 1. Release path
 
 1. Open a PR against `wecare.digital`. Workflow `CI` (`.github/workflows/ci.yml`) must pass. CODEOWNERS (`@wecare-digital`) covers `.github/`, `amplify/infra/`, `scripts/` and `.kiro/steering/`.
-2. `Auto-merge` (`.github/workflows/auto-merge.yml`) can merge eligible PRs before CI finishes. QA-only branches and PRs never auto-merge.
-3. The merge triggers an Amplify Gen 3 deployment (app `wecare-digital`, environment `production`). The classic app remains available for rollback. Check its deployed revision before use.
-4. Gen 3 publishes no deployment event. During the rollback window the classic event path remains available. A classic success can trigger a release only for a matching Gen 3 commit. The existing retry budget and failure notifications remain in place. The 15-minute reconcile in Lambda `wecare-release-automation-trigger` reads the newest SUCCEEDED Gen 3 production deployment, accepts it only while the `production` alias routes 100% to it, and starts CodeBuild `wecare-release-automation` with `RELEASE_SHA` set to that deployment's commit. Each backend build uses that one SHA, checks Gen 3 succeeded for it, and reports drift. A newer commit that arrives during a release is picked up by the next reconcile.
+2. `Auto-merge` (`.github/workflows/auto-merge.yml`) merges when `CI` succeeds. QA-only branches and PRs never auto-merge.
+3. The merge triggers a deployment of Amplify Gen 3 app `wecare-digital`, environment `production` (deploy on push, trigger `PUSH` on branch `wecare.digital`, auto-promote on, `ALL_AT_ONCE`). `wecare.digital` has been served by Gen 3 since 07:56 UTC 22 Dec 2026 through the front door CloudFront `E3S985W8REDBY8`. The classic app `d22dm4b0jn71jw` is Git-connected until it is retired after 29 Dec (checklist in `gen3-cutover.md`); its job still emits the event rule below but gates nothing by itself.
+4. The release automation reads Gen 3 (#3981, #3988). Lambda `wecare-release-automation-trigger` starts CodeBuild `wecare-release-automation` with `RELEASE_SHA` set to the commit of the newest SUCCEEDED Gen 3 production deployment, accepted only while the `production` alias routes 100% to a SUCCEEDED deployment of that exact commit from this repository. One claim per Gen 3 deployment id, so a duplicate delivery releases once and a redeploy of the same SHA releases again. A classic job SUCCEED event only starts a build for the Gen 3 deployment of the same commit. Each backend build uses that one SHA, checks Gen 3 for it, and reports drift. The reconciliation schedule picks up newer commits that arrive during a release.
 5. Safety nets, all in the same Lambda:
-   - Reconcile every 15 minutes: starts a release if the newest SUCCEEDED Gen 3 deployment commit has no SUCCEEDED build with the same `RELEASE_SHA`, nothing is running and the circuit is closed.
+   - Reconcile every 15 minutes: starts a release if the newest SUCCEEDED Gen 3 production deployment commit has no SUCCEEDED build with the same `RELEASE_SHA`, nothing is running and the circuit is closed.
    - Daily run at 03:30 UTC.
-   - A failed release build, or a failed Gen 3 production deployment, sends one SNS email.
+   - A failed release build sends one SNS email. The same reconcile run emails once per FAILED Gen 3 production deployment (claim `gen3/production/failed/<id>`); keep the classic `wecare-amplify-build-failed` rule enabled during rollback coverage.
 6. Circuit breaker: if the three newest release builds did not succeed, all automatic starts stop and one alert is sent. A release build that SUCCEEDS closes it. Start that build manually after fixing the cause.
-7. Failed Gen 3 deployments are alerted once and never retried automatically. Redeploy by hand (below). Each release failure fingerprint has a permanent budget of 3 automatic attempts. Clearing an exhausted budget is a reviewed manual delete of its RetryLedger item.
+7. Failed builds: at most one automatic retry per commit, only for explicit transient service errors. Each failure fingerprint has a permanent budget of 3 automatic attempts. Clearing an exhausted budget is a reviewed manual delete of its RetryLedger item.
 
-For a manual Amplify release, use `python3 scripts/release_exact_commit.py --commit "$commit" --start --wait`, where `commit` is the full protected-branch SHA. It creates a Gen 3 production deployment for that SHA (or reuses a successful one), waits for it, then starts and verifies the release build. Omit `--start` for read-only verification. To redeploy the branch tip without the release build, use `aws amplifygen3 deploy --app wecare-digital -e production --logs`.
-
-Emergency stop: disable EventBridge rules `wecare-release-automation-daily`, `-reconcile` and `-amplify`. Record their prior states and restore only those previously enabled.
+For a manual release, `aws amplifygen3 deploy` cannot target a remote commit (it uploads the working tree), so the commit must already be a Gen 3 production deployment: merge it (deploy on push builds it), or, when it is built but not live, promote it with `aws amplifygen3 deployment promote --app wecare-digital --env production --id <deployment-id>` (ids from `deployment list`; expired deployments cannot be promoted). Then `python3 scripts/release_exact_commit.py --commit "$commit" --start --wait` waits for a running deployment of that SHA, starts `wecare-release-automation` with `RELEASE_SHA` and verifies it exactly as the automation does: the `production` alias routes 100% to a SUCCEEDED deployment of that commit, and a build for that SHA that started after the deployment ended finished with the log line `RELEASED_SHA=<sha>`. Omit `--start` for read-only verification. `commit` is the full protected-branch SHA.
+Emergency stop: disable EventBridge rules `wecare-release-automation-amplify` (classic events, until retired), `-daily` and `-reconcile`. Re-enable after the fix.
 
 ## 2. Verify a release
 
-- Amplify Gen 3: the production deployment for the merged commit is SUCCEEDED and the `production` alias routes 100% to it.
-- CodeBuild `wecare-release-automation`: a production build SUCCEEDED with `RELEASE_SHA` equal to the Gen 3 deployment commit and the log line `RELEASED_SHA=<sha>`. Dry runs and builds from before the current Gen 3 deployment do not count.
-- Live site: `curl -sI https://wecare.digital/` returns 200, and the changed pages render.
+- Gen 3: `aws amplifygen3 env get --app wecare-digital --env production --output json` shows `ActiveDeployment` SUCCEEDED, and `deployment get --app wecare-digital --env production --id <id>` shows the merged commit (`SourceConfig.GitSource.CommitId`).
+- CodeBuild `wecare-release-automation`: a production build SUCCEEDED with `RELEASE_SHA` equal to the Gen 3 commit and the log line `RELEASED_SHA=<sha>`. Dry runs and builds that started before the current Gen 3 deployment ended do not count.
+- Live site: `curl -sI https://wecare.digital/` returns 200, and the changed pages render. The `buildId` in the page's `__NEXT_DATA__` equals the one at the active deployment's own URL (`https://<id>--wecare-digital.amplify.app/`).
 - Local contracts: `python scripts/check_release_contracts.py` (the release build also runs it). Browser check: `node scripts/verify_public_browser.mjs`.
 - No new alarm email and `wecare-inbound-dlq-depth` is 0 (section 4).
 
 ## 3. Rollback
 
-- Frontend: redeploy the last good commit as a Gen 3 production deployment (`python3 scripts/release_exact_commit.py --commit <sha> --start`, or `aws amplifygen3 deploy --app wecare-digital -e production`). Then revert the bad commit through a normal PR, otherwise the next merge re-ships it.
+- Frontend (Gen 3 promote, rebuilds nothing, measured below): pick the target with `aws amplifygen3 deployment list --app wecare-digital --env production --output json` (newest SUCCEEDED before the active one, not `EXPIRED`), then
+  ```bash
+  export CI=true
+  aws amplifygen3 env edit --app wecare-digital --env production --auto-promote disable   # otherwise the next push goes live over the rollback
+  aws amplifygen3 deployment promote --app wecare-digital --env production --id <target>   # or: aws amplifygen3 rollback --env production
+  curl -s https://wecare.digital/ | grep -o '"buildId":"[^"]*"'                            # must equal the buildId at https://<target>--wecare-digital.amplify.app/
+  ```
+  Record the original active deployment id first (`env get` -> `ActiveDeployment`) so you can promote it back. Keep auto-promote disabled only while the rollback is the intended state; then revert the bad commit through a normal PR and run `aws amplifygen3 env edit ... --auto-promote enable`. A disabled auto-promote means every merged deployment is built but not live, and the release automation then refuses to release (the alias gate fails) until someone promotes. Do not leave it disabled overnight. CloudFront may serve cached pages for a short time; the `/_next/static` assets are content hashed.
 - Lambda: repoint alias `live` to the previous published version (`aws lambda update-alias --function-name <fn> --name live --function-version <prev>`).
 - Release stack: re-apply the previous `amplify/infra/release-automation.json` through a change set, review it, then execute.
-- After any rollback, expect the reconcile job to try to release the newest SUCCEEDED Gen 3 deployment commit. If you redeployed an older commit, check that the release build matches the live commit.
+- After any rollback, the reconcile job releases only while the alias routes 100% to a SUCCEEDED deployment of the newest SUCCEEDED deployment commit; with an older deployment promoted it logs `no successful Gen 3 deployment to reconcile` and starts nothing (check the Lambda log of `wecare-release-automation-trigger`). Promote the newest deployment back (or merge the revert) and the next reconcile releases it.
 
 ## 4. Alarms and DLQ triage
 
 1. Open the alarm email link, note the build or alarm name and the failed phase.
 2. `wecare-inbound-dlq-depth`: messages are parked on purpose. Inspect one message, review the contact mapping, replay once or discard. Never purge or bulk redrive. Retention is 14 days.
 3. Release build failure: read the CodeBuild log for the failed phase. Contract or source errors are deterministic, so fix them with a PR. Infrastructure errors (throttling, service unavailable) can wait for the next reconcile.
-4. Circuit open: find the cause of the last three builds, fix it, start `wecare-release-automation` manually with `RELEASE_SHA` set to the full SHA of the latest successful Gen 3 production deployment.
-5. `Release blocked: Required check 'Public release regression checks' is not green for pull request #N head` (payment release and docs-scraper image build both fail): PR #N was merged while its CI was red. Branch protection no longer requires the check, so GitHub allows it, but `require_release_ci.py` still refuses to publish the backend for that merge commit. Gen 3 may still SUCCEED for it. Do not bypass the gate: merge the next PR with green CI (or a fix PR), and its merge commit releases every earlier change. Example: #3793 (20 Dec 2026) was merged red because the base then carried #3792's raw control. Build 665 refused `e1010ef`, and the next green merge released it.
+4. Circuit open: find the cause of the last three builds, fix it, start `wecare-release-automation` manually with `RELEASE_SHA` set to the full SHA of the commit the Gen 3 `production` alias serves.
+5. `Release blocked: Required check 'Public release regression checks' is not green for pull request #N head` (payment release and docs-scraper image build both fail): PR #N was merged while its CI was red. Branch protection no longer requires the check, so GitHub allows it, but `require_release_ci.py` still refuses to publish the backend for that merge commit. Gen 3 may still deploy it. Do not bypass the gate: merge the next PR with green CI (or a fix PR), and its merge commit releases every earlier change. Example: #3793 (20 Dec 2026) was merged red because the base then carried #3792's raw control. Build 665 refused `e1010ef`, and the next green merge released it.
 
 ## 5. Cloud QA daily
 
-CodeBuild `wecare-cloud-qa` runs at 09:00 IST. It pins the newest SUCCEEDED Gen 3 production deployment and reads that deployment's private build evidence (see `tools/cloud-qa/README.md`). Check the latest build each morning. A failure means a live check regressed: open the log, reproduce, and fix through a PR. CloudFormation shows the schedule as DELETED; this is a known false positive. Confirm with `aws scheduler get-schedule`.
+CodeBuild `wecare-cloud-qa` runs at 09:00 IST. It pins the commit of the Gen 3 production deployment (waits while one is QUEUED or IN_PROGRESS) and checks the apex serves that build id. Private `build-evidence.json` is used when it exists for that commit (classic still writes it); otherwise it logs `QA_EVIDENCE_MISSING` and uses the build id at the deployment's own URL. Check the latest build each morning. A failure means a live check regressed: open the log, reproduce, and fix through a PR. CloudFormation shows the schedule as DELETED; this is a known false positive. Confirm with `aws scheduler get-schedule`.
 
 ## 6. Who approves what
 
