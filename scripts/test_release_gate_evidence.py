@@ -5,7 +5,7 @@ import io
 import json
 from pathlib import Path
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 from urllib.error import HTTPError
 
 SOURCE = Path(__file__).resolve().parent / "require_release_ci.py"
@@ -215,8 +215,20 @@ class AmplifyTests(unittest.TestCase):
         return {"jobId": str(jobid), "status": status, "commitId": commit}
 
     def test_success(self):
-        got = gate.check_amplify(COMMIT, client=self.Client([self.job(5, "SUCCEED")]))
-        self.assertEqual(got, {"amplifyJobId": "5", "amplifyStatus": "SUCCEED"})
+        api = Mock()
+        api.get_alias.return_value = {"RoutingConfig": [{"DeploymentId": "abc", "Weight": 100}]}
+        api.get_deployment.return_value = {"DeploymentId": "abc", "Status": "SUCCEEDED",
+            "SourceConfig": {"GitSource": {"CommitId": COMMIT, "RepositoryUrl": "https://github.com/" + REPO}}}
+        got = gate.check_amplify(COMMIT, client=self.Client([self.job(5, "SUCCEED")]), gen3=api)
+        with self.assertRaises(gate.PendingEvidenceError):
+            gate.check_gen3(HEAD, api)
+        api.get_alias.return_value["RoutingConfig"][0]["Weight"] = 50
+        with self.assertRaises(gate.PendingEvidenceError):
+            gate.check_gen3(COMMIT, api)
+        api.get_alias.side_effect = RuntimeError
+        with self.assertRaises(gate.ReleaseGateError):
+            gate.check_gen3(COMMIT, api)
+        self.assertEqual(got, {"amplifyJobId": "5", "amplifyStatus": "SUCCEED", "gen3DeploymentId": "abc"})
 
     def test_failed_and_cancelled_block(self):
         for status in ("FAILED", "CANCELLED"):

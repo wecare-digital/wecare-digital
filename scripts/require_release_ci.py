@@ -198,8 +198,39 @@ def check_release(commit: str, *, read=_json) -> dict:
         raise ReleaseGateError(f"Required check '{CHECK}' is not green for pull request #{pr['number']} head")
     return {"commit": commit, "branch": BRANCH, "ci": "pull-request-check",
             "pullRequest": pr["number"], "headSha": head, "checkRunId": max(int(run["id"]) for run in required)}
+GEN3 = {"AppName": "wecare-digital", "EnvironmentName": "production"}
+
+
+def production_deployment(client, commit):
+    """Only accept one fully routed deployment from our GitHub repository."""
+    if not re.fullmatch(r"[a-f0-9]{40}", commit):
+        return None
+    alias = client.get_alias(**GEN3, AliasName="production")
+    routes = alias["RoutingConfig"]
+    if len(routes) != 1 or routes[0]["Weight"] != 100:
+        return None
+    deployment_id = routes[0]["DeploymentId"]
+    deployment = client.get_deployment(**GEN3, DeploymentId=deployment_id)
+    git = deployment.get("SourceConfig", {}).get("GitSource", {})
+    if (deployment["Status"] != "SUCCEEDED" or deployment["DeploymentId"] != deployment_id
+            or git.get("CommitId") != commit
+            or git.get("RepositoryUrl", "").removesuffix(".git") != "https://github.com/wecare-digital/wecare-digital"):
+        return None
+    return deployment_id
+
+
+def check_gen3(commit, client):
+    try:
+        active = production_deployment(client, commit)
+    except Exception as error:
+        raise ReleaseGateError(f"Gen 3 verification failed: {type(error).__name__}") from None
+    if not active:
+        raise PendingEvidenceError("Gen 3 production must route 100% to the exact successful revision")
+    return active
+
+
 AMPLIFY_PENDING = {"PENDING", "PROVISIONING", "RUNNING", "CANCELLING"}
-def check_amplify(commit: str, *, client=None) -> dict:
+def check_amplify(commit: str, *, client=None, gen3=None) -> dict:
     """Return evidence of a SUCCEED Amplify job for exactly this commit; raise otherwise."""
     if not re.fullmatch("[0-9a-f]{40}", commit):
         raise ReleaseGateError("A full lowercase Git commit SHA is required")
@@ -221,7 +252,12 @@ def check_amplify(commit: str, *, client=None) -> dict:
         raise PendingEvidenceError(f"Amplify job {job['jobId']} is {job.get('status')}")
     if job.get("status") != "SUCCEED":
         raise ReleaseGateError(f"Amplify job {job['jobId']} for {commit[:12]} ended {job.get('status')}")
-    return {"amplifyJobId": job["jobId"], "amplifyStatus": "SUCCEED"}
+    evidence = {"amplifyJobId": job["jobId"], "amplifyStatus": "SUCCEED"}
+    if gen3 is None:
+        import boto3
+        gen3 = boto3.client("amplifygen3", region_name=AMPLIFY_REGION)
+    evidence["gen3DeploymentId"] = check_gen3(commit, gen3)
+    return evidence
 def check_protected_ancestry(commit: str, root: Path, *, run=subprocess.run) -> dict:
     """Return evidence that `commit` is on the protected branch, read over Git (not the rate-limited API).
 

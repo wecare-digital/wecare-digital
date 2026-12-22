@@ -146,9 +146,50 @@ def refund(fp, purpose):
     except ClientError as exc:
         if exc.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
             raise
+GEN3 = {"AppName": "wecare-digital", "EnvironmentName": "production"}
+
+
+def production_deployment(client, commit):
+    """Only accept one fully routed deployment from our GitHub repository."""
+    if not re.fullmatch(r"[a-f0-9]{40}", commit):
+        return None
+    alias = client.get_alias(**GEN3, AliasName="production")
+    routes = alias["RoutingConfig"]
+    if len(routes) != 1 or routes[0]["Weight"] != 100:
+        return None
+    deployment_id = routes[0]["DeploymentId"]
+    deployment = client.get_deployment(**GEN3, DeploymentId=deployment_id)
+    git = deployment.get("SourceConfig", {}).get("GitSource", {})
+    if (deployment["Status"] != "SUCCEEDED" or deployment["DeploymentId"] != deployment_id
+            or git.get("CommitId") != commit
+            or git.get("RepositoryUrl", "").removesuffix(".git") != "https://github.com/wecare-digital/wecare-digital"):
+        return None
+    return deployment_id
+
+
+def monitor_gen3(client):
+    # Cover failures even if a later deployment already recovered between polls.
+    cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=24)
+    for page in client.get_paginator("list_deployments_for_environment").paginate(**GEN3):
+        for deployment in page["Deployments"]:
+            if deployment["Status"] != "FAILED" or deployment.get("EndedAt", deployment["CreatedAt"]) < cutoff:
+                continue
+            identifier = deployment["DeploymentId"]
+            key = {"claim": {"S": f"gen3/production/failed/{identifier}"}}
+            if ledger.get_item(TableName=RETRY_TABLE, Key=key, ConsistentRead=True).get("Item"):
+                continue
+            # Record only after SNS accepts it so a transient outage can be retried.
+            sns.publish(TopicArn=TOPIC, Subject="Amplify Gen 3 production deployment failed",
+                        Message=f"wecare-digital production deployment {identifier} failed.")
+            ledger.put_item(TableName=RETRY_TABLE, Item=key)
+
+
 def latest_successful_job():
     jobs = amplify.list_jobs(appId=APP, branchName=BRANCH, maxResults=10).get("jobSummaries", [])
-    return next((j for j in jobs if j.get("status") == "SUCCEED"), {})
+    done = next((j for j in jobs if j.get("status") == "SUCCEED"), {})
+    if done and production_deployment(boto3.client("amplifygen3"), done.get("commitId") or ""):
+        return done
+    return {}
 
 
 def current_build(build, commit, job_end):
@@ -316,4 +357,5 @@ def handler(event, _context):
     elif event.get("source") == "schedule":
         start_release("daily", str(latest_successful_job().get("commitId") or ""))
     elif event.get("source") == "reconcile":
+        monitor_gen3(boto3.client("amplifygen3"))
         reconcile()
