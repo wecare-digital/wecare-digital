@@ -118,7 +118,15 @@ def snapshot(graph_get: Callable, waba_id: str, retained_flow: Callable[[str], b
         if (str(flow.get('status') or '').upper() != 'PUBLISHED'
                 or (flow.get('validation_errors') or [])
                 or (flow.get('health_status') or {}).get('can_send_message') != 'AVAILABLE'):
-            raise ValueError('Meta Flow health/status is not AVAILABLE')
+            # Name the Flow and the observed enums so the dropped-event record is actionable.
+            # Only the numeric Flow ID and Meta status enums are included, never payloads.
+            raise ValueError(
+                'Meta Flow health/status is not AVAILABLE: flow=%s status=%s can_send_message=%s '
+                'validation_errors=%d' % (
+                    fid,
+                    str(flow.get('status') or 'MISSING')[:24],
+                    str((flow.get('health_status') or {}).get('can_send_message') or 'MISSING')[:24],
+                    len(flow.get('validation_errors') or [])))
         name = template.get('name')
         if not isinstance(name, str) or not name:
             raise ValueError('Approved Meta template has no name')
