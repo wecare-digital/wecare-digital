@@ -33,6 +33,23 @@ class FakeAWS:
         self.commit = COMMIT
         self.status = "FAILED"
 
+    def get_alias(self, **kw):
+        return {"RoutingConfig": [{"DeploymentId": "active", "Weight": 100}]}
+
+    def get_deployment(self, **kw):
+        return {"DeploymentId": "active", "Status": "SUCCEEDED",
+                "SourceConfig": {"GitSource": {"CommitId": self.done["commitId"],
+                    "RepositoryUrl": "https://github.com/wecare-digital/wecare-digital"}}}
+
+    def get_paginator(self, name):
+        return self
+
+    def paginate(self, **kw):
+        yield {"Deployments": getattr(self, "deployments", [])}
+
+    def get_item(self, **kw):
+        return {"Item": kw["Key"]} if kw["Key"]["claim"]["S"] in self.claims else {}
+
     def list_jobs(self, **kw):
         if kw.get("maxResults") != 1 and self.done is not None:
             return {"jobSummaries": [self.done]}
@@ -91,6 +108,21 @@ class RetryTests(unittest.TestCase):
         self.trigger = importlib.util.module_from_spec(spec)
         with patch.dict(sys.modules, {"boto3": boto, "botocore": botocore, "botocore.exceptions": errors}), patch.dict(os.environ, env):
             spec.loader.exec_module(self.trigger)
+
+    def test_gen3_failed_delivery_retries_then_deduplicates(self):
+        import datetime
+        self.aws.deployments = [{"DeploymentId": "abc", "Status": "FAILED",
+                                 "CreatedAt": datetime.datetime.now(datetime.timezone.utc)}]
+        with patch.object(self.aws, "publish", side_effect=RuntimeError), self.assertRaises(RuntimeError):
+            self.trigger.monitor_gen3(self.aws)
+        self.trigger.monitor_gen3(self.aws)
+        self.trigger.monitor_gen3(self.aws)
+        self.assertEqual(len(self.aws.alerts), 1)
+
+    def test_classic_success_cannot_override_split_gen3(self):
+        with patch.object(self.aws, "get_alias", return_value={"RoutingConfig": []}):
+            self.trigger.handler({"source": "schedule"}, None)
+            self.assertEqual(self.aws.started, [])
 
     def test_missing_job_type_cannot_repeat(self):
         self.trigger.maybe_retry("1")

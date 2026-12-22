@@ -669,7 +669,7 @@ def check_live_commit(commit: str, client) -> None:
         raise ReleaseGateError(f"Production frontend is {live[:12] or 'unknown'}, not {commit[:12]}; refusing to publish a different backend")
 def verify_live_frontend(commit: str) -> None:
     amplify = session.client("amplify")
-    evidence = check_amplify(commit, client=amplify)
+    evidence = check_amplify(commit, client=amplify, gen3=session.client("amplifygen3"))
     check_live_commit(commit, amplify)
     opener = urllib.request.build_opener(_NoRedirect())
     request = urllib.request.Request("https://wecare.digital/", headers={"Cache-Control": "no-cache"})
@@ -682,7 +682,7 @@ def verify_live_frontend(commit: str) -> None:
     build_id = json.loads("".join(parser.data)).get("buildId")
     if parser.count != 1 or not isinstance(build_id, str) or not BUILD_ID.fullmatch(build_id):
         raise ReleaseGateError("Production Home is missing its Next build data")
-    log(f"Frontend verified: Amplify job {evidence['amplifyJobId']} for {commit}; production Home served HTML")
+    log(f"Frontend verified: Gen 3 {evidence['gen3DeploymentId']}, classic job {evidence['amplifyJobId']} for {commit}; production Home served HTML")
 
 
 def main() -> int:

@@ -451,8 +451,6 @@
     },
     "wecare-seo-tools": {
       "ADMIN_MFA_REQUIRED": "true",
-      "AWS_AMPLIFY_APP_ID": "d22dm4b0jn71jw",
-      "AWS_AMPLIFY_BRANCH": "stack",
       "BLOG_SOURCE": "aws",
       "COGNITO_USER_POOL_ID": "us-east-1_cSx0RHCIR",
       "COST_MODE": "FREE",
