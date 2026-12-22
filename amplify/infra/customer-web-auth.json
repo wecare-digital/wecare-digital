@@ -149,7 +149,7 @@
         "FunctionName": {
           "Ref": "AWS::StackName"
         },
-        "Runtime": "python3.12",
+        "Runtime": "python3.15",
         "Architectures": [
           "x86_64"
         ],
@@ -206,7 +206,7 @@
           "Ref": "Function"
         },
         "Description": {
-          "Ref": "SourceSha256"
+          "Fn::Sub": "${SourceSha256} python3.15"
         }
       }
     },

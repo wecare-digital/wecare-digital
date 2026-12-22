@@ -323,7 +323,7 @@
       "DependsOn": "TriggerLogs",
       "Properties": {
         "FunctionName": "wecare-release-automation-trigger",
-        "Runtime": "python3.14",
+        "Runtime": "python3.15",
         "Handler": "index.handler",
         "Timeout": 60,
         "MemorySize": 128,
