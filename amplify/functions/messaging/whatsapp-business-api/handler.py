@@ -453,7 +453,23 @@ def _verify_current_draft_access(event: Dict, flow_id: str, params: Dict, body: 
     )
     if not isinstance(meta_flow, dict) or 'error' in meta_flow:
         return _resp(502, {'error': 'Could not verify Meta draft ownership'})
-    if not is_verified_draft(flow_id, meta_flow, str(WABA1_ID), str(META_APP_ID or '')):
+    # Meta clones can be unassociated with an app. App association is launch
+    # readiness, not permission to edit JSON. Prove ownership independently
+    # using the primary WABA's fresh Flow list for that narrow case.
+    waba_member = False
+    if meta_flow.get('application') is None:
+        listing = _list_flows(WABA1_ID)
+        if listing.get('statusCode') != 200:
+            return _resp(502, {'error': 'Could not verify draft membership in primary WABA'})
+        members = json.loads(listing['body']).get('flows', [])
+        waba_member = any(
+            str(row.get('id') or '') == flow_id
+            and row.get('name') == meta_flow.get('name')
+            and row.get('status') == 'DRAFT'
+            for row in members if isinstance(row, dict)
+        )
+    if not is_verified_draft(flow_id, meta_flow, str(WABA1_ID), str(META_APP_ID or ''),
+                             waba_member=waba_member):
         return _resp(403, {'error': 'Not the approved current draft in Meta'})
     return None
 
