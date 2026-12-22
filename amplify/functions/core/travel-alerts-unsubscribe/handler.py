@@ -8,7 +8,7 @@ the feature flag. The token is "<emailKey>.<alertId>.<mac>", where mac is an HMA
 alert id under the secret wecare/travel-alerts-pepper, so any mail can carry the link without the
 table holding the token. A valid token turns the row into a tombstone: address, search and
 threshold are removed; the consent record (version, timestamp) stays, keyed by a keyed hash, until TTL.
-Design: docs/design/travel-price-alerts.md. Only handler.py is packaged: stdlib plus boto3.
+Only handler.py is packaged: stdlib plus boto3.
 """
 import base64
 import datetime as dt

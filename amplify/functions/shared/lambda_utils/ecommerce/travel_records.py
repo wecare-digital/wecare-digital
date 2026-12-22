@@ -13,6 +13,13 @@ import uuid
 from urllib.parse import parse_qs
 
 from botocore.exceptions import ClientError
+try:
+    from lambda_utils.ecommerce.reference_ids import derived_reference, valid_uuid
+except ImportError:  # loaded by path in offline contract tests
+    import importlib.util as _u, pathlib as _p
+    _s = _u.spec_from_file_location("reference_ids", _p.Path(__file__).with_name("reference_ids.py"))
+    _m = _u.module_from_spec(_s); _s.loader.exec_module(_m)
+    derived_reference, valid_uuid = _m.derived_reference, _m.valid_uuid
 
 TABLE_NAME = "stack-wecare-digital-TravelCommerce"
 PREFERENCES = {"This itinerary", "Similar flights on the same dates"}
@@ -22,11 +29,6 @@ ITINERARY_FIELDS = {"origins", "destinations", "dates", "adults", "children", "i
 SEARCH_RETENTION_DAYS = 90
 
 
-def valid_uuid(value):
-    try:
-        return isinstance(value, str) and str(uuid.UUID(value)) == value
-    except (ValueError, TypeError):
-        return False
 
 
 def _time(reference):
@@ -92,7 +94,7 @@ def request_booking(table, customer_id, search_id, offer_index, preference):
     if not 0 <= offer_index < len(offers):
         raise ValueError("offer unavailable")
     # Same search, same selection and same preference is one customer request, even on retry.
-    reference = str(uuid.uuid5(uuid.UUID(search_id), f"booking:{offer_index}:{preference}"))
+    reference = derived_reference(search_id, "booking", offer_index, preference)
     created, sort = _time(reference)
     row = {"referenceId": reference, "flightSearchId": search_id, "customerId": customer_id,
            "kind": "booking_request", "channel": "website", "createdAt": created, "createdKey": sort,

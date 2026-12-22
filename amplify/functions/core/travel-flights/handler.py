@@ -960,6 +960,7 @@ def _record_route(event, path, method):
     """Dedicated authenticated POST search/request and read-only records routes."""
     from lambda_utils.customer_auth import authenticate, CustomerNotAuthenticated
     from lambda_utils.ecommerce import travel_records as records
+    from lambda_utils.ecommerce.reference_ids import new_reference
     table = boto3.resource("dynamodb", region_name=REGION).Table(records.TABLE_NAME)
     try:
         if path.endswith("/travel/staff-records"):
@@ -990,7 +991,7 @@ def _record_route(event, path, method):
                            "infants_with_seat", "travel_class", "currency", "locale", "platform"} or not all(isinstance(v, str) for v in body.values()):
                 raise BadRequest("Invalid search fields")
             query = _flight_query(body)
-            event = {**event, "queryStringParameters": {**body, "tfl_id": str(uuid.uuid4())}}
+            event = {**event, "queryStringParameters": {**body, "tfl_id": new_reference()}}
             reply = _flights(event)
             if reply["statusCode"] != 200:
                 return reply
