@@ -1,10 +1,15 @@
 /** Distinguish immutable PR exports from a deliberately live observation. */
 export const canonicalOrigin = new URL('https://wecare.digital/');
 export const snapshotOrigin = new URL('https://127.0.0.1:4173/');
+/** A pre-cut-over front-door hostname, e.g. https://gen3.wecare.digital/ (docs/runbooks/gen3-cutover.md).
+ * Opt-in through PUBLIC_QA_FRONT_DOOR_ORIGIN, exact https://<label>.wecare.digital/ only, never with a snapshot. */
+const frontDoorOrigin = /^https:\/\/[a-z0-9-]+\.wecare\.digital\/$/.test(process.env.PUBLIC_QA_FRONT_DOOR_ORIGIN || '')
+  ? new URL(process.env.PUBLIC_QA_FRONT_DOOR_ORIGIN) : null;
 export function qaOrigin() {
   const snapshot = process.env.PUBLIC_QA_SNAPSHOT === '1';
   const origin = new URL(process.env.PUBLIC_QA_BASE || canonicalOrigin.href);
-  if (origin.href !== (snapshot ? snapshotOrigin.href : canonicalOrigin.href)) {
+  const approved = snapshot ? [snapshotOrigin.href] : [canonicalOrigin.href, ...(frontDoorOrigin ? [frontDoorOrigin.href] : [])];
+  if (!approved.includes(origin.href)) {
     throw new Error('Use only the approved public origin or the fixed loopback snapshot.');
   }
   return {origin, snapshot};

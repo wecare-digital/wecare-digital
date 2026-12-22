@@ -1,0 +1,456 @@
+#!/usr/bin/env python3
+"""Generate amplify/infra/gen3-front-door.json from customHttp.yml and the classic Amplify rules.
+
+The CloudFront front door in front of the Amplify Gen 3 site reproduces what the classic
+Amplify Hosting app (d22dm4b0jn71jw) does with its customRules and customHttp.yml:
+
+  * /api/*  -> API Gateway zllr9lrg7j stage prod, `/api` stripped        (classic: /api/<*> -> /prod/<*>)
+  * /r/*    -> API Gateway zllr9lrg7j stage prod, path kept              (classic: /r/<*>   -> /prod/r/<*>)
+  * /auth/state and /auth/step -> API Gateway rcjr7v32bd ($default)      (classic: exact rewrites)
+  * /get/*  -> CloudFront d1kf2rchz7yras, `/get` stripped                (classic: /get/<*> -> /<*>)
+  * 4 x 301 redirects, slash-less path -> 301 to the slash form, unknown path -> HTML 404 page
+  * the security headers of customHttp.yml, per path
+
+Usage: python3 tools/gen3-front-door/generate.py > amplify/infra/gen3-front-door.json
+       python3 tools/gen3-front-door/generate.py --check   (fails when the committed template drifted)
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "amplify/infra/gen3-front-door.json"
+
+REDIRECTS = {
+    "/dastavez/drafting/": "/dastavez/legal/drafting/",
+    "/dastavez/drafting": "/dastavez/legal/drafting/",
+    "/dastavez/legal-reference/": "/dastavez/legal/case-law/",
+    "/dastavez/legal-reference": "/dastavez/legal/case-law/",
+}
+SECURITY_KEYS = ("X-Frame-Options", "X-Content-Type-Options", "Referrer-Policy", "Permissions-Policy",
+                 "Strict-Transport-Security", "Content-Security-Policy", "Content-Security-Policy-Report-Only")
+# Amplify answers this unextensioned file with a slash redirect and a JSON content type; keep that.
+JSON_REDIRECT = "/.well-known/apple-app-site-association"
+API_STAGE = "/prod"
+
+
+def rules() -> list[dict]:
+    return yaml.safe_load((ROOT / "customHttp.yml").read_text())["customHeaders"]
+
+
+def headers_of(rule: dict) -> dict[str, str]:
+    return {h["key"]: h["value"] for h in rule["headers"]}
+
+
+def glob_regex(pattern: str) -> str:
+    """Amplify glob: `**/` any depth, `**` anything, `*` anything except `/`."""
+    out, i = "", 0
+    while i < len(pattern):
+        if pattern.startswith("**/", i):
+            out += "(?:.*/)?"
+            i += 3
+        elif pattern.startswith("**", i):
+            out += ".*"
+            i += 2
+        elif pattern[i] == "*":
+            out += "[^/]*"
+            i += 1
+        else:
+            out += re.escape(pattern[i])
+            i += 1
+    return "^" + out + "$"
+
+
+def cache_rules(rs: list[dict]) -> list[list[str]]:
+    """Ordered [regex, Cache-Control] pairs; the last match wins, as in customHttp.yml.
+
+    Adjacent rules with the same value are merged into one alternation (the 25 page-section rules), which
+    keeps the CloudFront Function under its 10 KB limit without changing which rule wins.
+    """
+    out: list[list[str]] = []
+    for r in rs:
+        h = headers_of(r)
+        if "Cache-Control" not in h:
+            continue
+        rx = glob_regex(r["pattern"])
+        if out and out[-1][1] == h["Cache-Control"]:
+            out[-1][0] += "|" + rx
+        else:
+            out.append([rx, h["Cache-Control"]])
+    return out
+
+
+def variant(rs: list[dict], pattern: str) -> dict[str, str]:
+    rule = next(r for r in rs if r["pattern"] == pattern)
+    return {k: v for k, v in headers_of(rule).items() if k in SECURITY_KEYS}
+
+
+def rhp(name: str, comment: str, h: dict[str, str]) -> dict:
+    """Response headers policy with every header that fits in CloudFront's limits.
+
+    HSTS is `max-age=N` only, so no includeSubDomains or preload. CloudFront refuses a Content-Security-Policy
+    over 1783 bytes (service quota L-E9944CCE) and the live CSP is 1846, so the two CSP headers are set by the
+    CloudFront Functions below (CSP_PRELUDE) until that quota is raised; then SecurityHeaders can carry the
+    default CSP and the functions only the path variants.
+    """
+    hsts = int(re.fullmatch(r"max-age=(\d+)", h["Strict-Transport-Security"]).group(1))
+    return {
+        "Type": "AWS::CloudFront::ResponseHeadersPolicy",
+        "Properties": {"ResponseHeadersPolicyConfig": {
+            "Name": {"Fn::Sub": "${AWS::StackName}-" + name}, "Comment": comment,
+            "SecurityHeadersConfig": {
+                "ContentTypeOptions": {"Override": True},
+                "FrameOptions": {"FrameOption": h["X-Frame-Options"], "Override": True},
+                "ReferrerPolicy": {"ReferrerPolicy": h["Referrer-Policy"], "Override": True},
+                "StrictTransportSecurity": {"AccessControlMaxAgeSec": hsts, "IncludeSubdomains": False,
+                                            "Preload": False, "Override": True},
+            },
+            "CustomHeadersConfig": {"Items": [
+                {"Header": "Permissions-Policy", "Value": h["Permissions-Policy"], "Override": True},
+            ]},
+        }},
+    }
+
+
+# Shared by the request function (generated redirects) and the response functions. %(...)s are JSON literals.
+CSP_PRELUDE = r"""var CSP = %(csp)s;
+var CSP_RO = %(csp_ro)s;
+var CSP_BY_NAME = %(by_name)s;
+var CSP_VARIANTS = %(variants)s;
+var PLAIN = %(plain)s;
+function cspFor(uri) {
+  for (var i = 0; i < CSP_VARIANTS.length; i++) { if (new RegExp(CSP_VARIANTS[i][0]).test(uri)) { return CSP_BY_NAME[CSP_VARIANTS[i][1]]; } }
+  return CSP;
+}
+function setSecurity(headers, uri) {
+  headers['content-security-policy'] = { value: cspFor(uri) };
+  headers['content-security-policy-report-only'] = { value: CSP_RO };
+  for (var k in PLAIN) { headers[k] = { value: PLAIN[k] }; }
+}
+"""
+
+
+REQUEST_FUNCTION = r"""var REDIRECTS = %(redirects)s;
+function qs(request) {
+  var parts = [];
+  for (var k in request.querystring) {
+    var e = request.querystring[k];
+    if (e.multiValue) { for (var i = 0; i < e.multiValue.length; i++) { parts.push(k + '=' + e.multiValue[i].value); } }
+    else { parts.push(e.value === '' ? k : k + '=' + e.value); }
+  }
+  return parts.length ? '?' + parts.join('&') : '';
+}
+function redirect(location, json, uri) {
+  var h = { location: { value: location } };
+  setSecurity(h, uri);
+  if (json) { h['content-type'] = { value: 'application/json' }; }
+  return { statusCode: 301, statusDescription: 'Moved Permanently', headers: h };
+}
+function handler(event) {
+  var request = event.request;
+  var uri = request.uri;
+  if (REDIRECTS[uri]) { return redirect(REDIRECTS[uri] + qs(request), false, uri); }
+  if (uri.charAt(uri.length - 1) !== '/' && uri.substring(uri.lastIndexOf('/') + 1).indexOf('.') === -1) {
+    return redirect(uri + '/' + qs(request), uri === '%(json)s', uri);
+  }
+  return request;
+}
+"""
+
+# Proxied requests. Several Lambdas (website-auth, customer-web-auth, site-language, travel-*) accept only the Origin
+# https://wecare.digital, which a test hostname cannot send. While Hostname differs from the production host, this
+# function presents the production Origin/Referer to the API origin so the real handlers run unchanged. At cut-over
+# (Hostname == wecare.digital) the parameter is empty and the function only strips the /api prefix.
+PROXY_FUNCTION = r"""var VIEWER = '${Hostname}';
+var PRESENT_AS = '${ViewerOriginRewrite}';
+function handler(event) {
+  var request = event.request;
+  request.uri = request.uri.replace(/^\/api(\/|$)/, '/') || '/';
+  if (PRESENT_AS) {
+    var h = request.headers;
+    if (h.origin && h.origin.value === 'https://' + VIEWER) { h.origin = { value: PRESENT_AS }; }
+    if (h.referer && h.referer.value.indexOf('https://' + VIEWER) === 0) {
+      h.referer = { value: PRESENT_AS + h.referer.value.substring(('https://' + VIEWER).length) };
+    }
+  }
+  return request;
+}
+"""
+
+STRIP_FUNCTION = r"""function handler(event) {
+  var request = event.request;
+  request.uri = request.uri.replace(/^\/%(prefix)s(\/|$)/, '/') || '/';
+  return request;
+}
+"""
+
+# Report-Only CSP goes on every response. Cache-Control exists only on 200 responses of existing files (404s and redirects carry none),
+# and the last matching rule wins, as with the Amplify customHeaders it replaces.
+RESPONSE_FUNCTION = r"""var RULES = %(rules)s;
+function handler(event) {
+  var response = event.response;
+  setSecurity(response.headers, event.request.uri);
+  if (response.statusCode !== 200) { return response; }
+  var uri = event.request.uri;
+  var value = null;
+  for (var i = 0; i < RULES.length; i++) {
+    if (new RegExp(RULES[i][0]).test(uri)) { value = RULES[i][1]; }
+  }
+  if (value !== null) { response.headers['cache-control'] = { value: value }; }
+  return response;
+}
+"""
+
+NOT_FOUND_CODE = '''import os
+import time
+import urllib.request
+
+ORIGIN = os.environ["SITE_ORIGIN"]
+# CloudFront Functions do not run on origin 4xx responses, so this 404 carries the site's own headers.
+HEADERS = %(headers)s
+_cache = {"at": 0.0, "body": None}
+
+
+def _page():
+    now = time.time()
+    if _cache["body"] is None or now - _cache["at"] > 60:
+        request = urllib.request.Request("https://" + ORIGIN + "/404.html", headers={"User-Agent": "wecare-gen3-404/1"})
+        with urllib.request.urlopen(request, timeout=5) as response:
+            _cache["body"] = response.read().decode("utf-8")
+        _cache["at"] = now
+    return _cache["body"]
+
+
+def handler(event, context):
+    try:
+        body = _page()
+    except Exception:
+        body = "<!DOCTYPE html><title>Not found</title><h1>Not found</h1>"
+    return {"statusCode": 404, "headers": {"content-type": "text/html", **HEADERS}, "body": body}
+'''
+
+
+def build() -> dict:
+    rs = rules()
+    base = {k: v for k, v in headers_of(rs[0]).items() if k in SECURITY_KEYS}
+    nano = variant(rs, "/atmos/nano-climate*")
+    asset = variant(rs, "/_next/static/**/*")
+    for pattern in ("/fonts/InterVariable-4.1.woff2", "/vendor/global-public.*.css"):
+        assert variant(rs, pattern) == asset, pattern
+    assert variant(rs, "/nano-climate-globe.html") == nano
+    # Everything except the CSP must equal the base set for the variants to be a pure CSP swap.
+    for v in (nano, asset):
+        assert {k: x for k, x in v.items() if not k.startswith("Content-Security")} == \
+               {k: x for k, x in base.items() if not k.startswith("Content-Security")}
+    by_name = {"nano": nano["Content-Security-Policy"], "asset": asset["Content-Security-Policy"]}
+    variants = [[glob_regex("/atmos/nano-climate*") + "|" + glob_regex("/nano-climate-globe.html"), "nano"],
+                ["|".join(glob_regex(p) for p in (
+                    "/_next/static/**/*", "/fonts/InterVariable-4.1.woff2",
+                    "/fonts/MaterialSymbolsRounded-v392-95258bc5.woff2", "/vendor/global-public.*.css")), "asset"]]
+    plain = {k.lower(): v for k, v in base.items() if not k.startswith("Content-Security")}
+    prelude = lambda v: CSP_PRELUDE % {"csp": json.dumps(base["Content-Security-Policy"]),  # noqa: E731
+                                       "csp_ro": json.dumps(base["Content-Security-Policy-Report-Only"]),
+                                       "by_name": json.dumps({n: by_name[n] for _, n in v}),
+                                       "variants": json.dumps(v), "plain": json.dumps(plain)}
+    fn = lambda name, comment, code: {  # noqa: E731
+        "Type": "AWS::CloudFront::Function",
+        "Properties": {"Name": {"Fn::Sub": "${AWS::StackName}-" + name}, "AutoPublish": True,
+                       "FunctionConfig": {"Comment": comment, "Runtime": "cloudfront-js-2.0"}, "FunctionCode": code}}
+    response_rules = cache_rules(rs)
+    get_rules = [[r"^(/get)?/o/(?:.*/)?[^/]*$", "public, max-age=86400, stale-while-revalidate=604800"]]
+    default_cc = headers_of(rs[0])["Cache-Control"]
+    get_rules.insert(0, [r"^.*$", default_cc])
+    resources: dict = {
+        "SecurityHeaders": rhp("security", "customHttp.yml XFO, XCTO, Referrer, Permissions, HSTS (CSP pair: CloudFront Functions)", base),
+        "HtmlCachePolicy": {"Type": "AWS::CloudFront::CachePolicy", "Properties": {"CachePolicyConfig": {
+            "Name": {"Fn::Sub": "${AWS::StackName}-html"},
+            "Comment": "Pages: at most 1 s at the edge so a Gen 3 deploy is visible at once; Gen 3 has its own CDN",
+            "MinTTL": 0, "DefaultTTL": 0, "MaxTTL": 1,
+            "ParametersInCacheKeyAndForwardedToOrigin": {"EnableAcceptEncodingGzip": True, "EnableAcceptEncodingBrotli": True,
+                                     "HeadersConfig": {"HeaderBehavior": "none"},
+                                     "CookiesConfig": {"CookieBehavior": "none"},
+                                     "QueryStringsConfig": {"QueryStringBehavior": "none"}}}}},
+        "StaticCachePolicy": {"Type": "AWS::CloudFront::CachePolicy", "Properties": {"CachePolicyConfig": {
+            "Name": {"Fn::Sub": "${AWS::StackName}-static"},
+            "Comment": "Content-hashed /_next/static files: cache for the life of the object",
+            "MinTTL": 1, "DefaultTTL": 86400, "MaxTTL": 31536000,
+            "ParametersInCacheKeyAndForwardedToOrigin": {"EnableAcceptEncodingGzip": True, "EnableAcceptEncodingBrotli": True,
+                                     "HeadersConfig": {"HeaderBehavior": "none"},
+                                     "CookiesConfig": {"CookieBehavior": "none"},
+                                     "QueryStringsConfig": {"QueryStringBehavior": "none"}}}}},
+        "SiteRequestFunction": fn("site-request", "Slash redirect and the four dastavez 301s",
+                                  prelude(variants) + REQUEST_FUNCTION % {"redirects": json.dumps(REDIRECTS), "json": JSON_REDIRECT}),
+        "ProxyRequestFunction": {**fn("proxy-request", "Strip /api; test host presents the production Origin to the API", {"Fn::Sub": PROXY_FUNCTION})},
+        "GetStripFunction": fn("get-strip", "/get/<*> -> /<*>", STRIP_FUNCTION % {"prefix": "get"}),
+        "SiteResponseFunction": fn("site-response", "Per-path Cache-Control from customHttp.yml (200 only)",
+                                  prelude(variants) + RESPONSE_FUNCTION % {"rules": json.dumps(response_rules)}),
+        "GetResponseFunction": fn("get-response", "Cache-Control for /get/* (200 only)",
+                                  prelude([]) + RESPONSE_FUNCTION % {"rules": json.dumps(get_rules)}),
+        "ApiResponseFunction": fn("api-response", "CSP pair and default Cache-Control on proxied API responses",
+                                  prelude([]) + RESPONSE_FUNCTION % {"rules": json.dumps([[r"^.*$", default_cc]])}),
+        "NotFoundLogs": {"Type": "AWS::Logs::LogGroup", "Properties": {
+            "LogGroupName": {"Fn::Sub": "/aws/lambda/${AWS::StackName}-not-found"}, "RetentionInDays": 14}},
+        "NotFoundRole": {"Type": "AWS::IAM::Role", "Properties": {
+            "AssumeRolePolicyDocument": {"Version": "2012-10-17", "Statement": [{
+                "Effect": "Allow", "Principal": {"Service": "lambda.amazonaws.com"}, "Action": "sts:AssumeRole"}]},
+            "Policies": [{"PolicyName": "logs", "PolicyDocument": {"Version": "2012-10-17", "Statement": [{
+                "Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+                "Resource": {"Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AWS::StackName}-not-found:*"}}]}}]}},
+        "NotFoundFunction": {"Type": "AWS::Lambda::Function", "DependsOn": ["NotFoundLogs"], "Properties": {
+            "FunctionName": {"Fn::Sub": "${AWS::StackName}-not-found"},
+            "Description": "Serves the site's own 404.html with status 404 and the site headers when the site origin has no such path",
+            "Runtime": "python3.14", "Handler": "index.handler", "MemorySize": 128, "Timeout": 10,
+            "Role": {"Fn::GetAtt": ["NotFoundRole", "Arn"]},
+            "Environment": {"Variables": {"SITE_ORIGIN": {"Ref": "SiteOriginDomain"}}},
+            "Code": {"ZipFile": NOT_FOUND_CODE % {"headers": json.dumps(
+                {**plain, "content-security-policy": base["Content-Security-Policy"],
+                 "content-security-policy-report-only": base["Content-Security-Policy-Report-Only"]}, indent=4)}}}},
+        "NotFoundUrl": {"Type": "AWS::Lambda::Url", "Properties": {
+            "TargetFunctionArn": {"Fn::GetAtt": ["NotFoundFunction", "Arn"]}, "AuthType": "AWS_IAM"}},
+        "NotFoundAccessControl": {"Type": "AWS::CloudFront::OriginAccessControl", "Properties": {
+            "OriginAccessControlConfig": {"Name": {"Fn::Sub": "${AWS::StackName}-not-found"},
+                                          "OriginAccessControlOriginType": "lambda",
+                                          "SigningBehavior": "always", "SigningProtocol": "sigv4"}}},
+        "NotFoundInvokeUrl": {"Type": "AWS::Lambda::Permission", "Properties": {
+            "FunctionName": {"Ref": "NotFoundFunction"}, "Action": "lambda:InvokeFunctionUrl",
+            "Principal": "cloudfront.amazonaws.com", "FunctionUrlAuthType": "AWS_IAM",
+            "SourceArn": {"Fn::Sub": "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}"}}},
+        "NotFoundInvoke": {"Type": "AWS::Lambda::Permission", "Properties": {
+            "FunctionName": {"Ref": "NotFoundFunction"}, "Action": "lambda:InvokeFunction",
+            "Principal": "cloudfront.amazonaws.com",
+            "SourceArn": {"Fn::Sub": "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}"}}},
+    }
+
+    # CloudFront rate-limits function creation: create them one at a time.
+    chain = [k for k, v in resources.items() if v["Type"] == "AWS::CloudFront::Function"]
+    for earlier, later in zip(chain, chain[1:]):
+        resources[later]["DependsOn"] = [earlier]
+
+    caching_disabled = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"  # Managed-CachingDisabled
+    all_viewer_except_host = "b689b0a8-53d0-40ab-baf2-68738e2966ac"  # Managed-AllViewerExceptHostHeader
+    all_methods = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+    fn_assoc = lambda event, name: {"EventType": event, "FunctionARN": {"Fn::GetAtt": [name, "FunctionARN"]}}  # noqa: E731
+
+    def proxy(path: str, origin: str, strip: str | None = None, response: str | None = None) -> dict:
+        associations = []
+        if strip:
+            associations.append(fn_assoc("viewer-request", strip))
+        if response:
+            associations.append(fn_assoc("viewer-response", response))
+        b = {"PathPattern": path, "TargetOriginId": origin, "ViewerProtocolPolicy": "redirect-to-https",
+             "AllowedMethods": all_methods, "CachedMethods": ["GET", "HEAD", "OPTIONS"], "Compress": True,
+             "CachePolicyId": caching_disabled, "OriginRequestPolicyId": all_viewer_except_host,
+             "ResponseHeadersPolicyId": {"Ref": "SecurityHeaders"}}
+        if associations:
+            b["FunctionAssociations"] = associations
+        return b
+
+    def site(path: str | None, headers: str, cache: str = "HtmlCachePolicy") -> dict:
+        b = {"TargetOriginId": "site", "ViewerProtocolPolicy": "redirect-to-https",
+             "AllowedMethods": ["GET", "HEAD", "OPTIONS"], "CachedMethods": ["GET", "HEAD"], "Compress": True,
+             "CachePolicyId": {"Ref": cache}, "ResponseHeadersPolicyId": {"Ref": headers},
+             "FunctionAssociations": [fn_assoc("viewer-request", "SiteRequestFunction"),
+                                      fn_assoc("viewer-response", "SiteResponseFunction")]}
+        if path:
+            b["PathPattern"] = path
+        return b
+
+    behaviors = [
+        proxy("/api/*", "api", strip="ProxyRequestFunction", response="ApiResponseFunction"),
+        proxy("/r/*", "api", strip="ProxyRequestFunction", response="ApiResponseFunction"),
+        proxy("/auth/state", "auth", strip="ProxyRequestFunction", response="ApiResponseFunction"),
+        proxy("/auth/step", "auth", strip="ProxyRequestFunction", response="ApiResponseFunction"),
+        proxy("/get/*", "get", strip="GetStripFunction", response="GetResponseFunction"),
+        site("/_next/static/*", "SecurityHeaders", "StaticCachePolicy"),
+    ]
+    api_origin = lambda oid, domain, path="": {  # noqa: E731
+        "Id": oid, "DomainName": domain, **({"OriginPath": path} if path else {}),
+        "CustomOriginConfig": {"OriginProtocolPolicy": "https-only", "OriginSSLProtocols": ["TLSv1.2"],
+                               "OriginReadTimeout": 30}}
+    resources["Distribution"] = {"Type": "AWS::CloudFront::Distribution", "Properties": {"DistributionConfig": {
+        "Enabled": True, "Comment": {"Fn::Sub": "WECARE.DIGITAL Gen 3 front door (${Hostname})"},
+        "Aliases": {"Fn::If": ["Attach", [{"Ref": "Hostname"}], {"Ref": "AWS::NoValue"}]}, "IPV6Enabled": True, "HttpVersion": "http2and3", "PriceClass": "PriceClass_200",
+        "ViewerCertificate": {"Fn::If": ["Attach",
+            {"AcmCertificateArn": {"Ref": "CertificateArn"}, "SslSupportMethod": "sni-only", "MinimumProtocolVersion": "TLSv1.2_2021"},
+            {"CloudFrontDefaultCertificate": True}]},
+        "Origins": [
+            api_origin("gen3", {"Ref": "SiteOriginDomain"}),
+            api_origin("api", "zllr9lrg7j.execute-api.us-east-1.amazonaws.com", API_STAGE),
+            api_origin("auth", "rcjr7v32bd.execute-api.us-east-1.amazonaws.com"),
+            api_origin("get", "d1kf2rchz7yras.cloudfront.net"),
+            {"Id": "notfound", "DomainName": {"Fn::Select": [2, {"Fn::Split": ["/", {"Fn::GetAtt": ["NotFoundUrl", "FunctionUrl"]}]}]},
+             "OriginAccessControlId": {"Fn::GetAtt": ["NotFoundAccessControl", "Id"]},
+             "CustomOriginConfig": {"OriginProtocolPolicy": "https-only", "OriginSSLProtocols": ["TLSv1.2"]}},
+        ],
+        "OriginGroups": {"Quantity": 1, "Items": [{
+            "Id": "site", "FailoverCriteria": {"StatusCodes": {"Quantity": 1, "Items": [404]}},
+            "Members": {"Quantity": 2, "Items": [{"OriginId": "gen3"}, {"OriginId": "notfound"}]}}]},
+        "DefaultCacheBehavior": site(None, "SecurityHeaders"),
+        "CacheBehaviors": behaviors,
+    }}}
+    resources["Dns"] = {"Type": "AWS::Route53::RecordSetGroup", "Properties": {
+        "HostedZoneId": {"Ref": "HostedZoneId"}, "RecordSets": [
+            {"Name": {"Ref": "Hostname"}, "Type": t, "AliasTarget": {
+                "HostedZoneId": "Z2FDTNDATAQYW2", "DNSName": {"Fn::GetAtt": ["Distribution", "DomainName"]},
+                "EvaluateTargetHealth": False}} for t in ("A", "AAAA")]}}
+    resources["Dns"]["Condition"] = "CreateDns"
+
+    return {
+        "AWSTemplateFormatVersion": "2010-09-09",
+        "Description": ("WECARE.DIGITAL Amplify Gen 3 front door: CloudFront in front of the Gen 3 site that proxies /api, /r, "
+                        "/auth and /get like classic Amplify Hosting and serves the customHttp.yml headers. "
+                        "Generated by tools/gen3-front-door/generate.py; do not edit by hand."),
+        "Parameters": {
+            "Hostname": {"Type": "String", "Default": "gen3.wecare.digital",
+                         "Description": "Viewer hostname. Test: gen3.wecare.digital. Production cut-over is documented in docs/runbooks/gen3-cutover.md.",
+                         "AllowedPattern": "^([a-z0-9-]+\\.)?wecare\\.digital$"},
+            "SiteOriginDomain": {"Type": "String", "Description": ("Site origin host, no scheme. Gen 3 leader, e.g. preview-7dgj--wecare-digital.amplify.app "
+                                                 "(production: wecare-digital.amplify.app). Rollback to classic Amplify Hosting: "
+                                                 "wecare-digital.d22dm4b0jn71jw.amplifyapp.com."),
+                                 "AllowedPattern": "^[a-z0-9.-]+\\.(amplify\\.app|amplifyapp\\.com)$"},
+            "CertificateArn": {"Type": "String",
+                               "Default": "arn:aws:acm:us-east-1:775261844268:certificate/f75d0db0-d476-443a-b787-96c4931862d2",
+                               "Description": "Existing us-east-1 ACM certificate covering wecare.digital and *.wecare.digital (DNS validated in Route 53).",
+                               "AllowedPattern": "^arn:aws:acm:us-east-1:[0-9]{12}:certificate/[0-9a-f-]+$"},
+            "HostedZoneId": {"Type": "AWS::Route53::HostedZone::Id", "Default": "Z03939753QJGZ6ZD6BXO8",
+                             "Description": "Public hosted zone for wecare.digital. Only the Hostname record is written."},
+            "ViewerOriginRewrite": {"Type": "String", "Default": "https://wecare.digital",
+                                    "Description": "Origin/Referer the proxied API sees. Empty at cut-over, when Hostname is wecare.digital itself."},
+            "AttachAlias": {"Type": "String", "Default": "true", "AllowedValues": ["true", "false"],
+                            "Description": "false builds the distribution without the alias or certificate, reachable on its *.cloudfront.net name. Use it to pre-stage the production hostname while classic Amplify still owns the alias."},
+            "CreateDnsRecord": {"Type": "String", "Default": "true", "AllowedValues": ["true", "false"],
+                                "Description": "false: never write the Route 53 record (the apex already has one; the cut-over runbook UPSERTs it)."},
+        },
+        "Conditions": {
+            "Attach": {"Fn::Equals": [{"Ref": "AttachAlias"}, "true"]},
+            "CreateDns": {"Fn::And": [{"Fn::Equals": [{"Ref": "CreateDnsRecord"}, "true"]},
+                                      {"Fn::Equals": [{"Ref": "AttachAlias"}, "true"]}]},
+        },
+        "Resources": resources,
+        "Outputs": {
+            "DistributionId": {"Value": {"Ref": "Distribution"}},
+            "DistributionDomain": {"Value": {"Fn::GetAtt": ["Distribution", "DomainName"]}},
+            "TestUrl": {"Value": {"Fn::Sub": "https://${Hostname}/"}},
+        },
+    }
+
+
+def main() -> int:
+    text = json.dumps(build(), indent=2, ensure_ascii=False) + "\n"
+    if "--check" in sys.argv:
+        if not OUT.exists() or OUT.read_text() != text:
+            print("amplify/infra/gen3-front-door.json differs from the generator output", file=sys.stderr)
+            return 1
+        print("gen3-front-door.json matches generator and customHttp.yml")
+        return 0
+    sys.stdout.write(text)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
