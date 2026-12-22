@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/router';
 import { API_BASE } from '../config/constants';
 import { searchReference } from '../lib/searchReference';
 import { customerSearchAccess } from '../lib/customerSearchAccess';
@@ -244,6 +245,7 @@ async function resolveCode( iata: string ): Promise<Place | null> {
 }
 
 export default function FlightSearch( { planningHref, allowLinkedSearch = true }: { planningHref?: string; allowLinkedSearch?: boolean } = {} ) {
+  const router = useRouter();
   const [ trip, setTrip ] = useState<TripType>( 'return' );
   const [ legs, setLegs ] = useState<Leg[]>( [ blankLeg() ] );
   const [ returnDate, setReturnDate ] = useState( '' );
@@ -330,7 +332,9 @@ export default function FlightSearch( { planningHref, allowLinkedSearch = true }
     const itinerary: ShareSearch = { trip: snap.trip, legs: snap.legs.map( leg => ( { from: code( leg.from! ), to: code( leg.to! ), date: leg.date } ) ), returnDate: snap.returnDate, adults: Number( snap.adults ), children: Number( snap.children ), infants: Number( snap.infants ), infantSeats: Number( snap.infantSeats ), cabin: snap.cabin };
     const signIn = () => {
       saveFlightResume( itinerary, snap.currency );
-      window.location.assign( '/auth/?return=%2Felsewhere%2Fflight%2F' );
+      void router.push( '/auth/?return=%2Felsewhere%2Fflight%2F' ).catch( () => {
+        fail( 'Could not open sign-in. Please try again.' );
+      } );
     };
     try {
       const access = await customerSearchAccess();
