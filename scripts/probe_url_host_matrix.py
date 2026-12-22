@@ -28,7 +28,7 @@ both are probed.
 
 CURRENT POLICY: current pages resolve normally. Missing pages return HTTP 404 and the
 shared browser fallback goes home. No individual retired-path redirects are maintained.
-Wildcard home forwarding is restored, with two exact hostname exclusions. Their expected
+www.wecare.digital returns 404; other subdomains are not configured. Two exact hostname exclusions remain. Their expected
 status 0 records no HTTP response; it does not prove NXDOMAIN or distinguish DNS from TLS
 failure. An HTTP 503 from an egress proxy remains 503 and fails that expectation. Verify
 the TXT-only exclusions and CloudFront configuration separately through their control planes.
@@ -88,13 +88,11 @@ def matrix() -> list[dict]:
 
     # ── hosts ────────────────────────────────────────────────────────────────────────
     rows.append(_row("host", f"{SITE}/", 200, "the canonical home"))
-    # Every WWW path and query uses the fixed Home fallback.
-    rows.append(_row("host", f"{WWW}/", 200, "www lands on the apex Home",
-                     terminal_url=f"{SITE}/"))
-    rows.append(_row("host", f"{WWW}/contact/", 200, "a www path also lands on the apex HOME, not a page",
-                     terminal_url=f"{SITE}/"))
-    rows.append(_row("host", f"{WWW}/blog/", 200, "www path, second sample",
-                     terminal_url=f"{SITE}/"))
+    # www.wecare.digital is not used (owner, 22 Dec 2026): every www path returns 404,
+    # with no redirect to the apex.
+    for path in ("/", "/contact/", "/blog/"):
+        rows.append(_row("host", f"{WWW}{path}", 404, "www is not used: 404, no redirect",
+                         terminal_url=f"{WWW}{path}"))
     rows.append(_row("host", f"http://{SITE.split('://')[1]}/", 200,
                      "http apex reaches https apex", terminal_url=f"{SITE}/"))
     # The apex is the Cognito OAuth redirect URI:
@@ -105,12 +103,10 @@ def matrix() -> list[dict]:
     # invalid - nothing is exchanged, the probe only measures the HTTP response.
     rows.append(_row("host", f"{SITE}/?code=zzztest&state=zzz", 200,
                      "the Cognito OAuth redirect URI itself (_app.tsx redirectSignIn)"))
-    # The fallback's Location is a fixed https://wecare.digital/, so the query is dropped: the
-    # exact terminal URL proves an OAuth code sent to www is never carried to the apex.
-    rows.append(_row("host", f"{WWW}/?code=zzztest&state=zzz", 200,
-                     "www has no OAuth landing route; the code is dropped",
-                     terminal_url=f"{SITE}/"))
-
+    # www answers 404 directly, so an OAuth code sent to www never reaches the apex.
+    rows.append(_row("host", f"{WWW}/?code=zzztest&state=zzz", 404,
+                     "www has no OAuth landing route: 404, no redirect",
+                     terminal_url=f"{WWW}/?code=zzztest&state=zzz"))
     # ── the 404 fallback ─────────────────────────────────────────────────────────────
     # 404 is load-bearing and must never become 200: a non-404 status on /<*> matches
     # unconditionally and would shadow all ~123 exported pages with one rule.

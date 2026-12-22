@@ -21,10 +21,10 @@
         },
         "AutoPublish": true,
         "FunctionConfig": {
-          "Comment": "www.wecare.digital redirects to the apex home (301, http and https in one hop).",
+          "Comment": "www.wecare.digital is not used: every www request returns 404.",
           "Runtime": "cloudfront-js-2.0"
         },
-        "FunctionCode": "function handler(event) {\n  return {\n    statusCode: 301,\n    statusDescription: 'Moved Permanently',\n    headers: {\n      'location': {value: 'https://wecare.digital/'},\n      'cache-control': {value: 'no-store'},\n      'x-content-type-options': {value: 'nosniff'},\n      'referrer-policy': {value: 'no-referrer'},\n      'content-security-policy': {value: \"default-src 'none'; frame-ancestors 'none'\"}\n    }\n  };\n}\n"
+        "FunctionCode": "function handler(event) {\n  return {\n    statusCode: 404,\n    statusDescription: 'Not Found',\n    headers: {\n      'content-type': {value: 'text/plain; charset=utf-8'},\n      'cache-control': {value: 'no-store'},\n      'x-robots-tag': {value: 'noindex'},\n      'x-content-type-options': {value: 'nosniff'},\n      'referrer-policy': {value: 'no-referrer'},\n      'content-security-policy': {value: \"default-src 'none'; frame-ancestors 'none'\"}\n    },\n    body: {encoding: 'text', data: 'Not Found'}\n  };\n}\n"
       }
     },
     "Distribution": {
