@@ -342,10 +342,10 @@ export default function FlightSearch( { planningHref, allowLinkedSearch = true }
       if ( access.kind === 'auth' ) { signIn(); return; }
       if ( access.kind !== 'ready' ) return fail( 'We could not check your customer details. Try again.' );
       const { response, body } = await withBrowserDeadline( async signal => {
-        const response = await fetch( `${ API_BASE }/travel/search`, { method: 'POST', cache: 'no-store', signal: controller?.signal ?? signal, headers: { 'Content-Type': 'application/json', 'X-Wecare-Client': 'flight-search', Authorization: `Bearer ${ access.accessToken }` }, body: JSON.stringify( Object.fromEntries( params ) ) } );
+        const response = await fetch( `${ API_BASE }/travel/search`, { method: 'POST', cache: 'no-store', signal: signal, headers: { 'Content-Type': 'application/json', 'X-Wecare-Client': 'flight-search', Authorization: `Bearer ${ access.accessToken }` }, body: JSON.stringify( Object.fromEntries( params ) ) } );
         const body = await response.json().catch( () => ( {} ) );
         return { response, body };
-      }, 35000 );
+      }, 35000, controller?.signal );
       if ( mine !== searchSeq.current ) return;
       if ( !response.ok ) {
         if ( response.status === 401 ) {

@@ -30,6 +30,17 @@ const status = code => new Response(JSON.stringify({ message: 'secret\nraw detai
 const reset = () => { fetches = 0; auths = 0; authBehaviour = 'ok'; logs.length = 0; };
 const U = BASE + '/contacts';
 (async () => {
+  // Shared browser fallback: timeout aborts the actual request, cancellation stops an ignored signal.
+  const { withBrowserDeadline } = load('src/lib/browserDeadline.ts', {});
+  let requestSignal;
+  await assert.rejects(withBrowserDeadline(signal => { requestSignal = signal; return new Promise(() => {}); }, 10), /timed out/);
+  assert.equal(requestSignal.aborted, true);
+  const parent = new AbortController();
+  const pending = withBrowserDeadline(signal => { requestSignal = signal; return new Promise(() => {}); }, 5000, parent.signal);
+  parent.abort(); await assert.rejects(pending, /cancelled/); assert.equal(requestSignal.aborted, true);
+  const controllerType = global.AbortController;
+  try { global.AbortController = undefined; await assert.rejects(withBrowserDeadline(() => new Promise(() => {}), 10), /timed out/); }
+  finally { global.AbortController = controllerType; }
   // 1. Deadline covers a stalled body.
   reset();
   behaviour = async (_u, init) => { const r = new Response('{}', { status: 200 }); r.json = () => abortable(init); return r; };

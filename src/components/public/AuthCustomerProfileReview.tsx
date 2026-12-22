@@ -39,13 +39,13 @@ export default function AuthCustomerProfileReview ( { destination, skipComplete 
           window.location.replace( destination );
           return;
         }
-        let result = await withBrowserDeadline( signal => readCustomerProfile( session!.accessToken, controller?.signal ?? signal ), 15000 );
+        let result = await withBrowserDeadline( signal => readCustomerProfile( session!.accessToken, signal ), 15000, controller?.signal );
         if ( !live() ) return;
         if ( result.kind === 'expired' ) {
           session = await restoreRejectedSession( session.accessToken );
           if ( !live() ) return;
           if ( !session ) { setState( { kind: 'expired' } ); return; }
-          result = await withBrowserDeadline( signal => readCustomerProfile( session!.accessToken, controller?.signal ?? signal ), 15000 );
+          result = await withBrowserDeadline( signal => readCustomerProfile( session!.accessToken, signal ), 15000, controller?.signal );
         }
         if ( !live() ) return;
         if ( result.kind !== 'ok' ) { setState( { kind: result.kind } ); return; }

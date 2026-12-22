@@ -172,10 +172,10 @@ const AuthPage: React.FC = () => {
         // Bound the read-only challenge bootstrap. A stalled connection must
         // return to the same editable form, never leave Sign in disabled forever.
         const next = await withBrowserDeadline( async signal => {
-          const response = await fetch( url, { credentials: 'same-origin', cache: 'no-store', signal: controller?.signal ?? signal } );
+          const response = await fetch( url, { credentials: 'same-origin', cache: 'no-store', signal: signal } );
           if ( !response.ok ) throw new Error( 'start' );
           return await response.json() as AuthStep;
-        }, 15000 );
+        }, 15000, controller?.signal );
         if ( next.redirect ) {
           if ( cancelled ) return;
           if ( website ) {
