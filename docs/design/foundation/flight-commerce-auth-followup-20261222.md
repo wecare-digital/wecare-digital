@@ -18,10 +18,32 @@ Base inspected: 15422aedecf125bc891e6aebd68950aa730cb001. Read-only AWS MCP obse
 1. Server-enforce shared profile readiness on flight requests, using authenticated profile authority; no client assertion. Ensure auth-first and backend-first deployment are compatible, verify gateway authorization forwarding and CORS, cold package imports, token expiry and staff-token rejection.
 2. Create customer-owned Search ledger (server UUID per request, product, channel, owner, normalized validated itinerary, timestamp, status, expiry; no raw prompt or tokens). CustomerId-createdAt access pattern; server ownership authorization for lookup, pagination and staff access. Plan migration/backfill separately; don't claim ownership from historical phone alone.
 3. Create booking request via existing service-request repository; server allocates idempotent request UUID, links searched offer and search UUID, later order ID and provider booking ref if available. Record actual transitions only. Keep UUID search reference and booking acknowledgement distinct. Preserve confirmation and customer timeline across channels.
-4. Workspace Shop tabs All orders / Flight searches / Booking requests, customer detail timeline, source website or WhatsApp + timestamp + reference + status, links to existing requests/Flow responses and Inbox. Seat selection only with real provider support. Verify filters, export and permissions.
+4. (Implemented, see below) Workspace Shop tabs All orders / Flight searches / Booking requests, customer detail timeline, source website or WhatsApp + timestamp + reference + status, links to existing requests/Flow responses and Inbox. Seat selection only with real provider support. Verify filters, export and permissions.
 5. Meta: clone immutable published F009 into reviewed draft only when it can display a correct server-issued reference before confirmation; verify exact published/available status and errors, routing and alias parity before cutover. Reuse approved Subscribe for profile changes after verified publication; retain recovery path. Avoid sending customer messages during tests.
 6. Browser/device matrix desktop Chromium/Firefox/WebKit, iOS Safari/webview, Android Chrome/webview; manual location/voice/text support, storage blocked, no AbortController, slow network, keyboard and error handling. Expand to other product modes through same customer auth/profile and typed request/search foundation. No duplicate form or storage for each product.
 7. New product public-launch automation should remove redundant manual publishing guards only on owner-approved validated releases, not authentication, payment, security, spend caps, failure monitoring or protected release checks.
 
 ## Release gate
 Draft change: not a live launch. Run exact-head full CI, checkout/browser suite and synthetic authenticated/non-authenticated tests, verify the auth allowlist pair and dedicated package, maintain non-breaking order of deployment, and verify live Meta and AWS readbacks. Do not merge or manually bypass the existing protected release pipeline without verification.
+
+## Implemented: customer and staff views of flight records
+- Customer Orders page (`src/components/orders/CustomerTravelRecords.tsx`, `src/lib/customerTravelRecords.ts`): own rows only via `GET /travel/my-records` with the customer token; refetch on token change; quiet "Show more" only when the server returns `nextCursor` (sent back as `before`, shape-validated); no empty-state text; reference ids are select-all.
+- Workspace Commerce (`src/pages/ws/commerce/index.tsx`): tabs All orders / Flight searches / Booking requests. A website search row links to `?view=bookings&search=<id>`, which filters the loaded page by `flightSearchId`. Staff-only: `/travel/staff-records` requires Admin or Operator.
+- Customer detail (`src/panels/workspace/customers`, `src/components/ws/customers/CustomerList.tsx`): one shared `TravelRecords` component shows website ledger rows plus WhatsApp F009 submissions, de-duplicated by reference id (ledger wins), with source, timestamp, status, reference. Orders for the same customer appear in the adjacent order history section.
+- Guard: `scripts/check_travel_records_ui.mjs` (registered in `scripts/check_release_contracts.py`).
+
+## Known gaps (not fixed here)
+- No export exists on any commerce view (`src/components/workspace/commerce/Orders.tsx` has none); flight rows have none either.
+- `list_records` (`amplify/functions/shared/lambda_utils/ecommerce/travel_records.py`) filters by `kind` after `Limit=50` on the customer index, so a kind-filtered customer page can be sparse. Needs a customer+kind key or loop-until-full.
+- `/travel/staff-records` rejects calls with neither `customerId` nor `kind`; a contact without `checkoutCustomerId` therefore shows only WhatsApp rows, not website ledger rows (no phone-to-customer authority, intentionally).
+- WhatsApp F009 rows are loaded only on the first page and are capped at 50; "Older shared records" replaces the page rather than appending.
+- The search-to-booking filter is client-side over the loaded page; a server `flightSearchId` filter is needed for completeness.
+- WhatsApp-originated booking requests have no ledger row (`channel` is hard-coded "website" in `request_booking`).
+
+## Reuse by other products: gap list (not built)
+- Ledger kinds are fixed to `KINDS = {"search","booking_request"}` and the item has no `product` field: `travel_records.py`. Add `product` and generic kinds first.
+- Handler routes are flight-specific (`amplify/functions/core/travel-flights/handler.py`, `/travel/search`, `/travel/my-records`, `/travel/staff-records`); an Activities search would need a product-neutral route or one per product.
+- Customer parser and UI (`src/lib/customerTravelRecords.ts`, `CustomerTravelRecords.tsx`) hard-code flight wording ("Flight search", origins/destinations itinerary). Needs a per-product label and itinerary adapter.
+- Staff tabs (`src/pages/ws/commerce/index.tsx`, `TravelRecords.tsx`) are flight-only; add a `product` filter.
+- Activities (`src/pages/elsewhere/activities.tsx`: `ActivitiesFinder`, `ElsewhereTravelAssistant`) and Cruise/Rail/Trip/Visa/Arogya pages (`src/pages/elsewhere/*.tsx` via `src/components/ProductPage.tsx`) create no search ids or requests; they use `CatalogueEstimate` only. No ProductPage product writes to the ledger.
+- WhatsApp: only flow F009 (`WD-F009-FLIGHT`) is read by `TravelRecords.tsx`; other flows have no reference id mapping.

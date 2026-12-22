@@ -14,6 +14,7 @@ import SEO from '../../../components/SEO';
 import WsShell from '../../../components/ws/WsShell';
 import { useUserRole } from '../../../hooks/useUserRole';
 import { resolveWsCommerceView, canManageWsCatalog } from '../../../lib/wsCommerceView';
+import { searchReference } from '../../../lib/searchReference';
 
 interface PageProps { signOut?: () => void; user?: any; }
 interface PanelProps { signOut?: () => void; user?: any; embedded?: boolean; }
@@ -35,6 +36,7 @@ const WsCommerce: React.FC<PageProps> = ({ signOut, user }) => {
   const { role, loading } = useUserRole();
   const canManage = canManageWsCatalog(role, loading);
   const view = resolveWsCommerceView(router.query.view);
+  const searchId = searchReference(router.query.search);
   const ready = router.isReady && !loading;
 
   return (
@@ -50,7 +52,7 @@ const WsCommerce: React.FC<PageProps> = ({ signOut, user }) => {
 
           <nav className="wsx-tabs" aria-label="Commerce sections">
             <Link href="/ws/commerce" className={view === 'orders' ? 'wsx-tab on' : 'wsx-tab'}
-              aria-current={view === 'orders' ? 'page' : undefined}>Orders</Link>
+              aria-current={view === 'orders' ? 'page' : undefined}>All orders</Link>
             <Link href="/ws/commerce?view=searches" className={view === 'searches' ? 'wsx-tab on' : 'wsx-tab'} aria-current={view === 'searches' ? 'page' : undefined}>Flight searches</Link>
             <Link href="/ws/commerce?view=bookings" className={view === 'bookings' ? 'wsx-tab on' : 'wsx-tab'} aria-current={view === 'bookings' ? 'page' : undefined}>Booking requests</Link>
             <Link href="/ws/commerce?view=catalog" className={view === 'catalog' ? 'wsx-tab on' : 'wsx-tab'}
@@ -66,7 +68,7 @@ const WsCommerce: React.FC<PageProps> = ({ signOut, user }) => {
                 : view === 'manage' ? (canManage ? <CatalogManager signOut={signOut} user={user} embedded />
                   : <p role="alert">Catalog management is restricted to administrators.</p>)
                 : view === 'orders' ? <Orders signOut={signOut} user={user} embedded />
-                 : view === 'searches' || view === 'bookings' ? <TravelRecords key={view} kind={view === 'searches' ? 'search' : 'booking_request'} />
+                 : view === 'searches' || view === 'bookings' ? <TravelRecords key={view + searchId} kind={view === 'searches' ? 'search' : 'booking_request'} searchId={view === 'bookings' ? searchId : undefined} />
                 : <PriceCatalog />}
             </Suspense>
           </div>
