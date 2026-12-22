@@ -34,6 +34,13 @@ async function checkIntegratedField(field, focused=false) {
   }),['rgba(0, 0, 0, 0)','0px','0px','0px','0px']);
 }
 
+async function expectRetiredHome(page) {
+  // Legacy routes replace an intermediate document. Wait for the final Home UI.
+  await page.locator('.cb.home-close').waitFor({state:'attached'});
+  assert.equal(page.url(),new URL('/',origin).href,'No retired selection may survive the redirect');
+  assert.equal(await page.locator('.osf-frame,.sr-form,input[type=file]').count(),0);
+}
+
 async function run(name,width,fn,settings={}) {
   const context=await browser.newContext({viewport:{width,height:settings.height||900},hasTouch:Boolean(settings.touch),serviceWorkers:'block',ignoreHTTPSErrors:snapshot,reducedMotion:'reduce'});
   const calls=[];
@@ -73,6 +80,7 @@ async function run(name,width,fn,settings={}) {
         if(url.pathname==='/api/ecommerce/customer-session')return json(route,{accessToken:token,expiresAt:Date.now()+3600000});
         assert.equal(req.headers().authorization,'Bearer '+token);
         if(url.pathname==='/api/customer/profile'){
+          if(Object.keys(body).length===0 && !settings.orderForms)return json(route,{...profile,phone:"+12025550123"});
           if(settings.needsDetails){
             assert.ok(!('username' in body),'Blank optional username is preserved');
             assert.equal(body.companyName,profile.companyName);
@@ -138,18 +146,7 @@ async function run(name,width,fn,settings={}) {
           assert.deepEqual(body,{action:'website-nonpayment-readiness',service:'referral'});
           return json(route,{contract:'F008-website-v1',available:settings.referral});
         }
-        if(url.pathname==='/api/ecommerce/checkout'&&body.action==='website-nonpayment-submit'&&settings.referral===true){
-          assert.equal(body.service,'referral');
-          assert.match(body.clickKey,/^[a-f0-9]{32}$/);
-          assert.deepEqual(body,{action:'website-nonpayment-submit',service:'referral',clickKey:body.clickKey,
-            referred_name:'Synthetic referral',referred_whatsapp:'+12025550123',referral_details:'Synthetic fixture only',
-            permission_confirmed:true,consentVersion:'F008-website-sharing-consent-v2'});
-          const attempts=calls.filter(c=>c.action==='website-nonpayment-submit');
-          if(attempts.length===1)return json(route,{error:'SERVICE_UNAVAILABLE'},503);
-          assert.equal(attempts.length,2);
-          assert.deepEqual(attempts[0].body,body,'Retry must retain the exact click key and immutable payload');
-          return json(route,{contract:'F008-website-v1',status:'SUBMITTED',reference:'WD-REF-0123456789ABCDEF01234567'});
-        }
+        if(body.action==='website-nonpayment-submit')return json(route,{error:'RETIRED'},410);
         throw Error('Unexpected fixture API action '+url.pathname+' '+body.action);
       }
       if(method==='GET'&&allowedCheckoutStatic(url,origin)&&(!['fetch','xhr'].includes(req.resourceType())||url.pathname.startsWith('/_next/data/')))return route.continue();
@@ -267,18 +264,22 @@ try{
       const nav=await page.context().newPage();
       try {
         await nav.goto(new URL('/shop/',origin).href,{waitUntil:'domcontentloaded'});
-        const before=calls.filter(c=>c.action==='profile').length;
+        const profileReadCount=()=>calls.filter(c=>c.action==='profile'||c.path==='/api/customer/profile').length;
+        const before=profileReadCount();
         await nav.getByRole('button',{name:'Open navigation',exact:true}).click();
         await nav.locator('nav[aria-label="Public navigation"]').getByRole('link',{name:'Hilos',exact:true}).click();
         await nav.waitForURL(url=>url.pathname==='/hilos/');
-        assert.equal(calls.filter(c=>c.action==='profile').length,before,'Public destinations do not require a profile');
+        assert.equal(profileReadCount(),before,'Public destinations do not require a profile');
         await nav.getByRole('button',{name:'Open navigation',exact:true}).click();
         await nav.getByRole('searchbox',{name:'Search navigation'}).fill('Subscribe');
         await nav.getByRole('searchbox',{name:'Search navigation'}).waitFor();
         assert.equal(await nav.locator('.nav-results a[href="/orders/#service=subscribe"]').count(),0);
+        const protectedStart=calls.length;
         await nav.goto(new URL('/orders/request/#action=customer-information',origin).href,{waitUntil:'domcontentloaded'});
         await nav.getByRole('heading',{name:'Customer Information',exact:true}).waitFor();
-        assert.ok(calls.filter(c=>c.action==='profile').length>before,'Protected service requires owned profile read');
+        await nav.getByRole('button',{name:'Save details',exact:true}).waitFor();
+        assert.ok(calls.slice(protectedStart).some(c=>c.path==='/api/customer/profile'&&Object.keys(c.body).length===0),
+          'Customer Information requires an authenticated, read-only profile request');
         assert.equal(calls.filter(c=>c.action==='prepare').length,0);
       } finally { await nav.close(); }
     });
@@ -575,10 +576,10 @@ try{
  for(const width of orderPanelWidths){
    await run('order form surfaces',width,async({page,calls,check})=>{
      const items=[
-       ['Drop Docs','Upload documents','Upload & review'],
+       ['Drop Docs'],
        ['Vault','Access your files','Open secure access'],
-       ['Track','Tracking details','Submit request'],
-       ['Leave Review',"What would you love us to make possible?",'Submit idea'],
+       ['Track'],
+       ['Leave Review'],
        ['View Response','Read your replies','Done'],
        ['Contribute','Give back','Review & Pay'],
      ];
@@ -588,7 +589,17 @@ try{
        await more.waitFor();
        await more.click();
        const menu=page.getByRole('dialog',{name:'Order actions'});
+       const before=calls.length;
        await menu.locator('.orm-item').filter({has:page.getByText(item,{exact:true})}).click();
+       if (!heading) {
+         await check(item+' is closed to new web requests',async()=>{
+           await expectRetiredHome(page);
+           const activity=calls.slice(before);
+           if(item==='Drop Docs')assert.ok(activity.some(c=>c.action==='drop-docs-web-payment-status'&&c.body.orderNumber===panelOrder.orderNumber));
+           assert.ok(!activity.some(c=>c.action==='website-nonpayment-readiness'||c.action==='drop-docs-web-readiness'));
+         });
+         continue;
+       }
        const frame=page.locator('.osf-frame').filter({has:page.getByRole('heading',{name:heading,exact:true})});
        await frame.waitFor();
        const primary=frame.getByRole(item==='Vault'||item==='Contribute'?'link':'button',{name:action,exact:true});
@@ -624,54 +635,17 @@ try{
      assert.ok(!calls.some(c=>/prepare|submit|verify-callback|upload|resume/.test(c.action)),'Panel preview must never initiate a write or payment');
    },{orderForms:true,orders:[panelOrder],touch:width<768,height:width===280?653:900});
  }
- // F008 uses a route-intercepted synthetic session; no referral or personal data reaches production.
+ // Even a stale readiness flag cannot reopen the retired referral form.
  for(const width of process.env.FOCUSED_QA_WIDTHS==='desktop-only'?[1440]:[1440,390,280]){
   for(const enabled of [false,true]){
-   await run('referral '+(enabled?'enabled':'disabled'),width,async({page,calls,check})=>{
-    await page.goto(new URL('/orders/#service=referral',origin).href,{waitUntil:'domcontentloaded'});
-    const frame=page.locator('.osf-frame').filter({has:page.getByRole('heading',{name:'Share a referral',exact:true})});
-    await frame.waitFor();
-    await check('Referral opens a single separate Request form',async()=>{
-      assert.equal(new URL(page.url()).pathname,'/orders/request/');
-      assert.equal(await page.locator('.ord-table').count(),0);
-      assert.equal(await page.locator('.osf-frame').count(),1);
-    });
-    await check('Referral uses the same checkout panel and tonal field surface',async()=>{
-      assert.deepEqual(await frame.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderTopLeftRadius];}),['rgba(0, 0, 0, 0)','0px','0px']);
-      await frame.getByLabel('Their name',{exact:true}).waitFor();
-      const fields=frame.locator('.osf-field input:not([type="checkbox"]),.osf-field textarea');
-      assert.equal(await fields.count(),3);
-      for(const field of await fields.all())await checkIntegratedField(field);
-    });
-    const submit=frame.getByRole('button',{name:'Submit referral',exact:true});
-    await submit.waitFor();
-    await check('consent is never preselected or bypassed',async()=>{
-      const consent=frame.getByRole('checkbox');
-      assert.equal(await consent.isChecked(),false);
-      assert.equal(await submit.isEnabled(),false);
-      if(!enabled){
-        assert.ok(await frame.getByText('Referral is not available on the website yet. No details have been collected.',{exact:true}).isVisible());
-        assert.ok(await frame.getByLabel('Their name',{exact:true}).isDisabled());
-        assert.equal(calls.filter(c=>c.action==='website-nonpayment-submit').length,0);
-        return;
-      }
-      await frame.getByLabel('Their name',{exact:true}).fill('Synthetic referral');
-      await frame.getByLabel('WhatsApp number',{exact:true}).fill('+12025550123');
-      await frame.locator('textarea').fill('Synthetic fixture only');
-      assert.equal(await submit.isEnabled(),false);
-      await consent.check();
-      assert.ok(await submit.isEnabled());
-      await submit.click();
-      const retry=frame.getByRole('button',{name:'Retry same submission',exact:true});
-      await retry.waitFor();
-      assert.ok(await frame.locator('textarea').isDisabled());
-      assert.ok(await consent.isDisabled());
-      await retry.click();
-      await frame.getByText('Your referral has been shared privately with our team.',{exact:true}).waitFor();
-      assert.ok(await frame.getByText('WD-REF-0123456789ABCDEF01234567',{exact:true}).isVisible());
-      assert.equal(calls.filter(c=>c.action==='website-nonpayment-submit').length,2);
-    });
-   },{referral:enabled,orders:[{orderNumber:'WD-ORD-QA0001',referenceId:'qa-layout-order',createdAt:1700000000,amountPaise:30000,currency:'INR',currencyUnexpected:false,status:'captured'}],touch:width<768,height:width===280?653:900});
+   await run('retired referral '+(enabled?'enabled':'disabled'),width,async({page,calls,check})=>{
+     await page.goto(new URL('/orders/#service=referral',origin).href,{waitUntil:'domcontentloaded'});
+     await check('legacy entry returns home without collecting or submitting personal data',async()=>{
+       await expectRetiredHome(page);
+       assert.equal(await page.getByRole('button',{name:'Submit referral',exact:true}).count(),0);
+       assert.ok(!calls.some(c=>c.action.startsWith('website-nonpayment-')));
+     });
+   },{referral:enabled,orders:[panelOrder]});
   }
  }
  // Focused visual matrix; no login, provider payment or customer write.
@@ -818,51 +792,15 @@ try{
         for(const g of grids)assert.equal(g.columns,g.width>=320?2:1,'Form columns follow available width');
         assert.equal(calls.filter(c=>c.action==='prepare').length,0);
       });
-      for(const [service,note,sku] of [['submit-request','Note','RSR7M2P9'],['request-amendment','Change requested','RAM5Q8K4'],['request-pickup','Items to collect','SHP7Q4N9']]){
-        // Default Submit Request has only the order selector; the two alternate
-        // services append the explicit service. Keep the production parser strict.
-        const selection='#action='+service+'&order=WD-ORD-QA0001';
+      for(const [service,prefix] of [['submit-request','request-service'],['request-amendment','request-amendment'],['request-pickup','request-pickup']]){
         const firstCall=calls.length;
-        await page.goto(new URL('/orders/request/'+selection,origin).href,{waitUntil:'domcontentloaded'});
-        const form=page.locator('.sr-form');
-        await form.getByRole('textbox',{name:note,exact:true}).waitFor();
-        await form.locator('.receipt-total').waitFor();
-        await check(service+' matches Checkout on '+name,async()=>{
-          await checkPanel('.sr-form');
-          await assertSharedHero();
-          assert.equal(await page.locator('h1.rh-head .rh-head-line').first().textContent(),'Your request, ready to');
-          assert.equal(new URL(page.url()).hash,selection,'Canonical request selection must survive navigation');
-          const statusAction=service==='submit-request'?'request-service-web-status':service==='request-amendment'?'request-amendment-web-status':'request-pickup-web-status';
-          assert.ok(calls.slice(firstCall).some(c=>c.action===statusAction&&c.body.selectedOrderNumber==='WD-ORD-QA0001'),'Exact synthetic service status was requested');
-          const field=form.getByRole('textbox',{name:note,exact:true});
-          assert.ok(await field.evaluate(el=>el.getBoundingClientRect().height>=116),'Request multiline control retains its minimum');
-          await field.fill('Synthetic request details');
-          await checkIntegratedField(field,true);
-          assert.equal(await form.getByText(sku,{exact:true}).count(),1);
-          assert.equal(await form.locator('.receipt-items li > span').count(),0);
-          assert.deepEqual(await form.locator('.receipt-charges dt').allTextContents(),['Items Subtotal','Delight','Express','Convenience Fee','GST','Amount payable']);
-          const action=form.getByRole('button',{name:'Checkout',exact:true});
-          assert.equal(await action.count(),1);
-          if(service==='request-amendment')await form.getByRole('textbox',{name:'Existing request'}).fill('WD-SR-QA0001');
-          if(service==='request-pickup'){
-            assert.ok(await action.isDisabled());
-            const pickupAddress=form.getByRole('textbox',{name:'Pickup address'});
-            // This responsive scenario deliberately has an unsaved profile.
-            // The complete-profile case is covered independently in Checkout QA.
-            assert.equal(await pickupAddress.inputValue(),'','No pickup default without saved details');
-            await pickupAddress.fill('Synthetic address');
-            const date=form.getByRole('textbox',{name:/Preferred date/});
-            await date.fill('15/01/2027');
-            await date.blur();
-            assert.equal(await date.inputValue(),'15/01/2027');
-            const picker=form.getByRole('combobox',{name:'Preferred pickup window'});
-            await picker.click();
-            await page.getByRole('option',{name:'Morning',exact:true}).click();
-            assert.match(await picker.innerText(),/Morning/);
-          }
-          assert.ok(await action.isEnabled());
-          assert.ok(await action.evaluate(el=>el.getBoundingClientRect().height>=54));
-          assert.ok(!calls.some(c=>/request-.*-prepare/.test(c.action)),'No request payment initiated');
+        await page.goto(new URL('/orders/request/#action='+service+'&order=WD-ORD-QA0001',origin).href,{waitUntil:'domcontentloaded'});
+        await check(service+' checks existing payment only on '+name,async()=>{
+          await expectRetiredHome(page);
+          const activity=calls.slice(firstCall);
+          assert.ok(activity.some(c=>c.action===prefix+'-web-status'&&c.body.selectedOrderNumber==='WD-ORD-QA0001'),
+            'The selected order must be checked before returning home');
+          assert.ok(!activity.some(c=>/-quote$|-prepare$|-resume$/.test(c.action)), 'No new quote, payment or automatic resume');
         });
       }
     },{layoutQA:true,needsDetails:'PROFILE_REQUIRED',requestForms:true,height,touch:true});
