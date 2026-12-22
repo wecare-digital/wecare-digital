@@ -7,8 +7,8 @@ import { assistanceSummary } from './assistance';
 import type { Offer } from './types';
 import type { ShareSearch } from './share';
 
-export default function AssistedBooking( { offer, search, fare, close }: {
-  offer: Offer; search: ShareSearch; fare: string; close: () => void;
+export default function AssistedBooking( { offer, search, reference, fare, close }: {
+  offer: Offer; search: ShareSearch; reference?: string; fare: string; close: () => void;
 } ) {
   const [ preference, setPreference ] = useState( 'This itinerary' );
   const summary = assistanceSummary( offer, search );
@@ -18,10 +18,12 @@ export default function AssistedBooking( { offer, search, fare, close }: {
         e.preventDefault();
         const phone = WHATSAPP_PHONES.primary.display.replace( /\D/g, '' );
         const message = [ 'Please help me book this trip.', summary, 'Displayed fare ' + fare,
+          ...( reference ? [ 'Flight search ID: ' + reference ] : [] ),
           'Preference — ' + preference, 'Assistance fee ₹899, excluding fares.' ].join( '\n' );
         window.location.assign( 'https://api.whatsapp.com/send?phone=' + phone + '&text=' + encodeURIComponent( message ) );
       } }>
         <p className="summary">{ summary }</p>
+        { reference && <p className="reference"><strong>Flight search ID:</strong> { reference }</p> }
         <p>Displayed fare <strong>{ fare }</strong>. Fares and availability can change.</p>
         <fieldset>
           <legend>Flight preference</legend>
@@ -34,7 +36,7 @@ export default function AssistedBooking( { offer, search, fare, close }: {
         <Button type="submit">Continue to WhatsApp</Button>
       </form>
       <style jsx>{`
-        form{padding:16px}form,fieldset{display:grid;gap:12px;min-width:0}
+        form{padding:16px}form,fieldset{display:grid;gap:12px;min-width:0}.reference{overflow-wrap:anywhere}
         p,fieldset{margin:0}fieldset{border:0;padding:0;gap:0}
         label{display:flex;align-items:center;gap:8px;min-height:44px}
         .summary{white-space:pre-line;overflow-wrap:anywhere;padding:16px;border-radius:16px;background:#f3fae9}

@@ -27,7 +27,7 @@ export function parseSearchToken( raw: string | null | undefined ): LinkedSearch
   if ( !text || text.length > 200 ) return null;
   const parts = text.split( '~' );
   if ( parts.length !== 4 ) return null;
-  if ( !Object.hasOwn( TRIPS, parts[ 0 ] ) || !Object.hasOwn( CABINS, parts[ 3 ] ) ) return null;
+  if ( !Object.prototype.hasOwnProperty.call( TRIPS, parts[ 0 ] ) || !Object.prototype.hasOwnProperty.call( CABINS, parts[ 3 ] ) ) return null;
   const trip = TRIPS[ parts[ 0 ] ];
   const cabin = CABINS[ parts[ 3 ] ];
   const pax = parts[ 2 ].split( '.' ).map( n => ( /^[0-9]$/.test( n ) ? Number( n ) : NaN ) );

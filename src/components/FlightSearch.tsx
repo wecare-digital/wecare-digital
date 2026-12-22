@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { API_BASE } from '../config/constants';
+import { searchReference } from '../lib/searchReference';
+import { withBrowserDeadline } from '../lib/browserDeadline';
+import PublicNotice from './public/PublicNotice';
 import SearchableLocationField, { type LocationSearchStatus } from './ui/SearchableLocationField';
 import DateField from './ui/DateField';
 import Select, { type SelectOption } from './ui/Select';
@@ -149,8 +152,8 @@ function PlaceField( { label, value, onPick }: { label: string; value: Place | n
   );
 }
 
-function OfferCard( { offer, airlines, search, lowest }: {
-  offer: Offer; airlines: Record<string, string>; search: ShareSearch | null; lowest: boolean;
+function OfferCard( { offer, airlines, search, reference, lowest }: {
+  offer: Offer; airlines: Record<string, string>; search: ShareSearch | null; reference?: string; lowest: boolean;
 } ) {
   const [ open, setOpen ] = useState( false );
   const name = ( c?: string ) => ( c && airlines[ c.toUpperCase() ] ) || c || '';
@@ -190,7 +193,7 @@ function OfferCard( { offer, airlines, search, lowest }: {
             <StatusBadge>{ tripLabel[ search.trip ] }</StatusBadge>
             <StatusBadge>{ search.cabin.replace( /_/g, ' ' ) }</StatusBadge>
           </div>
-          { open && <AssistedBooking offer={ offer } search={ search } fare={ money( total( offer ), offer.fare?.currency ) } close={ () => setOpen( false ) } /> }
+          { open && <AssistedBooking offer={ offer } search={ search } reference={ reference } fare={ money( total( offer ), offer.fare?.currency ) } close={ () => setOpen( false ) } /> }
         </> }
       </div>
       <style jsx>{`
@@ -237,7 +240,7 @@ async function resolveCode( iata: string ): Promise<Place | null> {
   } catch { return null; }
 }
 
-export default function FlightSearch() {
+export default function FlightSearch( { planningHref, allowLinkedSearch = true }: { planningHref?: string; allowLinkedSearch?: boolean } = {} ) {
   const [ trip, setTrip ] = useState<TripType>( 'return' );
   const [ legs, setLegs ] = useState<Leg[]>( [ blankLeg() ] );
   const [ returnDate, setReturnDate ] = useState( '' );
@@ -259,6 +262,7 @@ export default function FlightSearch() {
   const [ asking, setAsking ] = useState( false );
   const [ askNote, setAskNote ] = useState( '' );
   const abort = useRef<AbortController | null>( null );
+  const searchSeq = useRef( 0 );
   // Location lives only in this closure and the one request; nothing is stored or logged.
   const [ locating, setLocating ] = useState( false );
   const [ nearby, setNearby ] = useState<NearbyAirport[]>( [] );
@@ -313,15 +317,20 @@ export default function FlightSearch() {
       adults: snap.adults, children: snap.children, infants: snap.infants, infants_with_seat: snap.infantSeats,
       travel_class: snap.cabin, currency: snap.currency, locale: 'en-IN', platform: 'web',
     } );
-    /** One id per search so the backend can tie a later airline click back to it. Not derived from the visitor. */
-    const searchId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : '';
-    if ( searchId ) params.set( 'tfl_id', searchId );
+    // The backend issues a fresh UUID per request, including cache hits.
+    // No browser randomness, weak-ID fallback or user-supplied search identity.
+    const mine = ++searchSeq.current;
     abort.current?.abort();
-    const controller = new AbortController(); abort.current = controller;
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    abort.current = controller;
     setState( 'loading' ); setMessage( '' ); setSort( 'price' ); setReply( null ); setSearched( null ); setVisible( PAGE_SIZE );
     try {
-      const response = await fetch( `${ API_BASE }/travel/flights?${ params }`, { signal: controller.signal, headers: { 'X-Wecare-Client': 'flight-search' } } );
-      const body = await response.json().catch( () => ( {} ) );
+      const { response, body } = await withBrowserDeadline( async signal => {
+        const response = await fetch( `${ API_BASE }/travel/flights?${ params }`, { signal: controller?.signal ?? signal, headers: { 'X-Wecare-Client': 'flight-search' } } );
+        const body = await response.json().catch( () => ( {} ) );
+        return { response, body };
+      }, 35000 );
+      if ( mine !== searchSeq.current ) return;
       if ( !response.ok ) {
         if ( response.status === 429 ) {
           const wait = Number( response.headers.get( 'Retry-After' ) ?? body.retryAfterSeconds );
@@ -331,14 +340,15 @@ export default function FlightSearch() {
           return fail( `Search is busy. Try again in ${ minutes === 1 ? 'a minute' : `${ minutes } minutes` }.` );
         }
         if ( response.status === 503 && body.error === 'cap_unavailable' ) return fail( 'Flight search is paused for a moment. Try again shortly.' );
-        return fail( response.status === 400 && body.error ? String( body.error ) : 'Search failed. Flight search is unavailable, try again.' );
+        return fail( response.status === 400 ? 'Check the itinerary and traveller details, then try again.' : 'Search failed. Flight search is unavailable, try again.' );
       }
       const countSource = body.counts && typeof body.counts === 'object' ? body.counts : body;
       const counts = Number.isFinite( countSource.shown ) && Number.isFinite( countSource.total ) ? { shown: Number( countSource.shown ), total: Number( countSource.total ) } : undefined;
-      setReply( { fetchedAt: typeof body.fetchedAt === 'string' ? body.fetchedAt : undefined, tflId: typeof body.tflId === 'string' ? body.tflId : searchId || undefined, results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
+      setReply( { fetchedAt: typeof body.fetchedAt === 'string' ? body.fetchedAt : undefined, tflId: searchReference( body.tflId ), results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
       setSearched( { trip: snap.trip, legs: snap.legs.map( leg => ( { from: code( leg.from! ), to: code( leg.to! ), date: leg.date } ) ), returnDate: snap.returnDate, adults: Number( snap.adults ), children: Number( snap.children ), infants: Number( snap.infants ), infantSeats: Number( snap.infantSeats ), cabin: snap.cabin } );
     } catch ( error ) {
-      if ( ( error as Error ).name === 'AbortError' ) return;
+      if ( mine !== searchSeq.current || ( error as Error ).name === 'AbortError' ) return;
+      controller?.abort();
       fail( 'Search failed. Check your connection and try again.' );
     }
   };
@@ -380,11 +390,11 @@ export default function FlightSearch() {
     if ( gaps.length ) { setAskNote( `Please check ${ gaps.join( ', ' ) }.` ); return; }
     setAskNote( 'Your trip' );
   };
-  useEffect( () => () => { abort.current?.abort(); locateSeq.current++; }, [] );
+  useEffect( () => () => { abort.current?.abort(); searchSeq.current++; locateSeq.current++; }, [] );
   /** A WhatsApp share link (?s=) refills the form once and searches, when its dates are still ahead. */
   const linked = useRef( false );
   useEffect( () => {
-    if ( linked.current || typeof window === 'undefined' ) return;
+    if ( !allowLinkedSearch || linked.current || typeof window === 'undefined' ) return;
     linked.current = true;
     const search = parseSearchToken( new URLSearchParams( window.location.search ).get( 's' ) );
     if ( !search ) return;
@@ -483,7 +493,8 @@ export default function FlightSearch() {
       </form>
       <div role="status" aria-live="polite" className="flight-status">
         
-        { state === 'error' && <p role="alert">{ message }</p> }
+        { state === 'error' && <PublicNotice mode="inline" tone="error" message={ message } flush /> }
+        { state === 'done' && reply?.tflId && <p className="flight-reference"><strong>Flight search ID:</strong> <span>{ reply.tflId }</span></p> }
         { state === 'done' && priced.length === 0 && <p>{ emptyMessage( merchants ) }</p> }
         { state === 'done' && priced.length > 0 && <p className="flight-tags">
           <StatusBadge tone="info">{ offers.length === priced.length ? `${ offers.length } flights` : `${ offers.length } of ${ priced.length } flights` }</StatusBadge>
@@ -506,13 +517,13 @@ export default function FlightSearch() {
             { SORTS.map( option => <Button key={ option.key } type="button" variant={ sort === option.key ? 'primary' : 'secondary' } size="sm" glyph={ false } aria-pressed={ sort === option.key } onClick={ () => { setSort( option.key ); setVisible( PAGE_SIZE ); } }>{ option.label }</Button> ) }
           </div>
           { offers.length
-            ? <ul className="flight-results">{ offers.slice( 0, visible ).map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } search={ searched } lowest={ total( offer ) === lowest?.amount } /> ) }</ul>
+            ? <ul className="flight-results">{ offers.slice( 0, visible ).map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } search={ searched } reference={ reply?.tflId } lowest={ total( offer ) === lowest?.amount } /> ) }</ul>
             : <p className="flight-empty">No flights match these filters.</p> }
           { offers.length > visible && <div className="flight-more"><Button type="button" variant="secondary" size="md" glyph={ false } onClick={ () => setVisible( v => v + PAGE_SIZE ) }>Show { Math.min( PAGE_SIZE, offers.length - visible ) } more</Button></div> }
           <p className="flight-fine">Fares can change. Times are local.{ fetchedClock( reply?.fetchedAt ) && <> Prices at { fetchedClock( reply?.fetchedAt ) }.</> }</p>
           <ShareToWhatsApp search={ searched } searchKey={ reply?.tflId || reply?.fetchedAt || 'search' } />
           { offers.length > 0 && <div className="flight-share"><ActionLink variant="secondary" href={ whatsappShareHref( shareText( offers, reply?.airlines || {}, '', money ).trim(), 'https://wecare.digital/elsewhere/flight/' ) } target="_blank" rel="noopener noreferrer">Share on WhatsApp</ActionLink></div> }
-          <PlanTripCard />
+          <PlanTripCard href={ planningHref } />
         </div>
       </div> }
       <style jsx>{`
@@ -533,6 +544,7 @@ export default function FlightSearch() {
         .flight-leg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;align-items:start}
         .flight-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
         .flight-status p{margin:0}
+        .flight-reference{font-size:var(--public-meta-size,14px);overflow-wrap:anywhere}
         .flight-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
         .flight-notes{display:grid;gap:4px;margin:8px 0 0;padding:0;list-style:none;font-size:var(--public-meta-size,14px)}
         .flight-body{display:grid;gap:24px;min-width:0}
