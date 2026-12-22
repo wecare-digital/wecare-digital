@@ -437,6 +437,23 @@ def docs_scan_rejection(scan, allowlist, today=None, base=None, ecosystem=None, 
     if blocked:
         return f"{len(blocked)} CRITICAL/HIGH finding(s) not tolerated: " + ", ".join(sorted(blocked))
     return None
+def docs_cache_buildspec(spec: str) -> str:
+    """Use the private ECR mirror for both builders, without changing the pinned base digest."""
+    anchor = '        IMAGE="$REGISTRY/wecare-docs-scraper:$IMAGE_TAG"\n'
+    login = '        aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin "$REGISTRY"\n'
+    build_arg = ' --build-arg "DOCS_BASE_REGISTRY=$REGISTRY/docker-public/docker/library"'
+    replacements = (
+        (anchor, anchor + login),
+        ("docker buildx build --load --platform linux/amd64", "docker buildx build --load --platform linux/amd64" + build_arg),
+        ("DOCKER_BUILDKIT=0 docker build --platform linux/amd64", "DOCKER_BUILDKIT=0 docker build --platform linux/amd64" + build_arg),
+    )
+    if "DOCS_BASE_REGISTRY=" in spec or any(spec.count(old) != 1 for old, _ in replacements):
+        raise ValueError("unexpected docs image buildspec; refusing an unverified base-image pull")
+    for old, new in replacements:
+        spec = spec.replace(old, new, 1)
+    return spec
+
+
 def release_docs_scraper(commit: str, dry_run: bool) -> None:
     ecr = session.client("ecr")
     # Baseline is what `live` serves, not $LATEST: after a run that updated code but failed to
@@ -465,6 +482,11 @@ def release_docs_scraper(commit: str, dry_run: bool) -> None:
     spec, n = re.subn(r'test "\$RELEASE_SHA" = "[0-9a-f]{40}"', f'test "$RELEASE_SHA" = "{commit}"', spec)
     if n != 1:
         failures.append("docs-scraper: could not pin RELEASE_SHA in the image buildspec")
+        return
+    try:
+        spec = docs_cache_buildspec(spec)
+    except ValueError as exc:
+        failures.append(f"docs-scraper: {exc}")
         return
     build = start_docs_build_with_retry(cb, spec, commit)
     deadline = time.time() + 40 * 60
