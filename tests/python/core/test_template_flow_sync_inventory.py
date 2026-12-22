@@ -104,3 +104,25 @@ def test_reconcile_refuses_to_wipe_stored_mappings_when_flows_become_blocked():
         sync.reconcile(_graph_health(PUBLISHED, {PUBLISHED[0]}), _Resource(stored), client,
                        "123", "tbl", retained, "biz", now=100)
     assert client.calls == []
+
+
+@pytest.mark.parametrize('account,tid,name,fid', sorted(sync._RETIRED_SUBSCRIBE))
+def test_retired_subscribe_is_reported_but_never_mapped(account, tid, name, fid):
+    graph = _graph(PUBLISHED)
+    template = graph('message_templates', {})['data'][0]
+    template.update(id=tid, name=name)
+    button = template['components'][0]['buttons'][0]
+    button['flow_id'] = fid
+    client = _Client()
+    result = sync.reconcile(graph, _Resource([]), client, account, 'tbl', retained, 'biz', now=100)
+    assert result['mappedTemplates'] == 0 and not client.calls
+    assert result['unavailableFlowTemplates'][0]['status'] == 'RETIRED'
+    with pytest.raises(ValueError, match='unregistered'):
+        sync.snapshot(graph, '123', retained)
+    template['id'] = '123'
+    with pytest.raises(ValueError, match='unregistered'):
+        sync.snapshot(graph, account, retained)
+    template['id'] = tid
+    button['flow_id'] = '999'
+    with pytest.raises(ValueError, match='unregistered'):
+        sync.snapshot(graph, account, retained)
