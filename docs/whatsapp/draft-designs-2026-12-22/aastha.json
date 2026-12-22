@@ -143,24 +143,21 @@
                     "name": "puja",
                     "label": "Puja or observance",
                     "required": true,
-                    "helper-text": "Name of ritual",
-                    "max-length": 100
+                    "helper-text": "Name of ritual"
                   },
                   {
                     "type": "TextInput",
                     "name": "tradition",
                     "label": "Tradition",
                     "required": true,
-                    "helper-text": "Family or regional tradition",
-                    "max-length": 100
+                    "helper-text": "Family or regional tradition"
                   },
                   {
                     "type": "TextInput",
                     "name": "location",
                     "label": "Location",
                     "required": true,
-                    "helper-text": "City or region",
-                    "max-length": 100
+                    "helper-text": "City or region"
                   },
                   {
                     "type": "Footer",
@@ -221,16 +218,14 @@
                     "name": "date",
                     "label": "Date",
                     "required": false,
-                    "helper-text": "Optional date",
-                    "max-length": 100
+                    "helper-text": "Optional date"
                   },
                   {
                     "type": "TextInput",
                     "name": "language",
                     "label": "Language",
                     "required": false,
-                    "helper-text": "Preferred language",
-                    "max-length": 100
+                    "helper-text": "Preferred language"
                   },
                   {
                     "type": "Footer",
@@ -580,24 +575,21 @@
                     "name": "puja",
                     "label": "Puja or observance",
                     "required": true,
-                    "helper-text": "Name",
-                    "max-length": 100
+                    "helper-text": "Name"
                   },
                   {
                     "type": "TextInput",
                     "name": "location",
                     "label": "Delivery city",
                     "required": true,
-                    "helper-text": "City or postcode",
-                    "max-length": 100
+                    "helper-text": "City or postcode"
                   },
                   {
                     "type": "TextInput",
                     "name": "quantity",
                     "label": "Quantity",
                     "required": true,
-                    "helper-text": "Number of sets",
-                    "max-length": 100
+                    "helper-text": "Number of sets"
                   },
                   {
                     "type": "Footer",
@@ -658,16 +650,14 @@
                     "name": "tradition",
                     "label": "Tradition",
                     "required": false,
-                    "helper-text": "Optional family practice",
-                    "max-length": 100
+                    "helper-text": "Optional family practice"
                   },
                   {
                     "type": "TextInput",
                     "name": "date",
                     "label": "Required by",
                     "required": false,
-                    "helper-text": "Optional date",
-                    "max-length": 100
+                    "helper-text": "Optional date"
                   },
                   {
                     "type": "Footer",
@@ -1017,24 +1007,21 @@
                     "name": "topic",
                     "label": "Guidance topic",
                     "required": true,
-                    "helper-text": "Panchang, astrology or Vastu",
-                    "max-length": 100
+                    "helper-text": "Panchang, astrology or Vastu"
                   },
                   {
                     "type": "TextInput",
                     "name": "location",
                     "label": "Location",
                     "required": true,
-                    "helper-text": "City or region",
-                    "max-length": 100
+                    "helper-text": "City or region"
                   },
                   {
                     "type": "TextInput",
                     "name": "date",
                     "label": "Date or period",
                     "required": true,
-                    "helper-text": "YYYY-MM-DD or range",
-                    "max-length": 100
+                    "helper-text": "YYYY-MM-DD or range"
                   },
                   {
                     "type": "Footer",
@@ -1095,16 +1082,14 @@
                     "name": "tradition",
                     "label": "Tradition",
                     "required": false,
-                    "helper-text": "Optional calendar convention",
-                    "max-length": 100
+                    "helper-text": "Optional calendar convention"
                   },
                   {
                     "type": "TextInput",
                     "name": "language",
                     "label": "Language",
                     "required": false,
-                    "helper-text": "Preferred language",
-                    "max-length": 100
+                    "helper-text": "Preferred language"
                   },
                   {
                     "type": "Footer",

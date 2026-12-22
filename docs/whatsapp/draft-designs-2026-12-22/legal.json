@@ -137,16 +137,14 @@
                     "name": "type",
                     "label": "Document type",
                     "required": true,
-                    "helper-text": "Agreement, notice or other",
-                    "max-length": 100
+                    "helper-text": "Agreement, notice or other"
                   },
                   {
                     "type": "TextInput",
                     "name": "jurisdiction",
                     "label": "Jurisdiction",
                     "required": true,
-                    "helper-text": "State or country",
-                    "max-length": 100
+                    "helper-text": "State or country"
                   },
                   {
                     "type": "TextArea",
@@ -215,16 +213,14 @@
                     "name": "deadline",
                     "label": "Deadline",
                     "required": false,
-                    "helper-text": "Optional date",
-                    "max-length": 100
+                    "helper-text": "Optional date"
                   },
                   {
                     "type": "TextInput",
                     "name": "language",
                     "label": "Language",
                     "required": false,
-                    "helper-text": "Preferred language",
-                    "max-length": 100
+                    "helper-text": "Preferred language"
                   },
                   {
                     "type": "Footer",
@@ -568,24 +564,21 @@
                     "name": "court",
                     "label": "Court or tribunal",
                     "required": true,
-                    "helper-text": "Court name",
-                    "max-length": 100
+                    "helper-text": "Court name"
                   },
                   {
                     "type": "TextInput",
                     "name": "case_ref",
                     "label": "Public case ref",
                     "required": true,
-                    "helper-text": "CNR or public case number",
-                    "max-length": 100
+                    "helper-text": "CNR or public case number"
                   },
                   {
                     "type": "TextInput",
                     "name": "year",
                     "label": "Case year",
                     "required": true,
-                    "helper-text": "YYYY",
-                    "max-length": 100
+                    "helper-text": "YYYY"
                   },
                   {
                     "type": "Footer",
@@ -646,16 +639,14 @@
                     "name": "state",
                     "label": "State",
                     "required": false,
-                    "helper-text": "Optional state",
-                    "max-length": 100
+                    "helper-text": "Optional state"
                   },
                   {
                     "type": "TextInput",
                     "name": "question",
                     "label": "Question",
                     "required": false,
-                    "helper-text": "What status is needed",
-                    "max-length": 100
+                    "helper-text": "What status is needed"
                   },
                   {
                     "type": "Footer",
@@ -994,16 +985,14 @@
                     "name": "topic",
                     "label": "Legal topic",
                     "required": true,
-                    "helper-text": "Keywords",
-                    "max-length": 100
+                    "helper-text": "Keywords"
                   },
                   {
                     "type": "TextInput",
                     "name": "court",
                     "label": "Court",
                     "required": true,
-                    "helper-text": "Court or jurisdiction",
-                    "max-length": 100
+                    "helper-text": "Court or jurisdiction"
                   },
                   {
                     "type": "Footer",
@@ -1059,16 +1048,14 @@
                     "name": "citation",
                     "label": "Citation",
                     "required": false,
-                    "helper-text": "Optional public case reference",
-                    "max-length": 100
+                    "helper-text": "Optional public case reference"
                   },
                   {
                     "type": "TextInput",
                     "name": "period",
                     "label": "Date range",
                     "required": false,
-                    "helper-text": "Optional years",
-                    "max-length": 100
+                    "helper-text": "Optional years"
                   },
                   {
                     "type": "Footer",
@@ -1388,16 +1375,14 @@
                     "name": "statute",
                     "label": "Act or statute",
                     "required": true,
-                    "helper-text": "Name of law",
-                    "max-length": 100
+                    "helper-text": "Name of law"
                   },
                   {
                     "type": "TextInput",
                     "name": "section",
                     "label": "Section number",
                     "required": true,
-                    "helper-text": "Section or rule",
-                    "max-length": 100
+                    "helper-text": "Section or rule"
                   },
                   {
                     "type": "Footer",
@@ -1453,16 +1438,14 @@
                     "name": "jurisdiction",
                     "label": "Jurisdiction",
                     "required": false,
-                    "helper-text": "Optional state",
-                    "max-length": 100
+                    "helper-text": "Optional state"
                   },
                   {
                     "type": "TextInput",
                     "name": "version",
                     "label": "As-of date",
                     "required": false,
-                    "helper-text": "Optional date",
-                    "max-length": 100
+                    "helper-text": "Optional date"
                   },
                   {
                     "type": "Footer",
@@ -1777,8 +1760,7 @@
                     "name": "term",
                     "label": "Legal term",
                     "required": true,
-                    "helper-text": "Word or phrase",
-                    "max-length": 100
+                    "helper-text": "Word or phrase"
                   },
                   {
                     "type": "Footer",
@@ -1837,8 +1819,7 @@
                     "name": "language",
                     "label": "Language",
                     "required": false,
-                    "helper-text": "Preferred language",
-                    "max-length": 100
+                    "helper-text": "Preferred language"
                   },
                   {
                     "type": "Footer",
@@ -2139,16 +2120,14 @@
                     "name": "type",
                     "label": "Template type",
                     "required": true,
-                    "helper-text": "Notice, agreement or other",
-                    "max-length": 100
+                    "helper-text": "Notice, agreement or other"
                   },
                   {
                     "type": "TextInput",
                     "name": "jurisdiction",
                     "label": "Jurisdiction",
                     "required": true,
-                    "helper-text": "State or country",
-                    "max-length": 100
+                    "helper-text": "State or country"
                   },
                   {
                     "type": "Footer",
@@ -2204,8 +2183,7 @@
                     "name": "language",
                     "label": "Language",
                     "required": false,
-                    "helper-text": "Preferred language",
-                    "max-length": 100
+                    "helper-text": "Preferred language"
                   },
                   {
                     "type": "TextArea",

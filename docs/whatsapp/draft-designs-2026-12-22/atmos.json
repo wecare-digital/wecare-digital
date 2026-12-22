@@ -143,24 +143,21 @@
                     "name": "location",
                     "label": "Location",
                     "required": true,
-                    "helper-text": "City, district or postcode",
-                    "max-length": 100
+                    "helper-text": "City, district or postcode"
                   },
                   {
                     "type": "TextInput",
                     "name": "report",
                     "label": "Report type",
                     "required": true,
-                    "helper-text": "Air quality, weather or both",
-                    "max-length": 100
+                    "helper-text": "Air quality, weather or both"
                   },
                   {
                     "type": "TextInput",
                     "name": "period",
                     "label": "Date range",
                     "required": true,
-                    "helper-text": "YYYY-MM-DD to YYYY-MM-DD",
-                    "max-length": 100
+                    "helper-text": "YYYY-MM-DD to YYYY-MM-DD"
                   },
                   {
                     "type": "Footer",
@@ -229,8 +226,7 @@
                     "name": "format",
                     "label": "Format",
                     "required": false,
-                    "helper-text": "Preferred report format",
-                    "max-length": 100
+                    "helper-text": "Preferred report format"
                   },
                   {
                     "type": "Footer",
@@ -580,24 +576,21 @@
                     "name": "organisation",
                     "label": "Organisation",
                     "required": true,
-                    "helper-text": "Business or project name",
-                    "max-length": 100
+                    "helper-text": "Business or project name"
                   },
                   {
                     "type": "TextInput",
                     "name": "sector",
                     "label": "Sector",
                     "required": true,
-                    "helper-text": "Industry or activity",
-                    "max-length": 100
+                    "helper-text": "Industry or activity"
                   },
                   {
                     "type": "TextInput",
                     "name": "scope",
                     "label": "Records needed",
                     "required": true,
-                    "helper-text": "Environmental records or sustainability support",
-                    "max-length": 100
+                    "helper-text": "Environmental records or sustainability support"
                   },
                   {
                     "type": "Footer",
@@ -658,8 +651,7 @@
                     "name": "period",
                     "label": "Reporting period",
                     "required": false,
-                    "helper-text": "Dates",
-                    "max-length": 100
+                    "helper-text": "Dates"
                   },
                   {
                     "type": "TextArea",

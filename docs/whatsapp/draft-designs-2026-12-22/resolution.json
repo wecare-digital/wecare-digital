@@ -143,16 +143,14 @@
                     "name": "type",
                     "label": "Matter type",
                     "required": true,
-                    "helper-text": "General category",
-                    "max-length": 100
+                    "helper-text": "General category"
                   },
                   {
                     "type": "TextInput",
                     "name": "stage",
                     "label": "Current stage",
                     "required": true,
-                    "helper-text": "Initial, ongoing or closed",
-                    "max-length": 100
+                    "helper-text": "Initial, ongoing or closed"
                   },
                   {
                     "type": "TextArea",
@@ -221,8 +219,7 @@
                     "name": "timeline",
                     "label": "Deadline",
                     "required": false,
-                    "helper-text": "Optional",
-                    "max-length": 100
+                    "helper-text": "Optional"
                   },
                   {
                     "type": "TextArea",
@@ -580,24 +577,21 @@
                     "name": "type",
                     "label": "Case type",
                     "required": true,
-                    "helper-text": "General category",
-                    "max-length": 100
+                    "helper-text": "General category"
                   },
                   {
                     "type": "TextInput",
                     "name": "recipient",
                     "label": "Recipient authority",
                     "required": true,
-                    "helper-text": "Body receiving submission",
-                    "max-length": 100
+                    "helper-text": "Body receiving submission"
                   },
                   {
                     "type": "TextInput",
                     "name": "stage",
                     "label": "Current stage",
                     "required": true,
-                    "helper-text": "Preparation or submission",
-                    "max-length": 100
+                    "helper-text": "Preparation or submission"
                   },
                   {
                     "type": "Footer",
@@ -658,8 +652,7 @@
                     "name": "deadline",
                     "label": "Deadline",
                     "required": false,
-                    "helper-text": "Optional date",
-                    "max-length": 100
+                    "helper-text": "Optional date"
                   },
                   {
                     "type": "TextArea",
@@ -1017,8 +1010,7 @@
                     "name": "type",
                     "label": "Document type",
                     "required": true,
-                    "helper-text": "General document type",
-                    "max-length": 100
+                    "helper-text": "General document type"
                   },
                   {
                     "type": "TextArea",
@@ -1033,8 +1025,7 @@
                     "name": "stage",
                     "label": "Current stage",
                     "required": true,
-                    "helper-text": "Current status",
-                    "max-length": 100
+                    "helper-text": "Current status"
                   },
                   {
                     "type": "Footer",
@@ -1095,8 +1086,7 @@
                     "name": "deadline",
                     "label": "Deadline",
                     "required": false,
-                    "helper-text": "Optional date",
-                    "max-length": 100
+                    "helper-text": "Optional date"
                   },
                   {
                     "type": "TextArea",

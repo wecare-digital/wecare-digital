@@ -143,16 +143,14 @@
                     "name": "skill",
                     "label": "Skill goal",
                     "required": true,
-                    "helper-text": "Skill or subject",
-                    "max-length": 100
+                    "helper-text": "Skill or subject"
                   },
                   {
                     "type": "TextInput",
                     "name": "level",
                     "label": "Current level",
                     "required": true,
-                    "helper-text": "Beginner, intermediate or advanced",
-                    "max-length": 100
+                    "helper-text": "Beginner, intermediate or advanced"
                   },
                   {
                     "type": "TextArea",
@@ -221,16 +219,14 @@
                     "name": "schedule",
                     "label": "Time available",
                     "required": false,
-                    "helper-text": "Hours per week",
-                    "max-length": 100
+                    "helper-text": "Hours per week"
                   },
                   {
                     "type": "TextInput",
                     "name": "language",
                     "label": "Language",
                     "required": false,
-                    "helper-text": "Preferred language",
-                    "max-length": 100
+                    "helper-text": "Preferred language"
                   },
                   {
                     "type": "Footer",
@@ -580,24 +576,21 @@
                     "name": "deliverable",
                     "label": "Deliverable",
                     "required": true,
-                    "helper-text": "CV, profile or pitch deck",
-                    "max-length": 100
+                    "helper-text": "CV, profile or pitch deck"
                   },
                   {
                     "type": "TextInput",
                     "name": "target",
                     "label": "Target audience",
                     "required": true,
-                    "helper-text": "Role or audience",
-                    "max-length": 100
+                    "helper-text": "Role or audience"
                   },
                   {
                     "type": "TextInput",
                     "name": "experience",
                     "label": "Experience summary",
                     "required": true,
-                    "helper-text": "Real experience, without sensitive details",
-                    "max-length": 100
+                    "helper-text": "Real experience, without sensitive details"
                   },
                   {
                     "type": "Footer",
@@ -658,16 +651,14 @@
                     "name": "language",
                     "label": "Language",
                     "required": false,
-                    "helper-text": "Preferred language",
-                    "max-length": 100
+                    "helper-text": "Preferred language"
                   },
                   {
                     "type": "TextInput",
                     "name": "deadline",
                     "label": "Deadline",
                     "required": false,
-                    "helper-text": "Optional date",
-                    "max-length": 100
+                    "helper-text": "Optional date"
                   },
                   {
                     "type": "Footer",

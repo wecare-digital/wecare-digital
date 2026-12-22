@@ -163,7 +163,7 @@
       "skuKind": "reference",
       "paymentPolicy": "PAID_INTENT_NOT_ACTIVATED",
       "path": "/elsewhere/rail/pnr-status",
-      "assetStatus": "LOCAL_DESIGN_NOT_UPLOADED"
+      "assetStatus": "META_DRAFT_SAVED_ZERO_JSON_ERRORS"
     },
     {
       "number": 9,
@@ -704,5 +704,7 @@
       "path": "/shop/kiosk",
       "assetStatus": "LOCAL_DESIGN_NOT_UPLOADED"
     }
-  ]
+  ],
+  "metaUploadedCount": 1,
+  "metaValidationEvidence": "2026-12-22 WhatsApp Manager: Rail PNR draft, zero JSON errors, Save disabled after save, updated Dec 22, DRAFT still visible. No publication."
 }

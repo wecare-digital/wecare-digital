@@ -154,24 +154,21 @@
                     "name": "destination",
                     "label": "Destination or SKU",
                     "required": true,
-                    "helper-text": "Enter a country name or destination SKU",
-                    "max-length": 100
+                    "helper-text": "Enter a country name or destination SKU"
                   },
                   {
                     "type": "TextInput",
                     "name": "passport",
                     "label": "Passport country",
                     "required": true,
-                    "helper-text": "Nationality only",
-                    "max-length": 100
+                    "helper-text": "Nationality only"
                   },
                   {
                     "type": "TextInput",
                     "name": "residence",
                     "label": "Residence country",
                     "required": true,
-                    "helper-text": "Country of residence",
-                    "max-length": 100
+                    "helper-text": "Country of residence"
                   },
                   {
                     "type": "TextArea",
@@ -245,24 +242,21 @@
                     "name": "dates",
                     "label": "Travel dates",
                     "required": false,
-                    "helper-text": "Planned entry and exit",
-                    "max-length": 100
+                    "helper-text": "Planned entry and exit"
                   },
                   {
                     "type": "TextInput",
                     "name": "travellers",
                     "label": "Travellers",
                     "required": false,
-                    "helper-text": "Number of applicants",
-                    "max-length": 100
+                    "helper-text": "Number of applicants"
                   },
                   {
                     "type": "TextInput",
                     "name": "host",
                     "label": "Host or funding",
                     "required": false,
-                    "helper-text": "Optional non-sensitive context",
-                    "max-length": 100
+                    "helper-text": "Optional non-sensitive context"
                   },
                   {
                     "type": "Footer",
@@ -665,40 +659,35 @@
                     "name": "origin",
                     "label": "Starting city",
                     "required": true,
-                    "helper-text": "City or airport",
-                    "max-length": 100
+                    "helper-text": "City or airport"
                   },
                   {
                     "type": "TextInput",
                     "name": "destination",
                     "label": "Destination",
                     "required": true,
-                    "helper-text": "City or region",
-                    "max-length": 100
+                    "helper-text": "City or region"
                   },
                   {
                     "type": "TextInput",
                     "name": "dates",
                     "label": "Travel dates",
                     "required": true,
-                    "helper-text": "Start and end dates",
-                    "max-length": 100
+                    "helper-text": "Start and end dates"
                   },
                   {
                     "type": "TextInput",
                     "name": "party",
                     "label": "Travellers",
                     "required": true,
-                    "helper-text": "Adults and children",
-                    "max-length": 100
+                    "helper-text": "Adults and children"
                   },
                   {
                     "type": "TextInput",
                     "name": "preferences",
                     "label": "Interests",
                     "required": true,
-                    "helper-text": "What you want to do",
-                    "max-length": 100
+                    "helper-text": "What you want to do"
                   },
                   {
                     "type": "Footer",
@@ -769,24 +758,21 @@
                     "name": "budget",
                     "label": "Budget",
                     "required": false,
-                    "helper-text": "Amount and currency",
-                    "max-length": 100
+                    "helper-text": "Amount and currency"
                   },
                   {
                     "type": "TextInput",
                     "name": "pace",
                     "label": "Travel pace",
                     "required": false,
-                    "helper-text": "Relaxed or active",
-                    "max-length": 100
+                    "helper-text": "Relaxed or active"
                   },
                   {
                     "type": "TextInput",
                     "name": "access",
                     "label": "Accessibility",
                     "required": false,
-                    "helper-text": "Optional accessibility needs",
-                    "max-length": 100
+                    "helper-text": "Optional accessibility needs"
                   },
                   {
                     "type": "Footer",
@@ -1203,24 +1189,21 @@
                     "name": "destination",
                     "label": "Destination",
                     "required": true,
-                    "helper-text": "City or region",
-                    "max-length": 100
+                    "helper-text": "City or region"
                   },
                   {
                     "type": "TextInput",
                     "name": "date",
                     "label": "Activity date",
                     "required": true,
-                    "helper-text": "YYYY-MM-DD",
-                    "max-length": 100
+                    "helper-text": "YYYY-MM-DD"
                   },
                   {
                     "type": "TextInput",
                     "name": "party",
                     "label": "Travellers",
                     "required": true,
-                    "helper-text": "Adults and children",
-                    "max-length": 100
+                    "helper-text": "Adults and children"
                   },
                   {
                     "type": "TextArea",
@@ -1294,24 +1277,21 @@
                     "name": "budget",
                     "label": "Budget",
                     "required": false,
-                    "helper-text": "Amount and currency",
-                    "max-length": 100
+                    "helper-text": "Amount and currency"
                   },
                   {
                     "type": "TextInput",
                     "name": "time",
                     "label": "Time window",
                     "required": false,
-                    "helper-text": "Preferred hours",
-                    "max-length": 100
+                    "helper-text": "Preferred hours"
                   },
                   {
                     "type": "TextInput",
                     "name": "access",
                     "label": "Accessibility",
                     "required": false,
-                    "helper-text": "Optional accessibility needs",
-                    "max-length": 100
+                    "helper-text": "Optional accessibility needs"
                   },
                   {
                     "type": "Footer",
@@ -1704,32 +1684,28 @@
                     "name": "port",
                     "label": "Departure port",
                     "required": true,
-                    "helper-text": "Port or city",
-                    "max-length": 100
+                    "helper-text": "Port or city"
                   },
                   {
                     "type": "TextInput",
                     "name": "destination",
                     "label": "Destination",
                     "required": true,
-                    "helper-text": "Region",
-                    "max-length": 100
+                    "helper-text": "Region"
                   },
                   {
                     "type": "TextInput",
                     "name": "dates",
                     "label": "Travel dates",
                     "required": true,
-                    "helper-text": "Preferred month or dates",
-                    "max-length": 100
+                    "helper-text": "Preferred month or dates"
                   },
                   {
                     "type": "TextInput",
                     "name": "party",
                     "label": "Travellers",
                     "required": true,
-                    "helper-text": "Adults and children",
-                    "max-length": 100
+                    "helper-text": "Adults and children"
                   },
                   {
                     "type": "Footer",
@@ -1795,16 +1771,14 @@
                     "name": "cabin",
                     "label": "Cabin preference",
                     "required": false,
-                    "helper-text": "Interior, ocean view, balcony or suite",
-                    "max-length": 100
+                    "helper-text": "Interior, ocean view, balcony or suite"
                   },
                   {
                     "type": "TextInput",
                     "name": "budget",
                     "label": "Budget",
                     "required": false,
-                    "helper-text": "Amount and currency",
-                    "max-length": 100
+                    "helper-text": "Amount and currency"
                   },
                   {
                     "type": "Footer",
@@ -2178,32 +2152,28 @@
                     "name": "origin",
                     "label": "Starting city",
                     "required": true,
-                    "helper-text": "City or region",
-                    "max-length": 100
+                    "helper-text": "City or region"
                   },
                   {
                     "type": "TextInput",
                     "name": "destination",
                     "label": "Destination city",
                     "required": true,
-                    "helper-text": "Preferred city",
-                    "max-length": 100
+                    "helper-text": "Preferred city"
                   },
                   {
                     "type": "TextInput",
                     "name": "speciality",
                     "label": "Specialty needed",
                     "required": true,
-                    "helper-text": "Broad specialty only, no medical records",
-                    "max-length": 100
+                    "helper-text": "Broad specialty only, no medical records"
                   },
                   {
                     "type": "TextInput",
                     "name": "date",
                     "label": "Preferred dates",
                     "required": true,
-                    "helper-text": "Appointment dates",
-                    "max-length": 100
+                    "helper-text": "Appointment dates"
                   },
                   {
                     "type": "Footer",
@@ -2269,16 +2239,14 @@
                     "name": "mobility",
                     "label": "Accessibility",
                     "required": false,
-                    "helper-text": "Optional travel support",
-                    "max-length": 100
+                    "helper-text": "Optional travel support"
                   },
                   {
                     "type": "TextInput",
                     "name": "party",
                     "label": "Travel companions",
                     "required": false,
-                    "helper-text": "Number of companions",
-                    "max-length": 100
+                    "helper-text": "Number of companions"
                   },
                   {
                     "type": "Footer",
@@ -2647,24 +2615,21 @@
                     "name": "destination",
                     "label": "Destinations",
                     "required": true,
-                    "helper-text": "Places or regions",
-                    "max-length": 100
+                    "helper-text": "Places or regions"
                   },
                   {
                     "type": "TextInput",
                     "name": "theme",
                     "label": "Travel interests",
                     "required": true,
-                    "helper-text": "Family, culture, wellness or other",
-                    "max-length": 100
+                    "helper-text": "Family, culture, wellness or other"
                   },
                   {
                     "type": "TextInput",
                     "name": "dates",
                     "label": "Travel period",
                     "required": true,
-                    "helper-text": "Preferred dates",
-                    "max-length": 100
+                    "helper-text": "Preferred dates"
                   },
                   {
                     "type": "Footer",
@@ -2725,16 +2690,14 @@
                     "name": "budget",
                     "label": "Budget",
                     "required": false,
-                    "helper-text": "Amount and currency",
-                    "max-length": 100
+                    "helper-text": "Amount and currency"
                   },
                   {
                     "type": "TextInput",
                     "name": "followup",
                     "label": "Planning help",
                     "required": false,
-                    "helper-text": "What support is desired",
-                    "max-length": 100
+                    "helper-text": "What support is desired"
                   },
                   {
                     "type": "Footer",

@@ -151,8 +151,7 @@
                     "name": "channels",
                     "label": "Channels",
                     "required": true,
-                    "helper-text": "WhatsApp, email, SMS, RCS or voice",
-                    "max-length": 100
+                    "helper-text": "WhatsApp, email, SMS, RCS or voice"
                   },
                   {
                     "type": "TextArea",
@@ -221,16 +220,14 @@
                     "name": "timeline",
                     "label": "Timeline",
                     "required": false,
-                    "helper-text": "Desired timeframe",
-                    "max-length": 100
+                    "helper-text": "Desired timeframe"
                   },
                   {
                     "type": "TextInput",
                     "name": "volume",
                     "label": "Volume",
                     "required": false,
-                    "helper-text": "Approximate monthly conversations",
-                    "max-length": 100
+                    "helper-text": "Approximate monthly conversations"
                   },
                   {
                     "type": "Footer",

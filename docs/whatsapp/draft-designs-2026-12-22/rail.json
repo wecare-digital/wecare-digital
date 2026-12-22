@@ -123,8 +123,7 @@
                     "name": "pnr",
                     "label": "PNR number",
                     "required": true,
-                    "helper-text": "10 digits, no ticket photo",
-                    "max-length": 100
+                    "helper-text": "10 digits, no ticket photo"
                   },
                   {
                     "type": "Footer",
@@ -454,16 +453,14 @@
                     "name": "train",
                     "label": "Train number",
                     "required": true,
-                    "helper-text": "5 digits",
-                    "max-length": 100
+                    "helper-text": "5 digits"
                   },
                   {
                     "type": "TextInput",
                     "name": "start_date",
                     "label": "Journey start date",
                     "required": true,
-                    "helper-text": "YYYY-MM-DD",
-                    "max-length": 100
+                    "helper-text": "YYYY-MM-DD"
                   },
                   {
                     "type": "Footer",
@@ -519,8 +516,7 @@
                     "name": "station",
                     "label": "Station code",
                     "required": false,
-                    "helper-text": "Optional station of interest",
-                    "max-length": 100
+                    "helper-text": "Optional station of interest"
                   },
                   {
                     "type": "Footer",
@@ -837,40 +833,35 @@
                     "name": "train",
                     "label": "Train number",
                     "required": true,
-                    "helper-text": "5 digits",
-                    "max-length": 100
+                    "helper-text": "5 digits"
                   },
                   {
                     "type": "TextInput",
                     "name": "from",
                     "label": "From station",
                     "required": true,
-                    "helper-text": "Station code or name",
-                    "max-length": 100
+                    "helper-text": "Station code or name"
                   },
                   {
                     "type": "TextInput",
                     "name": "to",
                     "label": "To station",
                     "required": true,
-                    "helper-text": "Station code or name",
-                    "max-length": 100
+                    "helper-text": "Station code or name"
                   },
                   {
                     "type": "TextInput",
                     "name": "date",
                     "label": "Journey date",
                     "required": true,
-                    "helper-text": "YYYY-MM-DD",
-                    "max-length": 100
+                    "helper-text": "YYYY-MM-DD"
                   },
                   {
                     "type": "TextInput",
                     "name": "class",
                     "label": "Travel class",
                     "required": true,
-                    "helper-text": "SL, 3A, 2A, 1A, CC or other",
-                    "max-length": 100
+                    "helper-text": "SL, 3A, 2A, 1A, CC or other"
                   },
                   {
                     "type": "Footer",
@@ -941,16 +932,14 @@
                     "name": "quota",
                     "label": "Quota",
                     "required": false,
-                    "helper-text": "General, Tatkal or other",
-                    "max-length": 100
+                    "helper-text": "General, Tatkal or other"
                   },
                   {
                     "type": "TextInput",
                     "name": "party",
                     "label": "Passengers",
                     "required": false,
-                    "helper-text": "Optional count",
-                    "max-length": 100
+                    "helper-text": "Optional count"
                   },
                   {
                     "type": "Footer",
@@ -1333,24 +1322,21 @@
                     "name": "from",
                     "label": "From station",
                     "required": true,
-                    "helper-text": "Station code or name",
-                    "max-length": 100
+                    "helper-text": "Station code or name"
                   },
                   {
                     "type": "TextInput",
                     "name": "to",
                     "label": "To station",
                     "required": true,
-                    "helper-text": "Station code or name",
-                    "max-length": 100
+                    "helper-text": "Station code or name"
                   },
                   {
                     "type": "TextInput",
                     "name": "date",
                     "label": "Journey date",
                     "required": true,
-                    "helper-text": "YYYY-MM-DD",
-                    "max-length": 100
+                    "helper-text": "YYYY-MM-DD"
                   },
                   {
                     "type": "Footer",
@@ -1411,16 +1397,14 @@
                     "name": "time",
                     "label": "Departure window",
                     "required": false,
-                    "helper-text": "Optional time",
-                    "max-length": 100
+                    "helper-text": "Optional time"
                   },
                   {
                     "type": "TextInput",
                     "name": "class",
                     "label": "Travel class",
                     "required": false,
-                    "helper-text": "Optional preferred class",
-                    "max-length": 100
+                    "helper-text": "Optional preferred class"
                   },
                   {
                     "type": "Footer",
@@ -1755,8 +1739,7 @@
                     "name": "train",
                     "label": "Train number",
                     "required": true,
-                    "helper-text": "5 digits",
-                    "max-length": 100
+                    "helper-text": "5 digits"
                   },
                   {
                     "type": "Footer",
@@ -1807,16 +1790,14 @@
                     "name": "station",
                     "label": "Station code",
                     "required": false,
-                    "helper-text": "Optional stop",
-                    "max-length": 100
+                    "helper-text": "Optional stop"
                   },
                   {
                     "type": "TextInput",
                     "name": "date",
                     "label": "Journey date",
                     "required": false,
-                    "helper-text": "Optional YYYY-MM-DD",
-                    "max-length": 100
+                    "helper-text": "Optional YYYY-MM-DD"
                   },
                   {
                     "type": "Footer",
@@ -2133,40 +2114,35 @@
                     "name": "train",
                     "label": "Train number",
                     "required": true,
-                    "helper-text": "5 digits",
-                    "max-length": 100
+                    "helper-text": "5 digits"
                   },
                   {
                     "type": "TextInput",
                     "name": "from",
                     "label": "From station",
                     "required": true,
-                    "helper-text": "Station code or name",
-                    "max-length": 100
+                    "helper-text": "Station code or name"
                   },
                   {
                     "type": "TextInput",
                     "name": "to",
                     "label": "To station",
                     "required": true,
-                    "helper-text": "Station code or name",
-                    "max-length": 100
+                    "helper-text": "Station code or name"
                   },
                   {
                     "type": "TextInput",
                     "name": "date",
                     "label": "Journey date",
                     "required": true,
-                    "helper-text": "YYYY-MM-DD",
-                    "max-length": 100
+                    "helper-text": "YYYY-MM-DD"
                   },
                   {
                     "type": "TextInput",
                     "name": "class",
                     "label": "Travel class",
                     "required": true,
-                    "helper-text": "SL, 3A, 2A, 1A or other",
-                    "max-length": 100
+                    "helper-text": "SL, 3A, 2A, 1A or other"
                   },
                   {
                     "type": "Footer",
@@ -2237,16 +2213,14 @@
                     "name": "quota",
                     "label": "Quota",
                     "required": false,
-                    "helper-text": "General, Tatkal or other",
-                    "max-length": 100
+                    "helper-text": "General, Tatkal or other"
                   },
                   {
                     "type": "TextInput",
                     "name": "party",
                     "label": "Passengers",
                     "required": false,
-                    "helper-text": "Optional passenger count",
-                    "max-length": 100
+                    "helper-text": "Optional passenger count"
                   },
                   {
                     "type": "Footer",
@@ -2619,16 +2593,14 @@
                     "name": "station",
                     "label": "Station code",
                     "required": true,
-                    "helper-text": "Station code or name",
-                    "max-length": 100
+                    "helper-text": "Station code or name"
                   },
                   {
                     "type": "TextInput",
                     "name": "window",
                     "label": "Time window",
                     "required": true,
-                    "helper-text": "Desired next hours",
-                    "max-length": 100
+                    "helper-text": "Desired next hours"
                   },
                   {
                     "type": "Footer",
@@ -2684,8 +2656,7 @@
                     "name": "direction",
                     "label": "Preference",
                     "required": false,
-                    "helper-text": "Arrivals, departures or both",
-                    "max-length": 100
+                    "helper-text": "Arrivals, departures or both"
                   },
                   {
                     "type": "Footer",
@@ -2987,24 +2958,21 @@
                     "name": "train",
                     "label": "Train number",
                     "required": true,
-                    "helper-text": "5 digits",
-                    "max-length": 100
+                    "helper-text": "5 digits"
                   },
                   {
                     "type": "TextInput",
                     "name": "station",
                     "label": "Station code",
                     "required": true,
-                    "helper-text": "Boarding station",
-                    "max-length": 100
+                    "helper-text": "Boarding station"
                   },
                   {
                     "type": "TextInput",
                     "name": "date",
                     "label": "Journey date",
                     "required": true,
-                    "helper-text": "YYYY-MM-DD",
-                    "max-length": 100
+                    "helper-text": "YYYY-MM-DD"
                   },
                   {
                     "type": "Footer",
@@ -3065,8 +3033,7 @@
                     "name": "coach",
                     "label": "Coach number",
                     "required": false,
-                    "helper-text": "Example B2",
-                    "max-length": 100
+                    "helper-text": "Example B2"
                   },
                   {
                     "type": "Footer",
@@ -3408,32 +3375,28 @@
                     "name": "origin",
                     "label": "Starting station",
                     "required": true,
-                    "helper-text": "Station code or city",
-                    "max-length": 100
+                    "helper-text": "Station code or city"
                   },
                   {
                     "type": "TextInput",
                     "name": "destination",
                     "label": "Destination",
                     "required": true,
-                    "helper-text": "Station code or city",
-                    "max-length": 100
+                    "helper-text": "Station code or city"
                   },
                   {
                     "type": "TextInput",
                     "name": "date",
                     "label": "Journey date",
                     "required": true,
-                    "helper-text": "YYYY-MM-DD",
-                    "max-length": 100
+                    "helper-text": "YYYY-MM-DD"
                   },
                   {
                     "type": "TextInput",
                     "name": "party",
                     "label": "Travellers",
                     "required": true,
-                    "helper-text": "Number of passengers",
-                    "max-length": 100
+                    "helper-text": "Number of passengers"
                   },
                   {
                     "type": "Footer",
@@ -3499,24 +3462,21 @@
                     "name": "class",
                     "label": "Travel class",
                     "required": false,
-                    "helper-text": "Preferred class",
-                    "max-length": 100
+                    "helper-text": "Preferred class"
                   },
                   {
                     "type": "TextInput",
                     "name": "budget",
                     "label": "Budget",
                     "required": false,
-                    "helper-text": "Amount and currency",
-                    "max-length": 100
+                    "helper-text": "Amount and currency"
                   },
                   {
                     "type": "TextInput",
                     "name": "connections",
                     "label": "Connections",
                     "required": false,
-                    "helper-text": "Direct or changes allowed",
-                    "max-length": 100
+                    "helper-text": "Direct or changes allowed"
                   },
                   {
                     "type": "Footer",

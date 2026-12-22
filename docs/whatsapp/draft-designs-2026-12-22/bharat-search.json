@@ -127,8 +127,7 @@
                     "name": "query",
                     "label": "Search topic",
                     "required": true,
-                    "helper-text": "Index, security or disclosure",
-                    "max-length": 100
+                    "helper-text": "Index, security or disclosure"
                   },
                   {
                     "type": "TextArea",
@@ -192,8 +191,7 @@
                     "name": "period",
                     "label": "Date range",
                     "required": false,
-                    "helper-text": "Optional date range",
-                    "max-length": 100
+                    "helper-text": "Optional date range"
                   },
                   {
                     "type": "Footer",
@@ -494,16 +492,14 @@
                     "name": "indicator",
                     "label": "Indicator",
                     "required": true,
-                    "helper-text": "Economic series or topic",
-                    "max-length": 100
+                    "helper-text": "Economic series or topic"
                   },
                   {
                     "type": "TextInput",
                     "name": "region",
                     "label": "Geography",
                     "required": true,
-                    "helper-text": "India, state or national",
-                    "max-length": 100
+                    "helper-text": "India, state or national"
                   },
                   {
                     "type": "Footer",
@@ -559,16 +555,14 @@
                     "name": "period",
                     "label": "Date range",
                     "required": false,
-                    "helper-text": "Optional",
-                    "max-length": 100
+                    "helper-text": "Optional"
                   },
                   {
                     "type": "TextInput",
                     "name": "source",
                     "label": "Source preference",
                     "required": false,
-                    "helper-text": "Optional official source",
-                    "max-length": 100
+                    "helper-text": "Optional official source"
                   },
                   {
                     "type": "Footer",
@@ -883,16 +877,14 @@
                     "name": "service",
                     "label": "Service needed",
                     "required": true,
-                    "helper-text": "Public service or department",
-                    "max-length": 100
+                    "helper-text": "Public service or department"
                   },
                   {
                     "type": "TextInput",
                     "name": "region",
                     "label": "Location",
                     "required": true,
-                    "helper-text": "State or city",
-                    "max-length": 100
+                    "helper-text": "State or city"
                   },
                   {
                     "type": "Footer",
@@ -1245,16 +1237,14 @@
                     "name": "type",
                     "label": "Register type",
                     "required": true,
-                    "helper-text": "Business, professional or institution",
-                    "max-length": 100
+                    "helper-text": "Business, professional or institution"
                   },
                   {
                     "type": "TextInput",
                     "name": "query",
                     "label": "Search name",
                     "required": true,
-                    "helper-text": "Public name or public registration reference",
-                    "max-length": 100
+                    "helper-text": "Public name or public registration reference"
                   },
                   {
                     "type": "Footer",
@@ -1310,8 +1300,7 @@
                     "name": "region",
                     "label": "Jurisdiction",
                     "required": false,
-                    "helper-text": "Optional state or region",
-                    "max-length": 100
+                    "helper-text": "Optional state or region"
                   },
                   {
                     "type": "Footer",
@@ -1607,16 +1596,14 @@
                     "name": "topic",
                     "label": "Scheme topic",
                     "required": true,
-                    "helper-text": "Sector or eligibility category",
-                    "max-length": 100
+                    "helper-text": "Sector or eligibility category"
                   },
                   {
                     "type": "TextInput",
                     "name": "region",
                     "label": "State or region",
                     "required": true,
-                    "helper-text": "Location",
-                    "max-length": 100
+                    "helper-text": "Location"
                   },
                   {
                     "type": "Footer",
@@ -1974,16 +1961,14 @@
                     "name": "type",
                     "label": "IP type",
                     "required": true,
-                    "helper-text": "Patent, trademark or design",
-                    "max-length": 100
+                    "helper-text": "Patent, trademark or design"
                   },
                   {
                     "type": "TextInput",
                     "name": "query",
                     "label": "Search term",
                     "required": true,
-                    "helper-text": "Public term or public registration ref",
-                    "max-length": 100
+                    "helper-text": "Public term or public registration ref"
                   },
                   {
                     "type": "Footer",
@@ -2039,16 +2024,14 @@
                     "name": "region",
                     "label": "Jurisdiction",
                     "required": false,
-                    "helper-text": "Optional",
-                    "max-length": 100
+                    "helper-text": "Optional"
                   },
                   {
                     "type": "TextInput",
                     "name": "period",
                     "label": "Date range",
                     "required": false,
-                    "helper-text": "Optional",
-                    "max-length": 100
+                    "helper-text": "Optional"
                   },
                   {
                     "type": "Footer",
@@ -2363,16 +2346,14 @@
                     "name": "place",
                     "label": "Place or district",
                     "required": true,
-                    "helper-text": "State, city or district",
-                    "max-length": 100
+                    "helper-text": "State, city or district"
                   },
                   {
                     "type": "TextInput",
                     "name": "topic",
                     "label": "Topic",
                     "required": true,
-                    "helper-text": "Population, administration, products or tourism",
-                    "max-length": 100
+                    "helper-text": "Population, administration, products or tourism"
                   },
                   {
                     "type": "Footer",
@@ -2428,8 +2409,7 @@
                     "name": "period",
                     "label": "As-of year",
                     "required": false,
-                    "helper-text": "Optional",
-                    "max-length": 100
+                    "helper-text": "Optional"
                   },
                   {
                     "type": "Footer",
@@ -2730,16 +2710,14 @@
                     "name": "topic",
                     "label": "Dataset topic",
                     "required": true,
-                    "helper-text": "Demography, health, labour or other",
-                    "max-length": 100
+                    "helper-text": "Demography, health, labour or other"
                   },
                   {
                     "type": "TextInput",
                     "name": "region",
                     "label": "Geography",
                     "required": true,
-                    "helper-text": "India or state",
-                    "max-length": 100
+                    "helper-text": "India or state"
                   },
                   {
                     "type": "Footer",
@@ -2795,16 +2773,14 @@
                     "name": "period",
                     "label": "Date range",
                     "required": false,
-                    "helper-text": "Optional",
-                    "max-length": 100
+                    "helper-text": "Optional"
                   },
                   {
                     "type": "TextInput",
                     "name": "format",
                     "label": "Output format",
                     "required": false,
-                    "helper-text": "Optional preferred format",
-                    "max-length": 100
+                    "helper-text": "Optional preferred format"
                   },
                   {
                     "type": "Footer",

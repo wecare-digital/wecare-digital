@@ -137,8 +137,7 @@
                     "name": "relationship",
                     "label": "Referral context",
                     "required": true,
-                    "helper-text": "How you know the person",
-                    "max-length": 100
+                    "helper-text": "How you know the person"
                   },
                   {
                     "type": "TextArea",
@@ -555,24 +554,21 @@
                     "name": "item",
                     "label": "Item or SKU",
                     "required": true,
-                    "helper-text": "Known item name or SKU",
-                    "max-length": 100
+                    "helper-text": "Known item name or SKU"
                   },
                   {
                     "type": "TextInput",
                     "name": "quantity",
                     "label": "Quantity",
                     "required": true,
-                    "helper-text": "Number of units",
-                    "max-length": 100
+                    "helper-text": "Number of units"
                   },
                   {
                     "type": "TextInput",
                     "name": "location",
                     "label": "Delivery city",
                     "required": true,
-                    "helper-text": "City or postcode",
-                    "max-length": 100
+                    "helper-text": "City or postcode"
                   },
                   {
                     "type": "Footer",
@@ -633,16 +629,14 @@
                     "name": "variant",
                     "label": "Variant",
                     "required": false,
-                    "helper-text": "Optional colour or size",
-                    "max-length": 100
+                    "helper-text": "Optional colour or size"
                   },
                   {
                     "type": "TextInput",
                     "name": "deadline",
                     "label": "Required by",
                     "required": false,
-                    "helper-text": "Optional date",
-                    "max-length": 100
+                    "helper-text": "Optional date"
                   },
                   {
                     "type": "Footer",
@@ -992,24 +986,21 @@
                     "name": "business",
                     "label": "Business name",
                     "required": true,
-                    "helper-text": "Organisation or project",
-                    "max-length": 100
+                    "helper-text": "Organisation or project"
                   },
                   {
                     "type": "TextInput",
                     "name": "location",
                     "label": "Setup location",
                     "required": true,
-                    "helper-text": "City and postcode",
-                    "max-length": 100
+                    "helper-text": "City and postcode"
                   },
                   {
                     "type": "TextInput",
                     "name": "use",
                     "label": "Intended use",
                     "required": true,
-                    "helper-text": "Describe service and expected traffic",
-                    "max-length": 100
+                    "helper-text": "Describe service and expected traffic"
                   },
                   {
                     "type": "Footer",
@@ -1070,16 +1061,14 @@
                     "name": "connectivity",
                     "label": "Connectivity",
                     "required": false,
-                    "helper-text": "Optional connection type",
-                    "max-length": 100
+                    "helper-text": "Optional connection type"
                   },
                   {
                     "type": "TextInput",
                     "name": "timeline",
                     "label": "Timeline",
                     "required": false,
-                    "helper-text": "Preferred installation date",
-                    "max-length": 100
+                    "helper-text": "Preferred installation date"
                   },
                   {
                     "type": "Footer",

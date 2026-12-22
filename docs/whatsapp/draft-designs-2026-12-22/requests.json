@@ -134,8 +134,7 @@
                     "name": "order",
                     "label": "Order reference",
                     "required": true,
-                    "helper-text": "Existing WECARE.DIGITAL order number",
-                    "max-length": 100
+                    "helper-text": "Existing WECARE.DIGITAL order number"
                   },
                   {
                     "type": "TextArea",
@@ -199,8 +198,7 @@
                     "name": "deadline",
                     "label": "Deadline",
                     "required": false,
-                    "helper-text": "Optional date",
-                    "max-length": 100
+                    "helper-text": "Optional date"
                   },
                   {
                     "type": "Footer",
@@ -503,8 +501,7 @@
                     "name": "reference",
                     "label": "Request reference",
                     "required": true,
-                    "helper-text": "Existing order or request number",
-                    "max-length": 100
+                    "helper-text": "Existing order or request number"
                   },
                   {
                     "type": "TextArea",
@@ -568,8 +565,7 @@
                     "name": "deadline",
                     "label": "Deadline",
                     "required": false,
-                    "helper-text": "Optional date",
-                    "max-length": 100
+                    "helper-text": "Optional date"
                   },
                   {
                     "type": "Footer",
@@ -878,16 +874,14 @@
                     "name": "reference",
                     "label": "Order reference",
                     "required": true,
-                    "helper-text": "Existing order or request number",
-                    "max-length": 100
+                    "helper-text": "Existing order or request number"
                   },
                   {
                     "type": "TextInput",
                     "name": "documents",
                     "label": "Document types",
                     "required": true,
-                    "helper-text": "List document names only",
-                    "max-length": 100
+                    "helper-text": "List document names only"
                   },
                   {
                     "type": "TextArea",
@@ -1273,8 +1267,7 @@
                     "name": "reference",
                     "label": "Order reference",
                     "required": true,
-                    "helper-text": "Existing WECARE.DIGITAL order or request number",
-                    "max-length": 100
+                    "helper-text": "Existing WECARE.DIGITAL order or request number"
                   },
                   {
                     "type": "Footer",
@@ -1325,8 +1318,7 @@
                     "name": "tracking",
                     "label": "Tracking reference",
                     "required": false,
-                    "helper-text": "Optional courier reference",
-                    "max-length": 100
+                    "helper-text": "Optional courier reference"
                   },
                   {
                     "type": "Footer",
@@ -1620,24 +1612,21 @@
                     "name": "reference",
                     "label": "Order reference",
                     "required": true,
-                    "helper-text": "Existing order or request number",
-                    "max-length": 100
+                    "helper-text": "Existing order or request number"
                   },
                   {
                     "type": "TextInput",
                     "name": "city",
                     "label": "Pickup city",
                     "required": true,
-                    "helper-text": "City or postcode",
-                    "max-length": 100
+                    "helper-text": "City or postcode"
                   },
                   {
                     "type": "TextInput",
                     "name": "date",
                     "label": "Preferred date",
                     "required": true,
-                    "helper-text": "YYYY-MM-DD",
-                    "max-length": 100
+                    "helper-text": "YYYY-MM-DD"
                   },
                   {
                     "type": "Footer",
@@ -1698,8 +1687,7 @@
                     "name": "window",
                     "label": "Time window",
                     "required": false,
-                    "helper-text": "Preferred collection time",
-                    "max-length": 100
+                    "helper-text": "Preferred collection time"
                   },
                   {
                     "type": "TextArea",
@@ -2046,8 +2034,7 @@
                     "name": "topic",
                     "label": "Feedback topic",
                     "required": true,
-                    "helper-text": "Service, feature or improvement",
-                    "max-length": 100
+                    "helper-text": "Service, feature or improvement"
                   },
                   {
                     "type": "TextArea",
@@ -2111,8 +2098,7 @@
                     "name": "suggestion",
                     "label": "Suggestion",
                     "required": false,
-                    "helper-text": "Optional improvement",
-                    "max-length": 100
+                    "helper-text": "Optional improvement"
                   },
                   {
                     "type": "Footer",
@@ -2434,8 +2420,7 @@
                     "name": "full_name",
                     "label": "Full name",
                     "required": true,
-                    "helper-text": "Name to use for service",
-                    "max-length": 100
+                    "helper-text": "Name to use for service"
                   },
                   {
                     "type": "RadioButtonsGroup",
@@ -2507,32 +2492,28 @@
                     "name": "company",
                     "label": "Organisation",
                     "required": false,
-                    "helper-text": "Optional",
-                    "max-length": 100
+                    "helper-text": "Optional"
                   },
                   {
                     "type": "TextInput",
                     "name": "designation",
                     "label": "Job title",
                     "required": false,
-                    "helper-text": "Optional",
-                    "max-length": 100
+                    "helper-text": "Optional"
                   },
                   {
                     "type": "TextInput",
                     "name": "city",
                     "label": "City",
                     "required": false,
-                    "helper-text": "Optional",
-                    "max-length": 100
+                    "helper-text": "Optional"
                   },
                   {
                     "type": "TextInput",
                     "name": "country",
                     "label": "Country",
                     "required": false,
-                    "helper-text": "Optional",
-                    "max-length": 100
+                    "helper-text": "Optional"
                   },
                   {
                     "type": "TextArea",

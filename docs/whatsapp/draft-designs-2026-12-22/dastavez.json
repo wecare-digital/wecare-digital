@@ -143,24 +143,21 @@
                     "name": "type",
                     "label": "Registration type",
                     "required": true,
-                    "helper-text": "Business, document or other",
-                    "max-length": 100
+                    "helper-text": "Business, document or other"
                   },
                   {
                     "type": "TextInput",
                     "name": "authority",
                     "label": "Authority or state",
                     "required": true,
-                    "helper-text": "Jurisdiction",
-                    "max-length": 100
+                    "helper-text": "Jurisdiction"
                   },
                   {
                     "type": "TextInput",
                     "name": "stage",
                     "label": "Current stage",
                     "required": true,
-                    "helper-text": "New, pending or correction",
-                    "max-length": 100
+                    "helper-text": "New, pending or correction"
                   },
                   {
                     "type": "Footer",
@@ -221,8 +218,7 @@
                     "name": "timeline",
                     "label": "Deadline",
                     "required": false,
-                    "helper-text": "Optional date",
-                    "max-length": 100
+                    "helper-text": "Optional date"
                   },
                   {
                     "type": "TextArea",

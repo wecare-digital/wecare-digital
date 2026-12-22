@@ -143,16 +143,14 @@
                     "name": "display_name",
                     "label": "Display name",
                     "required": true,
-                    "helper-text": "Name to appear publicly",
-                    "max-length": 100
+                    "helper-text": "Name to appear publicly"
                   },
                   {
                     "type": "TextInput",
                     "name": "role",
                     "label": "Role or business",
                     "required": true,
-                    "helper-text": "Professional role",
-                    "max-length": 100
+                    "helper-text": "Professional role"
                   },
                   {
                     "type": "TextArea",
@@ -221,16 +219,14 @@
                     "name": "links",
                     "label": "Public links",
                     "required": false,
-                    "helper-text": "Optional public URLs",
-                    "max-length": 100
+                    "helper-text": "Optional public URLs"
                   },
                   {
                     "type": "TextInput",
                     "name": "style",
                     "label": "Style",
                     "required": false,
-                    "helper-text": "Preferred style",
-                    "max-length": 100
+                    "helper-text": "Preferred style"
                   },
                   {
                     "type": "Footer",
@@ -585,16 +581,14 @@
                     "name": "business",
                     "label": "Business name",
                     "required": true,
-                    "helper-text": "Issuer name",
-                    "max-length": 100
+                    "helper-text": "Issuer name"
                   },
                   {
                     "type": "TextInput",
                     "name": "customer",
                     "label": "Customer name",
                     "required": true,
-                    "helper-text": "Recipient display name",
-                    "max-length": 100
+                    "helper-text": "Recipient display name"
                   },
                   {
                     "type": "TextArea",
@@ -609,8 +603,7 @@
                     "name": "amount",
                     "label": "Amount and currency",
                     "required": true,
-                    "helper-text": "Invoice amount",
-                    "max-length": 100
+                    "helper-text": "Invoice amount"
                   },
                   {
                     "type": "Footer",
@@ -676,16 +669,14 @@
                     "name": "date",
                     "label": "Invoice date",
                     "required": false,
-                    "helper-text": "Optional date",
-                    "max-length": 100
+                    "helper-text": "Optional date"
                   },
                   {
                     "type": "TextInput",
                     "name": "tax",
                     "label": "Tax details",
                     "required": false,
-                    "helper-text": "Optional non-sensitive tax requirements",
-                    "max-length": 100
+                    "helper-text": "Optional non-sensitive tax requirements"
                   },
                   {
                     "type": "Footer",

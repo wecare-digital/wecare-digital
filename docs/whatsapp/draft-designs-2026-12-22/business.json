@@ -143,24 +143,21 @@
                     "name": "sector",
                     "label": "Sector",
                     "required": true,
-                    "helper-text": "Industry or service",
-                    "max-length": 100
+                    "helper-text": "Industry or service"
                   },
                   {
                     "type": "TextInput",
                     "name": "region",
                     "label": "Location",
                     "required": true,
-                    "helper-text": "State or region",
-                    "max-length": 100
+                    "helper-text": "State or region"
                   },
                   {
                     "type": "TextInput",
                     "name": "keywords",
                     "label": "Keywords",
                     "required": true,
-                    "helper-text": "Tender subject",
-                    "max-length": 100
+                    "helper-text": "Tender subject"
                   },
                   {
                     "type": "Footer",
@@ -221,16 +218,14 @@
                     "name": "value",
                     "label": "Value range",
                     "required": false,
-                    "helper-text": "Optional amount",
-                    "max-length": 100
+                    "helper-text": "Optional amount"
                   },
                   {
                     "type": "TextInput",
                     "name": "closing",
                     "label": "Closing date",
                     "required": false,
-                    "helper-text": "Optional deadline",
-                    "max-length": 100
+                    "helper-text": "Optional deadline"
                   },
                   {
                     "type": "Footer",
@@ -583,8 +578,7 @@
                     "name": "region",
                     "label": "Location",
                     "required": true,
-                    "helper-text": "City or state",
-                    "max-length": 100
+                    "helper-text": "City or state"
                   },
                   {
                     "type": "Footer",
@@ -640,8 +634,7 @@
                     "name": "amount",
                     "label": "Amount context",
                     "required": false,
-                    "helper-text": "Optional amount and currency",
-                    "max-length": 100
+                    "helper-text": "Optional amount and currency"
                   },
                   {
                     "type": "TextArea",
