@@ -59,7 +59,7 @@ CURRENT = {
     "1915311352976462": ("51-WA-WD-Track-Shipping", "DRAFT"),
     "1182669684213100": ("52-WA-WD-Pickup-Request", "DRAFT"),
     "1510021217731471": ("53-WA-WD-Leave-Review", "DRAFT"),
-    "1646535770024206": ("54-WA-WD-Subscribe", "PUBLISHED"),
+    "1703927017928832": ("54-WA-WD-Subscribe-v2", "DRAFT"),
     "3760702704092437": ("55-WA-WD-Referral", "DRAFT"),
     "1753113116383428": ("56-WA-WD-Merchandise", "DRAFT"),
     "1806435764380425": ("57-WA-WD-Kiosk", "DRAFT"),
@@ -73,18 +73,22 @@ def draft_name(flow_id: str):
     entry = CURRENT.get(str(flow_id or "").strip())
     return entry[0] if entry and entry[1] == "DRAFT" else None
 
-def is_verified_draft(flow_id, provider_flow, waba_id, app_id) -> bool:
-    """Fail closed unless a fresh Meta read confirms all identity attributes."""
+def is_verified_draft(flow_id, provider_flow, waba_id, app_id, *, waba_member=False) -> bool:
+    """Verify a draft for editing, never for launch. A fresh WABA-edge membership
+    proof is required for unassociated drafts; an explicitly foreign owner or
+    application always denies editing. Associated drafts keep the strict guard.
+    """
     name = draft_name(flow_id)
     if not name or str(waba_id) != WABA_ID or not app_id or not isinstance(provider_flow, dict):
         return False
     owner = provider_flow.get("whatsapp_business_account")
     app = provider_flow.get("application")
-    return (
-        isinstance(owner, dict) and isinstance(app, dict)
-        and str(provider_flow.get("id") or "") == str(flow_id)
-        and provider_flow.get("name") == name
-        and provider_flow.get("status") == "DRAFT"
-        and str(owner.get("id") or "") == WABA_ID
-        and str(app.get("id") or "") == str(app_id)
-    )
+    if (str(provider_flow.get("id") or "") != str(flow_id)
+            or provider_flow.get("name") != name or provider_flow.get("status") != "DRAFT"):
+        return False
+    if owner is not None and (not isinstance(owner, dict) or str(owner.get("id") or "") != WABA_ID):
+        return False
+    if app is not None:
+        return (isinstance(owner, dict) and isinstance(app, dict)
+                and str(app.get("id") or "") == str(app_id))
+    return waba_member is True
