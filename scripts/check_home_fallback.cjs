@@ -13,7 +13,7 @@ vm.runInNewContext(source, sandbox);
 for (const host of ['www.wecare.digital', 'unused.wecare.digital']) {
   for (const uri of ['/', '/contact/', '/r/example', '/unknown/path']) {
     const response = sandbox.handler({request: {uri, headers: {host: {value: host}}, querystring: {sample: {value: 'x'}}}});
-    assert.equal(response.statusCode, 302);
+    assert.equal(response.statusCode, 301);
     assert.equal(response.headers.location.value, 'https://wecare.digital/');
     assert.equal(response.headers['cache-control'].value, 'no-store');
   }
