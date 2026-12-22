@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import Button from '../ui/Button';
 import { fetchTravelPage, type TravelRecord } from '../../lib/customerTravelRecords';
 const STATUS: Record<string, string> = { results: 'Results shown', no_results: 'No fares found', requested: 'Request received' };
 /** The signed-in customer's own flight searches and booking requests. Renders nothing when there are none. */
@@ -38,14 +39,13 @@ export default function CustomerTravelRecords ( { token }: { token: string } ): 
         <div>{ row.channel === 'whatsapp' ? 'WhatsApp' : 'Website' } · <time dateTime={ row.createdAt }>{ new Date( row.createdAt ).toLocaleString( [], { dateStyle: 'medium', timeStyle: 'short' } ) }</time></div>
       </li> ) }
     </ul>
-    { next && <button type="button" className="ord-trips-more" disabled={ busy } onClick={ () => void more( next ) }>Show more</button> }
+    { next && <Button variant="secondary" size="sm" disabled={ busy } onClick={ () => void more( next ) }>Show more</Button> }
     <style jsx>{`
       .ord-trips{max-inline-size:100%;overflow-wrap:anywhere;color:var(--public-text);font-size:var(--public-supporting-size)}
       summary{cursor:pointer;color:var(--public-brand-green);font-weight:600;text-decoration:underline;text-underline-offset:3px;min-block-size:44px;display:flex;align-items:center}
       ul{list-style:none;margin:0;padding:0}
       li{padding:10px 0;border-block-start:1px solid var(--public-hairline)}
       .ord-trip-id{user-select:all;overflow-wrap:anywhere}
-      .ord-trips-more{min-block-size:44px;background:none;border:0;padding:0;color:var(--public-brand-green);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
       .ord-trip-head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
     `}</style>
   </details>;

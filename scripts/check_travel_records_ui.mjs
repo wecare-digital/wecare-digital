@@ -45,7 +45,7 @@ test('only a server-shaped cursor is accepted for the next page', () => {
 test('Orders section is quiet, paged by cursor and refetches on token change', () => {
   const ui = read('../src/components/orders/CustomerTravelRecords.tsx');
   assert.match(ui, /rows\.length === 0 \) return null/);
-  assert.match(ui, /\{ next && <button[^\n]*>Show more<\/button> \}/);
+  assert.match(ui, /\{ next && <Button[^\n]*>Show more<\/Button> \}/);
   assert.match(ui, /\}, \[ token \] \)/);
   assert.match(ui, /loaded\?\.token === token/);
   assert.doesNotMatch(ui, /No (flight|records)/i);
