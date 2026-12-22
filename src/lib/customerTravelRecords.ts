@@ -27,12 +27,23 @@ export function parseTravelRecords( body: unknown ): TravelRecord[] {
     } ];
   } );
 }
-export async function fetchTravelRecords( accessToken: string ): Promise<TravelRecord[]> {
+const CURSOR = /^[0-9T:+.\-]{20,40}#[a-f0-9-]{36}$/;
+export type TravelPage = { records: TravelRecord[]; nextCursor?: string };
+/** Only a cursor the server could have issued is passed back as `before`. */
+export function parseTravelPage( body: unknown ): TravelPage {
+  const cursor = ( body as { nextCursor?: unknown } )?.nextCursor;
+  return { records: parseTravelRecords( body ), nextCursor: typeof cursor === 'string' && CURSOR.test( cursor ) ? cursor : undefined };
+}
+export async function fetchTravelPage( accessToken: string, before = '' ): Promise<TravelPage & { ok: boolean }> {
   try {
     return await withBrowserDeadline( async signal => {
-      const response = await fetch( `${ API_BASE }/travel/my-records`, { cache: 'no-store', signal,
+      const query = before && CURSOR.test( before ) ? `?before=${ encodeURIComponent( before ) }` : '';
+      const response = await fetch( `${ API_BASE }/travel/my-records${ query }`, { cache: 'no-store', signal,
         headers: { Authorization: `Bearer ${ accessToken }` } } );
-      return response.ok ? parseTravelRecords( await response.json() ) : [];
+      return response.ok ? { ...parseTravelPage( await response.json() ), ok: true } : { records: [], ok: false };
     }, 15000 );
-  } catch { return []; }
+  } catch { return { records: [], ok: false }; }
+}
+export async function fetchTravelRecords( accessToken: string ): Promise<TravelRecord[]> {
+  return ( await fetchTravelPage( accessToken ) ).records;
 }

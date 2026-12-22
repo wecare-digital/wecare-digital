@@ -2,18 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { API_BASE } from '../../../config/constants';
 import { apiCallResult, listFlowSubmissionsResult } from '../../../api/client';
 import { searchReference } from '../../../lib/searchReference';
+import Link from 'next/link';
 import Button from '../../ui/Button';
 
 type Kind = 'search' | 'booking_request';
 type RecordRow = { referenceId: string; flightSearchId?: string; kind: Kind; channel: string; status: string;
   createdAt: string; itinerary?: Record<string, string>; offerCount?: number; preference?: string };
 type RecordPage = { records: RecordRow[]; nextCursor?: string };
-type Props = { kind?: Kind; customerId?: string; contactId?: string; phone?: string };
+type Props = { kind?: Kind; searchId?: string; customerId?: string; contactId?: string; phone?: string };
 type Load = { key: string; rows: RecordRow[]; next?: string; errors: string[] };
 const flightCode = 'WD-F009-FLIGHT';
 
 /** Staff-authenticated records only. WA history uses the existing submission API and exact contact link. */
-export default function TravelRecords( { kind, customerId, contactId, phone }: Props ) {
+export default function TravelRecords( { kind, searchId, customerId, contactId, phone }: Props ) {
   const [ page, setPage ] = useState<Load | null>( null );
   const [ before, setBefore ] = useState( '' );
   const [ revision, setRevision ] = useState( 0 );
@@ -66,16 +67,18 @@ export default function TravelRecords( { kind, customerId, contactId, phone }: P
     void run().catch( () => { if ( !cancelled ) setPage( { key, rows: [], errors: ['Could not load travel records.'] } ); } );
     return () => { cancelled = true; };
   }, [ kind, customerId, contactId, phone, before, key ] );
-  const current = page?.key === key ? page : null;
+  const loaded = page?.key === key ? page : null;
+  const current = loaded && searchId ? { ...loaded, rows: loaded.rows.filter( row => row.flightSearchId === searchId ) } : loaded;
   return <section aria-label="Travel records" className="travel-records">
     <h3>{ kind === 'search' ? 'Flight searches' : kind === 'booking_request' ? 'Booking requests' : 'Customer travel history' }</h3>
     { !current ? <p role="status">Loading travel records…</p> : <>
       { current.errors.map( error => <p role="status" key={ error }>{ error }</p> ) }
-      { !current.rows.length && !current.errors.length && <p>No matching records.</p> }
+      { !current.rows.length && !current.errors.length && <p>No matching records{ searchId && current.next ? ' on this page' : '' }.</p> }
       { current.rows.map( row => <article key={ row.referenceId }>
         <strong>{ row.kind === 'search' ? 'Flight search' : 'Booking request' }</strong>
         <span>{ row.channel } · { row.status } · { new Date(row.createdAt).toLocaleString('en-IN') }</span>
         <code>{ row.referenceId }</code>
+        { row.kind === 'search' && row.channel !== 'whatsapp' && <Link href={ `/ws/commerce?view=bookings&search=${ row.referenceId }` }>Booking requests for this search</Link> }
         { row.flightSearchId && <span>Flight search ID: { row.flightSearchId }</span> }
         { row.itinerary?.origins && <span>{ row.itinerary.origins } → { row.itinerary.destinations } · { row.itinerary.dates }</span> }
         { Object.entries(row.itinerary || {}).filter(([name]) => name.startsWith('Leg ')).map(([name,value]) => <span key={name}>{value}</span>) }
@@ -86,6 +89,7 @@ export default function TravelRecords( { kind, customerId, contactId, phone }: P
     <style jsx>{`
       .travel-records{display:grid;gap:12px;min-width:0}.travel-records h3,.travel-records p{margin:0}
       article{display:grid;gap:6px;border:1px solid var(--border);padding:14px;border-radius:10px;min-width:0}
+      article code{user-select:all}
       article span,article code{overflow-wrap:anywhere;font-size:var(--text-sm)}
     `}</style>
   </section>;
