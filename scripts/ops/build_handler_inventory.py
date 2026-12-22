@@ -59,8 +59,8 @@ RETIREMENT = ROOT / "config" / "backend-retirement.json"
 DOMAINS = ["ai", "auth", "core", "ecommerce", "edge", "messaging",
            "operations", "payments", "shared"]
 
-# Resources whose shell/role/table are owned by amplify/backend.ts (Amplify Gen 2
-# CDK) or infra/*.yml (CloudFormation), independent of the imperative code deploy.
+# Resources whose shell/role/table are owned by infra/*.yml (CloudFormation),
+# independent of the imperative code deploy.
 # The log-retention enforcer is a standalone CloudFormation stack
 # (infra/cloudwatch-retention-enforcer.yml) and is not in the SPECS code-deploy map.
 CDK_CLOUDFORMATION_FUNCTIONS = {
