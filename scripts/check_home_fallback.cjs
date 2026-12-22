@@ -13,9 +13,10 @@ vm.runInNewContext(source, sandbox);
 for (const host of ['www.wecare.digital', 'unused.wecare.digital']) {
   for (const uri of ['/', '/contact/', '/r/example', '/unknown/path']) {
     const response = sandbox.handler({request: {uri, headers: {host: {value: host}}, querystring: {sample: {value: 'x'}}}});
-    assert.equal(response.statusCode, 301);
-    assert.equal(response.headers.location.value, 'https://wecare.digital/');
+    assert.equal(response.statusCode, 404);
+    assert.equal(response.headers.location, undefined);
+    assert.equal(response.headers['x-robots-tag'].value, 'noindex');
     assert.equal(response.headers['cache-control'].value, 'no-store');
   }
 }
-console.log('All 8 wildcard Home fallback cases passed; template and source match.');
+console.log('All 8 www 404 cases passed; template and source match.');
