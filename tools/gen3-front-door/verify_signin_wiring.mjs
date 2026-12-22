@@ -11,6 +11,15 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
+function isApexMedia(message) {
+  const match = message.match(/(?:^|[\s'"])(https?:\/\/[^\s'"]+)/i);
+  if (!match) return false;
+  try {
+    const url = new URL(match[1]);
+    return url.origin === 'https://wecare.digital' && url.pathname.startsWith('/get/o/');
+  } catch { return false; }
+}
+
 const base = new URL(process.env.QA_BASE || 'https://gen3.wecare.digital/');
 const browser = await chromium.launch();
 const out = { base: base.href, customer: {}, staff: {} };
@@ -23,7 +32,7 @@ try {
   const apexMedia = [];
   page.on('console', (m) => {
     if (!(/Content Security Policy|Refused to/i.test(m.text()) && m.type() === 'error')) return;
-    if (base.hostname !== 'wecare.digital' && m.text().includes("https://wecare.digital/get/o/")) apexMedia.push(m.text().slice(0, 110));
+    if (base.hostname !== 'wecare.digital' && isApexMedia(m.text())) apexMedia.push(m.text().slice(0, 110));
     else violations.push(m.text().slice(0, 200));
   });
 
@@ -38,7 +47,7 @@ try {
 
   const cognito = [];
   page.on('response', async (r) => {
-    if (r.url().includes('cognito-idp.us-east-1.amazonaws.com')) {
+    if (new URL(r.url()).origin === 'https://cognito-idp.us-east-1.amazonaws.com') {
       let type = '';
       try { type = (await r.json()).__type || ''; } catch { /* not JSON */ }
       cognito.push({ status: r.status(), type });
