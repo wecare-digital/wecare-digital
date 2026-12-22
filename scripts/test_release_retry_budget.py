@@ -131,6 +131,35 @@ class RetryTests(unittest.TestCase):
                 patch.object(self.trigger, "reconcile") as reconcile:
             self.trigger.handler({"source": "reconcile"}, None)
         reconcile.assert_called_once()
+    def _metrics(self, event):
+        import contextlib, io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.trigger.handler(event, None)
+        lines = [json.loads(l) for l in out.getvalue().splitlines() if l.startswith('{"_aws"')]
+        return [m["Name"] for l in lines for m in l["_aws"]["CloudWatchMetrics"][0]["Metrics"]], lines
+    def test_gen3_monitor_failure_emits_error_metric_and_reconcile_still_runs(self):
+        with patch.object(self.trigger, "monitor_gen3", side_effect=RuntimeError("UnknownServiceError")), \
+                patch.object(self.trigger, "reconcile") as reconcile:
+            names, lines = self._metrics({"source": "reconcile"})
+        self.assertEqual(names, ["Gen3MonitorErrors"])
+        self.assertEqual(lines[0]["Gen3MonitorErrors"], 1)
+        self.assertEqual(lines[0]["_aws"]["CloudWatchMetrics"][0]["Namespace"], "Wecare/Release")
+        reconcile.assert_called_once()
+    def test_gen3_monitor_success_emits_run_metric_only(self):
+        with patch.object(self.trigger, "monitor_gen3"), patch.object(self.trigger, "reconcile"):
+            names, _ = self._metrics({"source": "reconcile"})
+        self.assertEqual(names, ["Gen3MonitorRuns"])
+    def test_template_alarms_on_gen3_monitor_errors_and_missing_runs(self):
+        res = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())["Resources"]
+        topic = "arn:aws:sns:us-east-1:775261844268:wecare-alarm-notifications"
+        err, miss = (res[k]["Properties"] for k in ("Gen3MonitorErrorsAlarm", "Gen3MonitorMissingAlarm"))
+        self.assertEqual((err["Namespace"], err["MetricName"], err["Period"], err["Threshold"], err["ComparisonOperator"]),
+                         ("Wecare/Release", "Gen3MonitorErrors", 900, 1, "GreaterThanOrEqualToThreshold"))
+        self.assertEqual((miss["MetricName"], miss["Period"], miss["ComparisonOperator"], miss["TreatMissingData"]),
+                         ("Gen3MonitorRuns", 3600, "LessThanThreshold", "breaching"))
+        for alarm in (err, miss):
+            self.assertEqual(alarm["AlarmActions"], [topic])
     def test_gen3_failed_alert_tolerates_concurrent_claim(self):
         import datetime
         self.aws.deployments = [{"DeploymentId": "race", "Status": "FAILED",
