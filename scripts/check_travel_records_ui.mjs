@@ -50,6 +50,9 @@ test('Orders section is quiet, paged by cursor and refetches on token change', (
   assert.match(ui, /loaded\?\.token === token/);
   assert.doesNotMatch(ui, /No (flight|records)/i);
   const lib = read('../src/lib/customerTravelRecords.ts');
+  assert.match(lib, /: \{ records: \[\], ok: false \}/);
+  assert.match(lib, /catch \{ return \{ records: \[\], ok: false \}; \}/);
+  assert.match(ui, /if \( !page\.ok \) return;\n\s*setLoaded/);
   assert.match(lib, /\/travel\/my-records\$\{ query \}/);
 });
 test('workspace tabs, search link and WhatsApp de-duplication', () => {
@@ -60,4 +63,17 @@ test('workspace tabs, search link and WhatsApp de-duplication', () => {
   assert.match(staff, /new Map\( rows\.map\( row => \[row\.referenceId, row\]/);
   assert.match(staff, /view=bookings&search=/);
   assert.match(staff, /\/travel\/staff-records/);
+});
+test('failed fetch reports ok:false so Show more keeps rows and cursor; success reports ok:true', async () => {
+  const orig = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
+    assert.deepEqual(await mod.fetchTravelPage('t', CURSOR), { records: [], ok: false });
+    globalThis.fetch = async () => { throw new Error('network'); };
+    assert.equal((await mod.fetchTravelPage('t', CURSOR)).ok, false);
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ records: [] }) });
+    const last = await mod.fetchTravelPage('t', CURSOR);
+    assert.equal(last.ok, true);
+    assert.equal(last.nextCursor, undefined);
+  } finally { globalThis.fetch = orig; }
 });

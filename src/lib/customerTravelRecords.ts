@@ -34,15 +34,15 @@ export function parseTravelPage( body: unknown ): TravelPage {
   const cursor = ( body as { nextCursor?: unknown } )?.nextCursor;
   return { records: parseTravelRecords( body ), nextCursor: typeof cursor === 'string' && CURSOR.test( cursor ) ? cursor : undefined };
 }
-export async function fetchTravelPage( accessToken: string, before = '' ): Promise<TravelPage> {
+export async function fetchTravelPage( accessToken: string, before = '' ): Promise<TravelPage & { ok: boolean }> {
   try {
     return await withBrowserDeadline( async signal => {
       const query = before && CURSOR.test( before ) ? `?before=${ encodeURIComponent( before ) }` : '';
       const response = await fetch( `${ API_BASE }/travel/my-records${ query }`, { cache: 'no-store', signal,
         headers: { Authorization: `Bearer ${ accessToken }` } } );
-      return response.ok ? parseTravelPage( await response.json() ) : { records: [] };
+      return response.ok ? { ...parseTravelPage( await response.json() ), ok: true } : { records: [], ok: false };
     }, 15000 );
-  } catch { return { records: [] }; }
+  } catch { return { records: [], ok: false }; }
 }
 export async function fetchTravelRecords( accessToken: string ): Promise<TravelRecord[]> {
   return ( await fetchTravelPage( accessToken ) ).records;

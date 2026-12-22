@@ -17,6 +17,7 @@ export default function CustomerTravelRecords ( { token }: { token: string } ): 
     setBusy( true );
     const page = await fetchTravelPage( token, cursor );
     setBusy( false );
+    if ( !page.ok ) return;
     setLoaded( prev => {
       if ( !prev || prev.token !== token ) return prev;
       const seen = new Set( prev.rows.map( row => row.referenceId ) );
