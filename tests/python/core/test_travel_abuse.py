@@ -88,7 +88,11 @@ class Limiter(unittest.TestCase):
     def test_flights_returns_rate_limited_429_before_daily_cap_and_upstream(self):
         day_calls = []
         orig = h._enforce_daily_caps
-        with mock.patch.object(h, "_customer_search_authenticated", return_value=True), \
+        # Match the deployed Lambda package for the shared search ID helper.
+        shared = str(ROOT / "amplify/functions/shared")
+        with mock.patch.object(sys, "path", [shared, *sys.path]), \
+                mock.patch.object(sys.modules["boto3"], "resource", create=True), \
+                mock.patch.object(h, "_customer_search_authenticated", return_value=True), \
                 mock.patch.object(h, "_enforce_daily_caps", lambda e: day_calls.append(1) or orig(e)), \
                 mock.patch.object(h, "_get", side_effect=AssertionError("upstream must not be called")):
             future = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 86400 * 30))
