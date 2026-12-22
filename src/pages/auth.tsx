@@ -197,7 +197,7 @@ const AuthPage: React.FC = () => {
       }
     };
     void begin();
-    return () => { cancelled = true; controller?.abort(); };
+    return () => { cancelled = true; if ( controller ) controller.abort(); };
   }, [ startupAttempt ] );
 
   const countries = useMemo( () => {
