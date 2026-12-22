@@ -48,7 +48,7 @@ def template():
         dict(Effect='Allow', Action='bedrock:InvokeModel', Resource=models)]
     add('Role','IAM::Role', AssumeRolePolicyDocument=dict(Version='2012-10-17',Statement=[trust]),
         Policies=[dict(PolicyName='DraftPilot',PolicyDocument=dict(Version='2012-10-17',Statement=grants))])
-    add('Draft','Lambda::Function', Runtime='python3.13',Handler='index.handler',MemorySize=512,
+    add('Draft','Lambda::Function', Runtime='python3.15',Handler='index.handler',MemorySize=512,
         Timeout=28, Role=arn('Role'),Code={'ZipFile':code()},
         Environment={'Variables':{'USAGE_TABLE':{'Ref':'Usage'}}})
     add('Integration','ApiGatewayV2::Integration',ApiId=API,IntegrationType='AWS_PROXY',

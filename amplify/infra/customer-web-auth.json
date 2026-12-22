@@ -149,7 +149,7 @@
         "FunctionName": {
           "Ref": "AWS::StackName"
         },
-        "Runtime": "python3.12",
+        "Runtime": "python3.15",
         "Architectures": [
           "x86_64"
         ],

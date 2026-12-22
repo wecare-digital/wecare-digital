@@ -162,7 +162,7 @@
       "Properties": {
         "FunctionName": "wecare-mattercount",
         "Description": "Private customer-authenticated MatterCount calculation and evidence runtime",
-        "Runtime": "nodejs24.x",
+        "Runtime": "nodejs26.x",
         "Handler": "index.handler",
         "Role": {
           "Fn::GetAtt": [

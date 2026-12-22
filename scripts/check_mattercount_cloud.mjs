@@ -11,7 +11,7 @@ const cases=read('src/components/mattercount/CasesWorkspace.tsx');
 assert.equal(cf.Index.Properties.BillingMode,'PAY_PER_REQUEST');
 assert.equal(cf.Index.Properties.DeletionProtectionEnabled,true);
 assert.equal(cf.Index.DeletionPolicy,'Retain');
-assert.equal(cf.Function.Properties.Runtime,'nodejs24.x');
+assert.equal(cf.Function.Properties.Runtime,'nodejs26.x');
 assert.equal(cf.CustomerRoute.Properties.RouteKey,'POST /mattercount/v1');
 assert.equal(cf.CustomerRoute.Properties.AuthorizationType,'JWT');
 assert.deepEqual(cf.CustomerRoute.Properties.AuthorizationScopes,['aws.cognito.signin.user.admin']);
