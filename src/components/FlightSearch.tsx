@@ -24,6 +24,7 @@ import PlanTripCard from './flight/PlanTripCard';
 import { parseSearchToken, datesStillValid } from './flight/link';
 import ShareToWhatsApp from './flight/ShareToWhatsApp';
 import AssistedBooking from './flight/AssistedBooking';
+import ReferenceId from './flight/ReferenceId';
 import { tripLabel } from './flight/assistance';
 import { whatsappShareHref } from '../config/share';
 import { shareText, type ShareSearch } from './flight/share';
@@ -64,7 +65,11 @@ const addDays = ( ymd: string, days: number ) => {
   const [ y, m, d ] = ymd.split( '-' ).map( Number );
   return new Date( Date.UTC( y, m - 1, d + days ) ).toISOString().slice( 0, 10 );
 };
-const tripDate = ( day: string ) => day ? new Date( day + 'T00:00:00' ).toLocaleDateString( 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' } ) : 'Choose date';
+/** Intl can be missing or throw in old WebViews; fall back to the ISO text instead of crashing the page. */
+const localDate = ( date: Date, options: Intl.DateTimeFormatOptions, fallback: string ) => {
+  try { return date.toLocaleDateString( 'en-GB', options ); } catch { return fallback; }
+};
+const tripDate = ( day: string ) => day ? localDate( new Date( day + 'T00:00:00' ), { day: 'numeric', month: 'short', year: 'numeric' }, day ) : 'Choose date';
 const placeLabel = ( p: Place ) => `${ p.name.toLowerCase().replace( /\b\w/g, c => c.toUpperCase() ) } (${ p.iataCode })`;
 const code = ( p: Place ) => p.iataCode + ( p.subType === 'AIRPORT' ? '+' : '' );
 /** Times are airport-local as returned; read them from the string and never through Date. */
@@ -72,12 +77,14 @@ const clock = ( iso?: string ) => ( iso || '' ).slice( 11, 16 );
 const dayOf = ( iso?: string ) => {
   const [ y, m, d ] = ( iso || '' ).slice( 0, 10 ).split( '-' ).map( Number );
   if ( !y || !m || !d ) return '';
-  return new Date( Date.UTC( y, m - 1, d ) ).toLocaleDateString( 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' } );
+  return localDate( new Date( Date.UTC( y, m - 1, d ) ), { day: 'numeric', month: 'short', timeZone: 'UTC' }, ( iso || '' ).slice( 0, 10 ) );
 };
 /** "HH:MM" in the user's own timezone for a UTC ISO fetch time. Only the fetch time goes through Date; airport times never do. */
 const fetchedClock = ( iso?: string ) => {
   const ms = Date.parse( iso || '' );
-  return Number.isNaN( ms ) ? '' : new Date( ms ).toLocaleTimeString( 'en-IN', { hour: '2-digit', minute: '2-digit', hour12: false } );
+  if ( Number.isNaN( ms ) ) return '';
+  try { return new Date( ms ).toLocaleTimeString( 'en-IN', { hour: '2-digit', minute: '2-digit', hour12: false } ); }
+  catch { return ''; }
 };
 const minutes = ( hhmm?: string ) => { const [ h, m ] = ( hhmm || '' ).split( ':' ).map( Number ); return Number.isFinite( h ) && Number.isFinite( m ) ? h * 60 + m : 0; };
 const spell = ( hhmm?: string ) => { const t = minutes( hhmm ); return t ? `${ Math.floor( t / 60 ) }h ${ String( t % 60 ).padStart( 2, '0' ) }m` : ''; };
@@ -107,9 +114,11 @@ function PlaceField( { label, value, onPick }: { label: string; value: Place | n
     window.setTimeout( async () => {
       if ( mine !== seq.current ) return;
       try {
-        const response = await fetch( `${ API_BASE }/travel/places?keyword=${ encodeURIComponent( keyword ) }`, { headers: { 'X-Wecare-Client': 'flight-search' } } );
-        if ( !response.ok ) throw new Error( String( response.status ) );
-        const body = await response.json();
+        const body = await withBrowserDeadline( async signal => {
+          const response = await fetch( `${ API_BASE }/travel/places?keyword=${ encodeURIComponent( keyword ) }`, { signal, headers: { 'X-Wecare-Client': 'flight-search' } } );
+          if ( !response.ok ) throw new Error( String( response.status ) );
+          return response.json();
+        }, 10000 );
         if ( mine !== seq.current ) return;
         const places: Place[] = body.places || [];
         setHits( places ); setActive( 0 ); setStatus( places.length ? 'idle' : 'no-results' );
@@ -201,11 +210,11 @@ function OfferCard( { offer, airlines, search, reference, offerIndex, lowest }: 
         </> }
       </div>
       <style jsx>{`
-        .flight-offer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:16px;border:1px solid var(--public-hairline,rgba(26,26,26,.14));border-radius:var(--public-picker-radius,16px);list-style:none}
+        .flight-offer{min-width:0;overflow-wrap:anywhere;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:16px;border:1px solid var(--public-hairline,rgba(26,26,26,.14));border-radius:var(--public-picker-radius,16px);list-style:none}
         .flight-bound+.flight-bound{margin-top:12px;padding-top:12px;border-top:1px solid var(--public-hairline,rgba(26,26,26,.14))}
         .flight-times{font-size:1.125rem}.flight-times span{font-weight:400}
         .flight-meta{font-size:var(--public-meta-size,14px)}
-        .flight-offer-price{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:4px;text-align:end}
+        .flight-offer-price{min-width:0;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:4px;text-align:end}
         .flight-offer-price strong{font-size:1.375rem}
         .flight-offer-price small{font-size:var(--public-meta-size,14px)}
         .flight-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -221,9 +230,11 @@ async function resolvePlace( keyword: string ): Promise<Place | null> {
   const text = keyword.trim();
   if ( text.length < 2 ) return null;
   try {
-    const response = await fetch( `${ API_BASE }/travel/places?keyword=${ encodeURIComponent( text ) }`, { headers: { 'X-Wecare-Client': 'flight-search' } } );
-    if ( !response.ok ) return null;
-    const body = await response.json();
+    const body = await withBrowserDeadline( async signal => {
+      const response = await fetch( `${ API_BASE }/travel/places?keyword=${ encodeURIComponent( text ) }`, { signal, headers: { 'X-Wecare-Client': 'flight-search' } } );
+      return response.ok ? response.json() : null;
+    }, 10000 );
+    if ( !body ) return null;
     const places: Place[] = body.places || [];
     const exact = places.find( p => p.iataCode.toLowerCase() === text.toLowerCase() );
     const cities = places.filter( p => p.subType === 'CITY' && p.name.toLowerCase() === text.toLowerCase() );
@@ -234,9 +245,11 @@ async function resolvePlace( keyword: string ): Promise<Place | null> {
 /** Exact IATA code to a place record. "LCY+" means that one airport; a bare code prefers the city, which covers all its airports. */
 async function resolveCode( iata: string ): Promise<Place | null> {
   try {
-    const response = await fetch( `${ API_BASE }/travel/places?keyword=${ encodeURIComponent( iata ) }`, { headers: { 'X-Wecare-Client': 'flight-search' } } );
-    if ( !response.ok ) return null;
-    const places: Place[] = ( await response.json() ).places || [];
+    const body = await withBrowserDeadline( async signal => {
+      const response = await fetch( `${ API_BASE }/travel/places?keyword=${ encodeURIComponent( iata ) }`, { signal, headers: { 'X-Wecare-Client': 'flight-search' } } );
+      return response.ok ? response.json() : null;
+    }, 10000 );
+    const places: Place[] = body?.places || [];
     const airport = iata.endsWith( '+' );
     const bare = iata.replace( '+', '' ).toUpperCase();
     const exact = places.filter( p => p.iataCode.toUpperCase() === bare );
@@ -287,18 +300,22 @@ export default function FlightSearch( { planningHref, allowLinkedSearch = true }
     const stop = ( issue: LocateIssue | null, list: NearbyAirport[] = [] ) => { if ( mine !== locateSeq.current ) return; setLocating( false ); setLocateIssue( issue ); setNearby( list ); };
     setLocating( true ); setLocateIssue( null ); setNearby( [] );
     if ( typeof navigator === 'undefined' || !navigator.geolocation ) return stop( 'unavailable' );
-    navigator.geolocation.getCurrentPosition( async position => {
+    try { navigator.geolocation.getCurrentPosition( async position => {
       const query = nearestQuery( position.coords.latitude, position.coords.longitude );
       if ( !query ) return stop( 'unavailable' );
       try {
-        const response = await fetch( `${ API_BASE }/travel/nearest-airports?${ query }`, { headers: { 'X-Wecare-Client': 'flight-search' } } );
+        const { response, body } = await withBrowserDeadline( async signal => {
+          const response = await fetch( `${ API_BASE }/travel/nearest-airports?${ query }`, { signal, headers: { 'X-Wecare-Client': 'flight-search' } } );
+          return { response, body: response.ok ? await response.json() : null };
+        }, 15000 );
         if ( !response.ok ) return stop( statusIssue( response.status ) );
-        const airports = parseNearest( await response.json() );
+        const airports = parseNearest( body );
         if ( !airports.length ) return stop( 'none' );
         if ( mine === locateSeq.current ) patchLeg( 0, { from: airports[ 0 ].place } );
         stop( null, airports );
       } catch { stop( 'error' ); }
-    }, error => stop( geoIssue( error?.code ) ), { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 } );
+    }, error => stop( geoIssue( error?.code ) ), { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 } ); }
+    catch { stop( 'unavailable' ); }
   };
   const fail = ( text: string ) => { setState( 'error' ); setMessage( text ); };
 
@@ -380,6 +397,11 @@ export default function FlightSearch( { planningHref, allowLinkedSearch = true }
     event.preventDefault();
     if ( !ask.trim() || asking ) return;
     setAsking( true ); setAskNote( '' );
+    try { await fillFromPrompt(); }
+    catch { setAskNote( 'We could not read that. Use the form below to enter your trip.' ); }
+    finally { setAsking( false ); }
+  };
+  const fillFromPrompt = async () => {
     const india = new Date( Date.now() + 330 * 60000 );
     const day = new Date( india.getUTCFullYear(), india.getUTCMonth(), india.getUTCDate() );
     const parsed = await sharedIntent( `${ API_BASE }/travel/intent`, ask, parseFlightQuery( ask, day ) );
@@ -391,7 +413,6 @@ export default function FlightSearch( { planningHref, allowLinkedSearch = true }
       if ( leg.to && !to ) unknown.push( leg.to );
       resolved.push( { from, to, date: leg.date } );
     }
-    setAsking( false );
     const next: Snapshot = {
       trip: parsed.trip, legs: resolved.length ? resolved : [ blankLeg() ], returnDate: parsed.returnDate,
       adults: String( parsed.adults ?? adults ), children: String( parsed.children ?? children ), infants: String( parsed.infants ?? infants ),
@@ -517,7 +538,7 @@ export default function FlightSearch( { planningHref, allowLinkedSearch = true }
       <div role="status" aria-live="polite" className="flight-status">
         
         { state === 'error' && <PublicNotice mode="inline" tone="error" message={ message } flush /> }
-        { state === 'done' && reply?.tflId && <p className="flight-reference"><strong>Flight search ID:</strong> <span>{ reply.tflId }</span></p> }
+        { state === 'done' && <ReferenceId label="Flight search ID" value={ reply?.tflId } /> }
         { state === 'done' && priced.length === 0 && <p>{ emptyMessage( merchants ) }</p> }
         { state === 'done' && priced.length > 0 && <p className="flight-tags">
           <StatusBadge tone="info">{ offers.length === priced.length ? `${ offers.length } flights` : `${ offers.length } of ${ priced.length } flights` }</StatusBadge>
@@ -567,7 +588,6 @@ export default function FlightSearch( { planningHref, allowLinkedSearch = true }
         .flight-leg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;align-items:start}
         .flight-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
         .flight-status p{margin:0}
-        .flight-reference{font-size:var(--public-meta-size,14px);overflow-wrap:anywhere}
         .flight-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
         .flight-notes{display:grid;gap:4px;margin:8px 0 0;padding:0;list-style:none;font-size:var(--public-meta-size,14px)}
         .flight-body{display:grid;gap:24px;min-width:0}

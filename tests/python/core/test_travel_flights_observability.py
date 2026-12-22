@@ -13,12 +13,14 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 HANDLER = ROOT / "amplify/functions/core/travel-flights/handler.py"
 DEPLOY = ROOT / "scripts/deploy_travel_flights.py"
+SEARCH_ID = "33333333-3333-4333-8333-333333333333"
 SECRET = "sk-test-SECRET-KEY-value"
 
 
 def _load(name, path, monkeypatch, client=None):
     fake = types.ModuleType("boto3")
     fake.client = client or (lambda *a, **k: object())
+    fake.resource = lambda *a, **k: object()
     monkeypatch.setitem(sys.modules, "boto3", fake)
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
@@ -29,6 +31,7 @@ def _load(name, path, monkeypatch, client=None):
 @pytest.fixture
 def tf(monkeypatch):
     monkeypatch.setenv("TRAVEL_DAILY_CAP_ENFORCE", "true")
+    monkeypatch.syspath_prepend(str(ROOT / "amplify/functions/shared"))
     module = _load("travel_obs_under_test", HANDLER, monkeypatch)
     monkeypatch.setattr(module, "_customer_search_authenticated", lambda event: True)
     module._key_cache["key"] = SECRET
@@ -69,13 +72,13 @@ def test_upstream_log_line_has_path_status_latency_and_request_id_only(tf, monke
     monkeypatch.setattr(tf._opener, "open", lambda request, timeout=None: Reply(json.dumps(body).encode()))
     monkeypatch.setattr(tf, "_bump", lambda *a, **k: 1)
     with caplog.at_level(logging.DEBUG):
-        reply = tf.handler(search_event(tfl_id="search-abc-1"), None)
+        reply = tf.handler(search_event(tfl_id=SEARCH_ID), None)
     assert reply["statusCode"] == 200
     lines = [json.loads(r.getMessage()) for r in caplog.records if "travel_upstream" in r.getMessage()]
     assert lines and lines[0] == {"event": "travel_upstream", "route": "flights", "upstream": "/api/v3/search/",
                                   "status": 200, "latency_ms": lines[0]["latency_ms"], "request_id": "req-123"}
     text = " ".join(r.getMessage() for r in caplog.records) + capsys.readouterr().out
-    for forbidden in (SECRET, "198.51.100.4", "DEL", "2999-01-01", "search-abc-1"):
+    for forbidden in (SECRET, "198.51.100.4", "DEL", "2999-01-01", SEARCH_ID):
         assert forbidden not in text
 
 
