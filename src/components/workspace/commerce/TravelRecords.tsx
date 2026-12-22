@@ -31,9 +31,9 @@ export default function TravelRecords( { kind, customerId, contactId, phone }: P
       if ( customerId || !contactId ) {
         const result = await apiCallResult<RecordPage>( `${ API_BASE }/travel/staff-records?${ query }` );
         if ( result.ok ) { rows.push( ...result.data.records ); next = result.data.nextCursor; }
-        else errors.push( 'Website travel records could not be loaded.' );
+        else errors.push( 'Shared travel records could not be loaded.' );
       }
-      if ( !before && kind !== 'booking_request' && ( !contactId || phone ) ) {
+      if ( !before && kind !== 'booking_request' && ( contactId ? !!phone : !customerId ) ) {
         const wa = await listFlowSubmissionsResult( { flowCode: flightCode, phone, limit: 50 } );
         if ( wa.ok ) for ( const row of wa.data.submissions ) {
           if ( contactId && row.contactId !== contactId ) continue;
@@ -41,12 +41,18 @@ export default function TravelRecords( { kind, customerId, contactId, phone }: P
           try { body = JSON.parse( row.formData || '{}' ); } catch { /* historical malformed payload */ }
           const referenceId = searchReference( body?.flightSearchId );
           if ( !referenceId ) continue;
+          if ( !body || typeof body !== 'object' ) continue;
           const itinerary: Record<string, string> = {};
+          if ( Array.isArray( body.legs ) ) for ( const [i, leg] of body.legs.entries() ) {
+            if ( Array.isArray( leg ) && leg.length === 3 && leg.every( x => typeof x === 'string' ) )
+              itinerary[`Leg ${ i + 1 }`] = `${ leg[0] } → ${ leg[1] } · ${ leg[2] }`;
+          }
           for ( let i = 1; i <= 6; i++ ) {
             const from = body[`from_${ i }`], to = body[`to_${ i }`], date = body[`date_${ i }`];
             if ( typeof from === 'string' && typeof to === 'string' && typeof date === 'string' )
               itinerary[`Leg ${ i }`] = `${ from } → ${ to } · ${ date }`;
           }
+          if ( rows.some( item => item.referenceId === referenceId ) ) continue;
           const created = new Date( row.createdAt * 1000 );
           if ( !Number.isFinite( created.getTime() ) ) continue;
           rows.push( { referenceId, kind: 'search', channel: 'whatsapp', status: row.status || 'submitted',
@@ -75,7 +81,7 @@ export default function TravelRecords( { kind, customerId, contactId, phone }: P
         { Object.entries(row.itinerary || {}).filter(([name]) => name.startsWith('Leg ')).map(([name,value]) => <span key={name}>{value}</span>) }
         { row.preference && <span>{ row.preference }</span> }
       </article> ) }
-      <p><Button variant="secondary" size="sm" onClick={ () => { setBefore(''); setRevision(n => n+1); } }>Refresh</Button>{ current.next && <Button variant="secondary" size="sm" onClick={ () => setBefore(current.next || '') }>Older website records</Button> }</p>
+      <p><Button variant="secondary" size="sm" onClick={ () => { setBefore(''); setRevision(n => n+1); } }>Refresh</Button>{ current.next && <Button variant="secondary" size="sm" onClick={ () => setBefore(current.next || '') }>Older shared records</Button> }</p>
     </> }
     <style jsx>{`
       .travel-records{display:grid;gap:12px;min-width:0}.travel-records h3,.travel-records p{margin:0}

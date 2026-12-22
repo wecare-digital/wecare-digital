@@ -675,10 +675,14 @@ def _source_ip(event: Dict[str, Any]) -> str:
 def _whatsapp_search(event: Dict[str, Any]) -> bool:
     # Direct IAM-authorized invocation only. HTTP events always have a request
     # envelope. Never accept a visitor override from a header, body or query.
-    return (set(event) == {"f009SenderDigest", "queryStringParameters"}
+    return (set(event) in ({"f009SenderDigest", "queryStringParameters"},
+                           {"f009SenderDigest", "queryStringParameters", "f009CheckoutOwner"})
             and isinstance(event["f009SenderDigest"], str)
             and bool(re.fullmatch("[0-9a-f]{64}", event["f009SenderDigest"]))
-            and isinstance(event["queryStringParameters"], dict))
+            and isinstance(event["queryStringParameters"], dict)
+            and ("f009CheckoutOwner" not in event or (
+                isinstance(event["f009CheckoutOwner"], str)
+                and bool(re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", event["f009CheckoutOwner"])))))
 
 
 def _search_visitor(event: Dict[str, Any]) -> str:
@@ -1028,7 +1032,18 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                 _route["name"] = "places"
                 _enforce_ip_rate_limit(event, "wa-places", "TRAVEL_WA_PLACES_PER_MINUTE", 24)
                 return _places(event)
-            return _flights(event)
+            reply = _flights(event)
+            owner = event.get("f009CheckoutOwner")
+            if owner and reply["statusCode"] == 200:
+                from lambda_utils.ecommerce import travel_records as records
+                if not records.valid_uuid(params.get("tfl_id")):
+                    raise BadRequest("Invalid search ID")
+                value = json.loads(reply["body"])
+                if value.get("tflId") != params["tfl_id"]:
+                    raise BadRequest("Search ID mismatch")
+                table = boto3.resource("dynamodb", region_name=REGION).Table(records.TABLE_NAME)
+                records.save_search(table, owner, _flight_query(params), value, channel="whatsapp")
+            return reply
         if ((method == "POST" and path.endswith(("/travel/search", "/travel/booking-request")))
                 or (method == "GET" and path.endswith(("/travel/my-records", "/travel/staff-records")))):
             if not _origin_allowed(event):

@@ -43,3 +43,18 @@ def test_search_booking_retry_and_cross_customer_denial():
     assert first["referenceId"] != search and first["flightSearchId"] == search
     assert first["status"] == "requested" and len(table.items) == 2
     assert "orderId" not in first and "paymentStatus" not in first
+
+
+def test_whatsapp_projection_is_idempotent_and_owner_bound():
+    table = Table()
+    owner, stranger, search = [str(uuid.uuid4()) for _ in range(3)]
+    query = "origins=CCU&destinations=DEL&dates=2027-01-01"
+    reply = {"tflId": search, "results": []}
+    records.save_search(table, owner, query, reply, channel="whatsapp")
+    records.save_search(table, owner, query, reply, channel="whatsapp")
+    assert len(table.items) == 1 and table.items[search]["channel"] == "whatsapp"
+    with pytest.raises(PermissionError):
+        records.save_search(table, stranger, query, reply, channel="whatsapp")
+    table.items[search]["expiresAt"] = 1
+    with pytest.raises(PermissionError):
+        records.request_booking(table, owner, search, 0, "This itinerary")

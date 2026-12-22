@@ -110,6 +110,7 @@ def _search_reference(value):
 
 
 def save(form, contact, phone, sender_name, message_id, request_id, launch=None):
+    form.pop("_verifiedCheckoutOwner", None)
     contact_id = contact.get("contactId") or contact.get("id")
     if not contact_id or not phone or not message_id:
         raise ValueError("Missing WhatsApp identity")
@@ -145,9 +146,16 @@ def save(form, contact, phone, sender_name, message_id, request_id, launch=None)
                for k in ("trip", "itinerary", "adults", "children", "infants", "infant_seats", "cabin")]
     if search_id:
         form["flightSearchId"] = search_id
+        # Only the contact resolved by the verified inbound sender can supply the
+        # checkout owner. Never use the public customerUuid as an auth subject.
+        owner = _search_reference(contact.get("checkoutCustomerId"))
+        if (owner and not contact.get("deletedAt")
+                and str(contact.get("phone") or "").lstrip("+") == str(phone).lstrip("+")):
+            form["_verifiedCheckoutOwner"] = owner
         answers.append({"question": "Flight search ID", "answer": search_id})
     else:
         form.pop("flightSearchId", None)
+        form.pop("_verifiedCheckoutOwner", None)
     return {"flowId": FLOW_ID, "flowCode": FLOW_CODE, "flowType": CAPABILITY,
             "flowScreen": "CONFIRMATION", "flowSubmissionId": result.submission_id,
             "flowReference": result.reference, "flowAnswers": answers, "flowAttachments": []}
@@ -343,9 +351,11 @@ def _results(form, sender, client, db=None):
     unavailable = _button("We couldn’t check fares just now. Please try again shortly.")
     try:
         params = _query(form)
+        owner = _search_reference(form.get("_verifiedCheckoutOwner"))
         result = client.invoke(FunctionName="wecare-travel-flights:live", InvocationType="RequestResponse",
                                Payload=json.dumps({"f009SenderDigest": hashlib.sha256(
                                    ("f009:" + sender).encode()).hexdigest(),
+                                   **({"f009CheckoutOwner": owner} if owner and params.get("tfl_id") else {}),
                                    "queryStringParameters": params}).encode())
         if result.get("FunctionError"):
             return unavailable

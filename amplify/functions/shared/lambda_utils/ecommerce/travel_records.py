@@ -50,7 +50,9 @@ def _offer(offer):
                          for b in (offer.get("bounds") or []) for f in (b.get("flights") or [])][:24]}
 
 
-def save_search(table, customer_id, query, response):
+def save_search(table, customer_id, query, response, *, channel="website"):
+    if channel not in {"website", "whatsapp"}:
+        raise ValueError("invalid channel")
     reference = response["tflId"]
     if not valid_uuid(reference) or not valid_uuid(customer_id):
         raise ValueError("invalid identity")
@@ -61,14 +63,22 @@ def save_search(table, customer_id, query, response):
     # Segment list for long multi-city combinations is capped, never advertised as complete.
     summaries = [_offer(offer) for offer in offers]
     created, sort = _time(reference)
-    row = {"referenceId": reference, "customerId": customer_id, "kind": "search", "channel": "website",
+    row = {"referenceId": reference, "customerId": customer_id, "kind": "search", "channel": channel,
            "createdAt": created, "createdKey": sort, "status": "results" if offers else "no_results",
            "itinerary": normalized, "offerCount": len(offers), "offerSummaries": summaries,
            "expiresAt": int(dt.datetime.now(dt.timezone.utc).timestamp()) + SEARCH_RETENTION_DAYS * 86400}
     # Protect item-size budget; keep the per-offer identity and fare but drop segment details if large.
     if len(json.dumps(row)) > 250000:
         row["offerSummaries"] = [{k: v for k, v in x.items() if k != "segments"} for x in summaries]
-    table.put_item(Item=row, ConditionExpression="attribute_not_exists(referenceId)")
+    try:
+        table.put_item(Item=row, ConditionExpression="attribute_not_exists(referenceId)")
+    except ClientError as error:
+        if channel != "whatsapp" or error.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+            raise
+        prior = table.get_item(Key={"referenceId": reference}, ConsistentRead=True).get("Item") or {}
+        if (prior.get("customerId") != customer_id or prior.get("channel") != channel
+                or prior.get("kind") != "search" or prior.get("itinerary") != normalized):
+            raise PermissionError("search unavailable")
     return reference
 
 
@@ -76,7 +86,7 @@ def request_booking(table, customer_id, search_id, offer_index, preference):
     if not valid_uuid(search_id) or not valid_uuid(customer_id) or type(offer_index) is not int or preference not in PREFERENCES:
         raise ValueError("invalid booking request")
     parent = table.get_item(Key={"referenceId": search_id}, ConsistentRead=True).get("Item") or {}
-    if parent.get("customerId") != customer_id or parent.get("kind") != "search":
+    if parent.get("customerId") != customer_id or parent.get("kind") != "search" or int(parent.get("expiresAt") or 0) <= int(dt.datetime.now(dt.timezone.utc).timestamp()):
         raise PermissionError("search unavailable")
     offers = parent.get("offerSummaries") or []
     if not 0 <= offer_index < len(offers):

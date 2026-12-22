@@ -9,3 +9,11 @@ The alert retirement script disables the schedule, turns off Lambda flags and re
 Subscribe remains Meta DRAFT. Its existing canonical profile update handler must be aligned with the actual replacement published asset and its data-exchange validation before routing. Do not force-publish or disable website recovery until verification. F009 published terminal reference display still requires a validated replacement.
 
 Validation: exact PR CI is required along with Cognito and device/browser integration, protected release evidence, DynamoDB schema review, staged deploy of routes before changing public site, Meta launch validation and AWS alias readback. Existing PR lint failure is under investigation; warning diagnostics now identify each offending file without changing the warning cap.
+
+
+## Follow-up integration
+
+- Authenticated website entry now skips complete profile review regardless of product destination. New/incomplete profiles still use the existing shared customer form; the explicit Subscribe menu continues to request the WhatsApp profile update template. Existing checkout-address mutation contracts have not been changed; an API-wide Subscribe-only policy needs coordinated checkout migration and acceptance tests.
+- F009 successful fare searches for a linked, exact-phone-matched active contact now project to the existing ledger using its verified checkout subject (not the public customer UUID). The direct invocation is restricted to the IAM F009 event envelope, not HTTP. Canonical F009 submission UUID remains stable; duplicate projection checks owner, channel and itinerary and does not overwrite the original. Unlinked WhatsApp searches continue to use canonical submissions, with no invented customer account. Historical linking/backfill is separate.
+- Staff history prefers a shared row over its matching legacy submission, uses exact contact filtering, and no longer shows globally scoped legacy WhatsApp submissions in a customer-only panel. Search TTL is enforced when booking, independently of DynamoDB asynchronous deletion.
+- Full CI, AWS resource/route provisioning, live Meta Subscribe publication/validation, and paid-order link acceptance remain required before release. Do not substitute repository flags for actual Meta verification.

@@ -162,12 +162,9 @@ const AuthPage: React.FC = () => {
           if ( cancelled ) return;
           if ( session ) {
             const backendReturn = safeLocalReturnPath( query.get( 'return' ) );
-            const menu = verifiedMenuReturn( new URLSearchParams( window.location.search ), backendReturn );
             const destination = websiteDestination( backendReturn );
-            // Existing complete profiles do not repeat sign-in or profile review
-            // when an exact Order action was preserved in the Auth fragment.
-            const requestReturn = backendReturn === '/orders/' && Boolean( parseRequestSelection( window.location.hash ) );
-            setReview( { destination, skipComplete: Boolean( menu ) || requestReturn || backendReturn === '/elsewhere/flight/' } );
+            // A complete shared profile is reviewed only through the explicit Subscribe action.
+            setReview( { destination, skipComplete: true } );
             return;
           }
         }
@@ -184,7 +181,7 @@ const AuthPage: React.FC = () => {
           if ( website ) {
             const recovery = websiteRecoveryHref( next.redirect );
             if ( recovery ) window.location.assign( recovery );
-            else setReview( { destination: websiteDestination( next.redirect ), skipComplete: safeLocalReturnPath( next.redirect ) === '/elsewhere/flight/' } );
+            else setReview( { destination: websiteDestination( next.redirect ), skipComplete: true } );
           } else window.location.assign( next.redirect );
           return;
         }
@@ -301,7 +298,7 @@ const AuthPage: React.FC = () => {
           else {
             setStep( null );
             setCode( '' );
-            setReview( { destination: websiteDestination( next.redirect ), skipComplete: safeLocalReturnPath( next.redirect ) === '/elsewhere/flight/' } );
+            setReview( { destination: websiteDestination( next.redirect ), skipComplete: true } );
           }
         } else window.location.assign( next.redirect );
         return;
