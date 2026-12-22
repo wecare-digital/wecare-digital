@@ -13,7 +13,7 @@ export const retiredDestinations = new Set([
 export function isRetiredDestination(value, base = 'https://wecare.digital/') {
   let url;
   try { url = new URL(value, base); } catch { return false; }
-  if (!['wecare.digital','www.wecare.digital'].includes(url.hostname)) return false;
+  if (url.hostname !== 'wecare.digital') return false;
   // Match static export URLs and encoded links using the same route identity.
   let pathname = url.pathname;
   try { pathname = decodeURIComponent(pathname); } catch { /* Keep malformed paths literal. */ }

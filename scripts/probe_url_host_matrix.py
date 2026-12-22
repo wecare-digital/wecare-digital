@@ -28,7 +28,7 @@ both are probed.
 
 CURRENT POLICY: current pages resolve normally. Missing pages return HTTP 404 and the
 shared browser fallback goes home. No individual retired-path redirects are maintained.
-www.wecare.digital returns 404; other subdomains are not configured. Two exact hostname exclusions remain. Their expected
+www.wecare.digital and the old wildcard subdomains are removed from DNS. Two exact hostname exclusions remain. Their expected
 status 0 records no HTTP response; it does not prove NXDOMAIN or distinguish DNS from TLS
 failure. An HTTP 503 from an egress proxy remains 503 and fails that expectation. Verify
 the TXT-only exclusions and CloudFront configuration separately through their control planes.
@@ -88,11 +88,8 @@ def matrix() -> list[dict]:
 
     # ── hosts ────────────────────────────────────────────────────────────────────────
     rows.append(_row("host", f"{SITE}/", 200, "the canonical home"))
-    # www.wecare.digital is not used (owner, 22 Dec 2026): every www path returns 404,
-    # with no redirect to the apex.
-    for path in ("/", "/contact/", "/blog/"):
-        rows.append(_row("host", f"{WWW}{path}", 404, "www is not used: 404, no redirect",
-                         terminal_url=f"{WWW}{path}"))
+    # www.wecare.digital was deleted (owner, 22 Dec 2026): no DNS record, no HTTP response.
+    rows.append(_row("host", f"{WWW}/", 0, "www is removed from DNS: no HTTP response"))
     rows.append(_row("host", f"http://{SITE.split('://')[1]}/", 200,
                      "http apex reaches https apex", terminal_url=f"{SITE}/"))
     # The apex is the Cognito OAuth redirect URI:
@@ -103,10 +100,6 @@ def matrix() -> list[dict]:
     # invalid - nothing is exchanged, the probe only measures the HTTP response.
     rows.append(_row("host", f"{SITE}/?code=zzztest&state=zzz", 200,
                      "the Cognito OAuth redirect URI itself (_app.tsx redirectSignIn)"))
-    # www answers 404 directly, so an OAuth code sent to www never reaches the apex.
-    rows.append(_row("host", f"{WWW}/?code=zzztest&state=zzz", 404,
-                     "www has no OAuth landing route: 404, no redirect",
-                     terminal_url=f"{WWW}/?code=zzztest&state=zzz"))
     # ── the 404 fallback ─────────────────────────────────────────────────────────────
     # 404 is load-bearing and must never become 200: a non-404 status on /<*> matches
     # unconditionally and would shadow all ~123 exported pages with one rule.
