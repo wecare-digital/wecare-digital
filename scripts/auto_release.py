@@ -46,7 +46,7 @@ from pathlib import Path
 import boto3
 
 from public_build_evidence import BUILD_ID, HomeData
-from require_release_ci import ReleaseGateError, _NoRedirect, check_amplify
+from require_release_ci import ReleaseGateError, _NoRedirect, check_amplify, newest_gen3_deployment
 
 ROOT = Path(__file__).resolve().parents[1]
 REGION = "us-east-1"
@@ -662,15 +662,15 @@ def check_catalogue_slug_parity() -> None:
 
 
 def check_live_commit(commit: str, client) -> None:
-    """The newest SUCCEED Amplify job is what production serves; it must be exactly `commit`."""
-    jobs = client.list_jobs(appId="d22dm4b0jn71jw", branchName="wecare.digital", maxResults=20).get("jobSummaries") or []
-    live = next((str(j.get("commitId") or "") for j in jobs if isinstance(j, dict) and j.get("status") == "SUCCEED"), "")
-    if live != commit:
-        raise ReleaseGateError(f"Production frontend is {live[:12] or 'unknown'}, not {commit[:12]}; refusing to publish a different backend")
+    """The newest SUCCEEDED Gen 3 production deployment is what production serves; it must be exactly `commit`."""
+    live = newest_gen3_deployment(client)
+    live_commit = live["commit"] if live else ""
+    if live_commit != commit:
+        raise ReleaseGateError(f"Production frontend is {live_commit[:12] or 'unknown'}, not {commit[:12]}; refusing to publish a different backend")
 def verify_live_frontend(commit: str) -> None:
-    amplify = session.client("amplify")
-    evidence = check_amplify(commit, client=amplify, gen3=session.client("amplifygen3"))
-    check_live_commit(commit, amplify)
+    gen3 = session.client("amplifygen3")
+    evidence = check_amplify(commit, gen3=gen3)
+    check_live_commit(commit, gen3)
     opener = urllib.request.build_opener(_NoRedirect())
     request = urllib.request.Request("https://wecare.digital/", headers={"Cache-Control": "no-cache"})
     with opener.open(request, timeout=20) as response:
@@ -682,7 +682,7 @@ def verify_live_frontend(commit: str) -> None:
     build_id = json.loads("".join(parser.data)).get("buildId")
     if parser.count != 1 or not isinstance(build_id, str) or not BUILD_ID.fullmatch(build_id):
         raise ReleaseGateError("Production Home is missing its Next build data")
-    log(f"Frontend verified: Gen 3 {evidence['gen3DeploymentId']}, classic job {evidence['amplifyJobId']} for {commit}; production Home served HTML")
+    log(f"Frontend verified: Gen 3 {evidence['gen3DeploymentId']} for {commit}; production Home served HTML")
 
 
 def main() -> int:

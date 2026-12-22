@@ -229,35 +229,35 @@ def check_gen3(commit, client):
     return active
 
 
-AMPLIFY_PENDING = {"PENDING", "PROVISIONING", "RUNNING", "CANCELLING"}
-def check_amplify(commit: str, *, client=None, gen3=None) -> dict:
-    """Return evidence of a SUCCEED Amplify job for exactly this commit; raise otherwise."""
+def newest_gen3_deployment(client):
+    """Newest SUCCEEDED Gen 3 production deployment as {id, commit, ended}, or None.
+    The list summary carries no commit, so it is read from GetDeployment."""
+    deployments = [d for page in client.get_paginator("list_deployments_for_environment").paginate(**GEN3)
+                   for d in page["Deployments"] if d.get("Status") == "SUCCEEDED"]
+    if not deployments:
+        return None
+    newest = max(deployments, key=lambda d: d.get("EndedAt") or d["CreatedAt"])
+    detail = client.get_deployment(**GEN3, DeploymentId=newest["DeploymentId"])
+    git = detail.get("SourceConfig", {}).get("GitSource", {})
+    return {"id": newest["DeploymentId"], "commit": str(git.get("CommitId") or ""),
+            "ended": newest.get("EndedAt") or newest["CreatedAt"]}
+def check_amplify(commit: str, *, gen3=None) -> dict:
+    """Return evidence that the newest SUCCEEDED Gen 3 production deployment is exactly this
+    commit and production routes 100% to a successful deployment of it; raise otherwise."""
     if not re.fullmatch("[0-9a-f]{40}", commit):
         raise ReleaseGateError("A full lowercase Git commit SHA is required")
     try:
-        if client is None:
+        if gen3 is None:
             import boto3
-            client = boto3.client("amplify", region_name=AMPLIFY_REGION)
-        jobs = client.list_jobs(appId=AMPLIFY_APP_ID, branchName=BRANCH, maxResults=50).get("jobSummaries")
+            gen3 = boto3.client("amplifygen3", region_name=AMPLIFY_REGION)
+        newest = newest_gen3_deployment(gen3)
     except Exception as exc:  # noqa: BLE001 - any read failure must block the release
-        raise ReleaseGateError(f"Amplify could not verify release ({type(exc).__name__})") from None
-    if not isinstance(jobs, list):
-        raise ReleaseGateError("Amplify did not return jobs")
-    exact = [job for job in jobs if isinstance(job, dict) and job.get("commitId") == commit
-             and str(job.get("jobId", "")).isdigit()]
-    if not exact:
-        raise PendingEvidenceError(f"No Amplify job found for {commit[:12]}")
-    job = max(exact, key=lambda record: int(record["jobId"]))
-    if job.get("status") in AMPLIFY_PENDING:
-        raise PendingEvidenceError(f"Amplify job {job['jobId']} is {job.get('status')}")
-    if job.get("status") != "SUCCEED":
-        raise ReleaseGateError(f"Amplify job {job['jobId']} for {commit[:12]} ended {job.get('status')}")
-    evidence = {"amplifyJobId": job["jobId"], "amplifyStatus": "SUCCEED"}
-    if gen3 is None:
-        import boto3
-        gen3 = boto3.client("amplifygen3", region_name=AMPLIFY_REGION)
-    evidence["gen3DeploymentId"] = check_gen3(commit, gen3)
-    return evidence
+        raise ReleaseGateError(f"Amplify Gen 3 could not verify release ({type(exc).__name__})") from None
+    if newest is None:
+        raise PendingEvidenceError(f"No successful Gen 3 production deployment found for {commit[:12]}")
+    if newest["commit"] != commit:
+        raise PendingEvidenceError(f"Newest successful Gen 3 deployment {newest['id']} is {newest['commit'][:12] or 'unknown'}, not {commit[:12]}")
+    return {"gen3DeploymentId": check_gen3(commit, gen3)}
 def check_protected_ancestry(commit: str, root: Path, *, run=subprocess.run) -> dict:
     """Return evidence that `commit` is on the protected branch, read over Git (not the rate-limited API).
 
