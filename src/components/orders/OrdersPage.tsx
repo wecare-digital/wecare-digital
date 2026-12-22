@@ -23,6 +23,7 @@ import OrderActionIcon from './OrderActionIcon';
 import OrderActionsMenu from './OrderActionsMenu';
 import CustomerAccountActions from './CustomerAccountActions';
 import { useCustomerDues } from './CustomerDues';
+import CustomerTravelRecords from './CustomerTravelRecords';
 import CustomerOrderRequests, { servicePaymentLabel, useCustomerOrderRequests, type ServicePayment } from './CustomerOrderRequests';
 import PublicNotice from '../public/PublicNotice';
 import { publicActionText } from '../../lib/publicActionNotices';
@@ -734,6 +735,7 @@ export default function OrdersPage (): React.ReactElement {
                     onPageChange={ changePage } />
                 </div>
               ) }
+              <CustomerTravelRecords token={ token } />
             </section>
               </div>
             </div>

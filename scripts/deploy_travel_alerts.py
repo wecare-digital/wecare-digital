@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Plan or deploy the WECARE.DIGITAL flight price alerts (PR13). Everything is OFF unless asked.
+"""Retirement tool for the WECARE.DIGITAL flight price alerts. Only the unsubscribe route, its Lambda and the
+consent table remain, so existing subscribers can still withdraw consent. The subscribe, confirm and daily-run
+Lambdas, the schedule rule and their roles were deleted. Original notes follow.
 
 Default and --dry-run: print the plan (functions, roles, policies, routes, table, schedule) and make
 NO AWS call, not even a read. Nothing is written without --apply. Within --apply, extra resources
@@ -13,7 +15,7 @@ need their own flag:
                       functions stay (so consent records survive); deleting them is manual.
 
 Idempotent. Reads no secret value. The roles are new and scoped per function; the shared Lambda
-role and the travel-flights role are never touched. See docs/design/travel-price-alerts.md.
+role and the travel-flights role are never touched. 
 """
 from __future__ import annotations
 
@@ -45,22 +47,10 @@ ROUTE_RATE, ROUTE_BURST = 2.0, 5
 BASE = Path("amplify/functions/core")
 
 FUNCTIONS: Dict[str, Dict[str, Any]] = {
-    "subscribe": {"dir": "travel-alerts-subscribe", "timeout": 10, "memory": 128,
-                  "routes": ["GET /travel/alerts/status", "POST /travel/alerts"],
-                  "ddb": ["dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:Query"],
-                  "rate": ["dynamodb:UpdateItem"], "secrets": [PEPPER_SM_NAME], "ses": True},
-    "confirm": {"dir": "travel-alerts-confirm", "timeout": 10, "memory": 128,
-                "routes": ["GET /travel/alerts/confirm", "POST /travel/alerts/confirm"],
-                "ddb": ["dynamodb:GetItem", "dynamodb:UpdateItem"], "rate": [], "secrets": [], "ses": False},
     "unsubscribe": {"dir": "travel-alerts-unsubscribe", "timeout": 10, "memory": 128,
                     "routes": ["GET /travel/alerts/unsubscribe", "POST /travel/alerts/unsubscribe"],
                     "ddb": ["dynamodb:UpdateItem"], "rate": [], "secrets": [PEPPER_SM_NAME], "ses": False},
-    "run": {"dir": "travel-alerts-run", "timeout": 900, "memory": 256, "routes": [],
-            "ddb": ["dynamodb:Scan", "dynamodb:UpdateItem"], "rate": ["dynamodb:GetItem", "dynamodb:UpdateItem"],
-            "secrets": [PEPPER_SM_NAME, AMADEUS_SECRET_ID], "ses": True},
 }
-
-
 def function_name(key: str) -> str:
     return f"wecare-travel-alerts-{key}"
 
@@ -161,7 +151,6 @@ def plan(args: argparse.Namespace) -> None:
     for key in FUNCTIONS:
         print(f"\n[{key}] function {function_name(key)}, role {role_name(key)}, routes {FUNCTIONS[key]['routes'] or 'none (scheduled)'}")
         print(json.dumps(role_policy(key), indent=2))
-    print(f"\nrule {RULE_NAME} {RULE_SCHEDULE}: {'ENABLED' if args.enable_schedule else 'DISABLED'} -> {function_name('run')}")
     print(f"route throttle: {ROUTE_RATE:g} rps / burst {ROUTE_BURST} on the alert routes only")
     print("\nrollback: python3 scripts/deploy_travel_alerts.py --rollback --apply")
 
