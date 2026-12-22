@@ -481,7 +481,8 @@ class RetryTests(unittest.TestCase):
         spec = template["Resources"]["ReleaseProject"]["Properties"]["Source"]["BuildSpec"]
         self.assertIn('commit="${RELEASE_SHA:-}"', spec)
         self.assertIn("RELEASE_SHA_REQUIRED", spec)
-        self.assertIn("r.check_amplify(sys.argv[1])", spec)  # Gen 3 gate on the exact SHA, not classic list-jobs
+        self.assertIn('if [ "$live" != "$commit" ]; then', spec)
+        self.assertIn("r.newest_gen3_deployment(", spec)  # Gen 3 gate on the exact SHA, not classic list-jobs
         self.assertNotIn("aws amplify list-jobs", spec)
         self.assertIn("RELEASE_SUPERSEDED", spec)
         self.assertNotIn("commit=$(aws amplify", spec)  # the commit never comes from "the newest job"
