@@ -1659,7 +1659,7 @@ async function verifyMenuAuthentication() {
     } finally {await staticContext.close();}
     for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
       const context=await browser.newContext({viewport,serviceWorkers:'block',ignoreHTTPSErrors:snapshot,reducedMotion:'no-preference'});
-      let authReads=0,ordersReads=0,mutations=0,profileReads=0,releaseState,authenticated=false;
+      let authReads=0,ordersReads=0,mutations=0,profileReads=0,customerProfileReads=0,releaseState,authenticated=false;
       const visited=[], unexpectedOperations=[], refusedReadPaths=[];
       const stateGate=new Promise(resolve=>{releaseState=resolve;});
       try {
@@ -1698,6 +1698,7 @@ async function verifyMenuAuthentication() {
             }
             if(url.pathname==='/api/customer/profile'&&Object.keys(req.postDataJSON()||{}).length===0){
               assert.equal(req.headers().authorization,'Bearer qa-menu-session-only');
+              customerProfileReads++;
               return json(route,{...profile,phone:'+12025550123'});
             }
           }
@@ -1778,7 +1779,7 @@ async function verifyMenuAuthentication() {
         assert.equal(authReads,challenges,'Already signed-in customer does not bootstrap Auth');
         assert.ok(!visited.slice(navigationStart).includes('/auth/'),'Already signed-in customer never visits Auth');
         await home();
-        const profileStart=visited.length;
+        const profileStart=visited.length, customerProfileStart=customerProfileReads;
         assert.equal(await page.locator('[data-public-dock-action="subscribe"]').count(),1);
         assert.equal(await page.locator('[data-public-dock-action="subscribe"]').getAttribute('href'),'https://wa.me/message/WUDPTMYSO6XII1');
         await page.getByRole('button',{name:'Open navigation',exact:true}).click();
@@ -1788,7 +1789,7 @@ async function verifyMenuAuthentication() {
         await page.goto(new URL('/orders/request/#action=customer-information',origin).href,{waitUntil:'domcontentloaded'});
         await page.getByRole('heading',{name:'Customer Information',exact:true}).waitFor();
         await page.getByRole('button',{name:'Save details',exact:true}).waitFor();
-        assert.ok(profileReads>before,'Protected service navigation verifies the owned profile');
+        assert.ok(customerProfileReads>customerProfileStart,'Protected service navigation verifies the owned profile');
         assert.ok(!visited.slice(profileStart).some(path=>path==='/auth/'||path==='/orders/'),'Signed-in customer information opens directly');
         await page.goto(new URL('/auth/?return=/orders/#action=customer-information',origin).href,{waitUntil:'domcontentloaded'});
         await page.waitForURL(url=>url.pathname==='/orders/request/'&&url.hash==='#action=customer-information');
