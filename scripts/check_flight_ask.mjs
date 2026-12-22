@@ -49,3 +49,55 @@ test('keep web dates when a shared interpretation of the same route omits them',
   const r = await sharedIntent('/travel/intent',text,parse(text));
   assert.equal(r.legs[0].date, '2026-12-21');
 });
+
+
+test('shared prompt works without AbortSignal.timeout in older browsers', async t => {
+  const { sharedIntent } = await import('../src/components/flight/intent.ts');
+  const descriptor = Object.getOwnPropertyDescriptor(AbortSignal, 'timeout');
+  Object.defineProperty(AbortSignal, 'timeout', { configurable: true, value: undefined });
+  try {
+    const text = 'दिल्ली से मुंबई 28 जनवरी दो वयस्क';
+    t.mock.method(globalThis, 'fetch', async (_, request) => {
+      assert.deepEqual(JSON.parse(request.body), {text});
+      assert.ok(request.signal instanceof AbortSignal);
+      return Response.json({trip:'One-way',legs:[['delhi','mumbai','2027-01-28']],pax:{adults:'2'},filters:{}});
+    });
+    const result = await sharedIntent('/travel/intent', text, parse(text));
+    assert.deepEqual(result.legs, [{from:'delhi',to:'mumbai',date:'2027-01-28'}]);
+    assert.equal(result.adults, 2);
+  } finally {
+    if (descriptor) Object.defineProperty(AbortSignal, 'timeout', descriptor);
+    else delete AbortSignal.timeout;
+  }
+});
+
+test('deadline also settles when the browser cannot abort a pending read', async () => {
+  const { withBrowserDeadline } = await import('../src/lib/browserDeadline.ts');
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'AbortController');
+  Object.defineProperty(globalThis, 'AbortController', {configurable:true,value:undefined});
+  try {
+    await assert.rejects(withBrowserDeadline(signal => {
+      assert.equal(signal, undefined);
+      return new Promise(() => {});
+    }, 5), /timed out/);
+    assert.equal(await withBrowserDeadline(async () => 'manual fallback usable', 50), 'manual fallback usable');
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, 'AbortController', descriptor);
+    else delete globalThis.AbortController;
+  }
+});
+
+test('invalid shared response leaves the local form editable', async t => {
+  const { sharedIntent } = await import('../src/components/flight/intent.ts');
+  const text = 'Delhi to Mumbai 28 Jan';
+  const local = parse(text);
+  t.mock.method(globalThis,'fetch',async () => Response.json({trip:'Return',legs:[['delhi','mumbai','2027-01-28']],pax:{},filters:{}}));
+  assert.deepEqual(await sharedIntent('/travel/intent',text,local),local);
+});
+
+test('search reference accepts only canonical provider correlation UUIDs', async () => {
+  const { searchReference } = await import('../src/lib/searchReference.ts');
+  assert.equal(searchReference('6f976a2e-3bfe-4dac-b41e-085be3c1763c'),'6f976a2e-3bfe-4dac-b41e-085be3c1763c');
+  assert.equal(searchReference('B212D248-BECC-57B2-B991-A60CA4F64DAB'),'b212d248-becc-57b2-b991-a60ca4f64dab');
+  for(const bad of [undefined,'WD-FLT-12345678','<script>',{},'6f976a2e-3bfe-1dac-b41e-085be3c1763c']) assert.equal(searchReference(bad),undefined);
+});

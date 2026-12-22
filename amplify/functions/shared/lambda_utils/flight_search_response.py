@@ -8,6 +8,7 @@ import re
 import secrets
 import time
 import unicodedata
+import uuid
 from datetime import date, datetime, timezone, timedelta
 
 from lambda_utils import canonical_flows, flow_completion, flow_launch, subscribe_messages
@@ -97,24 +98,56 @@ def exchange(action, screen, data, token):
     return route(action, screen, data, token)
 
 
+def _search_reference(value):
+    """A canonical search UUID is a correlation ID, never an authorization token."""
+    if not isinstance(value, str):
+        return ""
+    try:
+        parsed = uuid.UUID(value)
+    except ValueError:
+        return ""
+    return str(parsed) if parsed.version in (4, 5) and str(parsed) == value.lower() else ""
+
+
 def save(form, contact, phone, sender_name, message_id, request_id, launch=None):
     contact_id = contact.get("contactId") or contact.get("id")
     if not contact_id or not phone or not message_id:
         raise ValueError("Missing WhatsApp identity")
+    # Reuse the same completion identity as the canonical request writer. A
+    # redelivery must not allocate a second search UUID. No phone or raw token
+    # appears in the UUID or provider request.
+    token = launch or message_id
+    completion_key, _ = flow_completion.completion_key(token, "CONFIRMATION", form)
+    search_id = str(uuid.uuid5(uuid.NAMESPACE_URL, "wecare:flight-search:" + completion_key))
     result = flow_completion.claim_completion(
-        flow_token=launch or message_id, screen="CONFIRMATION", flow_code=FLOW_CODE,
+        flow_token=token, screen="CONFIRMATION", flow_code=FLOW_CODE,
         flow_type=CAPABILITY, phone=phone, contact_id=contact_id, sender_name=sender_name,
-        form_data=form, reference_prefix=CONTRACT["submissionPrefix"], requires_payment=False,
+        form_data={**form, "flightSearchId": search_id},
+        reference_prefix=CONTRACT["submissionPrefix"], requires_payment=False,
         status="open", request_id=request_id, channel=flow_completion.CHANNEL_WHATSAPP,
         extra={"flowId": FLOW_ID, "flowName": FLOW_NAME, "flowVersion": "7.3",
                "schemaVersion": "1", "whatsappMessageId": message_id, "source": "whatsapp",
+               "flightSearchId": search_id,
                "subject": form["subject"], "description": form["description"],
                "customerName": sender_name, "whatsappDisplayName": sender_name,
                **({"customerUuid": contact["customerUuid"]} if contact.get("customerUuid") else {})})
     if result.status == "error":
         raise RuntimeError("F009 submission failed")
+    # Historical submissions are never backfilled or rewritten. On a duplicate
+    # only project a UUID that the winning row actually contains for this owner.
+    if result.duplicate:
+        previous = flow_completion._table().get_item(
+            Key={"submissionId": result.submission_id}, ConsistentRead=True).get("Item") or {}
+        if (previous.get("contactId") != contact_id or previous.get("flowId") != FLOW_ID
+                or previous.get("flightSearchId") != search_id):
+            search_id = ""
     answers = [{"question": k.replace("_", " ").capitalize(), "answer": form[k]}
                for k in ("trip", "itinerary", "adults", "children", "infants", "infant_seats", "cabin")]
+    if search_id:
+        form["flightSearchId"] = search_id
+        answers.append({"question": "Flight search ID", "answer": search_id})
+    else:
+        form.pop("flightSearchId", None)
     return {"flowId": FLOW_ID, "flowCode": FLOW_CODE, "flowType": CAPABILITY,
             "flowScreen": "CONFIRMATION", "flowSubmissionId": result.submission_id,
             "flowReference": result.reference, "flowAnswers": answers, "flowAttachments": []}
@@ -213,7 +246,9 @@ def _paginate(db, sender, heading, options, overview=""):
 
 def _query(form):
     origins, destinations, dates = zip(*form["legs"])
-    return {"origins": ",".join(origins), "destinations": ",".join(destinations),
+    search_id = _search_reference(form.get("flightSearchId"))
+    return {**({"tfl_id": search_id} if search_id else {}),
+            "origins": ",".join(origins), "destinations": ",".join(destinations),
             "dates": ",".join(dates),
             "adults": form["adults"], "children": form["children"], "infants": form["infants"],
             "infants_with_seat": form["infant_seats"], "currency": "INR", "locale": "en-IN",
@@ -320,8 +355,14 @@ def _results(form, sender, client, db=None):
         if response["statusCode"] != 200:
             return unavailable
         body = json.loads(response["body"])
+        expected_id = _search_reference(form.get("flightSearchId"))
+        result_id = _search_reference(body.get("tflId"))
+        if expected_id and expected_id != result_id:
+            return unavailable
+        reference_note = f"\nSearch ID: {result_id}" if result_id else ""
         if not body.get("results"):
-            return unavailable if body.get("errors") else _button("No flights found. Try another date or route.")
+            return unavailable if body.get("errors") else _button(
+                "No flights found. Try another date or route." + reference_note)
         travellers = sum(int(form[k]) for k in ("adults", "children", "infants", "infant_seats"))
         people = "1 traveller" if travellers == 1 else f"{travellers} travellers"
         trip = "Round trip" if form["trip"] == "Return" else form["trip"]
@@ -351,7 +392,7 @@ def _results(form, sender, client, db=None):
             options.append((fare["currency"], fare["itinerary_price"]["total_fare"], option))
         if not options:
             if form.get("preferences"):
-                return _button("No flights matched your preferences. Try another time, airline or budget.")
+                return _button("No flights matched your preferences. Try another time, airline or budget." + reference_note)
             return unavailable
         comparable = len({item[0] for item in options}) == 1
         if comparable:
@@ -382,7 +423,7 @@ def _results(form, sender, client, db=None):
             periods = ("Morning", "Afternoon", "Evening", "Night")
             overview = "\n\n*Lowest total by departure*\n" + "\n".join(
                 minima[p] for p in periods if p in minima)
-        return _paginate(db, sender, heading, lines, overview)
+        return _paginate(db, sender, heading + reference_note, lines, overview)
     except Exception:
         logging.getLogger(__name__).warning('{"event":"f009_search_unavailable"}')
         return unavailable

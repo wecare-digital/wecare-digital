@@ -17,7 +17,7 @@ export interface Offer {
 export interface SearchReply {
   /** UTC ISO time the prices were fetched from the airlines; on a cache hit, the original fetch. */
   fetchedAt?: string;
-  /** Per-request search id (never shared through the cache); sent back only with deep-link click beacons. */
+  /** Server-issued per-request search UUID (never shared through the cache); correlation only, not booking or authorization. */
   tflId?: string;
   results: Offer[]; airlines: Record<string, string>; errors: Record<string, string>;
   /** Present once the Lambda caps the list: `shown` offers returned out of `total` found. */

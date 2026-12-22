@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import VoiceSearchMic from './VoiceSearchMic';
+import FlightSearch from './FlightSearch';
+import { PLAN_TRIP_ANCHOR } from './flight/PlanTripCard';
 import PublicControlShelf from './public/PublicControlShelf';
 import { ACTIVITY_MODES, DEFAULT_ACTIVITY_MODE, PUBLIC_CONTROL_SELECTION_EVENT, readActivityMode } from '../lib/publicControlRoutes';
 import IconButton from './ui/IconButton';
@@ -311,6 +313,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
         role="tabpanel"
         aria-labelledby={ 'elsewhere-travel-tab-' + mode }
       >
+        { mode === 'flights' ? <FlightSearch allowLinkedSearch={ false } planningHref={ `/elsewhere/flight/#${ PLAN_TRIP_ANCHOR }` } /> : <>
         <div className="eta-response-view" aria-label="Travel responses" role="log" aria-live="polite" aria-relevant="additions text">
           <div className="eta-conversation">
           { status === 'idle' && (
@@ -432,6 +435,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
         </div>
 
         { continuationNote && <p className="eta-continuation" role="status">{ continuationNote }</p> }
+        </> }
       </div>
 
       <style jsx>{`

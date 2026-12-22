@@ -1,4 +1,5 @@
 import type { ParsedFlightQuery } from './parseQuery';
+import { withBrowserDeadline } from '../../lib/browserDeadline.ts';
 
 export type FlightIntent = ParsedFlightQuery & { infantSeats?: number; review?: boolean; checkInfant?: boolean };
 
@@ -15,14 +16,20 @@ interface Reply {
 export async function sharedIntent( endpoint: string, text: string, local: ParsedFlightQuery ): Promise<FlightIntent> {
   if ( /@|https?:|(?:\d[\s().+-]*){10}/i.test( text ) ) return { ...local, review: true };
   try {
-    const response = await fetch( endpoint, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify( { text } ), signal: AbortSignal.timeout( 5000 ),
-    } );
-    if ( !response.ok ) return local;
-    const data: Reply = await response.json();
-    if ( !Array.isArray( data.legs ) || !data.legs.length || data.legs.length > 6 ) return local;
+    const data = await withBrowserDeadline( async signal => {
+      const response = await fetch( endpoint, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify( { text } ), signal,
+      } );
+      return response.ok ? await response.json() as Reply : null;
+    }, 5000 );
+    if ( !data || !Array.isArray( data.legs ) || !data.legs.length || data.legs.length > 6 ) return local;
+    if ( ![ 'One-way', 'Return', 'Multi-city' ].includes( data.trip ) ) return local;
     const trip = ( { 'One-way': 'oneway', Return: 'return', 'Multi-city': 'multi' } as const )[ data.trip ];
+    if ( !trip || ( trip === 'oneway' && data.legs.length !== 1 ) ||
+      ( trip === 'return' && data.legs.length !== 2 ) || ( trip === 'multi' && data.legs.length < 2 ) ||
+      data.legs.some( leg => !Array.isArray( leg ) || leg.length !== 3 ||
+        leg.some( value => typeof value !== 'string' ) ) || !data.pax || typeof data.pax !== 'object' ) return local;
     const legs = data.legs.slice( 0, trip === 'return' ? 1 : 6 ).map( ( [ from, to, date ] ) => ( { from, to, date } ) );
     const sameRoute = trip === local.trip && legs.length === local.legs.length && legs.every( ( leg, i ) =>
       leg.from.toLowerCase() === local.legs[ i ].from.toLowerCase() && leg.to.toLowerCase() === local.legs[ i ].to.toLowerCase() );

@@ -71,13 +71,22 @@ def test_persistence(monkeypatch):
     assert row["phone"] == "sender" and row["contactId"] == "owner"
     assert (row["flowId"], row["flowName"]) == ("1829483885020943", "1-WA-WD-Flight")
     assert "spoof" not in row["formData"] and "marketingOptIn" not in row["formData"]
-    assert card["flowSubmissionId"] == row["submissionId"] and len(card["flowAnswers"]) == 7
+    assert card["flowSubmissionId"] == row["submissionId"] and len(card["flowAnswers"]) == 8
+    search_id = row["flightSearchId"]
+    assert flight._search_reference(search_id) == search_id
+    assert json.loads(row["formData"])["flightSearchId"] == search_id
+    assert flight._query(form)["tfl_id"] == search_id
+    assert card["flowAnswers"][-1] == {"question": "Flight search ID", "answer": search_id}
     assert table.put_item.call_args.kwargs["ConditionExpression"]
     error = Exception()
     error.response = {"Error": {"Code": "ConditionalCheckFailedException"}}
     table.put_item.side_effect = error
     table.get_item.return_value = {"Item": row}
     assert flight.save(*args) == card
+    # A legacy winner without a search UUID remains intact.
+    table.get_item.return_value = {"Item": {k: v for k, v in row.items() if k != "flightSearchId"}}
+    legacy = flight.save(*args)
+    assert len(legacy["flowAnswers"]) == 7 and "flightSearchId" not in form
 
 
 @pytest.fixture
@@ -1117,3 +1126,22 @@ def test_f009_acknowledged_reply_is_mirrored_without_tokens(monkeypatch):
         handler.flight_search_response.session_reply.return_value = None
         handler._flight_session_reply(message, {}, contact_id="owner")
         handler.MetaGraphClient.return_value.graph_api.assert_not_called()
+
+
+def test_f009_search_reference_echo_and_no_false_confirmation():
+    import uuid
+    form = flight.clean(BASE, TODAY)
+    search_id = str(uuid.uuid5(uuid.NAMESPACE_URL, "synthetic-request"))
+    form["flightSearchId"] = search_id
+    client = Mock()
+    def reply(reference, offers):
+        client.invoke.return_value = {"Payload": io.BytesIO(json.dumps({"statusCode": 200,
+            "body": json.dumps({"tflId": reference, "results": offers})}).encode())}
+        return flight._results(form, "15550101234", client, Mock())["interactive"]["body"]["text"]
+    text = reply(search_id, [_offer()])
+    assert search_id in text and len(text) <= 1024
+    params = json.loads(client.invoke.call_args.kwargs["Payload"])["queryStringParameters"]
+    assert params["tfl_id"] == search_id
+    assert search_id in reply(search_id, [])
+    assert search_id not in reply(str(uuid.uuid4()), [_offer()])
+    assert not flight._search_reference("not-a-uuid")
