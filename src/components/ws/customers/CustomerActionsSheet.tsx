@@ -1,4 +1,3 @@
-import TravelRecords from '../../workspace/commerce/TravelRecords';
 /**
  * CustomerActionsSheet — the per-customer action surface for /ws/customers (FEAT-003).
  *
@@ -210,7 +209,6 @@ const CustomerActionsSheet: React.FC<CustomerActionsSheetProps> = ( {
       <div className="cas-sheet">
         { feedback }
         <p className="cas-phone" data-wc-no-translate="true">{ contact.phone || 'No phone' }{ contact.email ? ` · ${ contact.email }` : '' }</p>
-        <details><summary>Customer travel history</summary><TravelRecords key={ contact.contactId } contactId={ contact.contactId } customerId={ contact.checkoutCustomerId } phone={ contact.phone } /></details>
 
         { locked && (
           <p className="cas-lock" role="note">

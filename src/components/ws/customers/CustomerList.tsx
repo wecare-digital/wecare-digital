@@ -19,6 +19,8 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import { contactDeliveryAddress } from '../../../lib/address-format';
 import CustomerManageData from '../../workspace/customers/ManageData';
 import CustomerActionsSheet from './CustomerActionsSheet';
+import CustomerOrderHistory from './CustomerOrderHistory';
+import TravelRecords from '../../workspace/commerce/TravelRecords';
 import ErasureScopeReview from './ErasureScopeReview';
 import CustomerEditor from './CustomerEditor';
 import styles from './CustomerList.module.css';
@@ -189,6 +191,12 @@ const CustomerDetails: React.FC<DetailsProps> = ({ contact, onClose, onEdit, onA
             </dl>
             <p className={styles.safetyNote}>Phone verification and marketing consent are tracked by the server; editing a contact does not change either.</p>
           </section>
+          <section className={styles.detailSection}>
+            <CustomerOrderHistory key={identityId(contact)} phone={contact.phone} verified={Boolean(contact.phoneVerifiedAt)} />
+          </section>
+          {identityId(contact) && <section className={styles.detailSection}>
+            <TravelRecords key={identityId(contact)} contactId={contact.contactId || identityId(contact)} customerId={contact.checkoutCustomerId} phone={contact.phone} />
+          </section>}
         </div>
       </div>
     </Modal>

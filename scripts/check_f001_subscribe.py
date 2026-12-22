@@ -48,7 +48,7 @@ TS_CANONICAL = ROOT / 'src' / 'lib' / 'canonicalFlows.ts'
 TS_SETTINGS = ROOT / 'src' / 'components' / 'workspace' / 'whatsapp' / 'subscribe-settings.tsx'
 TS_FLOW_HUB = ROOT / 'src' / 'components' / 'workspace' / 'whatsapp' / 'flow-hub.tsx'
 TS_AUTO_RESPONSE = ROOT / 'src' / 'components' / 'workspace' / 'whatsapp' / 'auto-response.tsx'
-TS_INBOX = ROOT / 'src' / 'pages' / 'workspace' / 'engage' / 'inbox' / 'index.tsx'
+TS_INBOX = ROOT / 'src' / 'panels' / 'workspace' / 'engage' / 'inbox' / 'index.tsx'
 
 PHONE_A = '15550100001'
 PHONE_B = '15550100002'
@@ -1439,11 +1439,13 @@ def _() -> None:
     expect('preferredGateway' not in text and 'paymentConfigName' not in text, 'dead registry inputs returned')
 
 
-@check('G4 the generic trigger editor cannot overwrite F001 routing')
+@check('G4 historical trigger settings are read-only and cannot overwrite F001 routing')
 def _() -> None:
     text = TS_AUTO_RESPONSE.read_text(encoding='utf-8')
-    expect("F001_TRIGGER_KEY = 'subscribe'" in text and 'storedSubscribe' in text, 'F001 entry not preserved on save')
-    expect('filter(([k]) => k !== F001_TRIGGER_KEY)' in text, 'F001 still editable in the generic list')
+    expect("getSystemConfigResult('flow_triggers_config')" in text, 'historical mappings not loaded')
+    expect('Historical keyword mappings (read-only)' in text, 'historical routing is not labelled read-only')
+    expect(not re.search(r'api\.(?:update|set|put|delete|save)\w*Config\w*\s*\(', text),
+           'historical trigger view can still change configuration')
 
 
 @check('G5 Inbox separates WhatsApp/system identity from customer-entered profile values')

@@ -51,6 +51,7 @@ CHECKS = (
     "check_public_design_reference.cjs",
     "check_ws_staff_access.mjs",
     "check_ws_order_links.mjs",
+    "check_customer_order_history.mjs",
     "test_ws_claims.cjs",
     "test_ws_mount.mjs",
     "test_launch_qa_browser.mjs",
@@ -169,6 +170,8 @@ def main() -> int:
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_paid_contact_lock.py")], cwd=ROOT, check=True)
     print("== test_ws_partner_routes.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_ws_partner_routes.py")], cwd=ROOT, check=True)
+    print("== check_f001_subscribe.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "check_f001_subscribe.py")], cwd=ROOT, check=True)
     print("== test_staff_record_search.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_staff_record_search.py")], cwd=ROOT, check=True)
     print("== test_route_audit_contract.py ==", flush=True)
