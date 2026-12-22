@@ -801,10 +801,8 @@ async function verifyPaidRequestJourney(amendment = false) {
     const sku = amendment ? 'RAM5Q8K4' : 'RSR7M2P9';
     const actionPrefix = amendment ? 'request-amendment-web-' : 'request-service-web-';
     const noteLabel = amendment ? 'Change requested' : 'Note';
-    const draftHeading = amendment ? 'Request Amendment' : 'Add a note';
     const receivedHeading = amendment ? 'Amendment received' : 'Request received';
     const anotherLabel = amendment ? 'Submit another amendment' : 'Submit another request';
-    const priceChanged = amendment ? 'Price changed. Enter the amendment again.' : 'Price changed. Enter a new note.';
     const amount = amendment ? 29099 : 10968;
     // Compare the captured synthetic quote, not an old hardcoded display price.
     const expectedPaidAmount = (amount / 100).toFixed(2);
@@ -814,11 +812,9 @@ async function verifyPaidRequestJourney(amendment = false) {
     const selection = '#action=' + (amendment ? 'request-amendment' : 'submit-request') + '&order=' + number;
     const legacyRequestPath = '/checkout/#order=' + number + (amendment ? '&service=request-amendment' : '');
     const requestPath = '/orders/request/' + selection;
-    const freshKey = 'b'.repeat(32), secondKey = 'c'.repeat(32), thirdKey = 'd'.repeat(32);
     const paidReference = 'WD-PAY-FIXTURE', paidReference2 = 'WD-PAY-FIXTURE2', reference2 = (amendment ? 'WD-AMD-' : 'WD-SR-') + 'DC1234BA';
     const options = { keyId: 'rzp_test_fixture', orderId: 'order_'+service+'Fixture', amountPaise: amount,
       currency: 'INR', paymentAttemptId: 'qa-'+service+'-attempt' };
-    const options2 = { ...options, orderId: 'order_'+service+'Fixture2', paymentAttemptId: 'qa-'+service+'-attempt2' };
     // Synthetic, reconciled quote values only; production prices remain server-owned.
     const requestQuote = { orderNumber: number, currency: 'INR', totalPayablePaise: amount,
       ...(amendment ? { itemSubtotalPaise: 19900, supplyGstPaise: 3582, delightPaise: 117,
@@ -826,12 +822,13 @@ async function verifyPaidRequestJourney(amendment = false) {
         : { itemSubtotalPaise: 4900, supplyGstPaise: 882, delightPaise: 28, expressPaise: 4900,
           convenienceFeePaise: 266, convenienceGstPaise: 48 }) };
     assert.equal(requestQuote.itemSubtotalPaise + requestQuote.supplyGstPaise - requestQuote.delightPaise + requestQuote.expressPaise + requestQuote.convenienceFeePaise + requestQuote.convenienceGstPaise, amount, 'Synthetic request quote reconciles exactly');
-    let phase = 'idle', prepares = 0, verifies = 0, rechecks = 0, resumes = 0, quotes = 0, invoiceReads = 0, refusals = 0;
+    let phase = 'idle', prepares = 0, verifies = 0, rechecks = 0, resumes = 0, quotes = 0, invoiceReads = 0, statusReads = 0;
     let archiveMode = '', archiveReads = [];
     const linkedFixture=[{referenceId:'WD-PAY-LINKEDSUB',orderNumber:'WD-ORD-ABC23457',createdAt:1700001000,paidAt:1700000999,amountPaise:8067,currency:'INR',service:'Subscribe'},{referenceId:'WD-PAY-LINKEDCNT',orderNumber:'WD-ORD-ABC23458',createdAt:1700002000,paidAt:1700001999,amountPaise:30000,currency:'INR',service:'Contribute'}];
     const archiveUrl = new URL('/qa-fixture/archive-invoice.png?X-Amz-Signature=synthetic-only', origin).href;
     const archivePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aQ1sAAAAASUVORK5CYII=', 'base64');
-    let activeKey = requestKey, activeOptions = options, retryAllowed = false;
+    const activeKey = requestKey, activeOptions = options;
+    let retryAllowed = false;
     const state = () => ({ ...serviceContext, state: phase, orderNumber: number, ...(phase === 'idle' ? {} : { requestKey: activeKey }),
       ...(phase === 'pending' ? { amountPaise: amount, resumeAvailable: retryAllowed, supportReference: 'WD-PAY-FIXTURE' } : {}),
       ...(phase === 'saving' ? { amountPaise: amount } : {}),
@@ -894,7 +891,7 @@ async function verifyPaidRequestJourney(amendment = false) {
         }
         if (url.pathname === '/api/ecommerce/verify-callback' && method === 'POST') {
           assert.equal(req.postDataJSON().razorpay_order_id, activeOptions.orderId);
-          verifies++; phase = verifies === 1 ? 'saving' : 'received';
+          verifies++; phase = 'saving';
           return json(route, { status: 'VERIFIED_PAID' });
         }
         if (url.pathname === '/api/ecommerce/checkout' && method === 'POST') {
@@ -909,7 +906,8 @@ async function verifyPaidRequestJourney(amendment = false) {
           }
           if (body.action === 'request-service-web-summaries') {
             assert.deepEqual(body.orderNumbers, [number]);
-            const saved = [ { reference, paidReference }, { reference: reference2, paidReference: paidReference2 } ].slice(0, verifies);
+            // Two pre-existing historical receipts, independent of the legacy recovery attempt.
+            const saved = [ { reference, paidReference }, { reference: reference2, paidReference: paidReference2 } ];
             const track={reference:'WD-TRK-'+'A'.repeat(24),status:'in_progress',active:true,createdAt:1700007200,updatedAt:1700007200,updates:[{text:'Synthetic shipment reply from Workspace.',postedAt:1700007300}]};
             return json(route, { requestsByOrder: { [number]: [track,...saved.map((row,index) => ({
               reference: row.reference, status: 'in_progress', active: true, createdAt: 1700000000+index,
@@ -925,6 +923,7 @@ async function verifyPaidRequestJourney(amendment = false) {
           }
           assert.equal(body.selectedOrderNumber, number);
           if (body.action === actionPrefix+'status') {
+            statusReads++;
             if (body.reconcile && phase === 'pending') {
               rechecks++;
               return json(route, { ...state(), paymentCheck: retryAllowed ? 'not_captured' : 'recent' });
@@ -933,24 +932,11 @@ async function verifyPaidRequestJourney(amendment = false) {
           }
           if (body.action === actionPrefix+'quote') {
             quotes++;
-            return json(route, { ...serviceContext, quote: requestQuote, requestKey: verifies === 0 ? requestKey
-              : verifies === 1 ? (refusals ? secondKey : freshKey) : thirdKey });
+            return json(route, { error: 'RETIRED_WEBSITE_REQUEST' }, 409);
           }
           if (body.action === actionPrefix+'prepare') {
-            assert.equal(body.expectedTotalPaise, amount);
-            if (amendment) assert.equal(body.existingRequest, 'WD-SR-ABCDEF12');
-            else assert.ok(!('existingRequest' in body));
-            if (body.requestKey === freshKey) {
-              assert.equal(body.note, 'Refused synthetic draft');
-              refusals++;
-              return json(route, { error: 'SERVICE_PRICE_CHANGED' }, 409);
-            }
-            assert.equal(body.requestKey, verifies === 0 ? requestKey : secondKey);
-            assert.equal(body.note, verifies === 0 ? 'Synthetic request' : 'Second synthetic request');
-            activeKey = body.requestKey;
-            activeOptions = verifies === 0 ? options : options2;
-            prepares++; phase = 'pending';
-            return json(route, { ...state(), options: activeOptions });
+            prepares++;
+            return json(route, { error: 'RETIRED_WEBSITE_REQUEST' }, 409);
           }
           if (body.action === actionPrefix+'resume') {
             assert.equal(body.requestKey, activeKey);
@@ -971,134 +957,37 @@ async function verifyPaidRequestJourney(amendment = false) {
       await page.locator('#auth-code').fill('000000');
       await page.getByRole('button', { name: 'Verify', exact: true }).click();
       await page.getByRole('region',{name:'Customer details',exact:true}).getByRole('button',{name:'Save & continue',exact:true}).click();
-      await page.waitForURL(url => url.pathname === '/orders/request/' && url.hash === selection);
-      await page.getByRole('textbox', { name: noteLabel }).fill('Synthetic request');
-      await page.getByText('GST', { exact: true }).waitFor();
-      assert.equal(await page.getByText('GST', { exact: true }).count(), 1);
-      const form = page.locator('.sr-form');
-      const payButton = form.getByRole('button', { name: payLabel, exact: true });
-      await form.getByText(sku, { exact: true }).waitFor();
-      assert.equal(await page.locator('h1.rh-head .rh-head-line').first().textContent(),'Your request, ready to');
-      assert.equal(await page.locator('h1').count(),1,'One Home-style page headline');
-      assert.equal(await page.locator('.rh-shell.uses-home-rhythm').count(),1);
-      assert.equal(await form.locator('.receipt-items li > span').count(),0,'No duplicate item price');
-      assert.deepEqual(await form.locator('.receipt-charges dt').allTextContents(),['Items Subtotal','Delight','Express','Convenience Fee','GST','Amount payable']);
-      assert.equal(await payButton.count(),1);
-      if (amendment) {
-        const existing = form.getByRole('textbox', { name: 'Existing request' });
-        assert.equal(await existing.getAttribute('maxlength'), '100');
-        assert.equal(await form.getByRole('textbox', { name: noteLabel }).getAttribute('maxlength'), '300');
-        assert.equal(await payButton.isEnabled(), false);
-        await existing.fill('WD-SR-ABCDEF12');
-      }
-      assert.equal(await form.getByRole('button', { name: 'Cancel', exact: true }).count(), 0);
-      assert.equal(await form.getByText('Secure website payment', { exact: true }).count(), 0);
-      assert.equal(await form.getByText('A request is created only after confirmed payment.', { exact: false }).count(), 0);
-      const formStyle = await form.evaluate(el => {
-        const s = getComputedStyle(el), title = getComputedStyle(el.querySelector('.sr-title'));
-        return { maxWidth:s.maxWidth, border:s.borderTopWidth, background:s.backgroundColor, radius:s.borderTopLeftRadius, shadow:s.boxShadow, font:s.fontFamily,
-          bodySize:s.fontSize, sectionSize:title.fontSize, sectionToken:s.getPropertyValue('--public-mobile-section-size').trim() };
-      });
-      assert.equal(formStyle.border, '0px', 'Request task panel has no perimeter border');
-      assert.equal(formStyle.background, 'rgba(0, 0, 0, 0)');
-      assert.equal(formStyle.radius, '0px');
-      assert.equal(formStyle.shadow, 'none');
-      assert.match(formStyle.font, /Inter/i);
-      assert.equal(formStyle.bodySize, '22px','Request panel uses the approved 390px narrative scale');
-      assert.ok(Math.abs(parseFloat(formStyle.sectionSize)-31.2)<0.06,'Request section uses the approved 390px section scale: '+formStyle.sectionSize);
-      assert.equal(await payButton.evaluate(el => getComputedStyle(el).borderRadius), '13px');
-      assert.equal(await payButton.evaluate(el => getComputedStyle(el).fontSize), '18px','Request CTA uses the approved 390px action scale (--public-enlarged-cta-size)');
-      assert.equal(await payButton.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(209, 244, 112)');
-      assert.equal(await payButton.evaluate(el => getComputedStyle(el).color), 'rgb(26, 58, 42)');
-      assert.ok(await payButton.evaluate(el => el.getBoundingClientRect().height >= 54));
-      // Both forms use the exact Requests menu glyph, optical crop and fill mode.
-      const serviceIcon = form.locator('.sr-service-icon');
-      assert.equal(await serviceIcon.getAttribute('viewBox'), navIconViewBox(serviceTitle));
-      assert.equal(await serviceIcon.locator('path').getAttribute('d'), NAV_ICON_PATHS[serviceTitle]);
-      assert.equal(await serviceIcon.evaluate(el => el.classList.contains('sr-service-icon-fill')), FILLED_NAV_ICON_LABELS.has(serviceTitle));
-      const fields = [form.getByRole('textbox', { name: noteLabel })];
-      if (amendment) fields.push(form.getByRole('textbox', { name: 'Existing request' }));
-      for (const field of fields) {
-        // Shared V4 integrated field (see verify_public_design_reference.mjs): the
-        // [data-public-integrated-field] frame owns fill and focus ring; the native
-        // control is transparent, has no inner perimeter and shows the growing underline.
-        assert.equal(await field.evaluate(el => el.parentElement.matches('.public-outlined-field[data-public-integrated-field]')), true, 'Request field sits in the shared integrated frame');
-        const frameStyle = el => {
-          const w = el.closest('[data-public-integrated-field]'), s = getComputedStyle(el), f = getComputedStyle(w), l = getComputedStyle(w.querySelector('label')), r = el.getBoundingClientRect();
-          return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], font:s.fontSize, bg:s.backgroundColor, shadow:s.boxShadow, outline:s.outlineStyle, image:s.backgroundImage, size:s.backgroundSize, width:r.width, height:r.height,
-            frameWidths:[f.borderTopWidth,f.borderRightWidth,f.borderBottomWidth,f.borderLeftWidth], frameBg:f.backgroundColor, frameRadius:f.borderTopLeftRadius, frameShadow:f.boxShadow, frameOutline:f.outlineStyle, frameOutlineWidth:f.outlineWidth, frameOutlineColor:f.outlineColor, labelBg:l.backgroundColor };
-        };
-        const geometry = await field.evaluate(el => ({ width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height }));
-        await field.focus();
-        await page.waitForFunction(el => getComputedStyle(el.closest('[data-public-integrated-field]')).backgroundColor === 'rgb(235, 245, 210)', await field.elementHandle());
-        await page.waitForFunction(el=>getComputedStyle(el).backgroundSize==='24px 2px',await field.elementHandle());
-        const style = await field.evaluate(frameStyle);
-        assert.deepEqual(style.widths, ['0px','0px','0px','0px'], 'Integrated field has no duplicate inner perimeter');
-        assert.equal(style.font, '18px','Request fields use the approved 390px form scale');
-        assert.equal(style.shadow, 'none');
-        assert.equal(style.outline, 'none');
-        assert.equal(style.bg, 'rgba(0, 0, 0, 0)', 'Native control shares its integrated frame');
-        assert.match(style.image,/linear-gradient/);
-        assert.equal(style.frameBg, 'rgb(235, 245, 210)');
-        assert.equal(style.frameRadius, '13px');
-        assert.deepEqual(style.frameWidths, ['0px','0px','0px','0px'], 'Integrated frame uses its focus ring, not a border');
-        assert.equal(style.frameShadow, 'none');
-        assert.equal(style.frameOutline, 'solid');assert.equal(style.frameOutlineWidth,'2px');assert.equal(style.frameOutlineColor,'rgb(209, 244, 112)');
-        assert.equal(style.labelBg, 'rgb(209, 244, 112)', 'Connected label shares the focus state');
-        assert.ok(Math.abs(style.width-geometry.width)<=1 && Math.abs(style.height-geometry.height)<=1,'Focus must not change field geometry');
-        await field.blur();
-        await page.waitForFunction(el => getComputedStyle(el.closest('[data-public-integrated-field]')).backgroundColor === 'rgb(243, 249, 224)', await field.elementHandle());
-        await page.waitForFunction(el=>getComputedStyle(el).backgroundSize==='0px 2px',await field.elementHandle());
-        const resting = await field.evaluate(frameStyle);
-        assert.equal(resting.frameOutline, 'none', 'Normal focus ring clears on blur');
-        assert.equal(resting.outline, 'none');
-        assert.deepEqual(resting.widths, ['0px','0px','0px','0px']);
-        assert.equal(resting.frameBg, 'rgb(243, 249, 224)');
-        assert.deepEqual(resting.frameWidths, ['0px','0px','0px','0px']);
-        assert.equal(resting.shadow, 'none');
-        assert.equal(resting.frameShadow, 'none');
-      }
-      const borderedParts = await form.locator('.sr-mark,.sr-pricing,.receipt-items li,.receipt-charges > div:not(.receipt-total),.sr-action').evaluateAll(els => els.map(el => {
-        const s = getComputedStyle(el);
-        return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth];
-      }));
-      for (const widths of borderedParts) assert.deepEqual(widths, ['0px','0px','0px','0px']);
-      const receiptBorders=await form.locator('.receipt-items,.receipt-total').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth]}));
-      assert.deepEqual(receiptBorders,[['1px','0px','1px','0px'],['1px','0px','0px','0px']],'Only quiet receipt separators are added');
-      await page.screenshot({ path: join(out, engine+'-'+service+'-single-screen.png') });
-      await payButton.click();
-      await page.waitForFunction(() => window.fixtureOpen === 1);
-      const automaticRecheck = page.waitForResponse(response => {
-        const req = response.request();
-        if (req.method() !== 'POST' || new URL(req.url()).pathname !== '/api/ecommerce/checkout') return false;
-        const body = req.postDataJSON();
-        return body?.action === actionPrefix+'status' && body.reconcile === true;
-      }, { timeout: 20000 });
-      await page.evaluate(() => window.fixtureDismiss());
-      await automaticRecheck;
+      // New web requests are retired. Authentication and status discovery must
+      // remain available, but no new draft, quote or payment may be initiated.
+      await waitForDestination(page,url=>url.pathname==='/'&&!url.search&&!url.hash);
+      assert.ok(statusReads >= 1, 'Check owned legacy status before retiring an idle request');
+      assert.equal(await page.getByRole('textbox', { name: noteLabel }).count(), 0);
+      assert.equal(await page.locator('.sr-form').count(), 0);
+      assert.equal(quotes, 0);
+      assert.equal(prepares, 0);
+      // An existing legacy payment can still be reconciled and resumed.
+      phase = 'pending';
+      await page.goto(new URL(requestPath, origin).href, { waitUntil:'domcontentloaded' });
       await page.getByRole('heading', { name: 'Verifying payment', exact: true }).waitFor();
       await page.getByText('WD-PAY-FIXTURE', { exact: true }).waitFor();
-      await page.waitForFunction(() => window.fixtureOpen === 1);
-      // The provider read happens without a customer action. A different tab
-      // may read the existing attempt but cannot initiate a duplicate charge.
       const second = await context.newPage();
       await second.goto(new URL(requestPath, origin).href, { waitUntil:'domcontentloaded' });
       await second.getByRole('heading', { name: 'Verifying payment', exact: true }).waitFor();
       for (const candidate of [page, second]) {
         assert.equal(await candidate.getByRole('button',{name:/^Pay/}).count(),0);
-        assert.equal(await candidate.getByRole('button', { name: /Check status|Check payment status|Continue payment|Refresh request status/ }).count(), 0);
         assert.equal(await candidate.getByRole('button', { name: payLabel, exact: true }).count(), 0);
+        assert.equal(await candidate.getByRole('textbox', { name: noteLabel }).count(), 0);
+        assert.equal(await candidate.evaluate(() => window.fixtureOpen || 0),0);
       }
       await second.close();
-      assert.equal(await page.evaluate(() => window.fixtureOrder), options.orderId);
-      // Reopen the original provider order through the explicit recovery action,
-      // never by preparing a replacement order.
+      await page.screenshot({ path: join(out, engine+'-'+service+'-legacy-pending.png') });
       assert.equal(resumes,0);
       retryAllowed=true;
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
       await page.getByRole('button', { name: 'Pay ₹'+expectedPaidAmount, exact: true }).click();
-      await page.waitForFunction(() => window.fixtureOpen === 2);
+      await page.waitForFunction(() => window.fixtureOpen === 1);
       assert.equal(await page.evaluate(() => window.fixtureOrder), options.orderId);
-      assert.equal(prepares, 1);
+      assert.equal(prepares, 0);
       assert.equal(resumes, 1);
       await page.evaluate(() => window.fixtureCapture());
       await page.getByRole('heading', { name: 'Saving request', exact: true }).waitFor();
@@ -1108,11 +997,9 @@ async function verifyPaidRequestJourney(amendment = false) {
       phase = 'received';
       await page.getByRole('heading', { name: receivedHeading, exact: true }).waitFor();
       assert.equal(new URL(page.url()).pathname, '/orders/request/');
-      await page.getByRole('heading', { name: 'Price breakdown', exact: true }).waitFor();
-      await page.getByText('Amount paid', { exact: true }).waitFor();
-      assert.ok((await page.locator('.receipt-total').innerText()).includes(expectedPaidAmount));
-      // Reopening the same checkout after a durable capture must show the stored
-      // paid amount, not silently open a new payable draft. No live provider call.
+      assert.match(await page.locator('.sr-recovery').innerText(), /Amount paid/);
+      assert.ok((await page.locator('.sr-recovery').innerText()).includes(expectedPaidAmount));
+      assert.equal(await page.getByRole('button', { name: anotherLabel, exact: true }).count(), 0);
       const receiptPage = await context.newPage();
       try {
         await receiptPage.goto(new URL(requestPath, origin).href, { waitUntil:'domcontentloaded' });
@@ -1121,44 +1008,10 @@ async function verifyPaidRequestJourney(amendment = false) {
         assert.match(await reopened.innerText(), /Amount paid/);
         assert.ok((await reopened.innerText()).includes(expectedPaidAmount));
         assert.equal(await receiptPage.getByRole('button', { name: payLabel, exact: true }).count(), 0);
-        assert.equal(await receiptPage.getByRole('button', { name: anotherLabel, exact: true }).count(), 1);
-        assert.equal(prepares, 1);
+        assert.equal(await receiptPage.getByRole('button', { name: anotherLabel, exact: true }).count(), 0);
+        assert.equal(await receiptPage.getByRole('textbox', { name: noteLabel }).count(), 0);
+        assert.equal(prepares, 0);
       } finally { await receiptPage.close(); }
-      // A durable paid request unlocks an explicit fresh draft even while the staff request remains open.
-      await page.getByRole('button', { name: anotherLabel, exact: true }).click();
-      await page.getByRole('heading', { name: draftHeading, exact: true }).waitFor();
-      assert.equal(await page.getByRole('textbox', { name: noteLabel }).inputValue(), '');
-      await page.getByText('GST', { exact: true }).waitFor();
-      assert.ok(quotes >= 2);
-      assert.equal(await page.getByRole('button', { name: payLabel, exact: true }).isEnabled(), false);
-      // A definitive pre-payment refusal expires the draft without opening a modal.
-      if (amendment) {
-        const existing = page.getByRole('textbox', { name: 'Existing request' });
-        assert.equal(await existing.inputValue(), '');
-        await existing.fill('WD-SR-ABCDEF12');
-      }
-      await page.getByRole('textbox', { name: noteLabel }).fill('Refused synthetic draft');
-      await page.getByRole('button', { name: payLabel, exact: true }).click();
-      await page.getByText(priceChanged, { exact: true }).waitFor();
-      assert.equal(await page.getByRole('textbox', { name: noteLabel }).inputValue(), '');
-      assert.equal(await page.evaluate(() => window.fixtureOpen), 2);
-      await page.getByText('GST', { exact: true }).waitFor();
-      if (amendment) {
-        const existing = page.getByRole('textbox', { name: 'Existing request' });
-        assert.equal(await existing.inputValue(), '');
-        await existing.fill('WD-SR-ABCDEF12');
-      }
-      await page.getByRole('textbox', { name: noteLabel }).fill('Second synthetic request');
-      await page.getByRole('button', { name: payLabel, exact: true }).click();
-      await page.waitForFunction(() => window.fixtureOpen === 3);
-      assert.equal(await page.evaluate(() => window.fixtureOrder), options2.orderId);
-      await page.evaluate(() => window.fixtureCapture());
-      await page.getByRole('heading', { name: receivedHeading, exact: true }).waitFor();
-      await page.getByRole('button', { name: anotherLabel, exact: true }).click();
-      await page.getByRole('heading', { name: draftHeading, exact: true }).waitFor();
-      assert.equal(await page.getByRole('textbox', { name: noteLabel }).inputValue(), '');
-      // Leaving a local, unpaid draft via site navigation creates no attempt.
-      assert.equal(await page.locator('.sr-form').getByRole('button', { name: 'Cancel', exact: true }).count(), 0);
       await page.goto(new URL('/orders/', origin).href, { waitUntil:'domcontentloaded' });
       await page.getByText('View request', { exact: true }).click();
       await page.locator('.order-requests').getByText(reference, { exact: true }).waitFor();
@@ -1267,15 +1120,15 @@ async function verifyPaidRequestJourney(amendment = false) {
       await page.getByRole('heading', { name: receivedHeading, exact: true }).waitFor();
       assert.match(await page.locator('.sr-recovery').innerText(), /Amount paid/);
       assert.ok((await page.locator('.sr-recovery').innerText()).includes(expectedPaidAmount));
-      await page.getByRole('button', { name: anotherLabel, exact: true }).click();
-      await page.getByRole('heading', { name: draftHeading, exact: true }).waitFor();
-      assert.equal(await page.getByRole('textbox', { name: noteLabel }).inputValue(), '');
-      assert.equal(prepares, 2);
-      assert.equal(verifies, 2);
-      assert.equal(refusals, 1);
+      assert.equal(await page.getByRole('button', { name: anotherLabel, exact: true }).count(), 0);
+      assert.equal(await page.getByRole('textbox', { name: noteLabel }).count(), 0);
+      assert.equal(quotes, 0);
+      assert.equal(prepares, 0);
+      assert.equal(verifies, 1);
+      assert.equal(resumes, 1);
       assert.ok(rechecks >= 1);
       await page.screenshot({ path: join(out, engine+'-'+service+'-paid-history.png') });
-      console.log(JSON.stringify({ engine, service, f004: !amendment, f005: amendment, prepares, verifies, refusals, rechecks, quotes, invoiceReads, syntheticInvoiceDownloaded: true, syntheticArchiveDownloaded: true, syntheticOnly: true }));
+      console.log(JSON.stringify({ engine, service, f004: !amendment, f005: amendment, retired: true, prepares, verifies, resumes, rechecks, quotes, statusReads, invoiceReads, syntheticInvoiceDownloaded: true, syntheticArchiveDownloaded: true, syntheticOnly: true }));
     } finally { await context.close(); }
   });
 }
@@ -1584,12 +1437,12 @@ async function verifyProductCataloguePrice() {
 }
 
 /** Verify both complete and incomplete profiles using only owned fixture reads. */
-async function verifyPickupProfileReuse() {
+async function verifyPickupRetirementAndRecovery() {
   return withIsolatedBrowser(async browser=>{
     const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block',ignoreHTTPSErrors:snapshot});
     const token='qa-pickup-profile-only';
     const requestPath='/orders/request/#action=request-pickup&order='+order;
-    let address=profile.address.fullAddress, ready=true, reads=0, mutations=0;
+    let phase='idle', reads=0, mutations=0, statusReads=0;
     try {
       await context.addInitScript(()=>localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false})));
       await context.route('**/*',async route=>{
@@ -1601,15 +1454,15 @@ async function verifyPickupProfileReuse() {
           assert.equal(req.headers().authorization,'Bearer '+token);
           if(url.pathname==='/api/ecommerce/prepare-checkout'&&body.action==='profile'){
             reads++;
-            assert.deepEqual(body,{action:'profile'});
-            return json(route,ready?{...profile,address:{...profile.address,fullAddress:address}}:{status:'PROFILE_REQUIRED'});
+            return json(route,profile);
           }
-          if(url.pathname==='/api/ecommerce/checkout'){
+          if(url.pathname==='/api/ecommerce/checkout'&&body.action==='request-pickup-web-status'){
             assert.equal(body.selectedOrderNumber,order);
-            if(body.action==='request-pickup-web-status')return json(route,{serviceCode:'REQUEST_PICKUP',state:'idle',orderNumber:order});
-            if(body.action==='request-pickup-web-quote')return json(route,{serviceCode:'REQUEST_PICKUP',requestKey:'a'.repeat(32),quote:{orderNumber:order,currency:'INR',itemSubtotalPaise:4900,supplyGstPaise:882,delightPaise:28,expressPaise:4900,convenienceFeePaise:266,convenienceGstPaise:48,totalPayablePaise:10968}});
+            statusReads++;
+            return json(route,{serviceCode:'REQUEST_PICKUP',state:phase,orderNumber:order,
+              ...(phase==='pending'?{requestKey:'a'.repeat(32),amountPaise:10968,supportReference:'WD-PAY-FIXTURE',resumeAvailable:false,paymentCheck:'recent'}:{})});
           }
-          mutations++;
+          if(url.pathname==='/api/ecommerce/checkout'||url.pathname==='/api/ecommerce/prepare-checkout'||url.pathname==='/api/customer/profile'||url.pathname==='/api/ecommerce/verify-callback') mutations++;
           return route.abort();
         }
         if(['GET','HEAD'].includes(method)&&allowedStatic(url))return route.continue();
@@ -1617,32 +1470,38 @@ async function verifyPickupProfileReuse() {
       });
       const page=await context.newPage();
       await page.goto(new URL(requestPath,origin).href,{waitUntil:'domcontentloaded'});
-      const field=page.getByRole('textbox',{name:'Pickup address',exact:true});
-      await field.waitFor();
-      await page.waitForFunction(el=>el.value==='Synthetic street, Synthetic unit, Synthetic area, Kolkata',await field.elementHandle());
-      address='Updated synthetic address';
-      await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-      await page.waitForFunction(el=>el.value==='Updated synthetic address',await field.elementHandle());
-      await field.fill('Customer-selected pickup location');
-      address='Second synthetic profile update';
-      const read=page.waitForResponse(res=>res.url().includes('/ecommerce/prepare-checkout')&&res.request().method()==='POST'&&res.request().postDataJSON()?.action==='profile');
-      await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-      await (await read).finished();
-      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-      assert.equal(await field.inputValue(),'Customer-selected pickup location','Profile refresh must not overwrite a manual edit');
-      ready=false;
-      await page.reload({waitUntil:'domcontentloaded'});
-      await field.waitFor();
-      assert.equal(await field.inputValue(),'','No address may be invented for an incomplete profile');
-      assert.ok(reads>=3);
-      assert.equal(mutations,0,'Address reuse never mutates a profile or starts payment');
-      console.log(JSON.stringify({engine,pickupProfileReuse:true,reads,syntheticOnly:true}));
+      await waitForDestination(page,url=>url.pathname==='/'&&!url.search&&!url.hash);
+      assert.ok(statusReads>=1,'Check legacy payment before retiring an idle pickup request');
+      assert.equal(await page.getByRole('textbox',{name:'Pickup address',exact:true}).count(),0);
+      assert.equal(await page.locator('.sr-form').count(),0);
+      phase='pending';
+      await page.goto(new URL(requestPath,origin).href,{waitUntil:'domcontentloaded'});
+      await page.getByRole('heading',{name:'Verifying payment',exact:true}).waitFor();
+      await page.getByText('WD-PAY-FIXTURE',{exact:true}).waitFor();
+      assert.ok((await page.locator('.sr-recovery').innerText()).includes('109.68'));
+      assert.equal(await page.getByRole('textbox',{name:'Pickup address',exact:true}).count(),0);
+      assert.equal(await page.getByRole('button',{name:'Checkout',exact:true}).count(),0);
+      assert.equal(await page.getByRole('button',{name:/^Pay/}).count(),0);
+      assert.equal(reads,0,'Retired pickup must not read address for a new draft');
+      assert.equal(mutations,0,'Retired pickup must not mutate profile or start payment');
+      console.log(JSON.stringify({engine,pickupRetirementAndRecovery:true,reads,statusReads,mutations,syntheticOnly:true}));
     } finally {await context.close();}
   });
 }
 
 // The primary menu gate and its legacy bookmarks require a verified session
 // and owned profile. Exercise only intercepted synthetic requests.
+// Firefox can abort an intermediate document during a client-side redirect.
+// Observe the committed destination across documents, then assert its UI.
+async function waitForDestination(page, matches) {
+  const deadline=Date.now()+30000;
+  while (new URL(page.url()).origin!==origin.origin || !matches(new URL(page.url()))) {
+    if (page.isClosed() || Date.now()>=deadline) throw new Error('Unexpected destination: '+page.url());
+    await new Promise(resolve=>setTimeout(resolve,50));
+  }
+  await page.waitForLoadState('domcontentloaded');
+}
+
 async function verifyMenuAuthentication() {
   return withIsolatedBrowser(async browser=>{
     const staticContext=await browser.newContext({viewport:{width:390,height:844},javaScriptEnabled:false,serviceWorkers:'block',ignoreHTTPSErrors:snapshot});
@@ -1729,7 +1588,7 @@ async function verifyMenuAuthentication() {
         };
         const home=()=>page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
         const expectGate=async(target,backend)=>{
-          await page.waitForURL(url=>url.pathname==='/auth/'&&url.searchParams.get('return')===backend&&url.searchParams.get('menu')===target);
+          await waitForDestination(page,url=>url.pathname==='/auth/'&&url.searchParams.get('return')===backend&&url.searchParams.get('menu')===target);
           await page.locator('#auth-phone').waitFor({state:'visible'});
         };
         const signIn=page.getByRole('button',{name:'Send code',exact:true});
@@ -1740,10 +1599,10 @@ async function verifyMenuAuthentication() {
         await page.locator('.cb.home-close').scrollIntoViewIfNeeded();
         await page.waitForFunction(()=>{const el=document.querySelector('.cb.home-close .cb-cta');return el&&getComputedStyle(el).opacity==='1'&&getComputedStyle(el).pointerEvents!=='none';});
         await select('Visa');
-        await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
+        await waitForDestination(page,url=>url.pathname==='/elsewhere/visa/');
         await page.locator('#visa-search').waitFor();
         await select('Home');
-        await page.waitForURL(url=>url.pathname==='/');
+        await waitForDestination(page,url=>url.pathname==='/');
         assert.equal(authReads,0,'Public browsing must not challenge visitors');
         assert.ok(!visited.includes('/auth/'));
         const legacy=new URL('/auth/?return=%2F&menu=%2Felsewhere%2Fvisa%2F',origin);
@@ -1769,12 +1628,12 @@ async function verifyMenuAuthentication() {
         authenticated=true;
         await page.evaluate(()=>localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false})));
         await page.goto(legacy.href,{waitUntil:'domcontentloaded'});
-        await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
+        await waitForDestination(page,url=>url.pathname==='/elsewhere/visa/');
         assert.ok(profileReads>=1,'Legacy destination waits for verified customer profile');
         await home();
         const before=profileReads, navigationStart=visited.length, challenges=authReads;
         await select('Visa');
-        await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
+        await waitForDestination(page,url=>url.pathname==='/elsewhere/visa/');
         assert.equal(profileReads,before,'Public Visa does not request a private profile');
         assert.equal(authReads,challenges,'Already signed-in customer does not bootstrap Auth');
         assert.ok(!visited.slice(navigationStart).includes('/auth/'),'Already signed-in customer never visits Auth');
@@ -1792,7 +1651,7 @@ async function verifyMenuAuthentication() {
         assert.ok(customerProfileReads>customerProfileStart,'Protected service navigation verifies the owned profile');
         assert.ok(!visited.slice(profileStart).some(path=>path==='/auth/'||path==='/orders/'),'Signed-in customer information opens directly');
         await page.goto(new URL('/auth/?return=/orders/#action=customer-information',origin).href,{waitUntil:'domcontentloaded'});
-        await page.waitForURL(url=>url.pathname==='/orders/request/'&&url.hash==='#action=customer-information');
+        await waitForDestination(page,url=>url.pathname==='/orders/request/'&&url.hash==='#action=customer-information');
         await page.getByRole('button',{name:'Save details',exact:true}).waitFor();
         assert.equal(await page.getByRole('button',{name:'Save & continue',exact:true}).count(),0,'Existing complete profile need not repeat Auth review');
         // Signed-out legacy links retain the existing gate; retired direct form goes Home.
@@ -1801,11 +1660,15 @@ async function verifyMenuAuthentication() {
         await context.clearCookies();
         const signedOutStart=visited.length;
         await page.goto(new URL('/orders/#service=subscribe',origin).href,{waitUntil:'domcontentloaded'});
-        await page.waitForURL(url=>url.pathname==='/auth/'&&url.hash==='#action=subscribe');
+        await waitForDestination(page,url=>url.pathname==='/auth/'&&url.hash==='#action=subscribe');
         assert.ok(!visited.slice(signedOutStart).includes('/orders/request/'),'No pre-auth subscription request navigation');
-        await page.goto(new URL('/orders/request/#action=subscribe',origin).href,{waitUntil:'domcontentloaded'});
-        await page.waitForURL(url=>url.pathname==='/'&&!url.hash);
-        assert.equal(await page.locator('.osf-frame').count(),0,'No request form on unauthenticated direct entry');
+        for (const action of ['subscribe','submit-request','request-amendment','request-pickup',
+          'drop-docs','shipments-track','leave-review','referral']) {
+          await page.goto(new URL('/orders/request/#action='+action,origin).href,{waitUntil:'domcontentloaded'});
+          await waitForDestination(page,url=>url.pathname==='/'&&!url.hash&&!url.search);
+          await page.locator('.cb.home-close').waitFor({state:'attached'});
+          assert.equal(await page.locator('.osf-frame, .sr-form').count(),0,'Retired form: '+action);
+        }
         console.log(JSON.stringify({engine,viewport,refusedReadPaths,unexpectedOperations,syntheticOnly:true}));
         assert.equal(mutations,0,'No real OTP, profile write or payment operation: '+JSON.stringify(unexpectedOperations));
         console.log(JSON.stringify({engine,viewport,menuAuthentication:true,firstPaintAuth:true,syntheticOnly:true}));
@@ -1817,7 +1680,7 @@ async function verifyMenuAuthentication() {
 try {
   if(snapshot && process.env.PUBLIC_QA_F004_ONLY !== '1'){
     try{await verifyMenuAuthentication();}catch(e){failures.push(engine+' menu authentication fixture: '+String(e.message).slice(0,500));}
-    try{await verifyPickupProfileReuse();}catch(e){failures.push(engine+' pickup profile fixture: '+String(e.message).slice(0,500));}
+    try{await verifyPickupRetirementAndRecovery();}catch(e){failures.push(engine+' pickup retirement and recovery fixture: '+String(e.message).slice(0,500));}
     try{await verifyProductCataloguePrice();}catch(e){failures.push(engine+' product price fixture: '+String(e.message).slice(0,500));}
   }
   if((snapshot || process.env.PUBLIC_QA_ALL_CHECKOUT === '1') && process.env.PUBLIC_QA_F004_ONLY !== '1'){
