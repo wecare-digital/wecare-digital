@@ -132,7 +132,9 @@ def list_records(table, *, customer_id=None, kind=None, before=None):
     values = {":partition": value}
     condition = "#partition = :partition"
     if before:
-        if not isinstance(before, str) or not re.fullmatch(r"[0-9T:+.\-]{20,40}#[a-f0-9-]{36}", before):
+        if (not isinstance(before, str) or "#" not in before
+                or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}\+00:00", before.split("#", 1)[0])
+                or not valid_uuid(before.split("#", 1)[1])):
             raise ValueError("invalid cursor")
         condition += " AND createdKey < :before"
         values[":before"] = before

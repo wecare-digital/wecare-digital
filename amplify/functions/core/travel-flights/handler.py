@@ -21,7 +21,6 @@ import os
 import re
 import time
 import math
-import uuid
 import datetime as dt
 import ipaddress
 import urllib.error
@@ -334,11 +333,12 @@ def _flight_query(params: Dict[str, str]) -> str:
     parts.append(f"preferred_landing_page={landing if landing in LANDING_PAGES else 'search_results'}")
     return "&".join(parts)
 def _tfl_id(params: Dict[str, str]) -> str:
-    """The caller's search id, or a fresh uuid4 when none was sent."""
+    """The caller's search id (a canonical UUID), or a fresh one minted by reference_ids."""
+    from lambda_utils.ecommerce.reference_ids import new_reference, valid_uuid
     value = params.get("tfl_id", "")
     if not value:
-        return str(uuid.uuid4())
-    if not TFL_ID.match(value):
+        return new_reference()
+    if not valid_uuid(value):
         raise BadRequest("invalid tfl_id")
     return value
 
@@ -978,12 +978,16 @@ def _record_route(event, path, method):
         except CustomerNotAuthenticated:
             return _response(event, 401, {"error": "VERIFICATION_REQUIRED"})
         if path.endswith("/travel/my-records"):
+            _enforce_ip_rate_limit(event, "travel-records", "TRAVEL_RECORDS_PER_MINUTE", 30)
             return _response(event, 200, records.list_records(table, customer_id=identity.customer_id,
                                                               before=_query(event).get("before")))
         raw = event.get("body")
         if not isinstance(raw, str) or event.get("isBase64Encoded") or len(raw) > 4000:
             raise BadRequest("Invalid request body")
-        body = json.loads(raw)
+        try:
+            body = json.loads(raw)
+        except RecursionError:
+            raise BadRequest("Invalid request body") from None
         if not isinstance(body, dict):
             raise BadRequest("Invalid request body")
         if path.endswith("/travel/search"):
@@ -997,7 +1001,8 @@ def _record_route(event, path, method):
                 return reply
             value = json.loads(reply["body"])
             records.save_search(table, identity.customer_id, query, value)
-            return reply
+            # Every search reply carries the UUID search id under both names.
+            return _response(event, 200, {**value, "flightSearchId": value["tflId"]})
         if set(body) != {"flightSearchId", "offerIndex", "preference"}:
             raise BadRequest("Invalid booking fields")
         _enforce_ip_rate_limit(event, "travel-bookings", "TRAVEL_BOOKING_PER_MINUTE", 6)

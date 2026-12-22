@@ -16,9 +16,11 @@ HANDLER = pathlib.Path(__file__).resolve().parents[3] / "amplify/functions/core/
 def tf(monkeypatch):
     fake = types.ModuleType("boto3")
     fake.client = lambda *a, **k: object()
+    fake.resource = lambda *a, **k: object()
     monkeypatch.setitem(sys.modules, "boto3", fake)
     monkeypatch.setenv("TRAVEL_DAILY_CAP_ENFORCE", "true")
     monkeypatch.delenv("TRAVEL_LANDING_PAGE", raising=False)
+    monkeypatch.syspath_prepend(str(HANDLER.parents[2] / "shared"))
     spec = importlib.util.spec_from_file_location("travel_click_under_test", HANDLER)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -38,6 +40,8 @@ def click_event(body, headers=None):
             "body": body if isinstance(body, str) else json.dumps(body)}
 
 
+SEARCH_A = "11111111-1111-4111-8111-111111111111"
+SEARCH_B = "22222222-2222-4222-8222-222222222222"
 GOOD = {"tflId": "abc12345-xyz", "merchant": "AI", "price": 6523.5, "currency": "INR"}
 
 
@@ -60,9 +64,9 @@ def upstream_params(path):
 
 def test_tfl_id_passed_upstream_and_returned(tf, monkeypatch):
     seen = wire(tf, monkeypatch)
-    body = json.loads(tf.handler(flights_event(tfl_id="Search-0001"), None)["body"])
-    assert body["tflId"] == "Search-0001"
-    assert upstream_params(seen[0])["tfl_id"] == "Search-0001"
+    body = json.loads(tf.handler(flights_event(tfl_id=SEARCH_A), None)["body"])
+    assert body["tflId"] == SEARCH_A
+    assert upstream_params(seen[0])["tfl_id"] == SEARCH_A
 
 
 def test_missing_tfl_id_generates_uuid4(tf, monkeypatch):
@@ -81,9 +85,9 @@ def test_invalid_tfl_id_is_400(tf, monkeypatch, bad):
 
 def test_cache_hit_returns_this_requests_tfl_id(tf, monkeypatch):
     seen = wire(tf, monkeypatch)
-    tf.handler(flights_event(tfl_id="first-search"), None)
-    body = json.loads(tf.handler(flights_event(tfl_id="second-search"), None)["body"])
-    assert len(seen) == 1 and body["tflId"] == "second-search"
+    tf.handler(flights_event(tfl_id=SEARCH_A), None)
+    body = json.loads(tf.handler(flights_event(tfl_id=SEARCH_B), None)["body"])
+    assert len(seen) == 1 and body["tflId"] == SEARCH_B
 
 
 def test_landing_page_default_and_env(tf, monkeypatch):
@@ -168,3 +172,8 @@ def test_get_on_click_and_post_elsewhere_are_404(tf):
 def test_allow_methods_includes_post(tf):
     assert tf.handler({"requestContext": {"http": {"method": "OPTIONS"}}}, None)["headers"][
         "Access-Control-Allow-Methods"] == "GET,POST,OPTIONS"
+
+def test_non_uuid_tfl_id_is_400(tf, monkeypatch):
+    wire(tf, monkeypatch)
+    assert tf.handler(flights_event(tfl_id="Search-0001"), None)["statusCode"] == 400
+    assert tf.handler(flights_event(tfl_id="AAAAAAAA-1111-4111-8111-111111111111"), None)["statusCode"] == 400
