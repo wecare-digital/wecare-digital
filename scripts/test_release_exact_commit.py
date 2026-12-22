@@ -30,7 +30,7 @@ class FakeAmplify:
         return {"DeploymentId": d["DeploymentId"], "Status": d["Status"], "EndedAt": d.get("EndedAt"),
                 "SourceConfig": {"GitSource": {"CommitId": d["commit"], "RepositoryUrl": REPO}}}
     def get_alias(self, **kw):
-        return {"RoutingConfig": [{"DeploymentId": self.live, "Weight": 100}]}
+        return {"RoutingConfig": [{"DeploymentId": self.live or next(reversed(self.deps)), "Weight": 100}]}
 class FakeCodeBuild:
     def __init__(self, builds=(), final="SUCCEEDED", sha=SHA):
         self.builds, self.final, self.sha, self.started = list(builds), final, sha, []
@@ -77,6 +77,19 @@ class ExactCommitRelease(unittest.TestCase):
         amplify = FakeAmplify(jobs=[{"DeploymentId": "5", "commit": SHA, "Status": "SUCCEEDED", "EndedAt": 1}])
         rel.release(amplify, FakeCodeBuild(), SHA, **FAST)
         self.assertEqual(amplify.started, [])
+
+    def test_noncurrent_deployment_blocks_before_backend_start(self):
+        service = FakeAmplify(jobs=[{"DeploymentId": n, "commit": SHA,
+                                    "Status": "SUCCEEDED", "EndedAt": int(n)}
+                                   for n in ("5", "6")], live="5")
+        for routes in (None, [], [{"DeploymentId": "6", "Weight": 90},
+                                  {"DeploymentId": "5", "Weight": 10}]):
+            codebuild = FakeCodeBuild()
+            if routes is not None:
+                service.get_alias = lambda **kw: {"RoutingConfig": routes}
+            with self.assertRaisesRegex(rel.ReleaseError, "fully routed"):
+                rel.release(service, codebuild, SHA, **FAST)
+            self.assertEqual(codebuild.started, [])
 
     def test_amplify_failure_blocks_codebuild(self):
         codebuild = FakeCodeBuild()

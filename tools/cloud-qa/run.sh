@@ -19,6 +19,18 @@ GEN3 = {"AppName": "wecare-digital", "EnvironmentName": "production"}
 # Only these end a deployment. Any other status (including one this runner does not know) counts as
 # in flight, so an unrecognised state fails closed instead of certifying a moving site.
 TERMINAL = {"SUCCEEDED", "FAILED", "CANCELLED", "EXPIRED"}
+def live_commit(detail, deployment_id):
+    git = detail.get("SourceConfig", {}).get("GitSource", {})
+    if (detail.get("DeploymentId") != deployment_id or detail.get("Status") != "SUCCEEDED"
+            or git.get("RepositoryUrl", "").removesuffix(".git") != "https://github.com/wecare-digital/wecare-digital"):
+        raise ValueError("Unexpected production deployment source")
+    aliases = [a for a in detail.get("Aliases", []) if a.get("AliasName") == "production"
+               and a.get("Type") == "ENVIRONMENT"]
+    routes = aliases[0].get("RoutingConfig", []) if len(aliases) == 1 else []
+    if len(routes) != 1 or routes[0].get("Weight") != 100 or routes[0].get("DeploymentId") != deployment_id:
+        return None
+    return str(git.get("CommitId") or "")
+
 def select_ready_deployment(deployments, commit_of):
     assert isinstance(deployments, list) and deployments, "No Amplify Gen 3 deployments"
     if any(d.get("Status") not in TERMINAL for d in deployments):
@@ -27,6 +39,8 @@ def select_ready_deployment(deployments, commit_of):
     assert successful, "No successful Amplify Gen 3 deployment found"
     newest = max(successful, key=lambda d: d.get("EndedAt") or d["CreatedAt"])
     commit = commit_of(newest["DeploymentId"])
+    if commit is None:
+        return None
     assert re.fullmatch(r"[0-9a-f]{40}", commit), "Invalid deployed commit"
     return f'{newest["DeploymentId"]} {commit}'
 if __name__ == "__main__":
@@ -37,8 +51,8 @@ if __name__ == "__main__":
     deployments.sort(key=lambda d: d.get("EndedAt") or d["CreatedAt"], reverse=True)
     def commit_of(deployment_id):
         detail = client.get_deployment(**GEN3, DeploymentId=deployment_id)
-        return str(detail.get("SourceConfig", {}).get("GitSource", {}).get("CommitId") or "")
-    ready = select_ready_deployment(deployments[:50], commit_of)
+        return live_commit(detail, deployment_id)
+    ready = select_ready_deployment(deployments, commit_of)
     if ready is None:
         sys.exit(75)
     print(ready)

@@ -408,7 +408,7 @@ def build() -> dict:
             "SiteOriginDomain": {"Type": "String", "Default": "wecare-digital.amplify.app",
                                  "Description": ("Site origin host, no scheme. Production Gen 3 leader: wecare-digital.amplify.app; "
                                                  "a preview leader looks like preview-7dgj--wecare-digital.amplify.app."),
-                                 "AllowedPattern": "^[a-z0-9.-]+\\.amplify\\.app$"},
+                                 "AllowedPattern": r"^(([a-z0-9-]+--)?wecare-digital\.amplify\.app|wecare-digital\.d22dm4b0jn71jw\.amplifyapp\.com)$"},
             "CertificateArn": {"Type": "String",
                                "Default": "arn:aws:acm:us-east-1:775261844268:certificate/f75d0db0-d476-443a-b787-96c4931862d2",
                                "Description": "Existing us-east-1 ACM certificate covering wecare.digital and *.wecare.digital (DNS validated in Route 53).",

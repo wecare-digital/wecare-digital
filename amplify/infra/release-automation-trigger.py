@@ -3,9 +3,12 @@ verbatim as ZipFile code in release-automation.json; change both together.
 
 - The commit source is the newest SUCCEEDED Gen 3 production deployment (amplifygen3), accepted only
   while the production alias routes 100% to a successful deployment of that exact commit.
-- Classic Amplify Hosting is retired: no classic EventBridge event, StartJob retry or
-  classic API call remains. A successful Gen 3 deployment is released by the reconcile below
-  (one build per exact SHA and deployment end time; the build is started with RELEASE_SHA).
+- Classic Amplify job SUCCEED on wecare.digital (kept until the classic app is retired) -> start the release
+  CodeBuild build only for the Gen 3 deployment of the same commit (circuit breaker applies; the build is
+  started with RELEASE_SHA; one claim per Gen 3 deployment id, so a duplicate delivery releases once and
+  a redeploy of the same SHA, which has a new deployment id, releases again).
+- Amplify job FAILED on wecare.digital -> at most one automatic retry per exact
+  commit, only for an explicit transient infrastructure failure; otherwise alert.
 - Daily schedule -> start a build pinned to the latest successful Gen 3 deployment (deploys anything missed, reports drift).
 - CodeBuild release or docs-image build FAILED/FAULT/TIMED_OUT -> one alarm email,
   so a build that dies before auto_release.py can report is still noticed.
@@ -25,11 +28,17 @@ import re
 import boto3
 from botocore.exceptions import ClientError
 
-PROJECT = os.environ["PROJECT"]
+APP, BRANCH, PROJECT = os.environ["APP_ID"], os.environ["BRANCH"], os.environ["PROJECT"]
+# Fail closed: source/contract errors and generic command timeouts are not
+# infrastructure evidence. Only explicit service/throttling reasons qualify.
+TRANSIENT = ("service unavailable", "internalfailure", "internal server error",
+             "throttlingexception", "too many requests", "request limit exceeded",
+             "rate exceeded", "infrastructure failure")
+DETERMINISTIC = ("assertionerror", "release contract", "compilation", "type error",
+                 "syntaxerror", "exit code", "command failed", "npm err", "test failed")
 MAX_ATTEMPTS = 3
-GEN3 = {"AppName": "wecare-digital", "EnvironmentName": "production"}
-LEDGER_PREFIX = "wecare-digital/production"
 TOPIC = os.environ["TOPIC_ARN"]
+amplify = boto3.client("amplify")
 codebuild = boto3.client("codebuild")
 sns = boto3.client("sns")
 ledger = boto3.client("dynamodb")
@@ -69,7 +78,7 @@ def circuit_open(builds, why):
     if len(finished) < 3 or any(b["buildStatus"] == "SUCCEEDED" for b in finished[:3]):
         return False
     if budget(f"circuit-{finished[0]['id'].split(':')[-1]}", "alert", "", limit=1):
-        sns.publish(TopicArn=TOPIC, Subject="Release circuit open: wecare.digital",
+        sns.publish(TopicArn=TOPIC, Subject=f"Release circuit open: {BRANCH}"[:100],
                     Message="The last three release builds did not succeed. Automatic "
                             "release starts are paused until a release build succeeds.\n"
                             f"https://us-east-1.console.aws.amazon.com/codesuite/codebuild/projects/{PROJECT}")
@@ -107,13 +116,17 @@ def start_release(reason, commit):
         raise
     print("started", build["id"], reason)
     return True
+def fingerprint(text):
+    """Stable id of a failure class: the sorted transient markers found in the text."""
+    hits = sorted(word for word in TRANSIENT if word in text)
+    return hashlib.sha256("|".join(hits).encode()).hexdigest()[:16]
 def budget(fp, purpose, commit, limit=MAX_ATTEMPTS):
     """Atomic attempt counter per failure fingerprint, across commits and days."""
     now = datetime.datetime.now(datetime.timezone.utc)
     try:
         ledger.update_item(
             TableName=RETRY_TABLE,
-            Key={"claim": {"S": f"{LEDGER_PREFIX}/fp/{fp}/{purpose}"}},
+            Key={"claim": {"S": f"{APP}/{BRANCH}/fp/{fp}/{purpose}"}},
             UpdateExpression="ADD attempts :one SET lastSha = :sha, lastAt = :at",
             ConditionExpression="attribute_not_exists(attempts) OR attempts < :max",
             ExpressionAttributeValues={":one": {"N": "1"}, ":max": {"N": str(limit)},
@@ -129,7 +142,7 @@ def refund(fp, purpose):
     try:
         ledger.update_item(
             TableName=RETRY_TABLE,
-            Key={"claim": {"S": f"{LEDGER_PREFIX}/fp/{fp}/{purpose}"}},
+            Key={"claim": {"S": f"{APP}/{BRANCH}/fp/{fp}/{purpose}"}},
             UpdateExpression="ADD attempts :neg",
             ConditionExpression="attempts > :zero",
             ExpressionAttributeValues={":neg": {"N": "-1"}, ":zero": {"N": "0"}},
@@ -137,6 +150,7 @@ def refund(fp, purpose):
     except ClientError as exc:
         if exc.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
             raise
+GEN3 = {"AppName": "wecare-digital", "EnvironmentName": "production"}
 
 
 def production_deployment(client, commit):
@@ -203,6 +217,19 @@ def latest_successful_job():
     if not commit or not production_deployment(client, commit):
         return {}
     return {"deploymentId": deployment_id, "commitId": commit, "endTime": newest.get("EndedAt") or newest["CreatedAt"]}
+def classic_job_commit(job_id):
+    try:
+        summary = amplify.get_job(appId=APP, branchName=BRANCH, jobId=str(job_id))["job"]["summary"]
+        return str(summary.get("commitId") or "") if summary.get("status") == "SUCCEED" else ""
+    except Exception as exc:
+        print("could not read job commit", type(exc).__name__)
+        return ""
+def latest_classic_job():
+    jobs = amplify.list_jobs(appId=APP, branchName=BRANCH, maxResults=10).get("jobSummaries", [])
+    done = next((j for j in jobs if j.get("status") == "SUCCEED"), {})
+    if done and production_deployment(boto3.client("amplifygen3"), done.get("commitId") or ""):
+        return done
+    return {}
 def current_build(build, commit, job_end):
     if build["buildStatus"] != "SUCCEEDED":
         return False
@@ -250,8 +277,121 @@ def reconcile():
         refund(f"reconcile-{key}", "start")
 
 
+def claim(commit, purpose, job_id):
+    """Atomic, permanent per-revision claim. A missing ledger never permits retry."""
+    try:
+        ledger.put_item(
+            TableName=RETRY_TABLE,
+            Item={"claim": {"S": f"{APP}/{BRANCH}/{commit}/{purpose}"},
+                  "jobId": {"S": str(job_id)}},
+            ConditionExpression="attribute_not_exists(#claim)",
+            ExpressionAttributeNames={"#claim": "claim"},
+        )
+        return True
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+            return False
+        raise
+
+
+def alert_amplify(commit, job_id, reason):
+    # Keep the alert safe and concise; do not include arbitrary build-log content.
+    if claim(commit, "alert", job_id):
+        sns.publish(TopicArn=TOPIC,
+                    Subject=f"Amplify FAILED: {BRANCH}"[:100],
+                    Message=f"Revision: {commit}\nJob: {job_id}\n{reason}\n"
+                            f"https://us-east-1.console.aws.amazon.com/amplify/apps/{APP}/overview")
+    else:
+        print("failure already alerted", commit)
+
+
+def maybe_retry(job_id):
+    if not isinstance(job_id, str) or not job_id.isdigit():
+        print("invalid Amplify job identifier")
+        return
+    jobs = amplify.list_jobs(appId=APP, branchName=BRANCH, maxResults=1).get("jobSummaries", [])
+    if not jobs or str(jobs[0].get("jobId")) != job_id:
+        print("newer job exists or no job; no retry")
+        return
+    job = amplify.get_job(appId=APP, branchName=BRANCH, jobId=job_id)["job"]
+    summary = job["summary"]
+    if summary.get("status") != "FAILED":
+        return
+    commit = str(summary.get("commitId") or "").lower()
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        alert_amplify(f"unpinned-job-{job_id}", job_id,
+                      "Start a pinned release: python3 scripts/release_exact_commit.py --commit <sha> --start --wait")
+        return
+    reasons = " ".join((step.get("statusReason") or "") for step in job.get("steps", [])).lower()
+    eligible = any(word in reasons for word in TRANSIENT) and not any(word in reasons for word in DETERMINISTIC)
+    fp = fingerprint(reasons)
+    # Some GetJob responses omit jobType entirely. The durable claim, not that
+    # optional field, is the authoritative retry budget.
+    if not eligible:
+        alert_amplify(commit, job_id, "Deterministic or unclassified failure; automatic retry suppressed.")
+        return
+    if not claim(commit, "retry", job_id):
+        alert_amplify(commit, job_id, "Automatic retry budget already consumed.")
+        return
+    if not budget(fp, "retry", commit):
+        alert_amplify(commit, job_id, f"Failure {fp} used {MAX_ATTEMPTS} automatic attempts; budget is permanent until the ledger item is cleared; escalating.")
+        return
+    # Claim before the call, so timeouts, duplicate delivery, and uncertain
+    # StartJob outcomes cannot start a second retry for this commit.
+    try:
+        new = amplify.start_job(appId=APP, branchName=BRANCH, jobType="RELEASE", commitId=commit,
+                                jobReason=f"auto-retry of job {job_id}")
+        print("retried", job_id, "as", new["jobSummary"]["jobId"])
+    except Exception:
+        alert_amplify(commit, job_id, "Automatic retry could not be confirmed; budget consumed. Review manually.")
+        raise
+
+
 def handler(event, _context):
-    if event.get("source") == "aws.codebuild":
+    if event.get("source") == "aws.amplify":
+        detail = event.get("detail", {})
+        if detail.get("appId") != APP or detail.get("branchName") != BRANCH:
+            return
+        if detail.get("jobStatus") == "SUCCEED":
+            job_id = str(detail.get("jobId") or "")
+            if not job_id.isdigit():
+                return
+            commit = classic_job_commit(job_id)
+            latest = latest_classic_job()
+            # An old event for a previous deployment of the SAME SHA is also stale.
+            if (not SHA_RE.fullmatch(commit) or commit != latest.get("commitId")
+                    or job_id != str(latest.get("jobId"))):
+                return
+            # Gen 3 is the commit source: release only the Gen 3 deployment of this commit.
+            # If it is not live yet, the 15-minute reconcile releases it.
+            gen3 = latest_successful_job()
+            if gen3.get("commitId") != commit:
+                print("Gen 3 has not deployed", commit, "yet; reconcile will cover")
+                return
+            deployment_id = gen3["deploymentId"]
+            # EventBridge is at-least-once. A successful or in-flight build for
+            # this exact event must not be queued again, even after a cold start.
+            reason = f"amplify job {job_id}"
+            for build in recent_builds():
+                env = {v["name"]: v["value"] for v in build.get("environment", {}).get("environmentVariables", [])}
+                if (build["buildStatus"] in ("IN_PROGRESS", "SUCCEEDED")
+                        and env.get("RELEASE_SHA") == commit
+                        and env.get("RELEASE_CONTRACT") == "exact-sha-v1"
+                        and not env.get("DRY_RUN")
+                        and env.get("RELEASE_REASON") in (reason, f"reconcile job {job_id}",
+                                                          f"reconcile deployment {deployment_id}")):
+                    print("exact Amplify event already covered", job_id, commit)
+                    return
+            # Persist one claim per Gen 3 deployment id, not per SHA: a deliberate
+            # redeploy of the same SHA has a new id and can still be released. If
+            # starting is blocked or fails, the bounded reconciliation recovers it.
+            if claim(commit, f"release-gen3-{deployment_id}", deployment_id):
+                start_release(reason, commit)
+            else:
+                print("duplicate successful Gen 3 deployment", deployment_id)
+        elif detail.get("jobStatus") == "FAILED":
+            maybe_retry(detail.get("jobId"))
+    elif event.get("source") == "aws.codebuild":
         alert_build(event.get("detail", {}))
     elif event.get("source") == "schedule":
         start_release("daily", str(latest_successful_job().get("commitId") or ""))

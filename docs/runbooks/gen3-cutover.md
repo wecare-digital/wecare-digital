@@ -1,6 +1,6 @@
 # Amplify Gen 3 cut-over and rollback
 
-**Classic Amplify Hosting (app `d22dm4b0jn71jw`) is retired.** Production `wecare.digital` runs on the Gen 3 app `wecare-digital`, environment `production`, behind the front door stack `wecare-gen3-front-door-prod`. Release automation reads Gen 3 deployments only. The sections below that name the classic app (backups, domain steps, rollback A and B, soak notes) are the historical cut-over record: they cannot be run any more, because the classic app no longer exists. For releases and redeploys use `docs/runbooks/ONCALL-RELEASE-RUNBOOK.md`.
+Production runs on Gen 3 behind `wecare-gen3-front-door-prod`. Keep classic Amplify available until the retirement review. Check the classic build revision and endpoint health before routing traffic there. A frozen branch can lag production. The original migration record below describes the cut-over, not the current deployment state.
 
 Status 22 Dec 2026 (historical): Gen 3 site and front door were built and verified on the test hostname `gen3.wecare.digital`.
 
@@ -109,7 +109,7 @@ Gen 3 publishes no deployment event (EventBridge has only CloudTrail-based `aws.
 - `wecare-release-automation` builds (must stay green), `wecare-gen3-front-door-prod-not-found` Lambda errors, Gen 3 deployment status.
 - Google Maps on `/atmos/nano-climate/` (the key is baked at build; the referrer restriction must include `wecare.digital`).
 
-## Rollback (historical: A and B need the classic app, which is retired)
+## Rollback while classic remains available
 To roll back now, redeploy the previous good commit on Gen 3 (`python3 scripts/release_exact_commit.py --commit <sha> --start`) and revert the bad commit through a PR.
 
 **A. Serve classic through the same front door (about 2 minutes, measured on the test host).** DNS and the alias stay as they are; only the site origin changes. The classic branch URL keeps serving because the app is still Git-connected:

@@ -126,7 +126,9 @@ def release(amplify, codebuild, sha: str, **wait) -> dict:
         raise ReleaseError("The exact-SHA release stack must be applied before starting a production release")
     job_id = ensure_amplify_job(amplify, sha)
     job = wait_amplify(amplify, job_id, sha, **wait)
-    build_id = ensure_build(codebuild, sha, job.get("endTime"))
+    if not job.get("endTime") or production_deployment(amplify, sha) != job_id:
+        raise ReleaseError("Requested deployment is not the fully routed production version")
+    build_id = ensure_build(codebuild, sha, job["endTime"])
     wait_build(codebuild, build_id, sha, **wait)
     return {"commit": sha, "gen3Deployment": job_id, "codebuild": build_id}
 

@@ -11,13 +11,44 @@ import subprocess
 import sys
 import unittest
 
+from check_amplify_revision import is_pinned_revision
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class AmplifyRevisionTests(unittest.TestCase):
+    def test_exact_sha_only(self):
+        self.assertTrue(is_pinned_revision("0123456789abcdef" * 2 + "01234567"))
+        for bad in ("", "HEAD", "main", "a" * 39, "a" * 41, "g" * 40, "A" * 40, "a" * 40 + "\n"):
+            with self.subTest(value=bad):
+                self.assertFalse(is_pinned_revision(bad))
+
+    def test_cli_rejects_symbolic_or_absent_revision(self):
+        script = ROOT / "scripts/check_amplify_revision.py"
+        current = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
+                                 capture_output=True, text=True).stdout.strip() if (ROOT / ".git").exists() else "a" * 40
+        cases = [(None, 1), ("HEAD", 1), (current, 0)]
+        if (ROOT / ".git").exists():
+            cases.append(("b" * 40, 1))
+        for value, expected in cases:
+            with self.subTest(value=value):
+                env = os.environ.copy()
+                env.pop("AWS_COMMIT_ID", None)
+                if value is not None:
+                    env["AWS_COMMIT_ID"] = value
+                run = subprocess.run([sys.executable, str(script)], env=env, capture_output=True, text=True)
+                self.assertEqual(run.returncode, expected, run.stderr)
+
+    def test_amplify_checks_before_expensive_work(self):
+        spec = (ROOT / "amplify.yml").read_text()
+        check = spec.index("python3 scripts/check_amplify_revision.py")
+        for step in ("nvm install", "npm ci --cache", "npm run build"):
+            self.assertLess(check, spec.index(step))
+        self.assertIn('failures/${AWS_COMMIT_ID:-unknown}/${AWS_JOB_ID:-unknown}', spec)
+        for name in ("revision", "npm-ci", "release-contracts", "site-build"):
+            self.assertIn(f'$BUILD_FAILURE_DIAGNOSTICS/{name}-failure.log', spec)
     def test_site_build_does_not_stage_backend_packages(self):
-        self.assertFalse((ROOT / "amplify.yml").exists(), "classic buildspec is retired; Gen 3 builds from amplify.jsonc")
+        self.assertTrue((ROOT / "amplify.yml").is_file(), "retain the rollback build until retirement")
         spec = (ROOT / "amplify.jsonc").read_text()
         for gone in ("stage_shop_checkout_packages", "stage_customer_auth_package", "stage_nano_climate_package",
                      "stage_security_runtime_packages", "build_arogya_booking", "SHOP_RELEASE_COMMIT",
@@ -51,6 +82,14 @@ class AmplifyRevisionTests(unittest.TestCase):
             "for bad in ([], [dict(b, Status='FAILED')]):\n"
             "    try:\n        pick(bad)\n    except AssertionError:\n        pass\n"
             "    else:\n        raise AssertionError('invalid deployments accepted')\n"
+            "route = {'DeploymentId':'d2','Weight':100}\n"
+            "alias = {'AliasName':'production','Type':'ENVIRONMENT','RoutingConfig':[route]}\n"
+            "git = {'RepositoryUrl':'https://github.com/wecare-digital/wecare-digital','CommitId':commits['d2']}\n"
+            "detail = dict(b, Aliases=[alias], SourceConfig={'GitSource':git})\n"
+            "assert live_commit(detail,'d2') == commits['d2']\n"
+            "for routes in [[], [dict(route, Weight=50)], [dict(route, DeploymentId='d1')]]:\n"
+            "    alias['RoutingConfig'] = routes\n"
+            "    assert select_ready_deployment([b], lambda i: live_commit(detail,i)) is None\n"
             "commits['d2'] = 'HEAD'\n"
             "try:\n    pick([a, b])\nexcept AssertionError:\n    pass\nelse:\n    raise AssertionError('symbolic commit accepted')\n"
         )

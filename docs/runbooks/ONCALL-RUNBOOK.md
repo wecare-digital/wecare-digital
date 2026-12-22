@@ -1,7 +1,7 @@
 # On-call runbook (AWS account 775261844268, us-east-1 only)
 
 ## Release path
-GitHub `wecare.digital` -> Amplify Gen 3 app `wecare-digital` (environment `production`; classic app retired) -> 15-minute reconcile in `wecare-release-automation-trigger` -> CodeBuild `wecare-release-automation` (builds carry `RELEASE_SHA`; coverage is exact-SHA only). Max 3 automatic attempts per failure fingerprint; a new SHA or UTC midnight never resets the budget. Clear an exhausted budget only by a reviewed manual delete of its RetryLedger item.
+GitHub `wecare.digital` -> Amplify Gen 3 app `wecare-digital` (environment `production`; classic app retained for rollback) -> 15-minute reconcile in `wecare-release-automation-trigger` -> CodeBuild `wecare-release-automation` (builds carry `RELEASE_SHA`; coverage is exact-SHA only). Max 3 automatic attempts per failure fingerprint; a new SHA or UTC midnight never resets the budget. Clear an exhausted budget only by a reviewed manual delete of its RetryLedger item.
 Emergency stop: disable EventBridge rules `wecare-release-automation-daily`, `-reconcile`. Re-enable after the cause is fixed.
 Deploy of the release stack itself: create a change set from `amplify/infra/release-automation.json`, review that it only changes intended resources, then execute.
 

@@ -28,7 +28,7 @@ What it checks
 
 Scope
 -----
-    scanned   amplify/**  src/**  config/**  public/**  customHttp.yml
+    scanned   amplify/**  src/**  config/**  public/**  customHttp.yml  amplify.yml
               next.config.js, and the `dependencies` of package.json (the runtime
               dependency manifest of src/)
     skipped   tests (tests/, __tests__/, src/test/, *.test.*, *.spec.*, test_*.py),
@@ -66,7 +66,7 @@ if str(ROOT / "scripts") not in sys.path:
 
 import provider_allowlist as allow  # noqa: E402
 
-SCOPE = ("amplify", "src", "config", "public", "customHttp.yml",
+SCOPE = ("amplify", "src", "config", "public", "customHttp.yml", "amplify.yml",
          "next.config.js")
 ROOT_MANIFEST = "package.json"
 BACKEND_PREFIXES = ("amplify/", "config/")

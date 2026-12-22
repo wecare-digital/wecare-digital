@@ -20,8 +20,10 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 // invoked by the production pipeline, so an unmounted component cannot be
 // deleted while a release gate still reads it.
 const packageScripts = Object.values(JSON.parse(read('package.json')).scripts).join('\n');
+const amplifyCommands = read('amplify.yml').split('\n')
+  .filter(line => !/^\s*#/.test(line)).join('\n');
 const productionScripts = new Set(
-  [...packageScripts.matchAll(/\bnode\s+(scripts\/[A-Za-z0-9_./-]+\.(?:cjs|mjs|js))\b/g)]
+  [...(packageScripts + '\n' + amplifyCommands).matchAll(/\bnode\s+(scripts\/[A-Za-z0-9_./-]+\.(?:cjs|mjs|js))\b/g)]
     .map(match => match[1])
 );
 for (const script of productionScripts) {

@@ -5,9 +5,9 @@ Scope: AWS account in `ONCALL-RUNBOOK.md`, us-east-1 only. Branch `wecare.digita
 ## 1. Release path
 
 1. Open a PR against `wecare.digital`. Workflow `CI` (`.github/workflows/ci.yml`) must pass. CODEOWNERS (`@wecare-digital`) covers `.github/`, `amplify/infra/`, `scripts/` and `.kiro/steering/`.
-2. `Auto-merge` (`.github/workflows/auto-merge.yml`) merges when `CI` succeeds. QA-only branches and PRs never auto-merge.
-3. The merge triggers an Amplify Gen 3 deployment (app `wecare-digital`, environment `production`). The classic Amplify app is retired.
-4. Gen 3 publishes no deployment event. The 15-minute reconcile in Lambda `wecare-release-automation-trigger` reads the newest SUCCEEDED Gen 3 production deployment, accepts it only while the `production` alias routes 100% to it, and starts CodeBuild `wecare-release-automation` with `RELEASE_SHA` set to that deployment's commit. Each backend build uses that one SHA, checks Gen 3 succeeded for it, and reports drift. A newer commit that arrives during a release is picked up by the next reconcile.
+2. `Auto-merge` (`.github/workflows/auto-merge.yml`) can merge eligible PRs before CI finishes. QA-only branches and PRs never auto-merge.
+3. The merge triggers an Amplify Gen 3 deployment (app `wecare-digital`, environment `production`). The classic app remains available for rollback. Check its deployed revision before use.
+4. Gen 3 publishes no deployment event. During the rollback window the classic event path remains available. A classic success can trigger a release only for a matching Gen 3 commit. The existing retry budget and failure notifications remain in place. The 15-minute reconcile in Lambda `wecare-release-automation-trigger` reads the newest SUCCEEDED Gen 3 production deployment, accepts it only while the `production` alias routes 100% to it, and starts CodeBuild `wecare-release-automation` with `RELEASE_SHA` set to that deployment's commit. Each backend build uses that one SHA, checks Gen 3 succeeded for it, and reports drift. A newer commit that arrives during a release is picked up by the next reconcile.
 5. Safety nets, all in the same Lambda:
    - Reconcile every 15 minutes: starts a release if the newest SUCCEEDED Gen 3 deployment commit has no SUCCEEDED build with the same `RELEASE_SHA`, nothing is running and the circuit is closed.
    - Daily run at 03:30 UTC.
@@ -17,7 +17,7 @@ Scope: AWS account in `ONCALL-RUNBOOK.md`, us-east-1 only. Branch `wecare.digita
 
 For a manual Amplify release, use `python3 scripts/release_exact_commit.py --commit "$commit" --start --wait`, where `commit` is the full protected-branch SHA. It creates a Gen 3 production deployment for that SHA (or reuses a successful one), waits for it, then starts and verifies the release build. Omit `--start` for read-only verification. To redeploy the branch tip without the release build, use `aws amplifygen3 deploy --app wecare-digital -e production --logs`.
 
-Emergency stop: disable EventBridge rules `wecare-release-automation-daily` and `-reconcile`. Re-enable after the fix.
+Emergency stop: disable EventBridge rules `wecare-release-automation-daily`, `-reconcile` and `-amplify`. Record their prior states and restore only those previously enabled.
 
 ## 2. Verify a release
 

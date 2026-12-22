@@ -45,7 +45,7 @@ Scanning ``out/`` only catches the key if the build that produced ``out/`` had t
 variable set. The production Amplify build is authoritative because that is where
 the branch environment variables exist.
 
-The classic ``amplify.yml`` build phase that used to run this gate is retired: Gen 3
+The rollback build in ``amplify.yml`` runs this gate. Gen 3
 builds from ``amplify.jsonc`` and does not run it. Run it after ``npm run build`` in any
 build where the variable is present, and use ``--amplify-env`` to fingerprint the Gen 3
 production environment variables (app ``wecare-digital``, environment ``production``).

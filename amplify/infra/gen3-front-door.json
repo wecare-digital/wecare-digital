@@ -12,7 +12,7 @@
       "Type": "String",
       "Default": "wecare-digital.amplify.app",
       "Description": "Site origin host, no scheme. Production Gen 3 leader: wecare-digital.amplify.app; a preview leader looks like preview-7dgj--wecare-digital.amplify.app.",
-      "AllowedPattern": "^[a-z0-9.-]+\\.amplify\\.app$"
+      "AllowedPattern": "^(([a-z0-9-]+--)?wecare-digital\\.amplify\\.app|wecare-digital\\.d22dm4b0jn71jw\\.amplifyapp\\.com)$"
     },
     "CertificateArn": {
       "Type": "String",
