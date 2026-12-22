@@ -17,3 +17,25 @@ def test_approved_inventory_mirror():
     assert inventory.CURRENT == {item['flowId']: (item['flowName'], item['status']) for item in current}
     retired_ids = ["39581903361452878","2988393421499259","2413873616105042","2684704509047883","1933489271340286","993516553092471","1701410018383986","993862443003108","1804165164183485","2408621596338289"]
     assert all(not inventory.is_current(flow_id) for flow_id in retired_ids)
+
+def test_draft_asset_policy_all_56():
+    drafts = {key: name for key, (name, status) in inventory.CURRENT.items() if status == "DRAFT"}
+    assert len(drafts) == 56
+    for flow_id, name in drafts.items():
+        meta = {"id": flow_id, "name": name, "status": "DRAFT",
+                "whatsapp_business_account": {"id": inventory.WABA_ID},
+                "application": {"id": "test-app"}}
+        assert inventory.draft_name(flow_id) == name
+        assert inventory.is_verified_draft(flow_id, meta, inventory.WABA_ID, "test-app")
+        for key, bad_value in [
+            ("id", "0"), ("name", "other"), ("status", "PUBLISHED"),
+            ("status", "DEPRECATED"), ("whatsapp_business_account", {"id": "other"}),
+            ("application", {"id": "other"}), ("application", None),
+        ]:
+            assert not inventory.is_verified_draft(flow_id, {**meta, key: bad_value}, inventory.WABA_ID, "test-app")
+        assert not inventory.is_verified_draft(flow_id, meta, "other", "test-app")
+        assert not inventory.is_verified_draft(flow_id, meta, inventory.WABA_ID, "")
+        assert not inventory.is_verified_draft(flow_id, None, inventory.WABA_ID, "test-app")
+    assert not inventory.draft_name("1829483885020943")
+    assert not inventory.draft_name("1933489271340286")
+    assert not inventory.draft_name("unknown")

@@ -67,3 +67,24 @@ CURRENT = {
 
 def is_current(flow_id: str) -> bool:
     return str(flow_id or "").strip() in CURRENT
+
+def draft_name(flow_id: str):
+    """Return the exact owner-approved draft name, not a launch entitlement."""
+    entry = CURRENT.get(str(flow_id or "").strip())
+    return entry[0] if entry and entry[1] == "DRAFT" else None
+
+def is_verified_draft(flow_id, provider_flow, waba_id, app_id) -> bool:
+    """Fail closed unless a fresh Meta read confirms all identity attributes."""
+    name = draft_name(flow_id)
+    if not name or str(waba_id) != WABA_ID or not app_id or not isinstance(provider_flow, dict):
+        return False
+    owner = provider_flow.get("whatsapp_business_account")
+    app = provider_flow.get("application")
+    return (
+        isinstance(owner, dict) and isinstance(app, dict)
+        and str(provider_flow.get("id") or "") == str(flow_id)
+        and provider_flow.get("name") == name
+        and provider_flow.get("status") == "DRAFT"
+        and str(owner.get("id") or "") == WABA_ID
+        and str(app.get("id") or "") == str(app_id)
+    )
