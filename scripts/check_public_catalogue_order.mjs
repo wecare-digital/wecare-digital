@@ -349,5 +349,7 @@ test('all approved WhatsApp Flows have a unique catalogue SKU or non-commerce re
     }
   }
   assert.equal(assets[0].status, 'PUBLISHED');
-  assert.ok(assets.slice(1).every(asset => asset.status === 'DRAFT'));
+  assert.equal(assets[53].flowId, '1646535770024206');
+  assert.equal(assets[53].status, 'PUBLISHED');
+  assert.ok(assets.slice(1).filter(asset => asset.number !== 54).every(asset => asset.status === 'DRAFT'));
 });

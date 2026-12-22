@@ -128,13 +128,13 @@
   {
     "id": "2419125382263851",
     "name": "service_details",
-    "status": "APPROVED",
+    "status": "PENDING",
     "category": "UTILITY",
     "language": "en",
     "flows": [
       {
         "label": "View Details",
-        "id": "2413873616105042",
+        "id": "1646535770024206",
         "action": "DATA_EXCHANGE"
       }
     ]

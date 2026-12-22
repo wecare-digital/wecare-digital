@@ -1145,3 +1145,24 @@ def test_f009_search_reference_echo_and_no_false_confirmation():
     assert search_id in reply(search_id, [])
     assert search_id not in reply(str(uuid.uuid4()), [_offer()])
     assert not flight._search_reference("not-a-uuid")
+
+
+def test_linked_checkout_owner_only_from_verified_contact(monkeypatch):
+    import uuid
+    table = Mock()
+    monkeypatch.setattr(flight.flow_completion, "_table", lambda: table)
+    owner = str(uuid.uuid4())
+    public = str(uuid.uuid4())
+    sender = "15550101234"
+    form = flight.clean(dict(BASE, _verifiedCheckoutOwner=public), TODAY)
+    flight.save(form, {"contactId": "owner", "checkoutCustomerId": owner,
+                      "customerUuid": public, "phone": "+" + sender}, sender, "name", "wamid.linked", "request")
+    assert form["_verifiedCheckoutOwner"] == owner
+    assert "_verifiedCheckoutOwner" not in table.put_item.call_args.kwargs["Item"]["formData"]
+    client = _client([_offer()])
+    flight._results(form, sender, client)
+    payload = json.loads(client.invoke.call_args.kwargs["Payload"])
+    assert payload["f009CheckoutOwner"] == owner and public not in json.dumps(payload)
+    flight.save(form, {"contactId": "owner", "checkoutCustomerId": owner,
+                      "phone": "+15550101235"}, sender, "name", "wamid.other", "request")
+    assert "_verifiedCheckoutOwner" not in form

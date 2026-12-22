@@ -173,7 +173,8 @@ const closingMotion = read('src/lib/closingBandMotion.ts');
 const closingCss = read('src/styles/public-interactions.css');
 assert.ok(has(closing, 'observeClosingBandMotion( el, window') && has(closingMotion, 'entry.intersectionRatio >= threshold') && has(closingMotion, 'observer.observe( target )') && has(closingMotion, 'includeHeading ? [ root ]') && has(closingMotion, 'Math.min( .18, env.innerHeight / height / 2 )'), 'Coordinated Home arrival and individual arrivals elsewhere');
 assert.ok(has(closing, 'prefers-reduced-motion:reduce') && has(closingMotion, "addEventListener( 'focusin', finish )") && has(closingMotion, 'media?.matches') && has(closingMotion, "target.removeAttribute( 'data-closing-motion' )") && !closing.includes('is-armed'), 'Static content, focus and reduced-motion settlement; no early parent reveal');
-assert.ok(has(authPage, 'window.setTimeout( () => controller.abort(), 15000 )') && has(authPage, 'window.clearTimeout( deadline )'), 'A stalled challenge bootstrap returns to the same retryable phone form');
+const browserDeadline = read('src/lib/browserDeadline.ts');
+assert.ok(has(authPage, 'withBrowserDeadline( async signal =>') && has(authPage, '15000, controller?.signal') && has(browserDeadline, 'Promise.race') && has(browserDeadline, 'clearTimeout( timer )'), 'A stalled challenge bootstrap returns to the same retryable phone form via the shared deadline');
 
 assert.ok(!read('src/pages/_document.tsx').includes('legacyPublicMenuRedirectScript'), 'Legacy menu links never bypass Auth in the static document');
 

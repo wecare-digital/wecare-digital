@@ -21,6 +21,7 @@ interface PanelProps { signOut?: () => void; user?: any; embedded?: boolean; }
 const Orders = dynamic<PanelProps>(
   () => import('../../../components/workspace/commerce/Orders'), { ssr: false },
 );
+const TravelRecords = dynamic(() => import('../../../components/workspace/commerce/TravelRecords'), { ssr: false });
 const PriceCatalog = dynamic(
   () => import('../../../components/ws/commerce/PriceCatalogPanel'), { ssr: false },
 );
@@ -50,6 +51,8 @@ const WsCommerce: React.FC<PageProps> = ({ signOut, user }) => {
           <nav className="wsx-tabs" aria-label="Commerce sections">
             <Link href="/ws/commerce" className={view === 'orders' ? 'wsx-tab on' : 'wsx-tab'}
               aria-current={view === 'orders' ? 'page' : undefined}>Orders</Link>
+            <Link href="/ws/commerce?view=searches" className={view === 'searches' ? 'wsx-tab on' : 'wsx-tab'} aria-current={view === 'searches' ? 'page' : undefined}>Flight searches</Link>
+            <Link href="/ws/commerce?view=bookings" className={view === 'bookings' ? 'wsx-tab on' : 'wsx-tab'} aria-current={view === 'bookings' ? 'page' : undefined}>Booking requests</Link>
             <Link href="/ws/commerce?view=catalog" className={view === 'catalog' ? 'wsx-tab on' : 'wsx-tab'}
               aria-current={view === 'catalog' ? 'page' : undefined}>Pricing catalog</Link>
             {canManage && <Link href="/ws/commerce?view=manage" className={view === 'manage' ? 'wsx-tab on' : 'wsx-tab'}
@@ -63,6 +66,7 @@ const WsCommerce: React.FC<PageProps> = ({ signOut, user }) => {
                 : view === 'manage' ? (canManage ? <CatalogManager signOut={signOut} user={user} embedded />
                   : <p role="alert">Catalog management is restricted to administrators.</p>)
                 : view === 'orders' ? <Orders signOut={signOut} user={user} embedded />
+                 : view === 'searches' || view === 'bookings' ? <TravelRecords key={view} kind={view === 'searches' ? 'search' : 'booking_request'} />
                 : <PriceCatalog />}
             </Suspense>
           </div>

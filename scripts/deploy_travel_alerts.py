@@ -333,15 +333,18 @@ def rollback() -> None:
             continue
         env = dict((cfg.get("Environment") or {}).get("Variables") or {})
         env["TRAVEL_ALERTS_ENABLED"] = "false"
-        lam.update_function_configuration(FunctionName=function_name(key), Environment={"Variables": env})
+        if (cfg.get("Environment") or {}).get("Variables", {}).get("TRAVEL_ALERTS_ENABLED") != "false":
+            lam.update_function_configuration(FunctionName=function_name(key), Environment={"Variables": env},
+                                              RevisionId=cfg["RevisionId"])
+            lam.get_waiter("function_updated").wait(FunctionName=function_name(key))
+        move_live_alias(lam, function_name(key))
         print(f"[lambda] flag off on {function_name(key)}")
-    wanted = set(route_keys())
+    wanted = set(route_keys()) - set(FUNCTIONS['unsubscribe']['routes'])
     for route in api.get_routes(ApiId=API_ID, MaxResults="1000").get("Items", []):
         if route["RouteKey"] in wanted:
             api.delete_route(ApiId=API_ID, RouteId=route["RouteId"])
             print(f"[api] deleted route {route['RouteKey']}")
-    print(f"kept: table {TABLE_NAME}, secret {PEPPER_SM_NAME}, roles, functions. Unsubscribe links in sent mail "
-          "stop working once the routes are gone; re-run without --rollback to restore them.")
+    print(f"Retired new alerts and sending; kept the existing unsubscribe route and historical {TABLE_NAME} for consent withdrawal.")
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -350,27 +353,15 @@ def main(argv: Optional[List[str]] = None) -> int:
                  "--rollback"):
         parser.add_argument(flag, action="store_true")
     args = parser.parse_args(argv)
+    if args.enable_flag or args.enable_schedule or args.create_table or args.create_secret:
+        parser.error("Flight price alerts are retired; reactivation is not supported.")
     if args.apply and args.dry_run:
         parser.error("--apply and --dry-run are exclusive")
     if not args.apply:
         plan(args)
         return 0
-    if args.rollback:
-        rollback()
-        return 0
-    ensure_table(args.create_table)
-    ensure_pepper(args.create_secret)
-    keys = kms_keys()
-    for key in FUNCTIONS:
-        ensure_role(key, keys)
-    time.sleep(8)  # IAM role propagation
-    for key in FUNCTIONS:
-        arn = deploy_function(key, args.enable_flag)
-        if FUNCTIONS[key]["routes"]:
-            ensure_routes(key, arn)
-        else:
-            ensure_schedule(arn, args.enable_schedule)
-    print("=== done ===")
+    rollback()
+    print("=== retirement complete ===")
     return 0
 
 

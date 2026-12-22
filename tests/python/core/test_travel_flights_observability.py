@@ -30,6 +30,7 @@ def _load(name, path, monkeypatch, client=None):
 def tf(monkeypatch):
     monkeypatch.setenv("TRAVEL_DAILY_CAP_ENFORCE", "true")
     module = _load("travel_obs_under_test", HANDLER, monkeypatch)
+    monkeypatch.setattr(module, "_customer_search_authenticated", lambda event: True)
     module._key_cache["key"] = SECRET
     return module
 

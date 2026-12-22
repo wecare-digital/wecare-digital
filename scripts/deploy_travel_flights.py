@@ -42,7 +42,8 @@ TRUSTED_PROXY_PEERS = ["3.232.32.124/32", "3.218.26.144/32", "34.195.237.176/32"
 RATE_LIMIT = 10.0
 BURST_LIMIT = 20
 ROUTE_KEYS = ["POST /travel/intent", "GET /travel/places", "GET /travel/flights", "POST /travel/click",
-              "GET /travel/nearest-airports", "OPTIONS /travel/{proxy+}"]
+              "GET /travel/nearest-airports", "POST /travel/search", "POST /travel/booking-request",
+              "GET /travel/my-records", "GET /travel/staff-records", "OPTIONS /travel/{proxy+}"]
 LANDING_PAGE = "search_results"  # passenger_details | search_results | home_page
 
 DRY_RUN = "--dry-run" in sys.argv
@@ -116,6 +117,13 @@ def role_policy(secret_arn: str, key_arn: str | None) -> dict:
          "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/{FUNCTION_NAME}"},
         {"Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
          "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/{FUNCTION_NAME}:*"},
+        {"Sid": "TravelRecords", "Effect": "Allow", "Action": ["dynamodb:PutItem", "dynamodb:GetItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-TravelCommerce"},
+        {"Sid": "TravelRecordIndexes", "Effect": "Allow", "Action": "dynamodb:Query",
+         "Resource": [f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-TravelCommerce/index/{index}"
+                      for index in ("customer-created-index", "kind-created-index")]},
+        {"Sid": "StaffGroups", "Effect": "Allow", "Action": "cognito-idp:AdminListGroupsForUser",
+         "Resource": f"arn:aws:cognito-idp:{REGION}:{ACCOUNT}:userpool/us-east-1_cSx0RHCIR"},
         {"Sid": "DailyCapCounters", "Effect": "Allow", "Action": "dynamodb:UpdateItem",
          "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-RateLimitTable"},
     ]
@@ -167,6 +175,9 @@ def package() -> bytes:
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.write(HANDLER, "handler.py")
         archive.write("amplify/functions/shared/lambda_utils/flight_description.py", "flight_description.py")
+        # Reuse the customer-pool token verifier rather than invent a travel-specific auth path.
+        for name in ("customer_auth.py", "customer_session_config.py", "middleware.py", "response.py", "logging.py", "http_path.py", "ecommerce/travel_records.py"):
+            archive.write(f"amplify/functions/shared/lambda_utils/{name}", f"lambda_utils/{name}")
     return buffer.getvalue()
 
 
@@ -272,12 +283,41 @@ def ensure_api_routes(function_arn: str) -> None:
             pass
 
 
+def ensure_travel_records() -> None:
+    """Provision only the new ledger; never overwrite legacy orders/submissions."""
+    db = boto3.client("dynamodb", region_name=REGION)
+    name = "stack-wecare-digital-TravelCommerce"
+    keys = [{"AttributeName": "referenceId", "KeyType": "HASH"}]
+    indexes = [{"IndexName": index, "KeySchema": [{"AttributeName": field, "KeyType": "HASH"},
+                {"AttributeName": "createdKey", "KeyType": "RANGE"}], "Projection": {"ProjectionType": "ALL"}}
+               for index, field in (("customer-created-index", "customerId"), ("kind-created-index", "kind"))]
+    try:
+        table = db.describe_table(TableName=name)["Table"]
+    except db.exceptions.ResourceNotFoundException:
+        db.create_table(TableName=name, KeySchema=keys, BillingMode="PAY_PER_REQUEST",
+                        AttributeDefinitions=[{"AttributeName": k, "AttributeType": "S"} for k in
+                                              ("referenceId", "customerId", "kind", "createdKey")],
+                        GlobalSecondaryIndexes=indexes, SSESpecification={"Enabled": True},
+                        DeletionProtectionEnabled=True)
+        db.get_waiter("table_exists").wait(TableName=name)
+        table = db.describe_table(TableName=name)["Table"]
+    if table["KeySchema"] != keys or {i["IndexName"] for i in table.get("GlobalSecondaryIndexes", [])} != {i["IndexName"] for i in indexes}:
+        raise RuntimeError("Unexpected travel ledger schema")
+    ttl = db.describe_time_to_live(TableName=name)["TimeToLiveDescription"]
+    if ttl.get("TimeToLiveStatus") == "DISABLED":
+        db.update_time_to_live(TableName=name, TimeToLiveSpecification={"Enabled": True, "AttributeName": "expiresAt"})
+    elif ttl.get("AttributeName") != "expiresAt":
+        raise RuntimeError("Unexpected travel ledger TTL")
+    db.update_continuous_backups(TableName=name, PointInTimeRecoverySpecification={"PointInTimeRecoveryEnabled": True})
+
+
 def main() -> None:
     print("=== deploy WECARE travel-flights ===")
     ensure_role_policy()
     if DRY_RUN:
         print("[dry-run] stopping before Lambda and API Gateway changes")
         return
+    ensure_travel_records()
     time.sleep(8)  # IAM role propagation
     deploy_lambda(package())
     ensure_api_routes(ensure_alias())

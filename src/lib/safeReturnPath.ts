@@ -12,6 +12,7 @@ export const ALLOWED_CUSTOMER_RETURN_PATHS = [
   '/blog/',
   '/vault/',
   '/elsewhere/arogya-yatra/',
+  '/elsewhere/flight/',
 ] as const;
 
 const ALLOWED = new Set<string>( ALLOWED_CUSTOMER_RETURN_PATHS );

@@ -59,7 +59,7 @@ CURRENT = {
     "1915311352976462": ("51-WA-WD-Track-Shipping", "DRAFT"),
     "1182669684213100": ("52-WA-WD-Pickup-Request", "DRAFT"),
     "1510021217731471": ("53-WA-WD-Leave-Review", "DRAFT"),
-    "1646535770024206": ("54-WA-WD-Subscribe", "DRAFT"),
+    "1646535770024206": ("54-WA-WD-Subscribe", "PUBLISHED"),
     "3760702704092437": ("55-WA-WD-Referral", "DRAFT"),
     "1753113116383428": ("56-WA-WD-Merchandise", "DRAFT"),
     "1806435764380425": ("57-WA-WD-Kiosk", "DRAFT"),

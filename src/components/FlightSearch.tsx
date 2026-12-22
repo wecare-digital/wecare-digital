@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/router';
 import { API_BASE } from '../config/constants';
 import { searchReference } from '../lib/searchReference';
+import { customerSearchAccess } from '../lib/customerSearchAccess';
+import { saveFlightResume, takeFlightResume } from './flight/resume';
+import { restoreRejectedSession } from '../lib/customerAuth';
 import { withBrowserDeadline } from '../lib/browserDeadline';
 import PublicNotice from './public/PublicNotice';
 import SearchableLocationField, { type LocationSearchStatus } from './ui/SearchableLocationField';
@@ -152,8 +156,8 @@ function PlaceField( { label, value, onPick }: { label: string; value: Place | n
   );
 }
 
-function OfferCard( { offer, airlines, search, reference, lowest }: {
-  offer: Offer; airlines: Record<string, string>; search: ShareSearch | null; reference?: string; lowest: boolean;
+function OfferCard( { offer, airlines, search, reference, offerIndex, lowest }: {
+  offer: Offer; airlines: Record<string, string>; search: ShareSearch | null; reference?: string; offerIndex: number; lowest: boolean;
 } ) {
   const [ open, setOpen ] = useState( false );
   const name = ( c?: string ) => ( c && airlines[ c.toUpperCase() ] ) || c || '';
@@ -193,7 +197,7 @@ function OfferCard( { offer, airlines, search, reference, lowest }: {
             <StatusBadge>{ tripLabel[ search.trip ] }</StatusBadge>
             <StatusBadge>{ search.cabin.replace( /_/g, ' ' ) }</StatusBadge>
           </div>
-          { open && <AssistedBooking offer={ offer } search={ search } reference={ reference } fare={ money( total( offer ), offer.fare?.currency ) } close={ () => setOpen( false ) } /> }
+          { open && <AssistedBooking offer={ offer } search={ search } reference={ reference } offerIndex={ offerIndex } fare={ money( total( offer ), offer.fare?.currency ) } close={ () => setOpen( false ) } /> }
         </> }
       </div>
       <style jsx>{`
@@ -241,6 +245,7 @@ async function resolveCode( iata: string ): Promise<Place | null> {
 }
 
 export default function FlightSearch( { planningHref, allowLinkedSearch = true }: { planningHref?: string; allowLinkedSearch?: boolean } = {} ) {
+  const router = useRouter();
   const [ trip, setTrip ] = useState<TripType>( 'return' );
   const [ legs, setLegs ] = useState<Leg[]>( [ blankLeg() ] );
   const [ returnDate, setReturnDate ] = useState( '' );
@@ -324,14 +329,30 @@ export default function FlightSearch( { planningHref, allowLinkedSearch = true }
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     abort.current = controller;
     setState( 'loading' ); setMessage( '' ); setSort( 'price' ); setReply( null ); setSearched( null ); setVisible( PAGE_SIZE );
+    const itinerary: ShareSearch = { trip: snap.trip, legs: snap.legs.map( leg => ( { from: code( leg.from! ), to: code( leg.to! ), date: leg.date } ) ), returnDate: snap.returnDate, adults: Number( snap.adults ), children: Number( snap.children ), infants: Number( snap.infants ), infantSeats: Number( snap.infantSeats ), cabin: snap.cabin };
+    const signIn = () => {
+      saveFlightResume( itinerary, snap.currency );
+      void router.push( '/auth/?return=%2Felsewhere%2Fflight%2F' ).catch( () => {
+        fail( 'Could not open sign-in. Please try again.' );
+      } );
+    };
     try {
+      const access = await customerSearchAccess();
+      if ( mine !== searchSeq.current ) return;
+      if ( access.kind === 'auth' ) { signIn(); return; }
+      if ( access.kind !== 'ready' ) return fail( 'We could not check your customer details. Try again.' );
       const { response, body } = await withBrowserDeadline( async signal => {
-        const response = await fetch( `${ API_BASE }/travel/flights?${ params }`, { signal: controller?.signal ?? signal, headers: { 'X-Wecare-Client': 'flight-search' } } );
+        const response = await fetch( `${ API_BASE }/travel/search`, { method: 'POST', cache: 'no-store', signal: signal, headers: { 'Content-Type': 'application/json', 'X-Wecare-Client': 'flight-search', Authorization: `Bearer ${ access.accessToken }` }, body: JSON.stringify( Object.fromEntries( params ) ) } );
         const body = await response.json().catch( () => ( {} ) );
         return { response, body };
-      }, 35000 );
+      }, 35000, controller?.signal );
       if ( mine !== searchSeq.current ) return;
       if ( !response.ok ) {
+        if ( response.status === 401 ) {
+          await withBrowserDeadline( () => restoreRejectedSession( access.accessToken ), 15000 ).catch( () => null );
+          if ( mine === searchSeq.current ) signIn();
+          return;
+        }
         if ( response.status === 429 ) {
           const wait = Number( response.headers.get( 'Retry-After' ) ?? body.retryAfterSeconds );
           const minutes = Number.isFinite( wait ) && wait > 0 ? Math.ceil( wait / 60 ) : 1;
@@ -345,7 +366,7 @@ export default function FlightSearch( { planningHref, allowLinkedSearch = true }
       const countSource = body.counts && typeof body.counts === 'object' ? body.counts : body;
       const counts = Number.isFinite( countSource.shown ) && Number.isFinite( countSource.total ) ? { shown: Number( countSource.shown ), total: Number( countSource.total ) } : undefined;
       setReply( { fetchedAt: typeof body.fetchedAt === 'string' ? body.fetchedAt : undefined, tflId: searchReference( body.tflId ), results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
-      setSearched( { trip: snap.trip, legs: snap.legs.map( leg => ( { from: code( leg.from! ), to: code( leg.to! ), date: leg.date } ) ), returnDate: snap.returnDate, adults: Number( snap.adults ), children: Number( snap.children ), infants: Number( snap.infants ), infantSeats: Number( snap.infantSeats ), cabin: snap.cabin } );
+      setSearched( itinerary );
     } catch ( error ) {
       if ( mine !== searchSeq.current || ( error as Error ).name === 'AbortError' ) return;
       controller?.abort();
@@ -396,7 +417,8 @@ export default function FlightSearch( { planningHref, allowLinkedSearch = true }
   useEffect( () => {
     if ( !allowLinkedSearch || linked.current || typeof window === 'undefined' ) return;
     linked.current = true;
-    const search = parseSearchToken( new URLSearchParams( window.location.search ).get( 's' ) );
+    const resumed = takeFlightResume();
+    const search = resumed?.search ?? parseSearchToken( new URLSearchParams( window.location.search ).get( 's' ) );
     if ( !search ) return;
     void ( async () => {
       const codes = Array.from( new Set( search.legs.flatMap( l => [ l.from, l.to ] ) ) );
@@ -407,12 +429,13 @@ export default function FlightSearch( { planningHref, allowLinkedSearch = true }
         legs: search.legs.map( l => ( { from: found.get( l.from ) ?? null, to: found.get( l.to ) ?? null, date: fresh ? l.date : '' } ) ),
         returnDate: fresh ? search.returnDate : '',
         adults: String( search.adults ), children: String( search.children ), infants: String( search.infants ),
-        infantSeats: String( search.infantSeats ), cabin: search.cabin, currency,
+        infantSeats: String( search.infantSeats ), cabin: search.cabin, currency: resumed && CURRENCIES.some( item => item.value === resumed.currency ) ? resumed.currency : currency,
       };
       setTrip( next.trip ); setLegs( next.legs ); setReturnDate( next.returnDate ); setAdults( next.adults ); setChildren( next.children );
-      setInfants( next.infants ); setInfantSeats( next.infantSeats ); setCabin( next.cabin );
+      setInfants( next.infants ); setInfantSeats( next.infantSeats ); setCabin( next.cabin ); setCurrency( next.currency );
       if ( !fresh ) { setAskNote( 'Those dates have passed. Choose new dates and search again.' ); return; }
       if ( next.legs.some( l => !l.from || !l.to ) ) { setAskNote( 'Some places from the link could not be found. Check From and To.' ); return; }
+      if ( resumed ) { setAskNote( 'You are signed in. Review your trip and search.' ); return; }
       void runSearch( next );
     } )();
   // Runs once on load; runSearch and currency are read at that moment on purpose.
@@ -517,7 +540,7 @@ export default function FlightSearch( { planningHref, allowLinkedSearch = true }
             { SORTS.map( option => <Button key={ option.key } type="button" variant={ sort === option.key ? 'primary' : 'secondary' } size="sm" glyph={ false } aria-pressed={ sort === option.key } onClick={ () => { setSort( option.key ); setVisible( PAGE_SIZE ); } }>{ option.label }</Button> ) }
           </div>
           { offers.length
-            ? <ul className="flight-results">{ offers.slice( 0, visible ).map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } search={ searched } reference={ reply?.tflId } lowest={ total( offer ) === lowest?.amount } /> ) }</ul>
+            ? <ul className="flight-results">{ offers.slice( 0, visible ).map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } search={ searched } reference={ reply?.tflId } offerIndex={ reply?.results.indexOf( offer ) ?? -1 } lowest={ total( offer ) === lowest?.amount } /> ) }</ul>
             : <p className="flight-empty">No flights match these filters.</p> }
           { offers.length > visible && <div className="flight-more"><Button type="button" variant="secondary" size="md" glyph={ false } onClick={ () => setVisible( v => v + PAGE_SIZE ) }>Show { Math.min( PAGE_SIZE, offers.length - visible ) } more</Button></div> }
           <p className="flight-fine">Fares can change. Times are local.{ fetchedClock( reply?.fetchedAt ) && <> Prices at { fetchedClock( reply?.fetchedAt ) }.</> }</p>

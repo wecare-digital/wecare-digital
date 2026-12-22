@@ -19,6 +19,7 @@ def tf(monkeypatch):
     spec = importlib.util.spec_from_file_location("travel_cache_under_test", HANDLER)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "_customer_search_authenticated", lambda event: True)
     return module
 
 
@@ -180,3 +181,31 @@ def test_f009_airport_lookup_is_private_and_limited(tf, monkeypatch):
     assert tf.handler(dict(event, requestContext={}), None)["statusCode"] == 404
     monkeypatch.setattr(tf, "_cap_enforced", lambda: False)
     assert tf.handler(event, None)["statusCode"] == 503
+
+def test_http_search_without_customer_stops_before_upstream(tf, monkeypatch):
+    monkeypatch.setattr(tf, "_customer_search_authenticated", lambda event: False)
+    calls = _wire(tf, monkeypatch)
+    response = tf.handler(_flight_event(), None)
+    assert response["statusCode"] == 401
+    assert json.loads(response["body"]) == {"error": "VERIFICATION_REQUIRED"}
+
+
+def test_customer_verifier_uses_shared_auth_and_fails_closed(tf, monkeypatch):
+    import types
+    package = types.ModuleType("lambda_utils")
+    auth = types.ModuleType("lambda_utils.customer_auth")
+    class Denied(PermissionError):
+        pass
+    auth.CustomerNotAuthenticated = Denied
+    def reject(event):
+        raise Denied()
+    auth.authenticate = reject
+    monkeypatch.setitem(sys.modules, "lambda_utils", package)
+    monkeypatch.setitem(sys.modules, "lambda_utils.customer_auth", auth)
+    # The fixture's transport stand-in is replaced by the actual function for this test.
+    spec = importlib.util.spec_from_file_location("travel_auth_contract", HANDLER)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert not module._customer_search_authenticated({})
+    auth.authenticate = lambda event: types.SimpleNamespace(customer_id="verified-customer")
+    assert module._customer_search_authenticated({})

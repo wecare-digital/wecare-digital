@@ -842,7 +842,7 @@
   },
   "subscribe": {
     "source": "amplify/functions/messaging/whatsapp-business-api/flows/published/subscribe.json",
-    "flowId": "2413873616105042",
+    "flowId": "1646535770024206",
     "version": "7.3",
     "screens": [
       {

@@ -43,7 +43,7 @@ CANONICAL_FLOWS = {
     'vault':          (None, 'NONE', None),
     # F001 replacement. Published in Meta; runtime activation remains controlled from
     # FlowRegistry/SystemConfig so publication does not by itself enable customer sends.
-    'subscribe':      ('2413873616105042', 'PUBLISHED', 'WD-F001-SUBSCRIBE-PROFILE'),
+    'subscribe':      ('1646535770024206', 'PUBLISHED', '54-WA-WD-Subscribe'),
     # Track Request: not in keepIds. Former ids 1486454129852338 (DRAFT) / 973888792200167
     # (DEPRECATED) are not canonical. Tracking is served by
     # GET /wa-business/service/track/{orderId} + the /orders/ page, not a Flow.
