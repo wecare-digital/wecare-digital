@@ -94,7 +94,7 @@ export const CANONICAL_FLOWS: Record<string, CanonicalFlow> = {
   // FlowRegistry/SystemConfig so publication does not by itself enable customer sends.
   subscribe: {
     capability: 'subscribe', label: 'Subscribe',
-    flowId: '1646535770024206', status: 'PUBLISHED', metaName: '54-WA-WD-Subscribe',
+    flowId: '1703927017928832', status: 'PUBLISHED', metaName: '54-WA-WD-Subscribe-v2',
   },
   // Track Request has no retained canonical Flow (not in keepIds). The former ids
   // 1486454129852338 (DRAFT) and 973888792200167 (DEPRECATED) are not canonical. Tracking is
