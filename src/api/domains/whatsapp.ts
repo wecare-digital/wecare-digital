@@ -1355,12 +1355,17 @@ export async function sendTestMedia ( to: string, mediaType: 'image' | 'video' |
 
 
 // ── Flow admin (assets / migrate / sync) ──
-export async function uploadFlowAsset ( flowId: string, flowJson: any, opts?: { assetType?: string; name?: string; wabaId?: string } ): Promise<{ success?: boolean; validationErrors?: any[]; hasErrors?: boolean; error?: any }> {
-  const data = await apiCall<any>( `${WA_BIZ_BASE}/flows/assets?flowId=${flowId}`, {
+export async function uploadFlowAsset ( flowId: string, flowJson: any, opts?: { assetType?: string; name?: string; wabaId?: string } ): Promise<{ success?: boolean; flowId?: string; validationErrors?: any[]; hasErrors?: boolean; error?: string }> {
+  const result = await apiCallResult<{ success?: boolean; flowId?: string; validationErrors?: any[]; hasErrors?: boolean; error?: string }>( `${WA_BIZ_BASE}/flows/assets?flowId=${encodeURIComponent( flowId )}`, {
     method: 'POST',
     body: JSON.stringify( { flowId, flowJson, ...opts } ),
-  } );
-  return data || { error: 'No response' };
+  }, 0, 35000, false );
+  if ( !result.ok ) return { success: false, error: result.failure.message };
+  const data = result.data;
+  if ( !data || data.flowId !== flowId ) return { success: false, error: 'Upload response did not confirm the requested Flow ID.' };
+  if ( data.hasErrors || data.validationErrors?.length ) return { ...data, success: false, hasErrors: true };
+  if ( data.success !== true ) return { success: false, error: 'Meta did not confirm the asset upload.' };
+  return data;
 }
 
 export async function migrateFlows ( sourceWabaId: string, destWabaId: string, opts?: { sourceFlowNames?: string[]; migrationBatchId?: string } ): Promise<{ migratedFlows?: any[]; failedFlows?: any[]; migrationBatchId?: string; error?: any }> {
