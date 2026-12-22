@@ -1,7 +1,7 @@
 function handler(event) {
   return {
-    statusCode: 302,
-    statusDescription: 'Found',
+    statusCode: 301,
+    statusDescription: 'Moved Permanently',
     headers: {
       'location': {value: 'https://wecare.digital/'},
       'cache-control': {value: 'no-store'},
