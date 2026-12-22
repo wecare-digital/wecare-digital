@@ -18,7 +18,13 @@ cd /tmp/wecare-gen3-compat
 npm install --package-lock-only --ignore-scripts
 npm ci
 npm run build
+npm start -- --hostname 127.0.0.1 --port 4371
 ```
+
+From the repository root in a second terminal, run
+`python3 tools/amplify-gen3-preview/check_local.py`. The fixture disables
+automatic slash redirects so the original API and authentication paths reach
+the handlers directly. The probe checks GET and POST without following redirects.
 
 The generator pins dependencies from the repository lockfile, translates every
 currently supported `customHttp.yml` pattern preserving rule order and values,

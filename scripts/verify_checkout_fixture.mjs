@@ -959,7 +959,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       await page.getByRole('region',{name:'Customer details',exact:true}).getByRole('button',{name:'Save & continue',exact:true}).click();
       // New web requests are retired. Authentication and status discovery must
       // remain available, but no new draft, quote or payment may be initiated.
-      await page.waitForURL(url => url.pathname === '/');
+      await waitForDestination(page,url=>url.pathname==='/'&&!url.search&&!url.hash);
       assert.ok(statusReads >= 1, 'Check owned legacy status before retiring an idle request');
       assert.equal(await page.getByRole('textbox', { name: noteLabel }).count(), 0);
       assert.equal(await page.locator('.sr-form').count(), 0);
@@ -1470,7 +1470,7 @@ async function verifyPickupRetirementAndRecovery() {
       });
       const page=await context.newPage();
       await page.goto(new URL(requestPath,origin).href,{waitUntil:'domcontentloaded'});
-      await page.waitForURL(url=>url.pathname==='/');
+      await waitForDestination(page,url=>url.pathname==='/'&&!url.search&&!url.hash);
       assert.ok(statusReads>=1,'Check legacy payment before retiring an idle pickup request');
       assert.equal(await page.getByRole('textbox',{name:'Pickup address',exact:true}).count(),0);
       assert.equal(await page.locator('.sr-form').count(),0);
@@ -1491,6 +1491,17 @@ async function verifyPickupRetirementAndRecovery() {
 
 // The primary menu gate and its legacy bookmarks require a verified session
 // and owned profile. Exercise only intercepted synthetic requests.
+// Firefox can abort an intermediate document during a client-side redirect.
+// Observe the committed destination across documents, then assert its UI.
+async function waitForDestination(page, matches) {
+  const deadline=Date.now()+30000;
+  while (new URL(page.url()).origin!==origin.origin || !matches(new URL(page.url()))) {
+    if (page.isClosed() || Date.now()>=deadline) throw new Error('Unexpected destination: '+page.url());
+    await new Promise(resolve=>setTimeout(resolve,50));
+  }
+  await page.waitForLoadState('domcontentloaded');
+}
+
 async function verifyMenuAuthentication() {
   return withIsolatedBrowser(async browser=>{
     const staticContext=await browser.newContext({viewport:{width:390,height:844},javaScriptEnabled:false,serviceWorkers:'block',ignoreHTTPSErrors:snapshot});
@@ -1577,7 +1588,7 @@ async function verifyMenuAuthentication() {
         };
         const home=()=>page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
         const expectGate=async(target,backend)=>{
-          await page.waitForURL(url=>url.pathname==='/auth/'&&url.searchParams.get('return')===backend&&url.searchParams.get('menu')===target);
+          await waitForDestination(page,url=>url.pathname==='/auth/'&&url.searchParams.get('return')===backend&&url.searchParams.get('menu')===target);
           await page.locator('#auth-phone').waitFor({state:'visible'});
         };
         const signIn=page.getByRole('button',{name:'Send code',exact:true});
@@ -1588,10 +1599,10 @@ async function verifyMenuAuthentication() {
         await page.locator('.cb.home-close').scrollIntoViewIfNeeded();
         await page.waitForFunction(()=>{const el=document.querySelector('.cb.home-close .cb-cta');return el&&getComputedStyle(el).opacity==='1'&&getComputedStyle(el).pointerEvents!=='none';});
         await select('Visa');
-        await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
+        await waitForDestination(page,url=>url.pathname==='/elsewhere/visa/');
         await page.locator('#visa-search').waitFor();
         await select('Home');
-        await page.waitForURL(url=>url.pathname==='/');
+        await waitForDestination(page,url=>url.pathname==='/');
         assert.equal(authReads,0,'Public browsing must not challenge visitors');
         assert.ok(!visited.includes('/auth/'));
         const legacy=new URL('/auth/?return=%2F&menu=%2Felsewhere%2Fvisa%2F',origin);
@@ -1617,12 +1628,12 @@ async function verifyMenuAuthentication() {
         authenticated=true;
         await page.evaluate(()=>localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false})));
         await page.goto(legacy.href,{waitUntil:'domcontentloaded'});
-        await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
+        await waitForDestination(page,url=>url.pathname==='/elsewhere/visa/');
         assert.ok(profileReads>=1,'Legacy destination waits for verified customer profile');
         await home();
         const before=profileReads, navigationStart=visited.length, challenges=authReads;
         await select('Visa');
-        await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
+        await waitForDestination(page,url=>url.pathname==='/elsewhere/visa/');
         assert.equal(profileReads,before,'Public Visa does not request a private profile');
         assert.equal(authReads,challenges,'Already signed-in customer does not bootstrap Auth');
         assert.ok(!visited.slice(navigationStart).includes('/auth/'),'Already signed-in customer never visits Auth');
@@ -1640,7 +1651,7 @@ async function verifyMenuAuthentication() {
         assert.ok(customerProfileReads>customerProfileStart,'Protected service navigation verifies the owned profile');
         assert.ok(!visited.slice(profileStart).some(path=>path==='/auth/'||path==='/orders/'),'Signed-in customer information opens directly');
         await page.goto(new URL('/auth/?return=/orders/#action=customer-information',origin).href,{waitUntil:'domcontentloaded'});
-        await page.waitForURL(url=>url.pathname==='/orders/request/'&&url.hash==='#action=customer-information');
+        await waitForDestination(page,url=>url.pathname==='/orders/request/'&&url.hash==='#action=customer-information');
         await page.getByRole('button',{name:'Save details',exact:true}).waitFor();
         assert.equal(await page.getByRole('button',{name:'Save & continue',exact:true}).count(),0,'Existing complete profile need not repeat Auth review');
         // Signed-out legacy links retain the existing gate; retired direct form goes Home.
@@ -1649,11 +1660,15 @@ async function verifyMenuAuthentication() {
         await context.clearCookies();
         const signedOutStart=visited.length;
         await page.goto(new URL('/orders/#service=subscribe',origin).href,{waitUntil:'domcontentloaded'});
-        await page.waitForURL(url=>url.pathname==='/auth/'&&url.hash==='#action=subscribe');
+        await waitForDestination(page,url=>url.pathname==='/auth/'&&url.hash==='#action=subscribe');
         assert.ok(!visited.slice(signedOutStart).includes('/orders/request/'),'No pre-auth subscription request navigation');
-        await page.goto(new URL('/orders/request/#action=subscribe',origin).href,{waitUntil:'domcontentloaded'});
-        await page.waitForURL(url=>url.pathname==='/'&&!url.hash);
-        assert.equal(await page.locator('.osf-frame').count(),0,'No request form on unauthenticated direct entry');
+        for (const action of ['subscribe','submit-request','request-amendment','request-pickup',
+          'drop-docs','shipments-track','leave-review','referral']) {
+          await page.goto(new URL('/orders/request/#action='+action,origin).href,{waitUntil:'domcontentloaded'});
+          await waitForDestination(page,url=>url.pathname==='/'&&!url.hash&&!url.search);
+          await page.locator('.cb.home-close').waitFor({state:'attached'});
+          assert.equal(await page.locator('.osf-frame, .sr-form').count(),0,'Retired form: '+action);
+        }
         console.log(JSON.stringify({engine,viewport,refusedReadPaths,unexpectedOperations,syntheticOnly:true}));
         assert.equal(mutations,0,'No real OTP, profile write or payment operation: '+JSON.stringify(unexpectedOperations));
         console.log(JSON.stringify({engine,viewport,menuAuthentication:true,firstPaintAuth:true,syntheticOnly:true}));

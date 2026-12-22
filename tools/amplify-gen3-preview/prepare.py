@@ -92,6 +92,7 @@ def prepare(root, output):
         "// Generated from the current Hosting customHttp.yml. Preview only.\n"
         "export default {\n"
         "  trailingSlash: true,\n"
+        "  skipTrailingSlashRedirect: true,\n"
         "  images: { unoptimized: true },\n"
         "  async headers() { return " + json.dumps(rules, indent=2) + "; },\n"
         "  async rewrites() { return { beforeFiles: " + json.dumps(MOCK_REWRITES, indent=2)
