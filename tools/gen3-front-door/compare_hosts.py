@@ -22,7 +22,8 @@ PAGES = (
     "/", "/shop/", "/shop", "/blog/", "/hilos/", "/orders/", "/workspace/", "/checkout/", "/vault/",
     "/contact/", "/privacy/", "/terms/", "/dastavez/", "/atmos/nano-climate/", "/atmos/nano-climate",
     "/nano-climate-globe.html", "/404.html", "/no-such-page/", "/no-such-page", "/x.js",
-    "/dastavez/drafting", "/dastavez/drafting/", "/dastavez/legal-reference", "/dastavez/legal-reference/",
+    "/dastavez/drafting", "/dastavez/drafting/", "/dastavez/legal-reference", "/dastavez/legal-reference/",  # retired: 404
+    "/dastavez/legal/drafting/", "/dastavez/legal/case-law/",
     "/fonts/InterVariable-4.1.woff2", "/fonts/MaterialSymbolsRounded-v392-95258bc5.woff2",
     "/robots.txt", "/sitemap.xml", "/manifest.json", "/favicon.ico",
     "/.well-known/apple-app-site-association", "/.well-known/assetlinks.json",
