@@ -20,6 +20,13 @@ META_FLOW_FIELDS = 'id,name,status,validation_errors,health_status'
 MAX_META_PAGES = 10
 MAX_WRITES = 100
 
+# Approved Meta templates still referencing earlier Subscribe revisions.
+# These exact links may be reported, never mapped, sent or silently redirected.
+_RETIRED_SUBSCRIBE = frozenset({
+    ('2094615664435155', '2419125382263851', 'service_details', '1646535770024206'),
+    ('2094615664435155', '1428669922724280', 'wecare_pdf_direct_download', '2413873616105042'),
+})
+
 
 def _numeric_id(value):
     text = str(value or '').strip()
@@ -105,8 +112,6 @@ def snapshot(graph_get: Callable, waba_id: str, retained_flow: Callable[[str], b
         if not button or str(template.get('status') or '').upper() != 'APPROVED':
             continue
         fid = _numeric_id(button.get('flow_id'))
-        if not retained_flow(fid) or fid not in known_flows:
-            raise ValueError('Approved template points to an unregistered Meta Flow')
         button_action = str(button.get('flow_action') or '').upper()
         # Allow BOTH DATA_EXCHANGE and NAVIGATE (see check_whatsapp_templates_live for the
         # rationale: NAVIGATE opens the predefined entry screen with no endpoint round-trip, so
@@ -114,6 +119,12 @@ def snapshot(graph_get: Callable, waba_id: str, retained_flow: Callable[[str], b
         # recorded on the mapping below rather than hardcoded.
         if button_action not in ('DATA_EXCHANGE', 'NAVIGATE'):
             raise ValueError('Unexpected Flow button action in Meta')
+        if (waba_id, tid, template.get('name'), fid) in _RETIRED_SUBSCRIBE:
+            unavailable.append({'flowId': fid, 'templateId': tid, 'status': 'RETIRED',
+                                'canSendMessage': 'BLOCKED', 'validationErrors': 0})
+            continue
+        if not retained_flow(fid) or fid not in known_flows:
+            raise ValueError('Approved template points to an unregistered Meta Flow')
         flow = known_flows[fid]
         # Health is a prerequisite for a verified usable mapping, not authorization to send.
         # A Flow Meta has deprecated or blocked is not usable, so it gets no mapping. It is
