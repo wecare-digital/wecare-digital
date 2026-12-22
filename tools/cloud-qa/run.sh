@@ -6,7 +6,7 @@ umask 077
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
-# Read only the current successful Amplify job and its private build identity.
+# Pin the commit served in production by Gen 3 (alias routed 100% to a SUCCEEDED deployment) and its Next build identity.
 qa_region=us-east-1
 qa_branch=wecare.digital
 qa_account="$(aws sts get-caller-identity --query Account --output text)"
@@ -15,41 +15,81 @@ qa_bucket="cdk-hnb659fds-assets-$qa_account-$qa_region"
 # Wait for a stable release before pinning. Bound the wait to avoid QA spin.
 cat > "$work/select-qa-job.py" <<'QA_JOB_PY'
 import json, re, sys
-ACTIVE = {"CREATED", "PENDING", "PROVISIONING", "RUNNING", "CANCELLING"}
-TERMINAL = {"SUCCEED", "FAILED", "CANCELLED"}
-
-def select_ready_job(jobs):
-    assert isinstance(jobs, list) and jobs, "No Amplify job summaries"
-    assert all(j.get("status") in ACTIVE | TERMINAL for j in jobs), "Unknown deployment status"
-    if any(j["status"] in ACTIVE for j in jobs):
+ACTIVE = {"QUEUED", "IN_PROGRESS"}
+TERMINAL = {"SUCCEEDED", "FAILED", "EXPIRED", "CANCELLED"}
+REPO = "https://github.com/wecare-digital/wecare-digital"
+def busy_count(deployments):
+    assert isinstance(deployments, list) and deployments, "No Gen 3 deployments"
+    assert all(d.get("Status") in ACTIVE | TERMINAL for d in deployments), "Unknown deployment status"
+    return sum(1 for d in deployments if d["Status"] in ACTIVE)
+def select_ready_deployment(state):
+    """Return '<deploymentId> <commit>' for the deployment production serves, or None while one is in flight."""
+    if busy_count(state["deployments"]):
         return None
-    successful = [j for j in jobs if j["status"] == "SUCCEED"]
-    assert successful, "No successful Amplify deployment found"
-    job = max(successful, key=lambda j: int(j["jobId"]))
-    assert re.fullmatch(r"[0-9a-f]{40}", job["commitId"]), "Invalid deployed commit"
-    return f'{int(job["jobId"]):010d} {job["commitId"]}'
-
+    routes = state["routes"]
+    assert len(routes) == 1 and routes[0]["Weight"] == 100, "Production alias is not routed 100% to one deployment"
+    active = state["active"]
+    assert active["DeploymentId"] == routes[0]["DeploymentId"], "Alias deployment mismatch"
+    assert active["Status"] == "SUCCEEDED", "Production deployment did not succeed"
+    git = active.get("SourceConfig", {}).get("GitSource", {})
+    assert git.get("RepositoryUrl", "").removesuffix(".git") == REPO, "Unexpected deployment repository"
+    assert re.fullmatch(r"[0-9a-f]{40}", git.get("CommitId", "")), "Invalid deployed commit"
+    assert re.fullmatch(r"[a-z0-9]{6,32}", active["DeploymentId"]), "Invalid deployment id"
+    return f'{active["DeploymentId"]} {git["CommitId"]}'
+def classic_job_for(summaries, commit):
+    """Classic job id (ten digits) that built this commit, for the legacy private build evidence."""
+    ok = [j for j in summaries if j.get("status") == "SUCCEED" and j.get("commitId") == commit]
+    return f'{int(max(ok, key=lambda j: int(j["jobId"]))["jobId"]):010d}' if ok else ""
+def read_state():
+    import boto3
+    client = boto3.client("amplifygen3", region_name="us-east-1")
+    app = {"AppName": "wecare-digital", "EnvironmentName": "production"}
+    deployments = [d for page in client.get_paginator("list_deployments_for_environment").paginate(**app)
+                   for d in page["Deployments"]]
+    routes = client.get_alias(**app, AliasName="production")["RoutingConfig"]
+    active = client.get_deployment(**app, DeploymentId=routes[0]["DeploymentId"]) if len(routes) == 1 else {}
+    return json.loads(json.dumps({"deployments": [{k: d.get(k) for k in ("DeploymentId", "Status")} for d in deployments],
+                                  "routes": routes, "active": active}, default=str))
+def home_build_id(html):
+    data = re.findall(r'<script\b[^>]*\bid=["\']__NEXT_DATA__["\'][^>]*>([\s\S]*?)</script\s*>', html, re.I)
+    assert len(data) == 1, "Deployment page build identity missing"
+    build_id = json.loads(data[0]).get("buildId", "")
+    assert re.fullmatch(r"[A-Za-z0-9_-]{1,128}", build_id), "Invalid build identity"
+    return build_id
 if __name__ == "__main__":
-    ready = select_ready_job(json.load(open(sys.argv[1]))["jobSummaries"])
-    if ready is None:
-        sys.exit(75)
-    print(ready)
+    cmd = sys.argv[1]
+    if cmd == "read":
+        json.dump(read_state(), open(sys.argv[2], "w"))
+    elif cmd == "busy":
+        print(busy_count(json.load(open(sys.argv[2]))["deployments"]))
+    elif cmd == "select":
+        ready = select_ready_deployment(json.load(open(sys.argv[2])))
+        if ready is None:
+            sys.exit(75)
+        print(ready)
+    elif cmd == "classic-job":
+        print(classic_job_for(json.load(open(sys.argv[2])).get("jobSummaries", []), sys.argv[3]))
+    elif cmd == "deployment-build-id":
+        import urllib.request
+        with urllib.request.urlopen(f"https://{sys.argv[2]}--wecare-digital.amplify.app/", timeout=20) as r:
+            print(home_build_id(r.read(2_000_000).decode("utf-8", "replace")))
 QA_JOB_PY
+# Do not pin a revision while a deploy is in flight: a deployment that finishes mid-run replaces the
+# site under test. Wait up to 20 minutes for QUEUED/IN_PROGRESS Gen 3 production deployments, then pin the
+# deployment production serves. The identity preflight below still fails closed on any mismatch.
 qa_read_jobs() {
-  # Do not pin a revision while a deploy is in flight: a job that finishes mid-run replaces the
-# site under test. Wait up to 20 minutes for PENDING/PROVISIONING/RUNNING jobs, then pin the
-# newest successful job. The identity preflight below still fails closed on any mismatch.
-for qa_wait in $(seq 1 60); do
-  qa_busy="$(aws amplify list-jobs --region "$qa_region" --app-id d22dm4b0jn71jw --branch-name "$qa_branch" --max-results 10 --no-paginate --query "length(jobSummaries[?status=='PENDING' || status=='PROVISIONING' || status=='RUNNING'] || \`[]\`)" --output text)"
-  [[ "$qa_busy" == 0 ]] && break
-  printf 'QA_WAIT deploy_in_progress=%s attempt=%s\n' "$qa_busy" "$qa_wait"
-  sleep 20
-done
-aws amplify list-jobs --region "$qa_region" --app-id d22dm4b0jn71jw --branch-name "$qa_branch" --max-items 50 --output json > "$work/qa-jobs.json"
+  local qa_wait qa_busy
+  for qa_wait in $(seq 1 60); do
+    python3 "$work/select-qa-job.py" read "$work/qa-deployments.json"
+    qa_busy="$(python3 "$work/select-qa-job.py" busy "$work/qa-deployments.json")"
+    [[ "$qa_busy" == 0 ]] && break
+    printf 'QA_WAIT deploy_in_progress=%s attempt=%s\n' "$qa_busy" "$qa_wait"
+    sleep 20
+  done
 }
 for qa_attempt in 1 2 3 4 5 6 7 8; do
   qa_read_jobs
-  if qa_selection=$(python3 "$work/select-qa-job.py" "$work/qa-jobs.json"); then
+  if qa_selection=$(python3 "$work/select-qa-job.py" select "$work/qa-deployments.json"); then
     read -r qa_job qa_revision <<< "$qa_selection"
     break
   else
@@ -63,8 +103,24 @@ for qa_attempt in 1 2 3 4 5 6 7 8; do
     sleep 15
   fi
 done
-qa_key="customer-commerce/validation/$qa_branch/public-performance/$qa_revision/$qa_job/build-evidence.json"
-aws s3api get-object --region "$qa_region" --bucket "$qa_bucket" --key "$qa_key" "$work/private-build-evidence.json" > /dev/null
+# Private build evidence is written by the classic build (kept until classic is retired). Use it when it exists
+# for this exact commit; otherwise read the Next build id from the Gen 3 deployment's own URL. Missing evidence
+# alone never fails QA.
+qa_evidence_source=private-evidence
+qa_classic_job=""
+if aws amplify list-jobs --region "$qa_region" --app-id d22dm4b0jn71jw --branch-name "$qa_branch" --max-items 50 --output json > "$work/qa-classic-jobs.json" 2>/dev/null; then
+  qa_classic_job="$(python3 "$work/select-qa-job.py" classic-job "$work/qa-classic-jobs.json" "$qa_revision" 2>/dev/null || true)"
+fi
+qa_key="customer-commerce/validation/$qa_branch/public-performance/$qa_revision/$qa_classic_job/build-evidence.json"
+if [[ -z "$qa_classic_job" ]] || ! aws s3api get-object --region "$qa_region" --bucket "$qa_bucket" --key "$qa_key" "$work/private-build-evidence.json" > /dev/null 2>&1; then
+  qa_evidence_source=gen3-deployment-url
+  printf 'QA_EVIDENCE_MISSING commit=%s deployment=%s note=%s\n' "$qa_revision" "$qa_job" 'no private build-evidence.json for this commit; using the Next build id served by the Gen 3 deployment URL'
+  qa_build_id="$(python3 "$work/select-qa-job.py" deployment-build-id "$qa_job" 2>/dev/null)" || {
+    echo 'QA_NOT_CERTIFIED reason=BUILD_IDENTITY_UNAVAILABLE'
+    exit 75
+  }
+  printf '{"revision":"%s","buildId":"%s"}' "$qa_revision" "$qa_build_id" > "$work/private-build-evidence.json"
+fi
 PUBLIC_QA_EVIDENCE_JSON="$(python3 - "$work/private-build-evidence.json" "$qa_revision" <<'EVIDENCE_PY'
 import json, re, sys
 with open(sys.argv[1], "rb") as f:
@@ -78,7 +134,7 @@ EVIDENCE_PY
 )"
 # Recheck after reading evidence, before credentials are stripped.
 qa_read_jobs
-if qa_recheck=$(python3 "$work/select-qa-job.py" "$work/qa-jobs.json"); then
+if qa_recheck=$(python3 "$work/select-qa-job.py" select "$work/qa-deployments.json"); then
   if [[ "$qa_recheck" != "$qa_selection" ]]; then
     echo 'QA_NOT_CERTIFIED reason=REVISION_SUPERSEDED_BEFORE_PREFLIGHT'
     exit 75
@@ -89,8 +145,8 @@ else
   exit "$qa_rc"
 fi
 export PUBLIC_QA_EVIDENCE_JSON
-printf 'QA_EVIDENCE job=%s revision=%s\n' "$qa_job" "$qa_revision"
-rm -f "$work/qa-jobs.json" "$work/private-build-evidence.json"
+printf 'QA_EVIDENCE deployment=%s revision=%s source=%s\n' "$qa_job" "$qa_revision" "$qa_evidence_source"
+rm -f "$work/qa-deployments.json" "$work/qa-classic-jobs.json" "$work/private-build-evidence.json"
 # Strip AWS credentials before dependency installation or browser tests.
 unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_CONTAINER_CREDENTIALS_RELATIVE_URI AWS_CONTAINER_CREDENTIALS_FULL_URI AWS_CONTAINER_AUTHORIZATION_TOKEN AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE
 export AWS_EC2_METADATA_DISABLED=true

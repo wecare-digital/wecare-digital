@@ -69,12 +69,48 @@ class AmplifyRevisionTests(unittest.TestCase):
         shell = (ROOT / "tools/cloud-qa/run.sh").read_text()
         selector = shell.split("<<'QA_JOB_PY'\n", 1)[1].split("\nQA_JOB_PY\n", 1)[0]
         definitions = selector.split('if __name__ == "__main__":', 1)[0]
-        fixtures = "a={\"jobId\":\"1504\",\"status\":\"SUCCEED\",\"commitId\":\"a\"*40}\nb={\"jobId\":\"1505\",\"status\":\"SUCCEED\",\"commitId\":\"b\"*40}\nassert select_ready_job([a,b])==\"0000001505 \"+\"b\"*40\nfor s in [\"CREATED\",\"PENDING\",\"PROVISIONING\",\"RUNNING\",\"CANCELLING\"]:\n    assert select_ready_job([a,dict(b,status=s)]) is None\nassert select_ready_job([a,dict(b,status=\"FAILED\")])==\"0000001504 \"+\"a\"*40\nfor bad in [dict(b,status=\"UNKNOWN\"),dict(b,commitId=\"HEAD\")]:\n    try:\n        select_ready_job([bad])\n    except AssertionError:\n        pass\n    else:\n        raise AssertionError(\"invalid job accepted\")\n"
+        fixtures = """
+import json
+A, B = "a" * 40, "b" * 40
+def state(statuses, commit=B, weight=100, dep="depl0002", repo="https://github.com/wecare-digital/wecare-digital", active_status="SUCCEEDED"):
+    return {"deployments": [{"DeploymentId": f"depl000{i}", "Status": s} for i, s in enumerate(statuses)],
+            "routes": [{"DeploymentId": dep, "Weight": weight}],
+            "active": {"DeploymentId": dep, "Status": active_status,
+                       "SourceConfig": {"GitSource": {"CommitId": commit, "RepositoryUrl": repo}}}}
+assert select_ready_deployment(state(["SUCCEEDED", "FAILED", "SUCCEEDED"])) == "depl0002 " + B
+for busy in ("QUEUED", "IN_PROGRESS"):
+    assert select_ready_deployment(state(["SUCCEEDED", busy, "SUCCEEDED"])) is None
+for bad in (state(["SUCCEEDED"], weight=50), state(["SUCCEEDED"], commit="HEAD"), state(["SUCCEEDED"], repo="https://github.com/x/y"),
+            state(["SUCCEEDED"], active_status="FAILED"), state(["WEIRD"])):
+    try:
+        select_ready_deployment(bad)
+    except AssertionError:
+        continue
+    raise SystemExit("accepted " + json.dumps(bad))
+jobs = [{"jobId": "1504", "status": "SUCCEED", "commitId": A}, {"jobId": "1505", "status": "SUCCEED", "commitId": B},
+        {"jobId": "1506", "status": "FAILED", "commitId": B}]
+assert classic_job_for(jobs, B) == "0000001505" and classic_job_for(jobs, "c" * 40) == ""
+page = lambda i: '<script id="__NEXT_DATA__" type="application/json">' + json.dumps({"buildId": i}) + '</script>'
+assert home_build_id(page("abc_-1")) == "abc_-1"
+for html in ("<html/>", page("a") + page("a"), page("bad id")):
+    try:
+        home_build_id(html)
+    except AssertionError:
+        continue
+    raise SystemExit("accepted bad page")
+"""
         run = subprocess.run([sys.executable, "-c", definitions + "\n" + fixtures],
                              capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertLess(shell.index("qa_recheck=$(python3"), shell.index("unset AWS_ACCESS_KEY_ID"))
         self.assertIn("QA_NOT_CERTIFIED reason=REVISION_SUPERSEDED_BEFORE_PREFLIGHT", shell)
+        self.assertIn("QA_EVIDENCE_MISSING", shell)
+        self.assertNotIn("aws amplify list-jobs --region \"$qa_region\" --app-id d22dm4b0jn71jw --branch-name \"$qa_branch\" --max-results", shell)
+        template = json.loads((ROOT / "tools/cloud-qa/cloudformation.json").read_text())
+        policy = next(p for p in template["Resources"]["QaRole"]["Properties"]["Policies"] if p["PolicyName"] == "qa-private-build-evidence-read")
+        gen3 = next(s for s in policy["PolicyDocument"]["Statement"] if s["Sid"] == "Gen3ProductionRead")
+        self.assertEqual(sorted(gen3["Action"]), ["amplifygen3:GetAlias", "amplifygen3:GetDeployment", "amplifygen3:ListDeploymentsForEnvironment"])
+        self.assertTrue(all("app/wecare-digital/environment/production" in r for r in gen3["Resource"]))
 
     def test_cloud_qa_high_or_critical_findings_fail(self):
         shell = (ROOT / "tools/cloud-qa/run.sh").read_text()
