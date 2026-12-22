@@ -41,9 +41,7 @@ frontend:
         # NO --legacy-peer-deps: the committed lockfile is generated
         # with plain `npm install`, so the flag has nothing to resolve. The exact npm version
         # is declared by packageManager and installed above before this command. Do not let
-        # nvm silently move npm underneath the lockfile again: npm 11.19.0
-        # currently rejects this lock with missing @emnapi entries while the pinned npm 11.6.2
-        # is the version the lock was generated and verified with.
+        # nvm silently switch npm versions. Keep this pin aligned with GitHub CI.
         #
         # `rm -rf node_modules/.cache` went with the switch: `npm ci` removes node_modules
         # wholesale before installing, so the line could not have any effect.
