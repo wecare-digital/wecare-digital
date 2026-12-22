@@ -3,8 +3,8 @@
 
 Checks the whole chain, not just that the resources exist:
 
-    browser -> wecare.digital (Amplify Hosting, app d22dm4b0jn71jw)
-            -> customRules 200-rewrite  /get/<*>
+    browser -> wecare.digital (front-door CloudFront E3S985W8REDBY8, Amplify Gen 3 app wecare-digital behind it)
+            -> front-door behavior  /get/*  (origin "get" = the file-share distribution)
             -> CloudFront E2GP22R4BIFGQ3 (no alias, default *.cloudfront.net cert)
             -> OAC -> private S3 bucket wecare-digital-get
             -> Lambda@Edge origin-response turns any 4xx into 302 -> wecare.digital
@@ -12,8 +12,9 @@ Checks the whole chain, not just that the resources exist:
 Three separate things have to stay true for a bad link to redirect rather than
 error, and each one has broken at least once while this was being built:
 
-1. The ``/get/<*>`` rule must sit ABOVE the SPA catch-all ``/<*>`` in customRules,
-   or Amplify never reaches it.
+1. The front door must route ``/get/*`` to the file-share distribution. (The classic
+   Amplify ``/get/<*>`` customRules rewrite was retired with the classic app; Gen 3
+   serves the site and has no such rule.)
 2. The edge function must be attached at **origin-response**. A CloudFront
    Function on viewer-response silently never runs, because CloudFront skips
    viewer-response edge functions when the origin returns 400 or higher.
@@ -47,7 +48,7 @@ except ImportError:  # pragma: no cover
     sys.exit("boto3 is required: pip install boto3  (or use .venv/bin/python)")
 
 REGION = "us-east-1"
-APP_ID = "d22dm4b0jn71jw"
+FRONT_DOOR_ID = "E3S985W8REDBY8"
 DIST_ID = "E2GP22R4BIFGQ3"
 BUCKET = "wecare-digital-get"
 EDGE_FN = "wecare-get-miss-redirect"
@@ -121,41 +122,29 @@ def _fetch(url: str, follow: bool = False) -> tuple[int, dict]:
         return 0, {"X-Fetch-Error": type(exc).__name__}
 
 
-def check_amplify_rules(r: Result) -> None:
-    app = boto3.client("amplify", region_name=REGION).get_app(appId=APP_ID)["app"]
-    rules = app.get("customRules", [])
-    sources = [x.get("source") for x in rules]
-
-    if "/get/<*>" not in sources:
-        r.add("amplify rewrite present", False, "no /get/<*> rule in customRules")
+def check_front_door(r: Result) -> None:
+    """The /get/* behavior of the wecare.digital front door must target the file-share distribution."""
+    cf = boto3.client("cloudfront", region_name=REGION)
+    config = cf.get_distribution_config(Id=FRONT_DOOR_ID)["DistributionConfig"]
+    share_domain = cf.get_distribution(Id=DIST_ID)["Distribution"]["DomainName"]
+    behaviors = {b["PathPattern"]: b for b in config.get("CacheBehaviors", {}).get("Items", [])}
+    behavior = behaviors.get("/get/*")
+    if behavior is None:
+        r.add("front door /get/* behavior present", False, "no /get/* cache behavior on the front door")
         return
-
-    get_idx = sources.index("/get/<*>")
-    catchall_idx = sources.index("/<*>") if "/<*>" in sources else len(sources)
-    r.add(
-        "amplify rewrite present",
-        True,
-        f"/get/<*> at index {get_idx}",
-    )
-    r.add(
-        "rewrite ordered above SPA catch-all",
-        get_idx < catchall_idx,
-        f"/get/<*> index {get_idx} vs /<*> index {catchall_idx}",
-    )
-    rule = rules[get_idx]
-    r.add(
-        "rewrite is a 200 proxy (not a redirect)",
-        rule.get("status") == "200",
-        f"status={rule.get('status')} target={rule.get('target')}",
-    )
+    origins = {o["Id"]: o["DomainName"] for o in config["Origins"]["Items"]}
+    target = origins.get(behavior["TargetOriginId"])
+    r.add("front door /get/* behavior present", True, f"origin {behavior['TargetOriginId']}")
+    r.add("front door /get/* targets the file-share distribution", target == share_domain,
+          f"{target} vs {share_domain}")
+    r.add("front door /get/* redirects viewers to HTTPS",
+          behavior["ViewerProtocolPolicy"] in ("redirect-to-https", "https-only"),
+          behavior["ViewerProtocolPolicy"])
+    # CloudFront's /get/* does not match a bare /get; the site (not the share) must answer it with a redirect.
     for bare in ("/get", "/get/"):
-        r.add(
-            f"bare {bare} handled",
-            bare in sources,
-            "present" if bare in sources else "missing - would fall to the SPA",
-        )
-
-
+        status, headers = _fetch(f"{SITE}{bare}")
+        r.add(f"bare {bare} redirects rather than serving the SPA", status in (301, 302, 307, 308),
+              f"HTTP {status} -> {headers.get('Location')}")
 def check_distribution(r: Result) -> None:
     cf = boto3.client("cloudfront", region_name=REGION)
     dist = cf.get_distribution(Id=DIST_ID)["Distribution"]
@@ -340,7 +329,7 @@ def main() -> int:
     args = ap.parse_args()
 
     r = Result()
-    for fn in (check_amplify_rules, check_distribution, check_bucket, check_live_behaviour):
+    for fn in (check_front_door, check_distribution, check_bucket, check_live_behaviour):
         try:
             fn(r)
         except Exception as exc:  # noqa: BLE001 - report, do not abort the rest
