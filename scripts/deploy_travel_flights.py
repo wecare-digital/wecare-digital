@@ -289,7 +289,7 @@ def ensure_travel_records() -> None:
     name = "stack-wecare-digital-TravelCommerce"
     keys = [{"AttributeName": "referenceId", "KeyType": "HASH"}]
     indexes = [{"IndexName": index, "KeySchema": [{"AttributeName": field, "KeyType": "HASH"},
-                {"AttributeName": "createdKey", "KeyType": "RANGE}], "Projection": {"ProjectionType": "ALL"}}
+                {"AttributeName": "createdKey", "KeyType": "RANGE"}], "Projection": {"ProjectionType": "ALL"}}
                for index, field in (("customer-created-index", "customerId"), ("kind-created-index", "kind"))]
     try:
         table = db.describe_table(TableName=name)["Table"]
