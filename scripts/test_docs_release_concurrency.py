@@ -77,5 +77,32 @@ class ConcurrencyTest(unittest.TestCase):
         self.assertEqual(len(cb.calls), 1)
 
 
+class CacheBuildspecTest(unittest.TestCase):
+    def setUp(self):
+        source = ast.parse(SOURCE.read_text())
+        node = next(n for n in source.body if isinstance(n, ast.FunctionDef)
+                    and n.name == "docs_cache_buildspec")
+        ns = {}
+        exec(compile(ast.Module(body=[node], type_ignores=[]), str(SOURCE), "exec"), ns)
+        self.configure = ns[node.name]
+        self.spec = (
+            '        IMAGE="$REGISTRY/wecare-docs-scraper:$IMAGE_TAG"\n'
+            '          docker buildx build --load --platform linux/amd64 --pull .\n'
+            '          DOCKER_BUILDKIT=0 docker build --platform linux/amd64 --pull .\n'
+        )
+
+    def test_login_precedes_both_pinned_builders(self):
+        configured = self.configure(self.spec)
+        self.assertLess(configured.index("docker login"), configured.index("docker buildx build"))
+        self.assertEqual(configured.count('DOCS_BASE_REGISTRY=$REGISTRY/docker-public/docker/library'), 2)
+        self.assertEqual(configured.count("--pull ."), 2)
+
+    def test_missing_or_duplicate_build_command_fails_closed(self):
+        for invalid in (self.spec.replace("docker buildx build", "other build"), self.spec + self.spec,
+                        self.configure(self.spec)):
+            with self.assertRaises(ValueError):
+                self.configure(invalid)
+
+
 if __name__ == "__main__":
     unittest.main()
