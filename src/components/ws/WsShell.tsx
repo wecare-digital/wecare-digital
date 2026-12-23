@@ -7,7 +7,7 @@
  * Collapsed preference survives /ws route changes and reloads. The right
  * side remains content-only, without a repeated header or footer.
  *
- * Mobile: seven reachable navigation destinations in a safe-area-aware bottom bar,
+ * Mobile: eight reachable navigation destinations in a safe-area-aware bottom bar,
  * including Home. Sign out remains available in Settings, without introducing
  * a duplicate mobile header or covering page content.
  *
@@ -34,7 +34,7 @@ import { PublicSearchLabel } from '../PublicSearchControls';
 import IconButton from '../ui/IconButton';
 
 import { glyphs } from '../../lib/iconGlyphs';
-type WsSection = 'home' | 'inbox' | 'collect' | 'customers' | 'commerce' | 'request' | 'settings' | 'account';
+type WsSection = 'home' | 'inbox' | 'collect' | 'customers' | 'commerce' | 'request' | 'ai' | 'settings' | 'account';
 
 interface WsShellProps {
   children: ReactNode;
@@ -72,6 +72,11 @@ const CommerceGlyph = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{glyphs.wsCommerce}</svg>
 );
 
+const AiGlyph = () => (
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z" />
+  </svg>
+);
 const SettingsGlyph = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{glyphs.wsSettings}</svg>
 );
@@ -100,6 +105,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'customers', label: 'Customers', href: '/ws/customers', icon: CustomersGlyph },
   { id: 'commerce', label: 'Commerce', href: '/ws/commerce', icon: CommerceGlyph },
   { id: 'request', label: 'Request', href: '/ws/request', icon: CollectGlyph },
+  { id: 'ai', label: 'AI', href: '/ws/ai', icon: AiGlyph },
   { id: 'settings', label: 'Settings', href: '/ws/settings', icon: SettingsGlyph },
 ];
 /* A Partner sees one tenant-scoped destination. Staff-wide sections are never rendered for them. */
@@ -453,7 +459,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             max(16px,env(safe-area-inset-left,0px));
         }
 
-        /* All seven sections, including Home, stay reachable without a top bar. */
+        /* All eight sections, including Home, stay reachable without a top bar. */
         .ws-content :global(.ws-record-search){
           min-height:44px;padding-inline:16px;margin-block-end:12px;cursor:pointer;
           border:1px solid var(--border);border-radius:var(--radius-xl);color:inherit;background:var(--surface);
