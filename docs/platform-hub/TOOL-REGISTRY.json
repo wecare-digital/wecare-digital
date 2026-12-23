@@ -1,8 +1,127 @@
 {
- "count": 61,
+ "count": 69,
  "notFound": "Providers with no tool yet are listed in docs/platform-hub/MCP-COMPLETION-20261224.md (gap list).",
  "schemaVersion": 1,
  "tools": [
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/amadeus-travel-builder",
+   "description": "Resolve IATA/ICAO airline codes to names (Amadeus reference data, read-only).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798059374,
+    "service": "amadeus",
+    "stage": "operational"
+   },
+   "id": "amadeus_airline_lookup",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "codes": {
+      "items": {
+       "maxLength": 3,
+       "type": "string"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "type": "array"
+     }
+    },
+    "required": [
+     "codes"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798059374,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "amadeus",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/amadeus-travel-builder",
+   "description": "Airport and city typeahead by keyword (Amadeus reference data, read-only; no flight search or booking).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798059374,
+    "service": "amadeus",
+    "stage": "operational"
+   },
+   "id": "amadeus_place_search",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "country_code": {
+      "maxLength": 2,
+      "minLength": 2,
+      "type": "string"
+     },
+     "keyword": {
+      "maxLength": 40,
+      "minLength": 2,
+      "type": "string"
+     },
+     "sub_type": {
+      "enum": [
+       "AIRPORT",
+       "CITY",
+       "AIRPORT,CITY"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "keyword"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798059374,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "amadeus",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
   {
    "approval": {
     "kind": null,
@@ -408,6 +527,113 @@
    },
    "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
    "provider": "bing-webmaster",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: ecourts-india",
+   "description": "Dates that have cause-list data for a state (eCourtsIndia partner API; free, read-only).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798059374,
+    "service": "ecourts",
+    "stage": "operational"
+   },
+   "id": "ecourts_available_dates",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "state": {
+      "maxLength": 2,
+      "minLength": 2,
+      "type": "string"
+     }
+    },
+    "required": [
+     "state"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798059374,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "ecourts",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: ecourts-india",
+   "description": "Find court, state, district or act filter values by name (eCourtsIndia; free, read-only).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798059374,
+    "service": "ecourts",
+    "stage": "operational"
+   },
+   "id": "ecourts_facet_search",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 20,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "q": {
+      "maxLength": 60,
+      "minLength": 2,
+      "type": "string"
+     }
+    },
+    "required": [
+     "q"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798059374,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "ecourts",
    "rateLimit": null,
    "risk": "read",
    "servedBy": "google-mcp (platform hub)"
@@ -3054,13 +3280,154 @@
    },
    "classification": "read",
    "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/plivo/api",
+   "description": "Plivo account name, type, timezone and credit balance (read-only).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798059374,
+    "service": "plivo",
+    "stage": "operational"
+   },
+   "id": "plivo_account",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798059374,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "plivo",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/plivo/api",
+   "description": "Plivo numbers owned by the account and their capabilities (read-only).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798059374,
+    "service": "plivo",
+    "stage": "operational"
+   },
+   "id": "plivo_numbers",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 20,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798059374,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "plivo",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/plivo/api",
+   "description": "Counts of calls and messages in the last N days by direction and state, no phone numbers (read-only; capped at 100 records per kind).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798059374,
+    "service": "plivo",
+    "stage": "operational"
+   },
+   "id": "plivo_recent_activity",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "days": {
+      "maximum": 30,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798059374,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "plivo",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/razorpay/api",
    "description": "List payments (read-only). Email is returned only as a SHA-256.",
    "health": {
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798059374,
     "service": "razorpay",
     "stage": "tested"
    },
@@ -3088,7 +3455,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798059374,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -3121,7 +3488,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798059374,
     "service": "razorpay",
     "stage": "tested"
    },
@@ -3149,7 +3516,59 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798059374,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "razorpay",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/razorpay/api",
+   "description": "Payment counts by status, captured net revenue and settlement totals for a window (read-only; capped at 500 records per entity).",
+   "health": {
+    "blockers": [
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
+    ],
+    "lastLiveProbeOkAt": 1798059374,
+    "service": "razorpay",
+    "stage": "tested"
+   },
+   "id": "razorpay_summary",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "from_ts": {
+      "type": "integer"
+     },
+     "to_ts": {
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798059374,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [

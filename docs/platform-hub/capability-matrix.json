@@ -14,7 +14,7 @@
   "group": "Cross-platform",
   "id": "openai-ads",
   "implemented": true,
-  "last_live_evidence": 1798059074,
+  "last_live_evidence": 1798057169,
   "name": "OpenAI Ads conversion tracking (CAPI + pixel)",
   "next_step": "Create secret wecare/openai-conversions-api {api_key} from Ads Manager > Settings (Ads API key). The existing wecare/ai/openai platform key is accepted by api.ads.openai.com but returns 403 'Unauthorized to read ads data' on GET /v1/ad_account, so no Ads Manager read tool is built; server-side purchases are not being sent until the key exists.",
   "passing_probes": [
@@ -223,7 +223,7 @@
   "group": "GitHub",
   "id": "github",
   "implemented": true,
-  "last_live_evidence": 1798059074,
+  "last_live_evidence": 1798057038,
   "name": "GitHub (repos, PRs, Actions, OIDC deploys)",
   "next_step": "Operator gh login works. wecare/github/actions-read holds a blank token (revoked 2026-12-23), so no Lambda-side GitHub read tool is built; store a new read-only fine-grained PAT to enable one. Create the AWS OIDC deploy role (infra/platform-hub.yml) and a GCP WIF provider for Actions.",
   "passing_probes": [
@@ -408,7 +408,7 @@
   "group": "Razorpay",
   "id": "razorpay",
   "implemented": true,
-  "last_live_evidence": 1798059074,
+  "last_live_evidence": 1798059374,
   "name": "Razorpay payments, settlements, attribution truth",
   "next_step": "Refund wrapper intentionally not in hub: use existing razorpay_refund (FINANCIAL, approval).",
   "passing_probes": [
@@ -684,7 +684,7 @@
   "group": "Legal",
   "id": "ecourts",
   "implemented": true,
-  "last_live_evidence": 1798059074,
+  "last_live_evidence": 1798059374,
   "name": "eCourtsIndia partner API",
   "next_step": "The key belongs to the commercial eCourtsIndia partner API (webapi.ecourtsindia.com), not a government API; the government eCourts/NJDG portals have no public API. Only vendor-documented FREE endpoints are used. Case detail/search spend paid credits and are not exposed until the owner sets a budget. No repo code consumed this secret before the hub.",
   "passing_probes": [
@@ -709,7 +709,7 @@
   "group": "Messaging",
   "id": "plivo",
   "implemented": true,
-  "last_live_evidence": 1798059074,
+  "last_live_evidence": 1798059374,
   "name": "Plivo voice and PSTN",
   "next_step": "Read tools only: plivo_account, plivo_numbers, plivo_recent_activity. No calls or messages are made.",
   "passing_probes": [
@@ -735,7 +735,7 @@
   "group": "Messaging",
   "id": "sinch",
   "implemented": true,
-  "last_live_evidence": 1798059074,
+  "last_live_evidence": 1798059374,
   "name": "Sinch India SMS and RCS",
   "next_step": "RCS is the Sinch India (aclwhatsapp.com) platform, not api.sinch.com: the earlier 401 was a test error (G-15). Token grant, apps and templates reads are proven by sinch_rcs_status. Sinch India SMS (aclgateway.com, appid/userId/pass) documents no read-only endpoint, so its credential can only be proven by a send; none is made.",
   "passing_probes": [
@@ -990,7 +990,7 @@
   "group": "Travel",
   "id": "amadeus",
   "implemented": true,
-  "last_live_evidence": 1798059074,
+  "last_live_evidence": 1798059374,
   "name": "Amadeus Travel Builder",
   "next_step": "Reference-data read tools only (amadeus_airline_lookup, amadeus_place_search). Flight search stays in wecare-travel-flights; no booking.",
   "passing_probes": [

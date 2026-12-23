@@ -50,7 +50,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798057038,
+  "at": 1798059374,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -60,7 +60,7 @@
   "stage": "configured"
  },
  {
-  "at": 1798057038,
+  "at": 1798059374,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -70,7 +70,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798057038,
+  "at": 1798059374,
   "detail": "API key pair accepted",
   "kind": "live",
   "ok": true,
@@ -80,7 +80,7 @@
   "stage": "authenticated"
  },
  {
-  "at": 1798057038,
+  "at": 1798059374,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -450,7 +450,7 @@
   "stage": "configured"
  },
  {
-  "at": 1798057038,
+  "at": 1798059374,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -460,7 +460,7 @@
   "stage": "configured"
  },
  {
-  "at": 1798057038,
+  "at": 1798059374,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -540,7 +540,7 @@
   "stage": "authenticated"
  },
  {
-  "at": 1798057038,
+  "at": 1798059374,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -550,7 +550,7 @@
   "stage": "configured"
  },
  {
-  "at": 1798057038,
+  "at": 1798059374,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -560,8 +560,8 @@
   "stage": "tested"
  },
  {
-  "at": 1798057038,
-  "detail": "auth id/token accepted",
+  "at": 1798059374,
+  "detail": "auth id/token accepted; account type standard",
   "kind": "live",
   "ok": true,
   "path": "operator",
@@ -630,7 +630,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798057210,
+  "at": 1798059374,
   "detail": "API key accepted",
   "kind": "live",
   "ok": true,
@@ -640,7 +640,7 @@
   "stage": "authenticated"
  },
  {
-  "at": 1798057210,
+  "at": 1798059374,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -650,7 +650,7 @@
   "stage": "configured"
  },
  {
-  "at": 1798057210,
+  "at": 1798059374,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -1187,6 +1187,96 @@
   "path": "operator",
   "probe": "pixel_diagnostics",
   "service": "meta-pixel-capi",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059374,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "payments_summary",
+  "service": "razorpay",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059374,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "rcs_token_and_apps",
+  "service": "sinch",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059374,
+  "detail": "RCS password grant accepted; apps=1 templates=20",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "sinch",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798059374,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "numbers_list",
+  "service": "plivo",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059374,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "activity_counts",
+  "service": "plivo",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059374,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "place_search",
+  "service": "amadeus",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059374,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "available_dates",
+  "service": "ecourts",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059374,
+  "detail": "partner API key accepted (causelist/available-dates, free)",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "ecourts",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798059374,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "facet_search",
+  "service": "ecourts",
   "stage": "tested"
  }
 ]
