@@ -19,7 +19,6 @@ const routes = [
   ['/auth/', '.auth-card.public-auth-task-container', 'single-field'],
   ['/vault/?file=fixture-private-doc', '.sf-card.public-auth-task-container', 'vault'],
   ['/checkout/status/?a=qa-task-layout', '.pay-panel.public-auth-task-container', 'status'],
-  ['/elsewhere/arogya-yatra/', '.ay-form .public-auth-task-container', 'appointment'],
   ['/elsewhere/activities/', '.eta-shell.public-unboxed-layout', 'travel'],
   ...['energy-calculator','cbam-supplier-pack','permit-tracker','scope-1-2-inventory'].map(name =>
     ['/atmos/mattercount/?tool='+name, '.gl-form.public-unboxed-layout', 'wide']),

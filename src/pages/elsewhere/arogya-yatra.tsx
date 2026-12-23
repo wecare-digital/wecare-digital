@@ -4,14 +4,15 @@ import Breadcrumbs from '../../components/Breadcrumbs';
 import RotatingHero from '../../components/RotatingHero';
 import { homeHeroWords } from '../../lib/publicHeroRotation';
 import PolicyDetails from '../../components/public/PolicyDetails';
-import AppointmentAccess from '../../components/public/AppointmentAccess';
+import ActionLink from '../../components/ui/ActionLink';
+import { WHATSAPP_CONTACT_URL } from '../../config/share';
 import HospitalAssistanceKnowledge from '../../components/public/HospitalAssistanceKnowledge';
 import { productPolicyCopy } from '../../content/productCommerce';
 
 const CYCLE_WORDS = homeHeroWords( ['appointments', 'coordination', 'journeys', 'care'] );
 const AROGYA_YATRA_POLICY = productPolicyCopy( 'elsewhere-arogya-yatra', 'Arogya Yatra' );
 
-/** Any-hospital assistance intake. Hospital acceptance follows team review. */
+/** Hospital assistance information. Requests go to the team on WhatsApp; hospital acceptance follows team review. */
 export default function ArogyaYatraPage (): React.ReactElement {
   return <>
     <PageMeta title="Arogya Yatra — hospital requests and medical travel"
@@ -22,7 +23,11 @@ export default function ArogyaYatraPage (): React.ReactElement {
       sub="Hospital appointment assistance and related medical travel, wherever you need care">
       <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: 'Arogya Yatra' } ] } />
       <section className="ay-layout" aria-label="Hospital assistance request and service information">
-        <div className="ay-form"><AppointmentAccess /></div>
+        <div className="ay-form">
+          <h2>Ask about hospital assistance</h2>
+          <p>Message the WECARE team on WhatsApp with the hospital, city and preferred date. The team reviews the request and replies with next steps.</p>
+          <ActionLink variant="primary" href={ WHATSAPP_CONTACT_URL } target="_blank">Message us on WhatsApp</ActionLink>
+        </div>
         <HospitalAssistanceKnowledge />
       </section>
       <div className="ay-policies"><PolicyDetails shipping={ AROGYA_YATRA_POLICY.shipping } returns={ AROGYA_YATRA_POLICY.returns }

@@ -24,7 +24,6 @@ class PrimaryVerification(unittest.TestCase):
     def test_cloudformation_retains_live_table_protection(self):
         root = Path(__file__).resolve().parents[1]
         for path, logical_id in (
-            ("amplify/infra/arogya-booking.json", "Bookings"),
             ("amplify/infra/release-automation.json", "RetryLedger"),
             ("amplify/infra/mattercount-private-drafts.json", "Index"),
         ):

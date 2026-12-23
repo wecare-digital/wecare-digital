@@ -69,7 +69,7 @@ for (const file of ['src/components/cart/CheckoutLegalLine.tsx', 'src/components
   assert.doesNotMatch(read(file), /defaultChecked|checked=\{ ?true ?\}|termsAccepted|privacyAcknowledged/, file + ': no preselected legal consent');
 assert.doesNotMatch(read('src/pages/contact.tsx'), /For questions, changes, documents, and follow-ups\./, 'No unsolicited Contact subtitle');
 assert.ok(has(cart, "else if ( recorded.kind === 'profile-required' ) outcome = { kind: 'PROFILE_REQUIRED' };"), 'Profile refusal returns to the existing owned profile editor');
-for (const surface of ['src/pages/auth.tsx', 'src/components/public/AuthCustomerProfileReview.tsx', 'src/components/public/AppointmentPlanner.tsx', 'src/components/cart/CartPage.tsx']) {
+for (const surface of ['src/pages/auth.tsx', 'src/components/public/AuthCustomerProfileReview.tsx', 'src/components/cart/CartPage.tsx']) {
   assert.doesNotMatch(read(surface), /PrivacyNotice|data-legal-privacy-notice|We use these details/, 'No added privacy-notice paragraph: ' + surface);
 }
 // OpenAI Pixel re-enabled on owner decision (overrides #3443). It must stay on tracked routes only,

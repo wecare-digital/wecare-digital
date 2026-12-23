@@ -15,15 +15,12 @@ What it does, in order:
    `wecare-docs-scraper-image-build` project when its source or lambda_utils
    changed since the live image's commit, then the function is pointed at the
    new digest.
-4. wecare-arogya-booking (CloudFormation): when the built zip differs from the
-   live CodeSha256, a change set is created and executed ONLY if it modifies
-   nothing but the Function's Code/Runtime. Anything else is left for a human.
-5. Backend package staging (scripts/stage_backend_packages.py): the reviewed
-   shop-checkout, Arogya, customer-auth, Nano Climate and security-runtime packages
+4. Backend package staging (scripts/stage_backend_packages.py): the reviewed
+   shop-checkout, customer-auth, Nano Climate and security-runtime packages
    are built and staged under customer-commerce/<name>-release/<sha>/ in the CDK
    assets bucket. This used to run inside the Amplify site build; it lives here so
    any site host (classic Amplify or Gen 3) builds only the site.
-6. One SNS email summarising what changed, what failed, and what is behind.
+5. One SNS email summarising what changed, what failed, and what is behind.
 
 Usage: python scripts/auto_release.py --commit <sha> [--reason TEXT] [--dry-run]
 Exit code 1 when any step failed.
@@ -36,7 +33,6 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -62,8 +58,6 @@ DOCS_FUNCTION = "wecare-docs-scraper"
 DOCS_PROJECT = "wecare-docs-scraper-image-build"
 DOCS_REPO = "wecare-docs-scraper"
 DOCS_PATHS = ("amplify/functions/operations/docs-scraper", "amplify/functions/shared/lambda_utils")
-AROGYA_STACK = "wecare-arogya-booking"
-AROGYA_FUNCTION = "wecare-arogya-booking"
 WATCH_SECONDS = 300  # runtime and integrity watch after a payment release
 PAYMENT_INTEGRITY_METRICS = (
     "PaymentPaidStateIncomplete", "PaymentOrderCompletedBlocked", "PaymentOrderStatusUncertain",
@@ -559,68 +553,6 @@ def stage_backend_packages(commit: str, dry_run: bool) -> None:
         raise RuntimeError("backend package staging failed: " + (proc.stderr or proc.stdout)[-500:])
     if not dry_run:
         report.append(f"staged backend packages for {commit[:12]}")
-def release_arogya(dry_run: bool) -> None:
-    out = Path(tempfile.mkdtemp(prefix="arogya-"))
-    proc = run([sys.executable, "scripts/build_arogya_booking.py", "--output", str(out)])
-    if proc.returncode != 0:
-        failures.append("arogya: build_arogya_booking.py failed: " + proc.stderr[-500:])
-        return
-    manifest = json.loads((out / "manifest.json").read_text())
-    live = lam.get_function_configuration(FunctionName=AROGYA_FUNCTION)["CodeSha256"]
-    if live == manifest["codeSha256"]:
-        return
-    report.append(f"arogya-booking: live code {live[:10]} differs from {manifest['codeSha256'][:10]}")
-    if dry_run:
-        return
-    s3 = session.client("s3")
-    cfn = session.client("cloudformation")
-    s3.upload_file(str(out / "arogya-booking.zip"), manifest["s3Bucket"], manifest["s3Key"])
-    stack = cfn.describe_stacks(StackName=AROGYA_STACK)["Stacks"][0]
-    params = [{"ParameterKey": p["ParameterKey"], "ParameterValue": manifest["s3Key"]}
-              if p["ParameterKey"] == "CodeKey" else {"ParameterKey": p["ParameterKey"], "UsePreviousValue": True}
-              for p in stack["Parameters"]]
-    name = f"auto-{manifest['sha256'][:12]}-{int(time.time())}"
-    cfn.create_change_set(StackName=AROGYA_STACK, ChangeSetName=name, ChangeSetType="UPDATE",
-                          TemplateBody=(out / "arogya-booking.json").read_text(), Parameters=params,
-                          Capabilities=["CAPABILITY_NAMED_IAM"])
-    try:
-        cfn.get_waiter("change_set_create_complete").wait(StackName=AROGYA_STACK, ChangeSetName=name)
-    except Exception as exc:  # noqa: BLE001 - reported, change set removed below
-        failures.append(f"arogya: change set failed: {exc}")
-        cfn.delete_change_set(StackName=AROGYA_STACK, ChangeSetName=name)
-        return
-    changes = cfn.describe_change_set(StackName=AROGYA_STACK, ChangeSetName=name)["Changes"]
-    safe = all(
-        c["ResourceChange"]["Action"] == "Modify"
-        and c["ResourceChange"]["LogicalResourceId"] == "Function"
-        and c["ResourceChange"].get("Replacement") == "False"
-        and all(d["Target"].get("Name") in ("Code", "Runtime") for d in c["ResourceChange"].get("Details", []))
-        for c in changes)
-    if not changes or not safe:
-        summary = [(c["ResourceChange"]["LogicalResourceId"], c["ResourceChange"]["Action"]) for c in changes]
-        failures.append(f"arogya: change set {name} touches more than Function code ({summary}); left for manual review")
-        return
-    cfn.execute_change_set(StackName=AROGYA_STACK, ChangeSetName=name)
-    cfn.get_waiter("stack_update_complete").wait(StackName=AROGYA_STACK, WaiterConfig={"Delay": 15, "MaxAttempts": 80})
-    if lam.get_function_configuration(FunctionName=AROGYA_FUNCTION)["CodeSha256"] != manifest["codeSha256"]:
-        failures.append("arogya: live CodeSha256 does not match the manifest after update")
-        return
-    url = next((o["OutputValue"] for o in stack.get("Outputs", []) if o["OutputKey"] == "FunctionUrl"), None)
-    status = None
-    if url:
-        try:
-            urllib.request.urlopen(urllib.request.Request(url, data=b"{}", method="POST",
-                                                          headers={"Content-Type": "application/json"}), timeout=15)
-            status = 200
-        except urllib.error.HTTPError as exc:
-            status = exc.code
-        except OSError:
-            status = "unreachable"
-    report.append(f"arogya-booking: deployed {manifest['codeSha256'][:10]} (unauthenticated POST -> {status}, expected 401)")
-    if status != 401:
-        failures.append(f"arogya: probe returned {status}, expected 401")
-
-
 def notify(commit: str, reason: str, dry_run: bool) -> None:
     body = "\n".join([f"Commit: {commit}", f"Trigger: {reason}", f"Dry run: {dry_run}", "",
                       *(report or ["Everything is current; nothing deployed."]),
@@ -704,7 +636,7 @@ def main() -> int:
 
     for step in (lambda: stage_backend_packages(args.commit, args.dry_run),
                  lambda: release_zip_fleet(args.dry_run), lambda: release_payment(args.dry_run),
-                 lambda: release_docs_scraper(args.commit, args.dry_run), lambda: release_arogya(args.dry_run),
+                 lambda: release_docs_scraper(args.commit, args.dry_run),
                  lambda: record_express49_package_evidence(args.commit),
                  check_catalogue_slug_parity):
         try:

@@ -19,16 +19,16 @@ class AmplifyRevisionTests(unittest.TestCase):
     def test_site_build_does_not_stage_backend_packages(self):
         spec = (ROOT / "scripts/gen3_build.sh").read_text()
         for gone in ("stage_shop_checkout_packages", "stage_customer_auth_package", "stage_nano_climate_package",
-                     "stage_security_runtime_packages", "build_arogya_booking", "SHOP_RELEASE_COMMIT"):
+                     "stage_security_runtime_packages", "SHOP_RELEASE_COMMIT"):
             self.assertNotIn(gone, spec)
         self.assertFalse((ROOT / "amplify.yml").exists(), "classic amplify.yml was removed with the classic app")
         release = (ROOT / "scripts/auto_release.py").read_text()
         self.assertIn("scripts/stage_backend_packages.py", release)
         stager = (ROOT / "scripts/stage_backend_packages.py").read_text()
-        for script in ("stage_shop_checkout_packages.py", "build_arogya_booking.py", "stage_customer_auth_package.py",
+        for script in ("stage_shop_checkout_packages.py", "stage_customer_auth_package.py",
                        "stage_nano_climate_package.py", "stage_security_runtime_packages.py"):
             self.assertIn(script, stager)
-        for prefix in ("shop-checkout-release", "arogya-booking-release", "customer-auth-release",
+        for prefix in ("shop-checkout-release", "customer-auth-release",
                        "nano-climate-release", "security-runtime-release"):
             self.assertIn(prefix, stager)
 
