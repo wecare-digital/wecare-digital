@@ -240,8 +240,13 @@ class Gateway:
 
 # ---- HTTP ------------------------------------------------------------------
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse redirects: a 3xx could move a credentialed request off the intended host."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+_OPENER = urllib.request.build_opener(_NoRedirect)
 class Http:
-    """Thin urllib transport returning (status, parsed-json-or-None). Replace in tests."""
+    """Thin urllib transport returning (status, parsed-json-or-None). HTTPS only, no redirects. Replace in tests."""
 
     def request(self, method: str, url: str, headers: Optional[Dict[str, str]] = None,
                 json_body: Any = None, form: Optional[Dict[str, str]] = None,
@@ -259,7 +264,7 @@ class Http:
             hdrs.setdefault("Content-Type", "application/x-www-form-urlencoded")
         req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - https enforced above
+            with _OPENER.open(req, timeout=timeout) as resp:  # noqa: S310 - https enforced above
                 status, raw = resp.status, resp.read(MAX_RESPONSE_BYTES + 1)
         except urllib.error.HTTPError as e:
             status, raw = e.code, e.read(MAX_RESPONSE_BYTES + 1)

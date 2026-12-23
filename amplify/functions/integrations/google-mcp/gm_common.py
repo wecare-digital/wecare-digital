@@ -7,6 +7,7 @@ import os
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from urllib.parse import parse_qs
 
@@ -68,15 +69,29 @@ def owner_emails():
 _FORBIDDEN_URI_CHARS = ("..", "?", "#", "\\", "%", "@")
 
 
+# RFC 8252 section 7.3 loopback redirect for native/CLI MCP clients (Claude Code, MCP Inspector,
+# VS Code, SDK scripts). Literal loopback hosts only, explicit port, plain path. Off unless the
+# allowlist contains the token below, so the ChatGPT-only default is unchanged.
+LOOPBACK_TOKEN = "loopback"
+LOOPBACK_RE = re.compile(r"http://(?:127\.0\.0\.1|localhost|\[::1\]):(?P<port>[1-9][0-9]{0,4})(?:/[A-Za-z0-9._~-]*)*", re.ASCII)
+def _loopback_ok(uri):
+    m = LOOPBACK_RE.fullmatch(uri)
+    return bool(m) and 1024 <= int(m.group("port")) <= 65535
 def redirect_allowed(uri):
-    """Exact match against the allowlist; `{id}` entries must fully match one path segment."""
-    if not isinstance(uri, str) or not uri.startswith("https://") or len(uri) > 512:
+    """Exact match against the allowlist; `{id}` entries must fully match one path segment.
+    The `loopback` entry admits RFC 8252 loopback redirects (see LOOPBACK_RE)."""
+    if not isinstance(uri, str) or len(uri) > 512:
         return False
     if any(ch in uri for ch in _FORBIDDEN_URI_CHARS):
         return False
     if any(ord(ch) <= 32 or ord(ch) == 127 for ch in uri):
         return False
-    for entry in csv_env("ALLOWED_CLIENT_REDIRECTS", DEFAULT_REDIRECTS):
+    entries = csv_env("ALLOWED_CLIENT_REDIRECTS", DEFAULT_REDIRECTS)
+    if uri.startswith("http://"):
+        return LOOPBACK_TOKEN in entries and _loopback_ok(uri)
+    if not uri.startswith("https://"):
+        return False
+    for entry in entries:
         if entry.endswith(ID_PLACEHOLDER):
             pattern = re.escape(entry[:-len(ID_PLACEHOLDER)]) + ID_SEGMENT
             if re.fullmatch(pattern, uri, re.ASCII):
@@ -97,11 +112,19 @@ def owner_hash(email):
     return sha256_hex((email or "").lower())[:12]
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse every redirect. Google API calls never need one, and following one could carry the
+    request (and its Authorization header) to a host nobody chose. A 3xx surfaces as its status."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+_OPENER = urllib.request.build_opener(_NoRedirect)
 def http_request(method, url, headers=None, body=None, timeout=10):
-    """Single outbound HTTP function (stubbed in tests). Returns (status, bytes)."""
+    """Single outbound HTTP function (stubbed in tests). Returns (status, bytes). HTTPS only, no redirects."""
+    if urllib.parse.urlparse(url).scheme != "https":
+        raise ValueError("https required")
     req = urllib.request.Request(url, data=body, method=method, headers=headers or {})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 - https only
+        with _OPENER.open(req, timeout=timeout) as r:  # noqa: S310 - https enforced above
             return r.status, r.read(MAX_HTTP_RESPONSE)
     except urllib.error.HTTPError as e:
         return e.code, e.read(MAX_HTTP_RESPONSE)
