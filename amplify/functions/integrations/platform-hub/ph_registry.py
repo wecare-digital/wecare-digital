@@ -55,7 +55,7 @@ DESCRIPTORS = (
                next_step="Owner OAuth sign-in pending; budget/campaign mutations need a BUDGET-risk tool and approval."),
     # ---- priority 3: not yet built -------------------------------------------------
     Descriptor("bing-webmaster", "Bing Webmaster Tools API", "Microsoft", 3, "API key from Secrets Manager",
-               secrets=(("wecare/bing/api", ("api_key",)),), implemented=True, required_tests=("get_user_sites", "url_submission_quota", "sitemaps"),
+               secrets=(("wecare/bing/api", ("api_key",)),), implemented=True, required_tests=("get_user_sites", "verified_site", "url_submission_quota", "sitemaps"),
                operational_path="production",
                next_step="Read-only tools exist (sites, crawl stats, quota, sitemaps). Not mounted in the owner MCP: its role cannot read wecare/bing/api."),
     Descriptor("indexnow", "IndexNow", "Microsoft", 3, "Key file hosted on the site (+ secret wecare/indexnow)", implemented=True,
@@ -84,7 +84,7 @@ DESCRIPTORS = (
                required_tests=("geocode",), next_step="Probe only. Restrict the key to the Maps APIs and server IPs/referrers in Cloud Console."),
     Descriptor("schema-seo", "Schema.org / JSON-LD audit", "SEO", 2, "none (public HTTP, allowlisted host)", implemented=True,
                operational_path="production", required_tests=("audit_home", "no_schema_errors_home"),
-               next_step="Mounted in the owner MCP as schema_audit_url. Sitemap/canonical/indexing audit and JSON-LD generation not built."),
+               next_step="Mounted in the owner MCP: schema_audit_url, seo_site_audit (robots, sitemap, canonical), seo_jsonld_audit_sitemap (N <= 25). JSON-LD generation not built."),
     Descriptor("google-pagespeed", "PageSpeed Insights / Core Web Vitals", "SEO", 3, "Restricted Google API key",
                secrets=(("wecare/google/cloud", ("api_key",)),), implemented=True, required_tests=("run_pagespeed",),
                next_step="Lab data works. CrUX field data returns NOT_FOUND for the origin (too little Chrome traffic), so field CWV are unavailable."),

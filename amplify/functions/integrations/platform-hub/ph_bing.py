@@ -31,6 +31,18 @@ def site_host(value) -> Optional[str]:
     host = (urllib.parse.urlparse(v).hostname or "").rstrip(".")
     host = host[4:] if host.startswith("www.") else host
     return host if host in {h.replace("www.", "", 1) for h in HOSTS} else None
+_MS_DATE = re.compile(r"^/Date\((-?\d+)(?:[+-]\d{4})?\)/$")
+def _clean(o):
+    """Bing returns .NET dates as '/Date(ms)/' and a '__type' marker; turn dates into ISO-8601 and drop the marker."""
+    if isinstance(o, dict):
+        return {k: _clean(v) for k, v in o.items() if k != "__type"}
+    if isinstance(o, list):
+        return [_clean(v) for v in o]
+    m = _MS_DATE.match(o) if isinstance(o, str) else None
+    if m:
+        import datetime
+        return datetime.datetime.fromtimestamp(int(m.group(1)) / 1000, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return o
 class BingAdapter:
     def __init__(self, webmaster_key_fn, indexnow_key_fn=None, http: Optional[core.Http] = None, site_url_fn=None):
         self._wk, self._ik, self.http = webmaster_key_fn, indexnow_key_fn or (lambda: ""), http or core.Http()

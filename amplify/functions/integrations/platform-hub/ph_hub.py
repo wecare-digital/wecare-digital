@@ -18,6 +18,7 @@ import ph_gtm
 import ph_openai_ads
 import ph_razorpay
 import ph_schema
+import ph_seo
 from ph_core import Gateway, HubError
 
 MAX_RESULT_CHARS = 100_000
@@ -90,6 +91,8 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
         for t in ph_gtm.GtmWriter(writer_tokens, http, containers).tools():
             gw.register(t)
     for t in ph_schema.SchemaAdapter(site_fetch).tools():  # read-only, no credentials
+        gw.register(t)
+    for t in ph_seo.SeoAdapter().tools():  # read-only public GETs on the allow-listed site hosts
         gw.register(t)
     if analytics is not None:
         for t in analytics.tools():

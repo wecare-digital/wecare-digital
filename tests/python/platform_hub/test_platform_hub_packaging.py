@@ -9,7 +9,7 @@ SPEC = importlib.util.spec_from_file_location("pkg", ROOT / "scripts" / "package
 pkg = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(pkg)
 
-HUB_MODULES = {"ph_bing.py", "ph_meta.py", "ph_core.py", "ph_google_auth.py", "ph_gtm.py", "ph_hub.py", "ph_openai_ads.py", "ph_razorpay.py", "ph_schema.py", "ph_tracking_audit.py"}
+HUB_MODULES = {"ph_bing.py", "ph_meta.py", "ph_core.py", "ph_google_auth.py", "ph_gtm.py", "ph_hub.py", "ph_openai_ads.py", "ph_razorpay.py", "ph_schema.py", "ph_seo.py", "ph_tracking_audit.py"}
 
 
 def test_zip_contains_server_and_hub_modules_flat(tmp_path):

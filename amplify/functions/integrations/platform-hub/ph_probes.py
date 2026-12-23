@@ -4,6 +4,7 @@ Every probe makes real authenticated calls and records ok/failed with a short no
 Nothing here writes to a remote service: the OpenAI probe uses the API's validate_only flag.
 """
 import subprocess
+import urllib.parse
 import time
 from typing import Any, Callable, Dict, List, Optional
 
@@ -164,20 +165,55 @@ def probe_github(ctx: ProbeContext) -> List[Evidence]:
 def probe_bing(ctx: ProbeContext) -> List[Evidence]:
     out: List[Evidence] = []
     key = (ctx.secret("wecare/bing/api") or {}).get("api_key", "")
-
-    def sites():
-        status, body = ctx.http.request("GET", "https://ssl.bing.com/webmaster/api.svc/json/GetUserSites?apikey=" + key)
+    base = "https://ssl.bing.com/webmaster/api.svc/json/"
+    def call(method, **q):
+        q["apikey"] = key
+        status, body = ctx.http.request("GET", "%s%s?%s" % (base, method, urllib.parse.urlencode(q)))
         if status != 200 or not isinstance(body, dict) or "d" not in body:
-            raise core.HubError("Bing Webmaster API HTTP %s" % status)
-        return len(body["d"])
-
+            raise core.HubError("Bing Webmaster %s HTTP %s" % (method, status))
+        return body["d"]
+    def sites():
+        return len(call("GetUserSites"))
+    def verified_site():
+        found = [x.get("Url") for x in call("GetUserSites") if isinstance(x, dict) and x.get("IsVerified")]
+        return _need(found[0] if found else None, "no verified site")
+    def quota(site):
+        q = call("GetUrlSubmissionQuota", siteUrl=site)
+        if not isinstance(q, dict) or "DailyQuota" not in q:
+            raise core.HubError("quota response has no DailyQuota")
+        return q["DailyQuota"]
+    def sitemaps(site):
+        feeds = call("GetFeeds", siteUrl=site)
+        if not isinstance(feeds, list):
+            raise core.HubError("feeds response is not a list")
+        return len(feeds)
     if not key:
         return [_ev(ctx, "bing-webmaster", "tested", False, "get_user_sites", "no api key")]
     if _run(ctx, "bing-webmaster", "get_user_sites", sites, out):
         out.append(_ev(ctx, "bing-webmaster", "authenticated", True, "", "API key accepted"))
+        # The API only answers for the exact site URL Bing stores (GetUserSites), so reuse that spelling.
+        site = _run(ctx, "bing-webmaster", "verified_site", verified_site, out)
+        if site:
+            _run(ctx, "bing-webmaster", "url_submission_quota", lambda: quota(site), out)
+            _run(ctx, "bing-webmaster", "sitemaps", lambda: sitemaps(site), out)
     return out
-
-
+def probe_schema(ctx: ProbeContext) -> List[Evidence]:
+    """Public GET of the home page through the same adapter the tool uses; no credentials."""
+    import ph_schema
+    import ph_seo
+    out: List[Evidence] = []
+    fetch = getattr(ctx, "site_fetch", None)
+    def home():
+        status, _, html = (fetch or ph_seo._default_fetch)(SITE)
+        if status != 200:
+            raise core.HubError("home page HTTP %s" % status)
+        return ph_schema.audit_html(html, SITE)
+    rep = _run(ctx, "schema-seo", "audit_home", home, out)
+    if rep is not None:
+        errs = rep["summary"]["error"]
+        out.append(_ev(ctx, "schema-seo", "tested", errs == 0, "no_schema_errors_home",
+                       "%d block(s), %d error(s)" % (rep["blocks"], errs)))
+    return out
 def probe_meta(ctx: ProbeContext) -> List[Evidence]:
     """Reuses wecare/meta-system-user-token. Meta requires appsecret_proof on server calls."""
     import hashlib
@@ -249,7 +285,7 @@ def probe_analytics(ctx: ProbeContext) -> List[Evidence]:
     return out
 PROBES: Dict[str, Callable[[ProbeContext], List[Evidence]]] = {
     "google-tag-manager": probe_gtm, "openai-ads": probe_openai, "razorpay": probe_razorpay,
-    "aws-core": probe_aws, "github": probe_github, "bing-webmaster": probe_bing, "meta-ads": probe_meta,
+    "aws-core": probe_aws, "github": probe_github, "bing-webmaster": probe_bing, "schema-seo": probe_schema, "meta-ads": probe_meta,
     "openai-platform": probe_openai_platform, "anthropic-claude": probe_anthropic,
     "aws-data-analytics": probe_analytics,
 }

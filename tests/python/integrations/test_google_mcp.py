@@ -242,7 +242,8 @@ def test_tools_list_readonly_google_and_gtm(net, table):
         "gsc_search_analytics", "ads_list_customers", "ads_search",
         "gtm_list_accounts", "gtm_list_containers", "gtm_get_container", "gtm_list_workspaces",
         "gtm_workspace_status", "gtm_list_entities", "gtm_get_entity", "gtm_list_versions",
-        "gtm_get_version", "gtm_live_version", "gtm_audit_tracking", "schema_audit_url"])
+        "gtm_get_version", "gtm_live_version", "gtm_audit_tracking", "schema_audit_url",
+        "seo_site_audit", "seo_jsonld_audit_sitemap"])
     assert all(x["annotations"]["readOnlyHint"] is True for x in tools)
 
 
