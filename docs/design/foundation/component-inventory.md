@@ -68,9 +68,9 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
   - `vl-live-air-toggle` (`NanoClimateLive`): Air/Weather tab list, legacy rollback layout only (`NEXT_PUBLIC_NANO_CLIMATE_LEGACY_MAP`). The default page uses one shared `ui/Tabs` set (Now, Forecast, History, Details) and has no Air/Weather mode.
   - `category-switch` (`BlogIndexView`): blog category navigation of links. Not a control.
   - `service-switch` (`pages/workspace/service`): navigation wrapper of section chips (now `Button`). Not a control.
-- Raw checkboxes: all inputs now use `ui/Checkbox` (or `ui/ConsentField`). The 2 ratchet matches left are CSS selector strings, not inputs: `WorkspaceShell.tsx` (`:not([type="checkbox"])`) and `workspace/channels/Sms.tsx` (`.checkbox-label input[type="checkbox"]`). Radios use `ui/Radio`.
+- Raw checkboxes: all inputs now use `ui/Checkbox` (or `ui/ConsentField`). The ratchet match left is a CSS selector string, not an input: `workspace/channels/Sms.tsx` (`.checkbox-label input[type="checkbox"]`). Radios use `ui/Radio`.
 - Typography roles: owned by `tokens.css`. Page-local re-declarations of the enlarged body, form and CTA sizes were removed from `PublicPageFoundation`, `HomeMobilePilotStyles`, `ClosingBand`, `pages/index.tsx` and `ProductPage`. Nano Climate and compare inputs read `--public-mobile-form-font-size`.
-- Raw `<button>`: 15 left, listed below with the reason. Everything else moved to `Button`, `IconButton`, `Tabs` or `Switch`; 63 structural controls use `Button variant="bare"` (listed below). After the rebase on `wecare.digital` (#3147, #3148, #3149 merged) the 12 buttons formerly owned by #3147 are gone: `GetPage`, `WebsiteNonpaymentJourney`, `AppointmentPlanner` and the Elsewhere Checkout action arrived as `Button` from #3147, `PillButton` became a `Button`/`ActionLink` adapter, and this branch moved the Elsewhere travel tabs and preference chips and the Drop Docs preview Remove action.
+- Raw `<button>`: 15 left, listed below with the reason. Everything else moved to `Button`, `IconButton`, `Tabs` or `Switch`; 63 structural controls use `Button variant="bare"` (listed below). After the rebase on `wecare.digital` (#3147, #3148, #3149 merged) the 12 buttons formerly owned by #3147 are gone: `GetPage`, `AppointmentPlanner` and the Elsewhere Checkout action arrived as `Button` from #3147, `PillButton` became a `Button`/`ActionLink` adapter (since removed), and this branch moved the Elsewhere travel tabs and preference chips and the Drop Docs preview Remove action.
 - The checkout status local spinner was removed in #3126. Re-measure the complete tree before lowering remaining legacy ceilings.
 
 
@@ -101,19 +101,14 @@ Earlier Chromium screenshots were rendered from a temporary fixture page using t
 | `src/components/ElsewhereTravelAssistant.tsx` | 1 | Travel preference chips (multi-select `aria-pressed`, shared `data-public-choice="pill"` selection role). Travel tabs now use the V14 shared shelf and the `ui/Tabs` roving focus implementation. |
 | `src/components/PublicSelectionControls.tsx` | 1 | Shared public segmented control options (`data-public-choice` selection role owns the look) |
 | `src/components/orders/OrderActionsMenu.tsx` | 3 | Menu item rows |
-| `src/components/SettingsGear.tsx` | 2 | Menu link rows |
 | `src/components/PublicSearchDropdown.tsx` | 2 | Listbox trigger and role=option rows |
 | `src/components/SupportWidget.tsx` | 2 | Language panel trigger and role=option rows |
 | `src/pages/auth.tsx` | 2 | Country listbox trigger and role=option rows (auth calls unchanged) |
 | `src/components/TemplateSender.tsx` | 1 | Place autocomplete option row |
 | `src/components/RotatingPill.tsx` | 1 | Headline animation pause overlay (a11y motion control) |
-| `src/components/WorkspaceShell.tsx` | 1 | Profile scrim (tabIndex -1 overlay) |
 | `src/components/NanoClimate*.tsx` | 7 | Specialist scientific controls (units in two places, pollutant info, Air/Weather choices). The location copy action, session alert toggle and compare retry moved to `IconButton` and `Button` |
-| `src/pages/workspace/engage/inbox/index.tsx` | 5 | Conversation rows, template and quick-reply rows, emoji grid cells, unlabelled media remove glyph (`✕`). The original markup (baseline 0ef924902) has no aria-label or title, so an `IconButton` would need a new accessible name; documented bare |
 | `src/components/workspace/channels/Sms.tsx`, `Voice.tsx` | 2 | Unlabelled recipient tag remove glyph. The original markup has no aria-label or title, so it stays bare until an accessible name is approved |
 | `src/components/workspace/customers/ManageData.tsx` | 2 | Whole customer rows |
-| `src/pages/workspace/communications/index.tsx` | 2 | Manage rows |
-| `src/pages/workspace/customers/index.tsx` | 1 | Tag menu option rows |
 | `src/components/ws/customers/CustomerList.tsx` | 2 | Whole customer row, stat card |
 | `src/components/ws/customers/CustomerActionsSheet.tsx` | 1 | Field rows (label and value) |
 | `src/components/ws/inbox/InboxView.tsx` | 1 | Conversation rows |
@@ -125,7 +120,6 @@ Earlier Chromium screenshots were rendered from a temporary fixture page using t
 | `src/components/workspace/platform/LambdaFunctions.tsx`, `SystemArchitecture.tsx` | 4 | Category count cards and full-width function expand rows |
 | `src/components/workspace/seo/PagesManager.tsx` | 1 | Audit result row |
 | `src/components/workspace/service/VaultJourneyPreview.tsx` | 1 | Journey step cards |
-| `src/pages/workspace/task/index.tsx` | 1 | Status count cards |
 
 Styled-jsx rules: styled-jsx scopes classes only to native elements, so every migrated `Button`/`IconButton` in a file with `<style jsx>` carries `data-wcs="<file>"` and each local rule that targets it has a matching `:global([data-wcs="<file>"]...)` copy. The original rules are unchanged.
 
@@ -187,7 +181,7 @@ Nano Climate has permanent From/To labels and no visible hero SKU; the catalogue
 
 #3124–#3126 unified World time labels, Contact, policy disclosure and mobile policy text, product/appointment/checkout actions, Orders policy, map/swap controls, legal contents and travel actions; Nano Climate hero SKU removed. This follow-up covers Contact operation feedback, Vault safe contextual recovery, Green Ledger help and consent checkboxes, and shared CTA role tokens. Do not mark the remaining raw-control census, live browser acceptance, Search Console or payment/ownership end-to-end tests passed without evidence.
 
-The public layout follow-up migrates five AppointmentPlanner actions, three WebsiteNonpaymentJourney actions, two disabled Vault actions and one Travel checkout action to Button. Their native type, handlers, disabled/busy states, labels and provider/ownership boundaries are retained. Remaining native tabs, menus, specialist controls and Workspace rows are not indiscriminately restyled. Authenticated and device acceptance is still required.
+The public layout follow-up migrates five AppointmentPlanner actions, two disabled Vault actions and one Travel checkout action to Button. Their native type, handlers, disabled/busy states, labels and provider/ownership boundaries are retained. Remaining native tabs, menus, specialist controls and Workspace rows are not indiscriminately restyled. Authenticated and device acceptance is still required.
 
 ## 10 December 2026 — unified component-family review
 
@@ -202,7 +196,7 @@ The existing master gallery and foundation remain authoritative; no parallel gal
 | Feedback, validation, read-only and disabled | FieldFeedback, FieldFeedbackFrame, ContextualFeedback, ActionFeedbackNotice, PublicNotice | Keep the approved state components and actual messages; label tokens shared, no fake validation or success. |
 | Actions and selection | Button, IconButton, ActionLink, ActionDisclosure, ActionGlyph, Tabs, Switch, Checkbox, Radio, ConsentField | Already shared; preserve approved V6-V8 and Checkout reversed pair. |
 | Overlays | Modal, Popover, InfoTooltip | Already shared; preserve V9 dialog layouts, role, focus and dismissal; calendar/colour panel improvements only in this batch. |
-| Data and navigation | Table, PolicyTable, Pagination, Breadcrumbs, Header, Footer, WorkspaceShell, WsShell | Already shared foundations; preserve sorting, responsive data layouts, menu destinations, approved dock/navigation exceptions. |
+| Data and navigation | Table, PolicyTable, Pagination, Breadcrumbs, Header, Footer, WsShell | Already shared foundations; preserve sorting, responsive data layouts, menu destinations, approved dock/navigation exceptions. |
 | Cards, badges and dashboards | ShopListingView, ProductPage, ProductBuyBox, BlogIndexView, WorkspaceMetricGrid, WorkspaceDataRegion, wa/badges | Preserve the approved five-colour shop, distinct report/status/quality colours and role-specific data surfaces. Local composite card and badge census remains. |
 | Loading and progress | EmptyState, DataLoading, Spinner, Skeleton, PublicProgressIndicator, PublicProgressSlider | Shared; retain loading, progress and empty/error semantics, scientific scales and motion. |
 | Specialist and service journeys | Nano Climate, Green Ledger, ElsewhereTravelAssistant, WorkflowTerminal, Checkout, Orders, Vault, AppointmentPlanner, Workspace messaging and payments | Use existing primitives for ordinary controls. Preserve scientific controls, provider UX, protected actions and layouts. Audit remaining local controls and authenticated routes before declaring complete. |

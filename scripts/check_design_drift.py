@@ -157,7 +157,6 @@ PUBLIC_TOKEN_CONSUMERS = {
     SRC / "components/public/PolicyDetails.tsx": ("--public-hairline", "--public-brand-green"),
     SRC / "components/ui/PolicyTable.tsx": ("--public-body-size",),
     SRC / "components/public/PublicPolicyDetails.tsx": ("--public-content-max", "--public-responsive-gutter", "--public-page-bottom"),
-    SRC / "components/PillButton.tsx": ("--public-cta-height", "--public-brand-green", "--public-brand-lime"),
     SRC / "components/ProductPage.tsx": ("--public-section-size", "--public-body-size", "--public-card-size", "--public-cta-height"),
     SRC / "components/ProductBlogPanel.tsx": ("--public-body-size", "--public-feature-heading-size"),
     SRC / "components/LegalDocument.tsx": ("--public-section-size", "--public-body-size", "--public-feature-heading-size", "--public-muted"),
@@ -187,7 +186,6 @@ PUBLIC_TOKEN_CONSUMERS = {
     # ProductBuyBox delegates the compact purchase action to CheckoutAction.
     SRC / "components/ProductBuyBox.tsx": ("--public-card-size",),
     SRC / "components/PublicShare.tsx": ("--public-brand-green", "--public-hairline"),
-    SRC / "components/Pager.tsx": ("--public-brand-green", "--public-hairline"),
     # Dynamic shop pages delegate the compact paid action to CheckoutAction; the page
     # itself owns body/card typography, not the shared action's geometry.
     SRC / "pages/shop/[slug].tsx": ("--public-body-size", "--public-card-size"),

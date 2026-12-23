@@ -55,11 +55,11 @@ No Scope 1 fuel factor was registered. The CEA guide uses IPCC 2006 Guidelines d
 - Owner decision on which of Average, OM, BM or CM applies, plus the method id and version (`ACM0002` and Grid Tool 7.0 as named by CEA).
 - Confirmed validity window for FY 2025-26 and a decision on how later versions supersede it.
 - A second reviewer's sign-off against the workbook cell (sheet `Results`, FY 2025-26 column) and the guide table (Table S, Table 4).
-- Then add the entry to `src/lib/greenLedger/registry/bundle.json`, regenerate the bundle hash, and add a test for the first real entry. The no-`SYN-` build check stays in force.
+- Then add the entry to `src/lib/mattercount/registry/bundle.json`, regenerate the bundle hash, and add a test for the first real entry. The no-`SYN-` build check stays in force.
 
 ## Calculator change in this stage
 
-`src/components/greenLedger/EnergyCalculator.tsx` now passes `BLANK_EMISSIONS_CONTEXT` (all four fields empty, defined in `src/lib/greenLedger/emissions.ts`). With the production bundle, the result is unchanged: UNKNOWN with `NO_AUTHORISED_FACTOR`. When a factor exists for an energy type, the page shows UNKNOWN with `EMISSIONS_CONTEXT_MISSING` and a message that names each missing item (`emissions_context.geography`, `emissions_context.method_id`, `emissions_context.method_version`, `emissions_context.gwp_basis`, and `project.activity_period` when absent). The page has no input fields for these yet. Adding them is a follow-up that needs the method and geography decisions above.
+`src/components/mattercount/EnergyCalculator.tsx` now passes `BLANK_EMISSIONS_CONTEXT` (all four fields empty, defined in `src/lib/mattercount/emissions.ts`). With the production bundle, the result is unchanged: UNKNOWN with `NO_AUTHORISED_FACTOR`. When a factor exists for an energy type, the page shows UNKNOWN with `EMISSIONS_CONTEXT_MISSING` and a message that names each missing item (`emissions_context.geography`, `emissions_context.method_id`, `emissions_context.method_version`, `emissions_context.gwp_basis`, and `project.activity_period` when absent). The page has no input fields for these yet. Adding them is a follow-up that needs the method and geography decisions above.
 
 ## Decision (2026-11-30)
 

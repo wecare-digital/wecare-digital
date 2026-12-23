@@ -45,8 +45,6 @@ assert.doesNotMatch(dropDocs + requestJourney, /readLegalAcceptance|recordLegalA
 // There is no standalone Terms step: acceptance is recorded only by the pay click, after the
 // server's refusal, on every paid journey. The unreachable LegalAcceptanceStep is gone.
 assert.ok(!fs.existsSync('src/components/LegalAcceptanceStep.tsx'), 'Standalone LegalAcceptanceStep is removed');
-const nonpayment = read('src/components/orders/WebsiteNonpaymentJourney.tsx');
-assert.doesNotMatch(nonpayment, /LegalAcceptanceStep|'legal'|LEGAL_ACCEPTANCE_REQUIRED/, 'Non-payment journeys have no legal phase');
 const application = read('src/components/orders/RequestApplication.tsx');
 assert.ok(has(requestForm, '<CheckoutLegalLine') && has(application, '<CheckoutLegalLine'), 'Paid requests and Request application show the line beside pay');
 assert.ok(has(cart, 'By paying, you agree to the'), 'Cart states the line beside Checkout');
