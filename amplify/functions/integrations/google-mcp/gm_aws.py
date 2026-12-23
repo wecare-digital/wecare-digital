@@ -85,9 +85,9 @@ def mark_used(pk):
     try:
         table().update_item(
             Key={"pk": pk},
-            UpdateExpression="SET used = :t",
+            UpdateExpression="SET used = :t, usedAt = :at",
             ConditionExpression="attribute_exists(pk) AND used = :f",
-            ExpressionAttributeValues={":t": True, ":f": False},
+            ExpressionAttributeValues={":t": True, ":f": False, ":at": c.now()},
         )
         return True
     except Exception as e:  # noqa: BLE001

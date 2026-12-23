@@ -9,7 +9,7 @@ Metadata:
     must:
       - Table encrypted with the dedicated CMK, PITR on, TTL on expiresAt, deletion protection on, retained on stack delete
       - Role limited to its own log group, its own table, two Secrets Manager name prefixes and the dedicated CMK
-      - CMK Encrypt/Decrypt for the role only with EncryptionContext purpose=google-refresh-token
+      - CMK Encrypt/Decrypt for the role only with EncryptionContext purpose=google-refresh-token; account root gets key administration actions only (no crypto, no CreateGrant except DynamoDB ViaService for AWS resources)
 Parameters:
   SecretsKmsKeyArn:
     Type: String
@@ -23,14 +23,53 @@ Resources:
     Properties:
       Description: wecare-google-mcp. Seals Google refresh tokens and encrypts the wecare-google-mcp table.
       EnableKeyRotation: true
+      # Why the account root is NOT given kms:*:
+      #   A root principal with kms:* delegates to IAM, so any principal in the account with an IAM
+      #   kms:Decrypt could open the sealed Google refresh tokens (the owner email in the
+      #   encryption context is guessable). Here root gets key ADMINISTRATION only. Crypto
+      #   use (Encrypt/Decrypt/GenerateDataKey/ReEncrypt) is allowed only to the role, below.
+      #   Administration still includes kms:Put* (PutKeyPolicy), so an administrator can rewrite this
+      #   policy; that is inherent to key admin and is audited in CloudTrail. kms:CreateGrant is
+      #   deliberately not in the administration list, since a grant can hand out Decrypt.
       KeyPolicy:
         Version: '2012-10-17'
         Statement:
           - Sid: AccountRootAdministration
             Effect: Allow
             Principal: {AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'}
-            Action: 'kms:*'
+            Action:
+              - kms:CreateAlias
+              - kms:Describe*
+              - kms:Enable*
+              - kms:List*
+              - kms:Put*
+              - kms:Update*
+              - kms:Revoke*
+              - kms:Disable*
+              - kms:Get*
+              - kms:Delete*
+              - kms:TagResource
+              - kms:UntagResource
+              - kms:ScheduleKeyDeletion
+              - kms:CancelKeyDeletion
             Resource: '*'
+          # DynamoDB SSE with a customer managed key: whoever creates or updates the table needs
+          # kms:CreateGrant so DynamoDB can create its own grant. Allowed to root (so IAM on the
+          # deploy principal decides who), but only when the call is made through DynamoDB in this
+          # region and the grant is for an AWS resource, so it cannot be used to grant Decrypt to a person.
+          - Sid: DynamoDbSseGrantViaDynamoDb
+            Effect: Allow
+            Principal: {AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'}
+            Action: [kms:CreateGrant, kms:DescribeKey]
+            Resource: '*'
+            Condition:
+              StringEquals:
+                kms:ViaService: !Sub 'dynamodb.${AWS::Region}.amazonaws.com'
+                kms:CallerAccount: !Ref AWS::AccountId
+              Bool:
+                kms:GrantIsForAWSResource: 'true'
+          # The role seals/opens refresh tokens directly, only with the purpose encryption context.
+          # (Principal is root + aws:PrincipalArn because the role is created after the key in this stack.)
           - Sid: RoleSealsRefreshTokensOnly
             Effect: Allow
             Principal: {AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'}
@@ -41,10 +80,11 @@ Resources:
                 aws:PrincipalArn: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/wecare-google-mcp-role'
               StringEquals:
                 kms:EncryptionContext:purpose: google-refresh-token
+          # The role reaches the table's SSE key only through DynamoDB.
           - Sid: RoleTableEncryptionViaDynamoDb
             Effect: Allow
             Principal: {AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'}
-            Action: [kms:Encrypt, kms:Decrypt, kms:GenerateDataKey, kms:ReEncryptFrom, kms:ReEncryptTo, kms:DescribeKey]
+            Action: [kms:Decrypt, kms:GenerateDataKey, kms:DescribeKey]
             Resource: '*'
             Condition:
               ArnEquals:
@@ -140,7 +180,7 @@ Resources:
                     kms:EncryptionContext:purpose: google-refresh-token
               - Sid: TableEncryptionViaDynamoDb
                 Effect: Allow
-                Action: [kms:Encrypt, kms:Decrypt, kms:GenerateDataKey, kms:ReEncryptFrom, kms:ReEncryptTo, kms:DescribeKey]
+                Action: [kms:Decrypt, kms:GenerateDataKey, kms:DescribeKey]
                 Resource: !GetAtt Key.Arn
                 Condition:
                   StringEquals:

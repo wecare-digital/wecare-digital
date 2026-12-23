@@ -181,14 +181,21 @@ def test_only_hashes_stored(net, table):
     assert "at#" + gm_common.sha256_hex(t["access_token"]) in table.items
 
 
-def test_refresh_rotation_and_reuse_revokes_family(net, table):
+def _advance(monkeypatch, seconds):
+    import time
+    real = time.time()
+    monkeypatch.setattr(gm_common, "now", lambda: int(real) + seconds)
+
+
+def test_refresh_rotation_and_reuse_revokes_family(net, table, monkeypatch):
     cid, t1 = full_flow(net)
     r = _tok({"grant_type": "refresh_token", "client_id": cid, "refresh_token": t1["refresh_token"]})
     assert r["statusCode"] == 200
     t2 = body(r)
     assert t2["refresh_token"] != t1["refresh_token"]
     assert rpc(t2["access_token"], "ping")["statusCode"] == 200
-    # reuse of rotated token
+    # reuse of rotated token after the grace window
+    _advance(monkeypatch, 31)
     r = _tok({"grant_type": "refresh_token", "client_id": cid, "refresh_token": t1["refresh_token"]})
     assert r["statusCode"] == 400
     # whole family dead: new refresh and access tokens
@@ -346,4 +353,210 @@ def test_unknown_route_404(table):
 
 
 def test_api_prefix_tolerated(table):
-    assert call("GET", "/api" + P + "/.well-known/oauth-protected-resource")["statusCode"] == 200
+    assert call("GET", P + "/.well-known/oauth-protected-resource", raw_prefix="/api")["statusCode"] == 200
+
+
+# ---- review fixes -----------------------------------------------------------
+
+STAGE_ROUTES = [
+    ("GET", P + "/.well-known/oauth-protected-resource", 200),
+    ("GET", P + "/.well-known/oauth-authorization-server", 200),
+    ("GET", P + "/.well-known/openid-configuration", 200),
+    ("POST", P + "/mcp", 401),
+    ("GET", P + "/mcp", 405),
+]
+
+
+@pytest.mark.parametrize("prefix", ["/prod", "/prod/api", "/api", "/api/prod"])
+@pytest.mark.parametrize("method,path,status", STAGE_ROUTES)
+def test_routes_with_stage_prefixed_rawpath(table, prefix, method, path, status):
+    assert call(method, path, raw_prefix=prefix)["statusCode"] == status
+
+
+def test_route_key_wins_over_rawpath_and_proxy_route_uses_rawpath(table):
+    import handler
+    ev = {"routeKey": "POST /integrations/google/mcp", "rawPath": "/prod/integrations/google/mcp",
+          "headers": {}, "requestContext": {"stage": "prod", "http": {"method": "POST"}}}
+    assert handler.lambda_handler(ev, None)["statusCode"] == 401
+    ev = {"routeKey": "OPTIONS /integrations/google/{proxy+}", "rawPath": "/prod/integrations/google/mcp",
+          "headers": {"origin": "https://chatgpt.com"}, "requestContext": {"stage": "prod", "http": {"method": "OPTIONS"}}}
+    assert handler.lambda_handler(ev, None)["statusCode"] == 204
+    ev = {"routeKey": "$default", "rawPath": "/prod/nope", "headers": {}, "requestContext": {"http": {"method": "GET"}}}
+    assert handler.lambda_handler(ev, None)["statusCode"] == 404
+
+
+def test_full_flow_through_prod_prefix(net, table, monkeypatch):
+    real_call = call
+
+    def prefixed(method, path, **kw):
+        return real_call(method, path, raw_prefix="/prod", **kw)
+    monkeypatch.setitem(full_flow.__globals__, "call", prefixed)
+    cid, t = full_flow(net)
+    assert prefixed("POST", P + "/mcp", body={"jsonrpc": "2.0", "id": 1, "method": "ping"},
+                    headers={"authorization": "Bearer " + t["access_token"]})["statusCode"] == 200
+
+
+@pytest.mark.parametrize("uri,ok", [
+    ("https://chatgpt.com/connector_platform_oauth_redirect", True),
+    ("https://chatgpt.com/connector/oauth/abc_DEF-123", True),
+    ("https://chatgpt.com/connector/oauth/" + "a" * 128, True),
+    ("https://chatgpt.com/connector/oauth/" + "a" * 129, False),
+    ("https://chatgpt.com/connector/oauth/", False),
+    ("https://chatgpt.com/connector/oauth/a/b", False),
+    ("https://chatgpt.com/connector/oauth/../../x", False),
+    ("https://chatgpt.com/connector/oauth/a?x=1", False),
+    ("https://chatgpt.com/connector/oauth/a#frag", False),
+    ("https://chatgpt.com/connector/oauth/a\\b", False),
+    ("https://chatgpt.com/connector/oauth/%2e%2e", False),
+    ("https://chatgpt.com/connector/oauth/a\n", False),
+    ("https://chatgpt.com/connector/oauth/\u0661", False),
+    ("https://chatgpt.com/connector_platform_oauth_redirect/", False),
+    ("https://chatgpt.com/connector_platform_oauth_redirect/x", False),
+    ("https://chatgpt.com@evil.example/connector/oauth/a", False),
+    ("http://chatgpt.com/connector/oauth/a", False),
+])
+def test_redirect_allowlist_strict(uri, ok):
+    assert gm_common.redirect_allowed(uri) is ok
+
+
+def test_redirect_allowlist_env_entries_are_exact(monkeypatch):
+    monkeypatch.setenv("ALLOWED_CLIENT_REDIRECTS", "https://a.example/cb,https://a.example/p/{id}")
+    assert gm_common.redirect_allowed("https://a.example/cb")
+    assert not gm_common.redirect_allowed("https://a.example/cb/x")
+    assert gm_common.redirect_allowed("https://a.example/p/x1")
+    assert not gm_common.redirect_allowed("https://chatgpt.com/connector_platform_oauth_redirect")
+
+
+def test_owner_removed_revokes_access_and_refresh(net, table, monkeypatch):
+    cid, t = full_flow(net)
+    assert rpc(t["access_token"], "ping")["statusCode"] == 200
+    monkeypatch.setenv("OWNER_EMAILS", "someone-else@example.com")
+    assert rpc(t["access_token"], "ping")["statusCode"] == 401
+    r = _tok({"grant_type": "refresh_token", "client_id": cid, "refresh_token": t["refresh_token"]})
+    assert r["statusCode"] == 400 and body(r)["error"] == "invalid_grant"
+
+
+def test_owner_removed_between_callback_and_token(net, table, monkeypatch):
+    cid = register_client()
+    gstate = qs(call("GET", P + "/oauth/authorize", query=auth_query(cid))["headers"]["Location"])["state"]
+    code = qs(call("GET", P + "/oauth/callback", query={"state": gstate, "code": "gc"})["headers"]["Location"])["code"]
+    monkeypatch.setenv("OWNER_EMAILS", "someone-else@example.com")
+    r = _tok({"grant_type": "authorization_code", "client_id": cid, "code": code,
+              "redirect_uri": REDIRECT, "code_verifier": VERIFIER})
+    assert r["statusCode"] == 400
+
+
+def test_owner_sub_pinned_and_changes_fail_closed(net, table):
+    full_flow(net)
+    assert table.items["owner#" + OWNER]["googleSub"] == "sub-owner-1"
+    before = dict(table.items["owner#" + OWNER])
+    net.userinfo = {"email": OWNER, "email_verified": True, "sub": "sub-attacker"}
+    cid = register_client()
+    gstate = qs(call("GET", P + "/oauth/authorize", query=auth_query(cid))["headers"]["Location"])["state"]
+    r = call("GET", P + "/oauth/callback", query={"state": gstate, "code": "gc"})
+    assert r["statusCode"] == 403
+    assert table.items["owner#" + OWNER] == before
+    assert not any(k.startswith("code#") for k in table.items)
+
+
+def test_callback_requires_sub(net, table):
+    net.userinfo = {"email": OWNER, "email_verified": True}
+    cid = register_client()
+    gstate = qs(call("GET", P + "/oauth/authorize", query=auth_query(cid))["headers"]["Location"])["state"]
+    assert call("GET", P + "/oauth/callback", query={"state": gstate, "code": "gc"})["statusCode"] == 403
+    assert "owner#" + OWNER not in table.items
+
+
+def test_grant_has_absolute_30_day_lifetime(net, table, monkeypatch):
+    import time
+    real = int(time.time())
+    cid, t = full_flow(net)
+    # Refresh repeatedly, 20 days apart: the second refresh lands after day 30 of the family.
+    _advance(monkeypatch, 20 * 86400)
+    r = _tok({"grant_type": "refresh_token", "client_id": cid, "refresh_token": t["refresh_token"]})
+    assert r["statusCode"] == 200
+    t2 = body(r)
+    rt_item = table.items["rt#" + gm_common.sha256_hex(t2["refresh_token"])]
+    assert rt_item["expiresAt"] <= real + 30 * 86400 + 5  # capped at family end, not now+30d
+    _advance(monkeypatch, 31 * 86400)
+    assert _tok({"grant_type": "refresh_token", "client_id": cid,
+                 "refresh_token": t2["refresh_token"]})["statusCode"] == 400
+    assert rpc(t2["access_token"], "ping")["statusCode"] == 401
+
+
+def test_refresh_reuse_inside_grace_does_not_revoke_family(net, table, monkeypatch):
+    cid, t1 = full_flow(net)
+    t2 = body(_tok({"grant_type": "refresh_token", "client_id": cid, "refresh_token": t1["refresh_token"]}))
+    r = _tok({"grant_type": "refresh_token", "client_id": cid, "refresh_token": t1["refresh_token"]})
+    assert r["statusCode"] == 400 and body(r)["error"] == "invalid_grant"
+    assert not any(k.startswith("family#") and v.get("revoked") for k, v in table.items.items())
+    assert rpc(t2["access_token"], "ping")["statusCode"] == 200
+    assert _tok({"grant_type": "refresh_token", "client_id": cid,
+                 "refresh_token": t2["refresh_token"]})["statusCode"] == 200
+
+
+def test_refresh_reuse_after_grace_revokes_family(net, table, monkeypatch):
+    cid, t1 = full_flow(net)
+    t2 = body(_tok({"grant_type": "refresh_token", "client_id": cid, "refresh_token": t1["refresh_token"]}))
+    _advance(monkeypatch, 31)
+    assert _tok({"grant_type": "refresh_token", "client_id": cid,
+                 "refresh_token": t1["refresh_token"]})["statusCode"] == 400
+    assert rpc(t2["access_token"], "ping")["statusCode"] == 401
+
+
+def test_client_ttl_30_days_and_refreshed_at_authorize(table, monkeypatch):
+    cid = register_client()
+    rec = table.items["client#" + cid]
+    assert rec["expiresAt"] - rec["createdAt"] == 30 * 86400
+    _advance(monkeypatch, 10 * 86400)
+    call("GET", P + "/oauth/authorize", query=auth_query(cid))
+    assert table.items["client#" + cid]["expiresAt"] >= rec["createdAt"] + 10 * 86400 + 30 * 86400 - 5
+
+
+def test_dcr_caps(table):
+    uris = ["https://chatgpt.com/connector/oauth/a%d" % i for i in range(6)]
+    assert call("POST", P + "/oauth/register", body={"redirect_uris": uris})["statusCode"] == 400
+    assert call("POST", P + "/oauth/register", body={"redirect_uris": uris[:5]})["statusCode"] == 201
+    big = {"redirect_uris": [REDIRECT], "client_name": "x" * 100, "padding": "y" * 9000}
+    assert call("POST", P + "/oauth/register", body=big)["statusCode"] == 400
+
+
+@pytest.mark.parametrize("value", ["1234567890\n", "\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669\u0660"])
+def test_ads_customer_id_ascii_only(net, tok, value):
+    out = _tool(tok, "ads_search", {"customer_id": value, "query": "SELECT campaign.id FROM campaign"})
+    assert out["result"]["isError"] is True
+
+
+@pytest.mark.parametrize("args", [
+    {"property_id": "123\n", "start_date": "2024-01-01", "end_date": "2024-01-02", "metrics": ["sessions"]},
+    {"property_id": "\u0661\u0662\u0663", "start_date": "2024-01-01", "end_date": "2024-01-02", "metrics": ["sessions"]},
+    {"property_id": "123", "start_date": "2024-01-01\n", "end_date": "2024-01-02", "metrics": ["sessions"]},
+    {"property_id": "123", "start_date": "\u0662024-01-01", "end_date": "2024-01-02", "metrics": ["sessions"]},
+])
+def test_ga4_validators_ascii_and_no_trailing_newline(net, tok, args):
+    assert _tool(tok, "ga4_run_report", args)["result"]["isError"] is True
+
+
+def test_template_key_policy_root_has_admin_actions_only():
+    yaml = pytest.importorskip("yaml")
+    from pathlib import Path
+
+    class L(yaml.SafeLoader):
+        pass
+    L.add_multi_constructor("!", lambda loader, suffix, node: "<%s>" % suffix)
+    path = Path(__file__).resolve().parents[3] / "infra" / "google-mcp.yml"
+    tpl = yaml.load(path.read_text(), Loader=L)
+    stmts = tpl["Resources"]["Key"]["Properties"]["KeyPolicy"]["Statement"]
+    by_sid = {st["Sid"]: st for st in stmts}
+    admin = by_sid["AccountRootAdministration"]["Action"]
+    assert "kms:*" not in admin
+    for crypto in ("Encrypt", "Decrypt", "GenerateDataKey", "ReEncrypt", "CreateGrant"):
+        assert not any(a.startswith("kms:" + crypto) or a == "kms:*" for a in admin), crypto
+    grant = by_sid["DynamoDbSseGrantViaDynamoDb"]
+    assert "kms:CreateGrant" in grant["Action"]
+    assert grant["Condition"]["Bool"]["kms:GrantIsForAWSResource"] == "true"
+    assert "kms:ViaService" in grant["Condition"]["StringEquals"]
+    for st in stmts:  # nothing but admin/grant may name crypto actions without the role condition
+        acts = st["Action"] if isinstance(st["Action"], list) else [st["Action"]]
+        if any(a.split(":")[1].startswith(("Encrypt", "Decrypt", "GenerateDataKey", "ReEncrypt")) for a in acts):
+            assert "aws:PrincipalArn" in st["Condition"]["ArnEquals"], st["Sid"]

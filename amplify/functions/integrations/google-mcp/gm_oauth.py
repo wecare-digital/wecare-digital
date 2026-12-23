@@ -10,13 +10,15 @@ from urllib.parse import urlencode
 import gm_aws as aws
 import gm_common as c
 
-PKCE_CHALLENGE_RE = re.compile(r"^[A-Za-z0-9_-]{43}$")
-VERIFIER_RE = re.compile(r"^[A-Za-z0-9._~-]{43,128}$")
+PKCE_CHALLENGE_RE = re.compile(r"[A-Za-z0-9_-]{43}\Z")
+VERIFIER_RE = re.compile(r"[A-Za-z0-9._~-]{43,128}\Z")
 ACCESS_TTL = 3600
 REFRESH_TTL = 30 * 86400
 CODE_TTL = 300
 PENDING_TTL = 600
-CLIENT_TTL = 365 * 86400
+CLIENT_TTL = 30 * 86400          # DCR client record; refreshed whenever the client reaches /authorize
+FAMILY_MAX_LIFETIME = 30 * 86400  # ABSOLUTE cap from first issuance; refresh never extends it
+REFRESH_REUSE_GRACE = 30          # seconds: a just-rotated refresh token replayed inside this window is a retry
 
 
 def _tok():
@@ -39,6 +41,14 @@ def protected_resource_metadata():
 
 
 def authorization_server_metadata():
+    """RFC 8414 OAuth 2.0 authorization server metadata.
+
+    Also served at `.../.well-known/openid-configuration` as an ALIAS ONLY. This server is
+    not an OpenID Provider (no id_token, no jwks_uri), so the document does not claim to be
+    OIDC. MCP clients probe the OIDC well-known path when the RFC 8414 path-insertion URL
+    (outside /api, not routed here) is unavailable; the alias lets those clients find the
+    same OAuth endpoints.
+    """
     return c.respond(200, {
         "issuer": c.PUBLIC_BASE,
         "authorization_endpoint": c.PUBLIC_BASE + "/oauth/authorize",
@@ -48,12 +58,13 @@ def authorization_server_metadata():
         "grant_types_supported": ["authorization_code", "refresh_token"],
         "code_challenge_methods_supported": ["S256"],
         "token_endpoint_auth_methods_supported": ["none"],
+        "scopes_supported": c.GOOGLE_SCOPES.split(),
     }, {"Cache-Control": "public, max-age=300"})
 
 
 def register(event):
     raw = c.raw_body(event)
-    if raw is None or len(raw) > c.MAX_BODY_BYTES:
+    if raw is None or len(raw) > c.MAX_REGISTER_BYTES:
         return c.oauth_error(400, "invalid_client_metadata", "bad body")
     try:
         meta = json.loads(raw)
@@ -95,6 +106,8 @@ def authorize(event):
     if not client or redirect_uri not in (client.get("redirectUris") or []) \
             or not c.redirect_allowed(redirect_uri):
         return c.html_page(400, "Invalid request", "Unknown client or redirect URI.")
+    # Keep a client that is in active use; unused DCR records expire after CLIENT_TTL.
+    aws.put(dict(client, expiresAt=c.now() + CLIENT_TTL))
     state = q.get("state", "")
 
     def fail(code, desc):
@@ -153,6 +166,9 @@ def callback(event):
     if not isinstance(email, str) or verified is not True:
         return c.html_page(403, "Access denied", "Google account email is not verified.")
     email = email.lower()
+    sub = info.get("sub")
+    if email in c.owner_emails() and (not isinstance(sub, str) or not sub or len(sub) > 64):
+        return c.html_page(403, "Access denied", "Google account identifier is missing.")
     if email not in c.owner_emails():
         c.log_event("callback_non_owner", owner=c.owner_hash(email))
         return c.html_page(403, "Access denied", "This account is not authorized.")
@@ -160,8 +176,13 @@ def callback(event):
     if not refresh:
         return c.html_page(400, "Sign-in failed", "Google did not return offline access. Try again.")
     now = c.now()
+    existing = aws.get("owner#" + email)
+    if existing and existing.get("googleSub") and existing["googleSub"] != sub:
+        # Same email, different Google account (renamed or recycled address). Fail closed.
+        c.log_event("callback_sub_mismatch", owner=c.owner_hash(email))
+        return c.html_page(403, "Access denied", "This account is not authorized.")
     aws.put({"pk": "owner#" + email, "encryptedGoogleRefreshToken": aws.encrypt_refresh(refresh, email),
-             "scopes": sorted(granted), "updatedAt": now})
+             "googleSub": sub, "scopes": sorted(granted), "updatedAt": now})
     code = _tok()
     aws.put({"pk": "code#" + c.sha256_hex(code), "clientId": pending["clientId"],
              "redirectUri": redirect_uri, "codeChallenge": pending["codeChallenge"],
@@ -170,15 +191,24 @@ def callback(event):
     return c.redirect(_with_params(redirect_uri, code=code, state=pending["clientState"]))
 
 
-def _issue(owner, client_id, family):
+def _issue(owner, client_id, family, family_exp):
+    """Mint an access/refresh pair. Nothing outlives `family_exp` (absolute grant lifetime)."""
     now = c.now()
     at, rt = _tok(), _tok()
     aws.put({"pk": "at#" + c.sha256_hex(at), "owner": owner, "clientId": client_id,
-             "family": family, "expiresAt": now + ACCESS_TTL})
+             "family": family, "familyExp": family_exp,
+             "expiresAt": min(now + ACCESS_TTL, family_exp)})
     aws.put({"pk": "rt#" + c.sha256_hex(rt), "owner": owner, "clientId": client_id,
-             "family": family, "used": False, "expiresAt": now + REFRESH_TTL})
-    return c.respond(200, {"access_token": at, "token_type": "Bearer", "expires_in": ACCESS_TTL,
+             "family": family, "familyExp": family_exp, "used": False,
+             "expiresAt": min(now + REFRESH_TTL, family_exp)})
+    return c.respond(200, {"access_token": at, "token_type": "Bearer",
+                           "expires_in": min(ACCESS_TTL, max(family_exp - now, 1)),
                            "refresh_token": rt})
+
+
+def owner_current(owner):
+    """True only while `owner` is still in the OWNER_EMAILS allowlist (checked on every use)."""
+    return isinstance(owner, str) and owner.lower() in c.owner_emails()
 
 
 def token(event):
@@ -202,9 +232,12 @@ def _grant_code(f):
         return c.oauth_error(400, "invalid_grant")
     if not hmac.compare_digest(_s256(verifier), rec["codeChallenge"]):
         return c.oauth_error(400, "invalid_grant", "PKCE verification failed")
+    if not owner_current(rec["owner"]):
+        return c.oauth_error(400, "invalid_grant")
     family = _tok()[:24]
-    aws.put({"pk": "family#" + family, "revoked": False, "expiresAt": c.now() + REFRESH_TTL + 86400})
-    return _issue(rec["owner"], rec["clientId"], family)
+    family_exp = c.now() + FAMILY_MAX_LIFETIME
+    aws.put({"pk": "family#" + family, "revoked": False, "expiresAt": family_exp + 86400})
+    return _issue(rec["owner"], rec["clientId"], family, family_exp)
 
 
 def _grant_refresh(f):
@@ -215,13 +248,32 @@ def _grant_refresh(f):
     rec = aws.get(pk)
     if not rec or rec["clientId"] != f.get("client_id"):
         return c.oauth_error(400, "invalid_grant")
-    if aws.family_revoked(rec["family"]):
+    if aws.family_revoked(rec["family"]) or not owner_current(rec["owner"]):
         return c.oauth_error(400, "invalid_grant")
-    if rec.get("used") or not aws.mark_used(pk):
-        aws.revoke_family(rec["family"])
-        c.log_event("refresh_reuse_detected", owner=c.owner_hash(rec["owner"]))
+    family_exp = int(rec.get("familyExp", 0))
+    if family_exp <= c.now():
         return c.oauth_error(400, "invalid_grant")
-    return _issue(rec["owner"], rec["clientId"], rec["family"])
+    if rec.get("used"):
+        return _reuse(rec)
+    if not aws.mark_used(pk):
+        # Lost a race with a concurrent refresh of the same token: re-read for its timestamp.
+        return _reuse(aws.get(pk) or rec)
+    return _issue(rec["owner"], rec["clientId"], rec["family"], family_exp)
+
+
+def _reuse(rec):
+    """A rotated refresh token was presented again.
+
+    Within REFRESH_REUSE_GRACE seconds of its rotation this is a client retry (timeout, double
+    submit): answer invalid_grant but keep the family alive. Later it indicates a leaked token,
+    so the whole family is revoked.
+    """
+    used_at = rec.get("usedAt")
+    if used_at is not None and c.now() - int(used_at) <= REFRESH_REUSE_GRACE:
+        return c.oauth_error(400, "invalid_grant")
+    aws.revoke_family(rec["family"])
+    c.log_event("refresh_reuse_detected", owner=c.owner_hash(rec["owner"]))
+    return c.oauth_error(400, "invalid_grant")
 
 
 def authenticate(event):
@@ -231,5 +283,8 @@ def authenticate(event):
         return None
     rec = aws.get("at#" + c.sha256_hex(auth[7:].strip()))
     if not rec or aws.family_revoked(rec["family"]):
+        return None
+    # Re-checked on every call: removing an address from OWNER_EMAILS revokes its tokens at once.
+    if int(rec.get("familyExp", 0)) <= c.now() or not owner_current(rec["owner"]):
         return None
     return rec["owner"]

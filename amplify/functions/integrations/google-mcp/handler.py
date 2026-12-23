@@ -6,19 +6,40 @@ import gm_oauth as oauth
 PREFIX = "/integrations/google"
 
 
+def _strip_prefixes(path):
+    """Drop API Gateway's `/prod` stage and CloudFront's `/api` prefixes if present.
+
+    Same rule as lambda_utils.http_path.normalize_path (the custom domain delivers
+    rawPath="/prod/<path>"), plus `/api`, accepted in either order.
+    """
+    for _ in range(2):
+        for prefix in ("/prod", "/api"):
+            if path == prefix:
+                path = "/"
+            elif path.startswith(prefix + "/"):
+                path = path[len(prefix):]
+    return path
+
+
 def _route(event):
+    """Return (METHOD, path) for dispatch.
+
+    `routeKey` ("POST /integrations/google/mcp") is the source of truth because it is
+    independent of the stage and of any prefix. A route key whose path is a template
+    (`OPTIONS /integrations/google/{proxy+}`, `$default`) carries no concrete path, so for
+    those the normalized rawPath is used.
+    """
     http = (event.get("requestContext") or {}).get("http") or {}
-    method = (http.get("method") or "").upper()
-    path = event.get("rawPath")
     rk = event.get("routeKey") or ""
-    if (not method or not path) and " " in rk:
-        m, p = rk.split(" ", 1)
-        method, path = method or m.upper(), path or p
-    if not method and rk:
-        method = rk.split(" ")[0].upper()
-    path = path or ""
-    if path.startswith("/api/"):
-        path = path[4:]
+    method, path = "", ""
+    if " " in rk:
+        rk_method, rk_path = rk.split(" ", 1)
+        method = rk_method.upper()
+        if rk_path.startswith("/") and "{" not in rk_path:
+            path = rk_path
+    method = method or (http.get("method") or "").upper()
+    if not path:
+        path = _strip_prefixes(event.get("rawPath") or http.get("path") or "")
     if len(path) > 1:
         path = path.rstrip("/")
     return method, path

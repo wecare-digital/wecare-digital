@@ -4,6 +4,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -25,12 +26,17 @@ REQUIRED_DATA_SCOPES = (
     "https://www.googleapis.com/auth/webmasters.readonly",
     "https://www.googleapis.com/auth/adwords",
 )
+# Entries are EXACT strings, except an entry ending in `{id}`, which matches that prefix plus
+# exactly one path segment of [A-Za-z0-9_-]{1,128} (full match, never a prefix match).
+ID_PLACEHOLDER = "{id}"
+ID_SEGMENT = "[A-Za-z0-9_-]{1,128}"
 DEFAULT_REDIRECTS = (
     "https://chatgpt.com/connector_platform_oauth_redirect,"
-    "https://chatgpt.com/connector/oauth/"
+    "https://chatgpt.com/connector/oauth/{id}"
 )
 ALLOWED_ORIGINS = ("https://chatgpt.com", "https://wecare.digital")
 MAX_BODY_BYTES = 64 * 1024
+MAX_REGISTER_BYTES = 8 * 1024
 MAX_HTTP_RESPONSE = 5 * 1024 * 1024
 
 LOGGER = logging.getLogger("wecare-google-mcp")
@@ -57,12 +63,21 @@ def owner_emails():
     return {e.lower() for e in csv_env("OWNER_EMAILS")}
 
 
+_FORBIDDEN_URI_CHARS = ("..", "?", "#", "\\", "%", "@")
+
+
 def redirect_allowed(uri):
+    """Exact match against the allowlist; `{id}` entries must fully match one path segment."""
     if not isinstance(uri, str) or not uri.startswith("https://") or len(uri) > 512:
         return False
+    if any(ch in uri for ch in _FORBIDDEN_URI_CHARS):
+        return False
+    if any(ord(ch) <= 32 or ord(ch) == 127 for ch in uri):
+        return False
     for entry in csv_env("ALLOWED_CLIENT_REDIRECTS", DEFAULT_REDIRECTS):
-        if entry.endswith("/"):
-            if uri.startswith(entry):
+        if entry.endswith(ID_PLACEHOLDER):
+            pattern = re.escape(entry[:-len(ID_PLACEHOLDER)]) + ID_SEGMENT
+            if re.fullmatch(pattern, uri, re.ASCII):
                 return True
         elif uri == entry:
             return True

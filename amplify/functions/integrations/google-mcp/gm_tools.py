@@ -5,12 +5,12 @@ import re
 import gm_google as g
 
 MAX_RESULT_CHARS = 100_000
-_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_GA_DATE = re.compile(r"^(\d{4}-\d{2}-\d{2}|today|yesterday|\d{1,4}daysAgo)$")
-_FIELD = re.compile(r"^[A-Za-z][A-Za-z0-9_:]{0,79}$")
-_CUSTOMER = re.compile(r"^\d{10}$")
+_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}\Z")
+_GA_DATE = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2}|today|yesterday|[0-9]{1,4}daysAgo)\Z")
+_FIELD = re.compile(r"[A-Za-z][A-Za-z0-9_:]{0,79}\Z")
+_CUSTOMER = re.compile(r"[0-9]{10}\Z")
 _GSC_DIMS = {"date", "query", "page", "country", "device", "searchAppearance"}
-_SITE = re.compile(r"^(sc-domain:[A-Za-z0-9.-]{1,253}|https?://[^\s]{1,280})$")
+_SITE = re.compile(r"(sc-domain:[A-Za-z0-9.-]{1,253}|https?://[^\s]{1,280})\Z")
 _MUTATE = re.compile(r"\bmutate\w*\b", re.I)
 
 RO = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": True}
@@ -100,7 +100,7 @@ def validate_ga4(args):
     pid = args["property_id"]
     if isinstance(pid, str) and pid.startswith("properties/"):
         pid = pid[len("properties/"):]
-    if not isinstance(pid, str) or not re.match(r"^\d{1,20}$", pid):
+    if not isinstance(pid, str) or not re.match(r"[0-9]{1,20}\Z", pid):
         raise g.ToolError("invalid property_id")
     return {"property_id": pid,
             "start_date": _text(args, "start_date", _GA_DATE), "end_date": _text(args, "end_date", _GA_DATE),
@@ -124,7 +124,7 @@ def validate_gaql(query):
     q = query.strip()
     if not q or len(q) > 4000:
         raise g.ToolError("query must be 1..4000 characters")
-    if not re.match(r"^select\s", q, re.I):
+    if not re.match(r"select\s", q, re.I | re.ASCII):
         raise g.ToolError("query must start with SELECT")
     if ";" in q:
         raise g.ToolError("multiple statements are not allowed")

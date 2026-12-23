@@ -46,6 +46,7 @@ class FakeTable:
         if it is None or it.get("used") is not False:
             raise Cond()
         it["used"] = True
+        it["usedAt"] = kw["ExpressionAttributeValues"][":at"]
 
 
 class FakeKms:
@@ -69,7 +70,7 @@ class Net:
 
     def __init__(self):
         self.calls = []
-        self.userinfo = {"email": OWNER, "email_verified": True}
+        self.userinfo = {"email": OWNER, "email_verified": True, "sub": "sub-owner-1"}
         self.code_scope = " ".join(["openid", "email", *gm_common.REQUIRED_DATA_SCOPES])
         self.refresh_ok = True
 
@@ -110,13 +111,15 @@ def net(monkeypatch, table):
     return n
 
 
-def call(method, path, *, query=None, body=None, headers=None, form=None):
+def call(method, path, *, query=None, body=None, headers=None, form=None, raw_prefix=""):
+    """Invoke the handler. `raw_prefix` (e.g. "/prod") is put in front of rawPath only, the way
+    API Gateway delivers it behind the custom domain; routeKey stays unprefixed."""
     from urllib.parse import urlencode
     if form is not None:
         body = urlencode(form)
     elif isinstance(body, (dict, list)):
         body = json.dumps(body)
-    ev = {"rawPath": path, "routeKey": f"{method} {path}", "headers": headers or {},
+    ev = {"rawPath": raw_prefix + path, "routeKey": f"{method} {path}", "headers": headers or {},
           "queryStringParameters": query, "body": body,
           "requestContext": {"http": {"method": method}}}
     return handler.lambda_handler(ev, None)

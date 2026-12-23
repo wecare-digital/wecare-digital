@@ -18,16 +18,24 @@ Order of work (each step is skipped when its result already exists):
   2. Create the Lambda (python3.15, arm64, handler.lambda_handler) when missing. The
      package comes from deploy_all_lambdas.build_zip, so the lambda_utils closure is the
      same as a normal deploy. An existing function is NEVER reconfigured or re-uploaded
-     here; ordinary updates use `python scripts/deploy_all_lambdas.py wecare-google-mcp`.
+     here (ordinary updates use `python scripts/deploy_all_lambdas.py wecare-google-mcp`);
+     if its role, handler or runtime differs from the expected values the script exits
+     non-zero. Reserved concurrency 5 is set on the function (it is public, unauthenticated
+     and must not starve other functions).
   3. Publish a version and create the `live` alias when the alias is missing.
   4. Add one lambda:InvokeFunction permission per route for API Gateway, scoped to that
      route's exact execute-api ARN.
   5. Create the AWS_PROXY integration for the `live` alias and the routes (AuthorizationType
-     NONE: the Lambda enforces OAuth bearer authentication itself).
+     NONE: the Lambda enforces OAuth bearer authentication itself). Integrations and routes
+     are read with pagination. A route key that already exists with a different target is a
+     conflict: the script exits non-zero before changing anything and never prints "Done".
+  6. Add per-route throttling to the stage via UpdateStage with RouteSettings. UpdateStage
+     replaces the whole RouteSettings map, so the current map is read first and merged: only
+     this script's route keys are added or changed, every other key is carried over unchanged.
 
-Only this function, its alias, its own permissions, its own integration and its own route
-keys are touched. No other route, integration, function or stage setting is read for
-modification.
+Only this function (and its reserved concurrency), its alias, its own permissions, its own
+integration, its own route keys and the RouteSettings entries for those route keys are
+touched. No other route, integration or function is modified.
 
 Usage:
     python scripts/provision_google_mcp.py                                   # dry run
@@ -76,6 +84,24 @@ ROUTES = (
     "POST /integrations/google/oauth/token",
     "OPTIONS /integrations/google/{proxy+}",
 )
+RESERVED_CONCURRENCY = 5
+# Per-route throttling (requests/second, burst), applied to the stage's RouteSettings for
+# THESE route keys only. Anything else already in RouteSettings is preserved untouched.
+_TIER_REGISTER = (1.0, 2)
+_TIER_OAUTH = (2.0, 5)
+_TIER_MCP = (10.0, 20)
+ROUTE_THROTTLES = {
+    "POST /integrations/google/oauth/register": _TIER_REGISTER,
+    "GET /integrations/google/oauth/authorize": _TIER_OAUTH,
+    "GET /integrations/google/oauth/callback": _TIER_OAUTH,
+    "POST /integrations/google/oauth/token": _TIER_OAUTH,
+    "POST /integrations/google/mcp": _TIER_MCP,
+    "GET /integrations/google/mcp": _TIER_MCP,
+    "GET /integrations/google/.well-known/oauth-protected-resource": _TIER_MCP,
+    "GET /integrations/google/.well-known/oauth-authorization-server": _TIER_MCP,
+    "GET /integrations/google/.well-known/openid-configuration": _TIER_MCP,
+    "OPTIONS /integrations/google/{proxy+}": _TIER_MCP,
+}
 REQUIRED_OUTPUTS = ("RoleArn", "KeyArn", "TableName", "TableArn", "LogGroupName")
 OK_STACK_STATES = {"CREATE_COMPLETE", "UPDATE_COMPLETE", "UPDATE_ROLLBACK_COMPLETE"}
 EMAIL = re.compile(r"^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$")
@@ -93,7 +119,7 @@ def static_env(owner_emails: str) -> dict[str, str]:
         "GOOGLE_ADS_API_VERSION": "v21",
         "ALLOWED_CLIENT_REDIRECTS": (
             "https://chatgpt.com/connector_platform_oauth_redirect,"
-            "https://chatgpt.com/connector/oauth/"
+            "https://chatgpt.com/connector/oauth/{id}"
         ),
         "OWNER_EMAILS": owner_emails,
     }
@@ -183,26 +209,30 @@ def build_package() -> bytes:
     return payload
 
 
-def function_exists(lam) -> bool:
+def ensure_function(lam, plan: Plan, owner_emails: str) -> bool:
     from botocore.exceptions import ClientError
-
     try:
-        lam.get_function_configuration(FunctionName=FUNCTION_NAME)
-        return True
+        cfg = lam.get_function_configuration(FunctionName=FUNCTION_NAME)
     except ClientError as exc:
         if exc.response["Error"]["Code"] != "ResourceNotFoundException":
             raise
-        return False
-
-
-def ensure_function(lam, plan: Plan, owner_emails: str) -> bool:
-    if function_exists(lam):
-        plan.add("skip", f"function {FUNCTION_NAME} exists (not reconfigured; use deploy_all_lambdas.py for code)")
+        cfg = None
+    if cfg is not None:
+        expected = {"Role": ROLE_ARN, "Handler": HANDLER, "Runtime": RUNTIME}
+        wrong = {k: (cfg.get(k), v) for k, v in expected.items() if cfg.get(k) != v}
+        if wrong:
+            detail = "; ".join(f"{k} is {got!r}, expected {want!r}" for k, (got, want) in wrong.items())
+            raise SystemExit(f"Function {FUNCTION_NAME} exists but is not configured as expected ({detail}). "
+                             "Refusing to continue; this script does not reconfigure existing functions.")
+        plan.add("skip", f"function {FUNCTION_NAME} exists with the expected role, handler and runtime "
+                         "(not reconfigured; use deploy_all_lambdas.py for code)")
+        ensure_concurrency(lam, plan)
         return True
     payload = build_package()
     plan.add("create", f"function {FUNCTION_NAME} {RUNTIME} arm64 {HANDLER} {MEMORY}MB {TIMEOUT}s "
                        f"role {ROLE_NAME} package {len(payload)} bytes")
     if not plan.apply:
+        plan.add("create", f"reserved concurrency {RESERVED_CONCURRENCY} on {FUNCTION_NAME}")
         return False
     lam.create_function(
         FunctionName=FUNCTION_NAME,
@@ -220,7 +250,19 @@ def ensure_function(lam, plan: Plan, owner_emails: str) -> bool:
         Publish=False,
     )
     lam.get_waiter("function_active_v2").wait(FunctionName=FUNCTION_NAME)
+    ensure_concurrency(lam, plan)
     return True
+
+
+def ensure_concurrency(lam, plan: Plan) -> None:
+    current = lam.get_function_concurrency(FunctionName=FUNCTION_NAME).get("ReservedConcurrentExecutions")
+    if current == RESERVED_CONCURRENCY:
+        plan.add("skip", f"reserved concurrency already {RESERVED_CONCURRENCY}")
+        return
+    plan.add("update", f"reserved concurrency {current} -> {RESERVED_CONCURRENCY} on {FUNCTION_NAME}")
+    if plan.apply:
+        lam.put_function_concurrency(FunctionName=FUNCTION_NAME,
+                                     ReservedConcurrentExecutions=RESERVED_CONCURRENCY)
 
 
 def ensure_alias(lam, plan: Plan, exists: bool) -> bool:
@@ -277,13 +319,34 @@ def ensure_permissions(lam, plan: Plan, can_read: bool) -> None:
                     raise
 
 
-def ensure_routes(gw, plan: Plan, target_exists: bool) -> None:
+def _paged(fn, **kwargs):
+    """Collect every Item across NextToken pages of an apigatewayv2 list call."""
+    items, token = [], None
+    while True:
+        page = fn(**kwargs, **({"NextToken": token} if token else {}))
+        items.extend(page.get("Items", []))
+        token = page.get("NextToken")
+        if not token:
+            return items
+
+
+def ensure_routes(gw, plan: Plan, target_exists: bool) -> int:
+    """Create the integration and routes. Returns the number of conflicts (0 = clean)."""
     integration_id = None
     if target_exists:
-        for row in gw.get_integrations(ApiId=API_ID, MaxResults="500").get("Items", []):
+        for row in _paged(gw.get_integrations, ApiId=API_ID, MaxResults="500"):
             if row.get("IntegrationUri") == ALIAS_ARN:
                 integration_id = row["IntegrationId"]
                 break
+    existing = {r["RouteKey"]: r for r in _paged(gw.get_routes, ApiId=API_ID, MaxResults="500")}
+    target = f"integrations/{integration_id}" if integration_id else "integrations/<new>"
+    conflicts = [(r, existing[r].get("Target")) for r in ROUTES
+                 if r in existing and existing[r].get("Target") != target]
+    if conflicts:
+        # Checked before anything is created: never rewire a route this script did not create.
+        for route, other in conflicts:
+            plan.add("CONFLICT", f"route {route} exists with target {other}, expected {target}")
+        return len(conflicts)
     if integration_id:
         plan.add("skip", f"integration {integration_id} -> {ALIAS_ARN}")
     else:
@@ -297,19 +360,43 @@ def ensure_routes(gw, plan: Plan, target_exists: bool) -> None:
                 PayloadFormatVersion="2.0",
                 TimeoutInMillis=29000,
             )["IntegrationId"]
-    existing = {r["RouteKey"]: r for r in gw.get_routes(ApiId=API_ID, MaxResults="1000").get("Items", [])}
-    target = f"integrations/{integration_id}" if integration_id else "integrations/<new>"
+            target = f"integrations/{integration_id}"
     for route in ROUTES:
         if route in existing:
-            if existing[route].get("Target") != target:
-                # Never rewire a route this script did not create.
-                plan.add("WARN", f"route {route} exists with target {existing[route].get('Target')}; left unchanged")
-            else:
-                plan.add("skip", f"route {route}")
+            plan.add("skip", f"route {route}")
             continue
         plan.add("create", f"route {route} -> {target} auth NONE")
         if plan.apply:
             gw.create_route(ApiId=API_ID, RouteKey=route, Target=target, AuthorizationType="NONE")
+    return 0
+
+
+def merged_route_settings(current: dict) -> dict:
+    """Existing RouteSettings plus this script's throttles. Other keys are returned unchanged."""
+    out = {k: dict(v) for k, v in (current or {}).items()}
+    for route, (rate, burst) in ROUTE_THROTTLES.items():
+        entry = out.setdefault(route, {})
+        entry["ThrottlingRateLimit"] = rate
+        entry["ThrottlingBurstLimit"] = burst
+    return out
+
+
+def ensure_throttling(gw, plan: Plan) -> None:
+    stage = gw.get_stage(ApiId=API_ID, StageName=STAGE)
+    current = stage.get("RouteSettings") or {}
+    desired = merged_route_settings(current)
+    changed = [r for r in ROUTE_THROTTLES if desired[r] != current.get(r)]
+    kept = [k for k in current if k not in ROUTE_THROTTLES]
+    if not changed:
+        plan.add("skip", f"stage {STAGE} throttling already set for all {len(ROUTE_THROTTLES)} routes")
+        return
+    plan.add("update", f"stage {STAGE} RouteSettings: set throttling on {len(changed)} route keys, "
+                       f"preserve {len(kept)} existing keys")
+    for route in changed:
+        rate, burst = ROUTE_THROTTLES[route]
+        plan.add("  set", f"{route}: {rate:g} rps, burst {burst}")
+    if plan.apply:
+        gw.update_stage(ApiId=API_ID, StageName=STAGE, RouteSettings=desired)
 
 
 def main(argv=None) -> int:
@@ -340,7 +427,13 @@ def main(argv=None) -> int:
     exists = ensure_function(lam, plan, owner_emails or "<--owner-email required with --apply>")
     alias_ready = ensure_alias(lam, plan, exists)
     ensure_permissions(lam, plan, can_read=exists)
-    ensure_routes(gw, plan, target_exists=alias_ready)
+    conflicts = ensure_routes(gw, plan, target_exists=alias_ready)
+    if conflicts:
+        print(f"FAILED: {conflicts} route key(s) already exist with a different target. Nothing was changed "
+              "past this point. Resolve them by hand; this script never rewires routes it did not create.",
+              file=sys.stderr)
+        return 1
+    ensure_throttling(gw, plan)
     if not args.apply:
         print("Dry run complete. Nothing was changed.")
     else:
