@@ -3,25 +3,25 @@
  "region": "us-east-1",
  "account": "775261844268",
  "summary": {
-  "routes": 355,
+  "routes": 381,
   "byApi": {
    "rcjr7v32bd": 2,
-   "zllr9lrg7j": 353
+   "zllr9lrg7j": 379
   },
   "byGatewayAuth": {
    "JWT": 1,
-   "NONE": 354
+   "NONE": 380
   },
   "byClass": {
-   "PUBLIC": 38,
-   "STAFF": 290,
-   "CUSTOMER-OWNER": 15,
+   "PUBLIC": 51,
+   "STAFF": 292,
+   "CUSTOMER-OWNER": 25,
    "INTERNAL": 0,
-   "PROVIDER-SIGNED": 12
+   "PROVIDER-SIGNED": 13
   },
   "publicBreakdown": {
-   "cors-preflight": 24,
-   "anonymous": 14
+   "cors-preflight": 25,
+   "anonymous": 26
   },
   "gaps": 0,
   "gapRoutes": []
@@ -46,6 +46,7 @@
   "wecare-customer-registration": "",
   "wecare-customer-session": "",
   "wecare-customer-web-auth": "",
+  "wecare-dastavez-sonnet-Draft-updnGsllz0DD": "",
   "wecare-dlq-replay": "",
   "wecare-docs-scraper": "",
   "wecare-email-verification": "",
@@ -66,6 +67,8 @@
   "wecare-product-image-gen": "",
   "wecare-pstn-softphone": "",
   "wecare-push-notifications": "",
+  "wecare-razorpay-abandoned-checkout": "",
+  "wecare-razorpay-shipping-info": "",
   "wecare-razorpay-webhook": "",
   "wecare-rcs-dlr": "",
   "wecare-rcs-send": "",
@@ -78,6 +81,10 @@
   "wecare-sms-aws": "",
   "wecare-system-cleanup": "",
   "wecare-template-analytics": "",
+  "wecare-travel-activities": "",
+  "wecare-travel-alerts-unsubscribe": "",
+  "wecare-travel-flights": "",
+  "wecare-travel-share": "",
   "wecare-vayulok-environment": "",
   "wecare-voice-aws": "",
   "wecare-voice-cdr-read": "",
@@ -291,17 +298,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -473,7 +480,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -510,7 +517,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -547,7 +554,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/url-shortener/handler.py",
-     "line": 340,
+     "line": 354,
      "marker": "require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -725,17 +732,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 781,
+     "line": 906,
      "marker": "auth = require_auth\\(event\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 797,
+     "line": 846,
      "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 814,
+     "line": 865,
      "marker": "auth = require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -799,7 +806,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/secure-files/handler.py",
-     "line": 3641,
+     "line": 3679,
      "marker": "denied = require_auth\\(event, \"Operator\"\\)"
     }
    ]
@@ -959,7 +966,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/voice-cdr-read/handler.py",
-     "line": 129,
+     "line": 131,
      "marker": "required_role = 'Admin' if http_method in"
     }
    ]
@@ -1023,17 +1030,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -1065,7 +1072,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -1097,17 +1104,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -1139,17 +1146,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -1181,7 +1188,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -1213,17 +1220,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -1255,17 +1262,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -1297,7 +1304,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/waba-management/handler.py",
-     "line": 247,
+     "line": 245,
      "marker": "require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -1329,7 +1336,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/waba-management/handler.py",
-     "line": 247,
+     "line": 245,
      "marker": "require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -1777,12 +1784,12 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/catalog-media/handler.py",
-     "line": 63,
+     "line": 95,
      "marker": "NAME\\.fullmatch\\(name\\)"
     },
     {
      "file": "amplify/functions/ecommerce/catalog-media/handler.py",
-     "line": 52,
+     "line": 84,
      "marker": "if method != \"GET\""
     }
    ]
@@ -2307,7 +2314,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 911,
+     "line": 913,
      "marker": "_service_prices\\(origin\\)"
     }
    ]
@@ -2435,7 +2442,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -2472,7 +2479,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -2509,7 +2516,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -2546,7 +2553,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/url-shortener/handler.py",
-     "line": 340,
+     "line": 354,
      "marker": "require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -2578,7 +2585,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/url-shortener/handler.py",
-     "line": 340,
+     "line": 354,
      "marker": "require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -2882,17 +2889,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 781,
+     "line": 906,
      "marker": "auth = require_auth\\(event\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 797,
+     "line": 846,
      "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 814,
+     "line": 865,
      "marker": "auth = require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -3094,8 +3101,46 @@
    "evidence": [
     {
      "file": "amplify/functions/core/url-shortener/handler.py",
-     "line": 306,
+     "line": 312,
      "marker": "\"/r/\" in path"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /razorpay-shipping-info",
+   "routeId": "fqw8tj2",
+   "target": "wecare-razorpay-shipping-info:live",
+   "function": "wecare-razorpay-shipping-info",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/razorpay-shipping-info",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "anonymous Razorpay Magic Checkout callback with no signature scheme; stateless and PII-free: nothing is stored, logs carry counts only",
+    "answer is fixed policy (shipping_fee 0, cod false) from a PIN pattern, so it cannot change the amount charged; body <= 32 KB, <= 50 addresses"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/payments/razorpay-shipping-info/handler.py",
+     "line": 30,
+     "marker": "MAX_BODY_BYTES = 32"
+    },
+    {
+     "file": "amplify/functions/payments/razorpay-shipping-info/handler.py",
+     "line": 33,
+     "marker": "FREE_METHOD = "
     }
    ]
   },
@@ -3195,7 +3240,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/secure-files/handler.py",
-     "line": 3641,
+     "line": 3679,
      "marker": "denied = require_auth\\(event, \"Operator\"\\)"
     }
    ]
@@ -3227,7 +3272,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/secure-files/handler.py",
-     "line": 3588,
+     "line": 3626,
      "marker": "identity = _customer_identity\\(event\\)"
     },
     {
@@ -3264,7 +3309,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/secure-files/handler.py",
-     "line": 3588,
+     "line": 3626,
      "marker": "identity = _customer_identity\\(event\\)"
     },
     {
@@ -3301,7 +3346,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/secure-files/handler.py",
-     "line": 3641,
+     "line": 3679,
      "marker": "denied = require_auth\\(event, \"Operator\"\\)"
     }
    ]
@@ -3333,7 +3378,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/secure-files/handler.py",
-     "line": 3588,
+     "line": 3626,
      "marker": "identity = _customer_identity\\(event\\)"
     },
     {
@@ -3370,7 +3415,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/secure-files/handler.py",
-     "line": 3641,
+     "line": 3679,
      "marker": "denied = require_auth\\(event, \"Operator\"\\)"
     }
    ]
@@ -3402,7 +3447,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/secure-files/handler.py",
-     "line": 3641,
+     "line": 3679,
      "marker": "denied = require_auth\\(event, \"Operator\"\\)"
     }
    ]
@@ -3434,7 +3479,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/secure-files/handler.py",
-     "line": 3641,
+     "line": 3679,
      "marker": "denied = require_auth\\(event, \"Operator\"\\)"
     }
    ]
@@ -3466,12 +3511,12 @@
    "evidence": [
     {
      "file": "amplify/functions/operations/blog-public/handler.py",
-     "line": 48,
+     "line": 80,
      "marker": "if method!='GET'"
     },
     {
      "file": "amplify/functions/operations/blog-public/handler.py",
-     "line": 20,
+     "line": 52,
      "marker": "published_only=True"
     }
    ]
@@ -3503,12 +3548,12 @@
    "evidence": [
     {
      "file": "amplify/functions/operations/blog-public/handler.py",
-     "line": 48,
+     "line": 80,
      "marker": "if method!='GET'"
     },
     {
      "file": "amplify/functions/operations/blog-public/handler.py",
-     "line": 20,
+     "line": 52,
      "marker": "published_only=True"
     }
    ]
@@ -3540,12 +3585,12 @@
    "evidence": [
     {
      "file": "amplify/functions/core/site-language/handler.py",
-     "line": 156,
+     "line": 157,
      "marker": "def _origin_allowed"
     },
     {
      "file": "amplify/functions/core/site-language/handler.py",
-     "line": 66,
+     "line": 67,
      "marker": "MAX_TOTAL_BYTES"
     }
    ]
@@ -3777,6 +3822,393 @@
   {
    "api": "zllr9lrg7j",
    "apiName": "wecare-digital-api",
+   "routeKey": "GET /travel/activities",
+   "routeId": "pljdiys",
+   "target": "wecare-travel-activities:live",
+   "function": "wecare-travel-activities",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/travel/activities",
+   "class": "CUSTOMER-OWNER",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "Origin allowlist (hotlink guard)",
+    "customer-pool access token (customer_auth.authenticate via _customer); 401 VERIFICATION_REQUIRED without it",
+    "daily spend caps, fail closed"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-activities/handler.py",
+     "line": 923,
+     "marker": "elif not _origin_allowed\\(event\\):"
+    },
+    {
+     "file": "amplify/functions/core/travel-activities/handler.py",
+     "line": 928,
+     "marker": "identity = _customer\\(event\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /travel/activities/{productId}",
+   "routeId": "b4zxp8f",
+   "target": "wecare-travel-activities:live",
+   "function": "wecare-travel-activities",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/travel/activities/{productId}",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "anonymous read-only Amadeus reference/product lookup; Origin allowlist (hotlink guard, not authentication)",
+    "daily spend caps, fail closed"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "No customer check on these two reads; they spend the shared daily caps only.",
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-activities/handler.py",
+     "line": 923,
+     "marker": "elif not _origin_allowed\\(event\\):"
+    },
+    {
+     "file": "amplify/functions/core/travel-activities/handler.py",
+     "line": 481,
+     "marker": "_enforce_daily_caps\\(event\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /travel/alerts/unsubscribe",
+   "routeId": "lii0a88",
+   "target": "wecare-travel-alerts-unsubscribe:live",
+   "function": "wecare-travel-alerts-unsubscribe",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/travel/alerts/unsubscribe",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "possession of the emailed token: <emailKey>.<alertId>.<mac>, mac is an HMAC under wecare/travel-alerts-pepper, compared with hmac.compare_digest",
+    "POST refuses a foreign Origin; works regardless of the alerts feature flag so consent withdrawal never depends on it"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "A valid token can only remove the row's address, search and threshold.",
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-alerts-unsubscribe/handler.py",
+     "line": 125,
+     "marker": "if not token or not unsubscribe\\(token\\)"
+    },
+    {
+     "file": "amplify/functions/core/travel-alerts-unsubscribe/handler.py",
+     "line": 96,
+     "marker": "hmac\\.compare_digest\\(mac"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /travel/cities",
+   "routeId": "cy1iu0f",
+   "target": "wecare-travel-activities:live",
+   "function": "wecare-travel-activities",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/travel/cities",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "anonymous read-only Amadeus reference/product lookup; Origin allowlist (hotlink guard, not authentication)",
+    "daily spend caps, fail closed"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "No customer check on these two reads; they spend the shared daily caps only.",
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-activities/handler.py",
+     "line": 923,
+     "marker": "elif not _origin_allowed\\(event\\):"
+    },
+    {
+     "file": "amplify/functions/core/travel-activities/handler.py",
+     "line": 481,
+     "marker": "_enforce_daily_caps\\(event\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /travel/flights",
+   "routeId": "imwb71p",
+   "target": "wecare-travel-flights:live",
+   "function": "wecare-travel-flights",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/travel/flights",
+   "class": "CUSTOMER-OWNER",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "Origin allowlist (hotlink guard)",
+    "customer-pool access token (customer_auth.authenticate); 401 VERIFICATION_REQUIRED without it",
+    "per-IP limit and daily spend caps, fail closed"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "The same Lambda is also invoked directly (IAM) by WhatsApp with an exact {f009SenderDigest, queryStringParameters[, f009CheckoutOwner]} event; an HTTP event always carries a request envelope, so it cannot take that path.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 67,
+     "marker": "def _origin_allowed"
+    },
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 1111,
+     "marker": "if not _customer_search_authenticated\\(event\\)"
+    },
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 954,
+     "marker": "authenticate\\(event\\)\\.customer_id"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /travel/my-records",
+   "routeId": "ddlassb",
+   "target": "wecare-travel-flights:live",
+   "function": "wecare-travel-flights",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/travel/my-records",
+   "class": "CUSTOMER-OWNER",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "Origin allowlist (hotlink guard)",
+    "customer-pool access token (customer_auth.authenticate); 401 VERIFICATION_REQUIRED without it; records and bookings bind to identity.customer_id, never to a body-supplied id"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "POST /travel/booking-request also has a per-IP limit; POST /travel/search spends the same daily caps as GET /travel/flights.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 67,
+     "marker": "def _origin_allowed"
+    },
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 1011,
+     "marker": "identity = authenticate\\(event\\)"
+    },
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 1016,
+     "marker": "customer_id=identity\\.customer_id"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /travel/nearest-airports",
+   "routeId": "d76hpgp",
+   "target": "wecare-travel-flights:live",
+   "function": "wecare-travel-flights",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/travel/nearest-airports",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "anonymous read-only typeahead/lookup of Amadeus reference data; Origin allowlist (or same-origin Sec-Fetch-Site) is a hotlink guard, not authentication",
+    "keyword ASCII-filtered and length-capped; API Gateway throttle is the backstop; per-IP fixed-window limit and a daily cap, both fail closed"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Upstream Amadeus calls are metered; the key stays in Secrets Manager.",
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 67,
+     "marker": "def _origin_allowed"
+    },
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 1118,
+     "marker": "return _nearest_airports\\(event\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /travel/places",
+   "routeId": "hfpi3zi",
+   "target": "wecare-travel-flights:live",
+   "function": "wecare-travel-flights",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/travel/places",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "anonymous read-only typeahead/lookup of Amadeus reference data; Origin allowlist (or same-origin Sec-Fetch-Site) is a hotlink guard, not authentication",
+    "keyword ASCII-filtered and length-capped; API Gateway throttle is the backstop"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Upstream Amadeus calls are metered; the key stays in Secrets Manager.",
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 67,
+     "marker": "def _origin_allowed"
+    },
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 1067,
+     "marker": "return _places\\(event\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /travel/share/status",
+   "routeId": "w055mfg",
+   "target": "wecare-travel-share:live",
+   "function": "wecare-travel-share",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/travel/share/status",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "Origin allowlist; returns only the feature flag, CRM flag and consent version"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-share/handler.py",
+     "line": 607,
+     "marker": "return _status\\(event\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /travel/staff-records",
+   "routeId": "v6e5ucb",
+   "target": "wecare-travel-flights:live",
+   "function": "wecare-travel-flights",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/travel/staff-records",
+   "class": "STAFF",
+   "minStaffRole": "Operator",
+   "roleDetail": null,
+   "controls": [
+    "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
+    "staff group >= Operator"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Origin allowlist is checked first, then the staff token. Status changes are audited by id, state and role only.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 67,
+     "marker": "def _origin_allowed"
+    },
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 979,
+     "marker": "require_auth\\(event, required_role=\"Operator\"\\)"
+    },
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 983,
+     "marker": "in \\(\"Admin\", \"Operator\"\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
    "routeKey": "GET /voice-aws/calls",
    "routeId": "1gqdw1n",
    "target": "wecare-voice-aws:live",
@@ -3865,7 +4297,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/voice-cdr-read/handler.py",
-     "line": 129,
+     "line": 131,
      "marker": "required_role = 'Admin' if http_method in"
     }
    ]
@@ -3929,7 +4361,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -3961,17 +4393,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4003,17 +4435,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4045,17 +4477,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4087,17 +4519,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4129,17 +4561,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4171,17 +4603,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4213,17 +4645,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4255,7 +4687,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -4287,7 +4719,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -4319,7 +4751,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -4351,7 +4783,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -4383,7 +4815,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -4415,17 +4847,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4457,17 +4889,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4499,17 +4931,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4541,17 +4973,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4583,17 +5015,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4625,17 +5057,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4667,17 +5099,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4709,17 +5141,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4751,17 +5183,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4793,7 +5225,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -4825,7 +5257,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -4857,7 +5289,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -4889,17 +5321,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4931,17 +5363,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -4973,17 +5405,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -5015,7 +5447,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -5047,17 +5479,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -5089,7 +5521,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -5121,7 +5553,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -5153,7 +5585,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -5185,7 +5617,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -5217,17 +5649,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -5259,17 +5691,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -5301,17 +5733,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -5343,17 +5775,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -5385,17 +5817,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -5427,7 +5859,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/waba-management/handler.py",
-     "line": 247,
+     "line": 245,
      "marker": "require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -5459,7 +5891,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/waba-management/handler.py",
-     "line": 247,
+     "line": 245,
      "marker": "require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -5491,7 +5923,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/waba-management/handler.py",
-     "line": 247,
+     "line": 245,
      "marker": "require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -5523,7 +5955,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/waba-management/handler.py",
-     "line": 247,
+     "line": 245,
      "marker": "require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -5555,7 +5987,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/waba-management/handler.py",
-     "line": 247,
+     "line": 245,
      "marker": "require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -5587,7 +6019,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/waba-management/handler.py",
-     "line": 247,
+     "line": 245,
      "marker": "require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -5619,7 +6051,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/rcs-dlr/handler.py",
-     "line": 108,
+     "line": 109,
      "marker": "if http_method == 'GET'"
     }
    ]
@@ -5810,17 +6242,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -6236,7 +6668,7 @@
    "evidence": [
     {
      "file": "amplify/functions/auth/customer-profile/handler.py",
-     "line": 1027,
+     "line": 1036,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -6396,7 +6828,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 776,
+     "line": 824,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -6428,7 +6860,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 776,
+     "line": 824,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -6460,7 +6892,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 776,
+     "line": 824,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -6492,7 +6924,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 776,
+     "line": 824,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -6524,7 +6956,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 776,
+     "line": 824,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -6556,7 +6988,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 776,
+     "line": 824,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -6588,7 +7020,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 776,
+     "line": 824,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -6620,7 +7052,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 776,
+     "line": 824,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -6652,7 +7084,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 776,
+     "line": 824,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -6684,7 +7116,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 776,
+     "line": 824,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -6748,7 +7180,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/site-language/handler.py",
-     "line": 593,
+     "line": 688,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -6820,6 +7252,38 @@
   {
    "api": "zllr9lrg7j",
    "apiName": "wecare-digital-api",
+   "routeKey": "OPTIONS /travel/{proxy+}",
+   "routeId": "p46c3zt",
+   "target": "wecare-travel-flights:live",
+   "function": "wecare-travel-flights",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "OPTIONS",
+   "path": "/travel/{proxy+}",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "CORS preflight answered before any auth or data access"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "OPTIONS carries no data and cannot be authenticated by a browser.",
+   "gap": false,
+   "publicKind": "cors-preflight",
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 1053,
+     "marker": "['\"]OPTIONS['\"]"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
    "routeKey": "OPTIONS /vayulok/environment",
    "routeId": "dvovfu6",
    "target": "wecare-vayulok-environment:live",
@@ -6844,7 +7308,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/vayulok-environment/handler.py",
-     "line": 906,
+     "line": 964,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -7014,7 +7478,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -7123,7 +7587,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/auth-middleware/handler.py",
-     "line": 59,
+     "line": 74,
      "marker": "cognito\\.get_user\\(AccessToken=token\\)"
     },
     {
@@ -7467,8 +7931,50 @@
    "evidence": [
     {
      "file": "amplify/functions/auth/customer-profile/handler.py",
-     "line": 1032,
+     "line": 1041,
      "marker": "customer_auth\\.require_customer\\(event\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /dastavez/legal/ai",
+   "routeId": "drqvsko",
+   "target": "wecare-dastavez-sonnet-Draft-updnGsllz0DD:$LATEST",
+   "function": "wecare-dastavez-sonnet-Draft-updnGsllz0DD",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/dastavez/legal/ai",
+   "class": "CUSTOMER-OWNER",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "customer-pool access token (customer_auth.authenticate) whose subject is a Cognito sub; 401 signin otherwise",
+    "explicit model consent string in the body; one atomic admission with a global daily cap (100) and a per-customer cap (2), no refund on uncertain delivery"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Inline CloudFormation function from scripts/dastavez_pilot/stack.py; it has no `live` alias, so the route targets $LATEST. Spends Bedrock Sonnet tokens.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "scripts/dastavez_pilot/handler.py",
+     "line": 133,
+     "marker": "identity = authenticate\\(event\\)"
+    },
+    {
+     "file": "scripts/dastavez_pilot/handler.py",
+     "line": 134,
+     "marker": "is_cognito_subject\\(identity\\.subject\\)"
+    },
+    {
+     "file": "scripts/dastavez_pilot/handler.py",
+     "line": 48,
+     "marker": "for label, maximum in"
     }
    ]
   },
@@ -7596,7 +8102,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 917,
+     "line": 919,
      "marker": "identity, denied = customer_auth\\.require_customer\\(event\\)"
     }
    ]
@@ -7627,7 +8133,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 917,
+     "line": 919,
      "marker": "identity, denied = customer_auth\\.require_customer\\(event\\)"
     }
    ]
@@ -7767,7 +8273,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 917,
+     "line": 919,
      "marker": "identity, denied = customer_auth\\.require_customer\\(event\\)"
     }
    ]
@@ -7798,7 +8304,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 917,
+     "line": 919,
      "marker": "identity, denied = customer_auth\\.require_customer\\(event\\)"
     }
    ]
@@ -7894,7 +8400,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -7931,7 +8437,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -7968,7 +8474,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -8005,7 +8511,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -8042,7 +8548,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -8079,7 +8585,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -8116,7 +8622,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -8153,7 +8659,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -8190,7 +8696,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -8227,7 +8733,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -8264,7 +8770,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -8301,7 +8807,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -8338,7 +8844,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/url-shortener/handler.py",
-     "line": 340,
+     "line": 354,
      "marker": "require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -8474,17 +8980,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 781,
+     "line": 906,
      "marker": "auth = require_auth\\(event\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 797,
+     "line": 846,
      "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 814,
+     "line": 865,
      "marker": "auth = require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -8516,17 +9022,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 781,
+     "line": 906,
      "marker": "auth = require_auth\\(event\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 797,
+     "line": 846,
      "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 814,
+     "line": 865,
      "marker": "auth = require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -8558,17 +9064,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 781,
+     "line": 906,
      "marker": "auth = require_auth\\(event\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 797,
+     "line": 846,
      "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 814,
+     "line": 865,
      "marker": "auth = require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -8611,7 +9117,7 @@
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 864,
+     "line": 915,
      "marker": "check_rate_limit\\('partner-onboarding'"
     }
    ]
@@ -8643,17 +9149,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 781,
+     "line": 906,
      "marker": "auth = require_auth\\(event\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 797,
+     "line": 846,
      "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
-     "line": 814,
+     "line": 865,
      "marker": "auth = require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -8685,12 +9191,12 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/plivo-answer/handler.py",
-     "line": 910,
+     "line": 995,
      "marker": "'/plivo/answer':\\s+\\(_route_answer,\\s+False\\)"
     },
     {
      "file": "amplify/functions/messaging/plivo-answer/handler.py",
-     "line": 373,
+     "line": 401,
      "marker": "TRUST_NONE, 'unverified_no_token_configured'"
     }
    ]
@@ -8721,12 +9227,12 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/plivo-answer/handler.py",
-     "line": 912,
+     "line": 997,
      "marker": "'/plivo/hangup':\\s+\\(_route_hangup,\\s+True\\)"
     },
     {
      "file": "amplify/functions/messaging/plivo-answer/handler.py",
-     "line": 360,
+     "line": 388,
      "marker": "signature_required_but_absent"
     }
    ]
@@ -8757,12 +9263,12 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/plivo-answer/handler.py",
-     "line": 912,
+     "line": 997,
      "marker": "'/plivo/hangup':\\s+\\(_route_hangup,\\s+True\\)"
     },
     {
      "file": "amplify/functions/messaging/plivo-answer/handler.py",
-     "line": 360,
+     "line": 388,
      "marker": "signature_required_but_absent"
     }
    ]
@@ -8794,12 +9300,12 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/plivo-answer/handler.py",
-     "line": 910,
+     "line": 995,
      "marker": "'/plivo/answer':\\s+\\(_route_answer,\\s+False\\)"
     },
     {
      "file": "amplify/functions/messaging/plivo-answer/handler.py",
-     "line": 373,
+     "line": 401,
      "marker": "TRUST_NONE, 'unverified_no_token_configured'"
     }
    ]
@@ -8830,12 +9336,48 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/plivo-answer/handler.py",
-     "line": 912,
+     "line": 997,
      "marker": "'/plivo/hangup':\\s+\\(_route_hangup,\\s+True\\)"
     },
     {
      "file": "amplify/functions/messaging/plivo-answer/handler.py",
-     "line": 360,
+     "line": 388,
+     "marker": "signature_required_but_absent"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /plivo/recording",
+   "routeId": "d1rw82l",
+   "target": "wecare-plivo-answer:live",
+   "function": "wecare-plivo-answer",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/plivo/recording",
+   "class": "PROVIDER-SIGNED",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "Plivo X-Plivo-Signature-V3 (HMAC-SHA256 over URL+nonce) required; fails closed"
+   ],
+   "replayProtection": "signed nonce, but no nonce store: a captured request can be replayed",
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/messaging/plivo-answer/handler.py",
+     "line": 997,
+     "marker": "'/plivo/hangup':\\s+\\(_route_hangup,\\s+True\\)"
+    },
+    {
+     "file": "amplify/functions/messaging/plivo-answer/handler.py",
+     "line": 388,
      "marker": "signature_required_but_absent"
     }
    ]
@@ -8986,6 +9528,82 @@
   {
    "api": "zllr9lrg7j",
    "apiName": "wecare-digital-api",
+   "routeKey": "POST /razorpay-abandoned-checkout",
+   "routeId": "t0ngidm",
+   "target": "wecare-razorpay-abandoned-checkout:live",
+   "function": "wecare-razorpay-abandoned-checkout",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/razorpay-abandoned-checkout",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "anonymous Razorpay notification; X-Razorpay-Signature is checked when present and the record tagged verified/unverified/unsigned, never rejected on it (the Dashboard subscription has no secret)",
+    "informational only: never changes payment state; PII-safe summary, one conditional PutItem per delivery, TTL, body <= 32 KB"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Anyone can add a tagged, TTL-bound record to the WebhookDedup table. Accepted by the owner on 18 Dec 2026 (see the handler's trust-model note).",
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/payments/razorpay-abandoned-checkout/handler.py",
+     "line": 140,
+     "marker": "sig_state = \"unsigned\""
+    },
+    {
+     "file": "amplify/functions/payments/razorpay-abandoned-checkout/handler.py",
+     "line": 171,
+     "marker": "ConditionExpression=\"attribute_not_exists\\(eventId\\)\""
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /razorpay-shipping-info",
+   "routeId": "m0cgrgc",
+   "target": "wecare-razorpay-shipping-info:live",
+   "function": "wecare-razorpay-shipping-info",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/razorpay-shipping-info",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "anonymous Razorpay Magic Checkout callback with no signature scheme; stateless and PII-free: nothing is stored, logs carry counts only",
+    "answer is fixed policy (shipping_fee 0, cod false) from a PIN pattern, so it cannot change the amount charged; body <= 32 KB, <= 50 addresses"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/payments/razorpay-shipping-info/handler.py",
+     "line": 30,
+     "marker": "MAX_BODY_BYTES = 32"
+    },
+    {
+     "file": "amplify/functions/payments/razorpay-shipping-info/handler.py",
+     "line": 33,
+     "marker": "FREE_METHOD = "
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
    "routeKey": "POST /razorpay-webhook",
    "routeId": "c9tq8x4",
    "target": "wecare-razorpay-webhook:live",
@@ -9116,7 +9734,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/secure-files/handler.py",
-     "line": 3588,
+     "line": 3626,
      "marker": "identity = _customer_identity\\(event\\)"
     },
     {
@@ -9153,7 +9771,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/secure-files/handler.py",
-     "line": 3641,
+     "line": 3679,
      "marker": "denied = require_auth\\(event, \"Operator\"\\)"
     }
    ]
@@ -9185,7 +9803,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/secure-files/handler.py",
-     "line": 3641,
+     "line": 3679,
      "marker": "denied = require_auth\\(event, \"Operator\"\\)"
     }
    ]
@@ -9217,7 +9835,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/secure-files/handler.py",
-     "line": 3641,
+     "line": 3679,
      "marker": "denied = require_auth\\(event, \"Operator\"\\)"
     }
    ]
@@ -9251,7 +9869,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/secure-files/handler.py",
-     "line": 3641,
+     "line": 3679,
      "marker": "denied = require_auth\\(event, \"Operator\"\\)"
     }
    ]
@@ -9283,7 +9901,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/secure-files/handler.py",
-     "line": 3641,
+     "line": 3679,
      "marker": "denied = require_auth\\(event, \"Operator\"\\)"
     }
    ]
@@ -9315,7 +9933,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/secure-files/handler.py",
-     "line": 3641,
+     "line": 3679,
      "marker": "denied = require_auth\\(event, \"Operator\"\\)"
     }
    ]
@@ -9347,7 +9965,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/secure-files/handler.py",
-     "line": 3641,
+     "line": 3679,
      "marker": "denied = require_auth\\(event, \"Operator\"\\)"
     }
    ]
@@ -9451,12 +10069,12 @@
    "evidence": [
     {
      "file": "amplify/functions/core/site-language/handler.py",
-     "line": 156,
+     "line": 157,
      "marker": "def _origin_allowed"
     },
     {
      "file": "amplify/functions/core/site-language/handler.py",
-     "line": 66,
+     "line": 67,
      "marker": "MAX_TOTAL_BYTES"
     }
    ]
@@ -9689,6 +10307,398 @@
   {
    "api": "zllr9lrg7j",
    "apiName": "wecare-digital-api",
+   "routeKey": "POST /travel/activities/recommend",
+   "routeId": "bagiqu0",
+   "target": "wecare-travel-activities:live",
+   "function": "wecare-travel-activities",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/travel/activities/recommend",
+   "class": "CUSTOMER-OWNER",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "Origin allowlist (hotlink guard)",
+    "customer-pool access token (customer_auth.authenticate via _customer); 401 VERIFICATION_REQUIRED without it",
+    "daily spend caps, fail closed"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-activities/handler.py",
+     "line": 923,
+     "marker": "elif not _origin_allowed\\(event\\):"
+    },
+    {
+     "file": "amplify/functions/core/travel-activities/handler.py",
+     "line": 928,
+     "marker": "identity = _customer\\(event\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /travel/activities/request",
+   "routeId": "z3iz56v",
+   "target": "wecare-travel-activities:live",
+   "function": "wecare-travel-activities",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/travel/activities/request",
+   "class": "CUSTOMER-OWNER",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "Origin allowlist (hotlink guard)",
+    "customer-pool access token (customer_auth.authenticate via _customer); 401 VERIFICATION_REQUIRED without it",
+    "daily spend caps, fail closed"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-activities/handler.py",
+     "line": 923,
+     "marker": "elif not _origin_allowed\\(event\\):"
+    },
+    {
+     "file": "amplify/functions/core/travel-activities/handler.py",
+     "line": 928,
+     "marker": "identity = _customer\\(event\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /travel/activities/search",
+   "routeId": "z5tterh",
+   "target": "wecare-travel-activities:live",
+   "function": "wecare-travel-activities",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/travel/activities/search",
+   "class": "CUSTOMER-OWNER",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "Origin allowlist (hotlink guard)",
+    "customer-pool access token (customer_auth.authenticate via _customer); 401 VERIFICATION_REQUIRED without it",
+    "daily spend caps, fail closed"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-activities/handler.py",
+     "line": 923,
+     "marker": "elif not _origin_allowed\\(event\\):"
+    },
+    {
+     "file": "amplify/functions/core/travel-activities/handler.py",
+     "line": 928,
+     "marker": "identity = _customer\\(event\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /travel/alerts/unsubscribe",
+   "routeId": "u6radlk",
+   "target": "wecare-travel-alerts-unsubscribe:live",
+   "function": "wecare-travel-alerts-unsubscribe",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/travel/alerts/unsubscribe",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "possession of the emailed token: <emailKey>.<alertId>.<mac>, mac is an HMAC under wecare/travel-alerts-pepper, compared with hmac.compare_digest",
+    "POST refuses a foreign Origin; works regardless of the alerts feature flag so consent withdrawal never depends on it"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "A valid token can only remove the row's address, search and threshold.",
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-alerts-unsubscribe/handler.py",
+     "line": 125,
+     "marker": "if not token or not unsubscribe\\(token\\)"
+    },
+    {
+     "file": "amplify/functions/core/travel-alerts-unsubscribe/handler.py",
+     "line": 96,
+     "marker": "hmac\\.compare_digest\\(mac"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /travel/booking-request",
+   "routeId": "0kglced",
+   "target": "wecare-travel-flights:live",
+   "function": "wecare-travel-flights",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/travel/booking-request",
+   "class": "CUSTOMER-OWNER",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "Origin allowlist (hotlink guard)",
+    "customer-pool access token (customer_auth.authenticate); 401 VERIFICATION_REQUIRED without it; records and bookings bind to identity.customer_id, never to a body-supplied id"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "POST /travel/booking-request also has a per-IP limit; POST /travel/search spends the same daily caps as GET /travel/flights.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 67,
+     "marker": "def _origin_allowed"
+    },
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 1011,
+     "marker": "identity = authenticate\\(event\\)"
+    },
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 1016,
+     "marker": "customer_id=identity\\.customer_id"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /travel/click",
+   "routeId": "odlacca",
+   "target": "wecare-travel-flights:live",
+   "function": "wecare-travel-flights",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/travel/click",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "anonymous deep-link click beacon; Origin allowlist, 1 KB body, strict field validation, per-IP limit",
+    "stores nothing: one log line and a metric, no IP or user agent"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 67,
+     "marker": "def _origin_allowed"
+    },
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 893,
+     "marker": "_enforce_ip_rate_limit\\(event, \"travel-click\""
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /travel/intent",
+   "routeId": "te6l5q1",
+   "target": "wecare-travel-flights:live",
+   "function": "wecare-travel-flights",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/travel/intent",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "anonymous trip-description parser; Origin allowlist, body <= 1600 bytes, text <= 200 chars, exactly one field",
+    "per-IP fixed-window limit and hashed daily AI budget, both fail closed"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Spends Bedrock tokens per call; bounded only by the per-IP limit and daily budget.",
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 67,
+     "marker": "def _origin_allowed"
+    },
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 939,
+     "marker": "_enforce_ip_rate_limit\\(event, \"flight-intent\"\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /travel/search",
+   "routeId": "97nm9xo",
+   "target": "wecare-travel-flights:live",
+   "function": "wecare-travel-flights",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/travel/search",
+   "class": "CUSTOMER-OWNER",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "Origin allowlist (hotlink guard)",
+    "customer-pool access token (customer_auth.authenticate); 401 VERIFICATION_REQUIRED without it; records and bookings bind to identity.customer_id, never to a body-supplied id"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "POST /travel/booking-request also has a per-IP limit; POST /travel/search spends the same daily caps as GET /travel/flights.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 67,
+     "marker": "def _origin_allowed"
+    },
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 1011,
+     "marker": "identity = authenticate\\(event\\)"
+    },
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 1016,
+     "marker": "customer_id=identity\\.customer_id"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /travel/share",
+   "routeId": "508i4of",
+   "target": "wecare-travel-share:live",
+   "function": "wecare-travel-share",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/travel/share",
+   "class": "CUSTOMER-OWNER",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "Origin allowlist; kill switch TRAVEL_SHARE_ENABLED",
+    "customer-pool access token checked with Cognito GetUser, then issuer, token_use=access and customer app client pinned; the destination phone comes from the account, never from the request",
+    "per-phone, per-IP and global daily caps and an idempotency claim, fail closed"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-share/handler.py",
+     "line": 573,
+     "marker": "phone = verified_phone\\(event\\)"
+    },
+    {
+     "file": "amplify/functions/core/travel-share/handler.py",
+     "line": 412,
+     "marker": "claims\\.get\\(\"client_id\"\\) != CUSTOMER_CLIENT_ID"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /travel/staff-records/status",
+   "routeId": "g8xwcon",
+   "target": "wecare-travel-flights:live",
+   "function": "wecare-travel-flights",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/travel/staff-records/status",
+   "class": "STAFF",
+   "minStaffRole": "Operator",
+   "roleDetail": null,
+   "controls": [
+    "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
+    "staff group >= Operator"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Origin allowlist is checked first, then the staff token. Status changes are audited by id, state and role only.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 67,
+     "marker": "def _origin_allowed"
+    },
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 979,
+     "marker": "require_auth\\(event, required_role=\"Operator\"\\)"
+    },
+    {
+     "file": "amplify/functions/core/travel-flights/handler.py",
+     "line": 983,
+     "marker": "in \\(\"Admin\", \"Operator\"\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
    "routeKey": "POST /vayulok/environment",
    "routeId": "tct4dgo",
    "target": "wecare-vayulok-environment:live",
@@ -9713,17 +10723,17 @@
    "evidence": [
     {
      "file": "amplify/functions/core/vayulok-environment/handler.py",
-     "line": 274,
+     "line": 278,
      "marker": "def _origin_allowed"
     },
     {
      "file": "amplify/functions/core/vayulok-environment/handler.py",
-     "line": 47,
+     "line": 51,
      "marker": "MAX_REQUEST_BYTES"
     },
     {
      "file": "amplify/functions/core/vayulok-environment/handler.py",
-     "line": 245,
+     "line": 249,
      "marker": "def _enforce_daily_caps"
     }
    ]
@@ -9819,7 +10829,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -9851,17 +10861,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -9893,17 +10903,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -9935,17 +10945,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -9977,17 +10987,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -10019,17 +11029,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -10061,7 +11071,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -10093,7 +11103,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -10125,7 +11135,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -10157,17 +11167,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -10200,12 +11210,12 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7816,
+     "line": 7934,
      "marker": "if not _flow_endpoint_signature_ok\\(event, request_id\\)"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6391,
+     "line": 6453,
      "marker": "meta_signature\\.verify\\("
     }
    ]
@@ -10237,17 +11247,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -10279,17 +11289,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -10321,17 +11331,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -10363,17 +11373,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -10405,17 +11415,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -10447,17 +11457,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -10489,17 +11499,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -10531,17 +11541,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -10573,17 +11583,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -10615,17 +11625,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -10657,17 +11667,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -10699,7 +11709,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -10731,17 +11741,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -10773,17 +11783,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -10815,7 +11825,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -10847,17 +11857,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -10889,7 +11899,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -10921,7 +11931,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -10953,7 +11963,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -10985,7 +11995,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -11017,17 +12027,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -11059,17 +12069,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -11101,7 +12111,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/waba-management/handler.py",
-     "line": 247,
+     "line": 245,
      "marker": "require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -11133,7 +12143,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/waba-management/handler.py",
-     "line": 247,
+     "line": 245,
      "marker": "require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -11165,7 +12175,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/waba-management/handler.py",
-     "line": 247,
+     "line": 245,
      "marker": "require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -11197,7 +12207,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/waba-management/handler.py",
-     "line": 247,
+     "line": 245,
      "marker": "require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -11228,7 +12238,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/rcs-dlr/handler.py",
-     "line": 125,
+     "line": 126,
      "marker": "sinch_signature\\.verify\\(event, secret\\)"
     },
     {
@@ -11397,17 +12407,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -11470,7 +12480,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/inbound-whatsapp-handler/handler.py",
-     "line": 651,
+     "line": 653,
      "marker": "meta_signature\\.verify\\(event, _meta_app_secrets\\(\\)\\)"
     },
     {
@@ -12029,7 +13039,7 @@
    "evidence": [
     {
      "file": "amplify/functions/ecommerce/checkout/handler.py",
-     "line": 793,
+     "line": 795,
      "marker": "commerce_invoice_engine\\.handler\\(event, context\\)"
     },
     {
@@ -12066,7 +13076,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/url-shortener/handler.py",
-     "line": 340,
+     "line": 354,
      "marker": "require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -12130,7 +13140,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -12162,7 +13172,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -12194,7 +13204,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -12226,7 +13236,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -12258,17 +13268,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -12300,17 +13310,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -12342,17 +13352,17 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7251,
+     "line": 7355,
      "marker": "auth_result = require_auth\\("
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6483,
+     "line": 6545,
      "marker": "def _require_admin_write"
     },
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 6453,
+     "line": 6515,
      "marker": "OPERATOR_PATH_FRAGMENTS = "
     }
    ]
@@ -12384,7 +13394,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -12416,7 +13426,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1907,
+     "line": 1895,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -12448,7 +13458,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/waba-management/handler.py",
-     "line": 247,
+     "line": 245,
      "marker": "require_auth\\(event, required_role='Admin'\\)"
     }
    ]
@@ -12480,7 +13490,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/waba-management/handler.py",
-     "line": 247,
+     "line": 245,
      "marker": "require_auth\\(event, required_role='Admin'\\)"
     }
    ]
