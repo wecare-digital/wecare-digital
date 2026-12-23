@@ -59,7 +59,7 @@ def env(monkeypatch):
         who.clear()
         if user:
             who["user"] = user
-        ev = {"requestContext": {"http": {"method": method, "path": "/prod" + path}}, "headers": headers or {}, "queryStringParameters": qs}
+        ev = {"requestContext": {"apiId": "zllr9lrg7j", "http": {"method": method, "path": "/prod" + path}}, "headers": headers or {}, "queryStringParameters": qs}
         if body is not None:
             ev["body"] = json.dumps(body)
         r = h.lambda_handler(ev, None)
@@ -189,3 +189,56 @@ def test_http_shaped_or_wrong_source_events_never_take_the_workflow_path(env):
 def test_workflow_bad_idempotency_key_is_ignored_and_never_crashes(env):
     env.tables.config("ai.workflows", {"w": {"enabled": True, "tool": "ws.ai_usage_summary"}})
     assert wf(env, workflow="w", idempotencyKey=5)["ok"] is True
+
+
+
+# ---- regressions from the 23 Dec security review -------------------------------------------------------------
+def test_forged_auth_on_direct_invoke_is_refused(env):
+    real = env.h.middleware.require_auth
+    ev = {"_auth": {"username": "x", "role": "Admin", "mfaEnrolled": True},
+          "requestContext": {"http": {"method": "GET", "path": "/prod/ws-ai/approvals"}}, "headers": {}}
+    assert env.h.lambda_handler(ev, None)["statusCode"] == 401
+    assert real is env.h.middleware.require_auth
+
+
+def test_forged_auth_is_discarded_even_with_api_context(env):
+    ev = {"_auth": dict(BOSS), "requestContext": {"apiId": "zllr9lrg7j", "http": {"method": "GET", "path": "/prod/ws-ai/approvals"}},
+          "headers": {}}
+    # the fixture's require_auth sets _auth only for a signed-in user; here nobody is signed in
+    assert env.h.lambda_handler(ev, None)["statusCode"] == 401
+
+
+def test_read_routes_are_rate_limited(env, monkeypatch):
+    monkeypatch.setattr(env.h, "READ_PER_MINUTE", 2)
+    codes = [env.call(OPER, "GET", "/ws-ai/executions")[0] for _ in range(4)]
+    assert codes[:2] == [200, 200] and codes[2:] == [429, 429]
+
+
+def test_chat_config_read_failure_fails_closed(env, monkeypatch):
+    orig = env.tables.Table
+
+    class Broken:
+        def get_item(self, **k):
+            raise RuntimeError("ddb down")
+
+    def table(name):
+        return Broken() if name.endswith("SystemConfigTable") else orig(name)
+
+    monkeypatch.setattr(env.tables, "Table", table)
+    status, body, _ = env.call(OPER, "POST", "/ws-ai/chat", {"provider": "bedrock", "model": "mdl",
+                                                             "messages": [{"role": "user", "content": "hi"}]})
+    assert status == 503 and not env.calls
+
+
+def test_operator_mfa_is_resolved_when_not_in_token(env, monkeypatch):
+    seen = []
+    monkeypatch.setattr(env.h.middleware, "_has_enrolled_mfa", lambda u: seen.append(u) or True)
+    p = env.h._principal({"_auth": {"username": "oli", "role": "Operator"}})
+    assert p.mfa is True and seen == ["oli"]
+
+
+def test_provider_secret_must_belong_to_that_provider(env):
+    env.tables.config("ai.providerSecrets", {"openai": "wecare/ai/anthropic"})
+    import pytest as _pt
+    with _pt.raises(LookupError):
+        env.h._api_key("openai")()

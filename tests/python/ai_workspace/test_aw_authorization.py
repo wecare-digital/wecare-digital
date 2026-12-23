@@ -251,3 +251,11 @@ def test_destructive_risk_and_unsafe_partner_or_ai_policies_rejected():
         p.ToolPolicy("p.read_thing", p.READ, R({"Partner"}))  # not tenant scoped
     with pytest.raises(ValueError):
         p.ToolPolicy("pay.refund_ai", p.FINANCIAL, R({"Admin"}), ai_exposed=True)
+
+
+
+def test_reserved_rate_bucket_names_cannot_be_tools():
+    import aw_policy as _p
+    for name in ("all", "chat", "read", "budget"):
+        with pytest.raises(ValueError):
+            _p.ToolPolicy(name, _p.READ, frozenset({"Admin"}))
