@@ -1,0 +1,132 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Execution role and log group for wecare-ai-workspace, the staff-only AI Workspace API
+  (/ws-ai/*). Creates no table and no key: it reuses existing AgentApprovals, AuditLogs,
+  RateLimit, SystemConfig and AIInteractions tables under key-prefix conditions. The Lambda and
+  its routes are created by scripts/provision_ai_workspace.py, not by this stack.
+  Chat adds three grants, each narrow: bedrock:InvokeModel (Converse), GetSecretValue on the two
+  named provider API-key secrets, and item reads/writes under the aiws# / aiappr# key prefixes.
+Metadata:
+  com.aws.cloudformation.Context:
+    must:
+      - GetSecretValue only on wecare/ai/openai-* and wecare/ai/anthropic-*; DescribeSecret on the same two
+      - Item access limited by dynamodb:LeadingKeys to aiappr#/aiidem# (AgentApprovals), aiws# (AIInteractions) and aiws: (RateLimit)
+      - AgentApprovals and AuditLogs Scans are limited to named attributes by dynamodb:Attributes. The AIInteractions Scan is NOT attribute-limited (known gap, see the gap register)
+      - SystemConfig is read-only and only ai.* keys
+      - Bedrock is bedrock:InvokeModel only. No S3, SES, Lambda invoke or account-wide grant
+Resources:
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      LogGroupName: /aws/lambda/wecare-ai-workspace
+      RetentionInDays: 30
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: wecare-ai-workspace-role
+      Description: Execution role for wecare-ai-workspace only.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/AWSXRayDaemonWriteAccess'
+      Policies:
+        - PolicyName: ai-workspace-runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: OwnLogs
+                Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wecare-ai-workspace'
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wecare-ai-workspace:*'
+              - Sid: StaffPoolAuthorisation
+                Effect: Allow
+                Action: [cognito-idp:AdminListGroupsForUser, cognito-idp:AdminGetUser]
+                Resource: !Sub 'arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/us-east-1_cSx0RHCIR'
+              - Sid: ReadAiSettingsOnly
+                Effect: Allow
+                Action: dynamodb:GetItem
+                Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-SystemConfigTable'
+                Condition:
+                  ForAllValues:StringLike:
+                    dynamodb:LeadingKeys: ['ai.*']
+              - Sid: ApprovalRecordsAndIdempotency
+                Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:GetItem, dynamodb:UpdateItem]
+                Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AgentApprovalsTable'
+                Condition:
+                  ForAllValues:StringLike:
+                    dynamodb:LeadingKeys: ['aiappr#*', 'aiidem#*']
+              - Sid: ApprovalInboxProjectedScan
+                Effect: Allow
+                Action: dynamodb:Scan
+                Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AgentApprovalsTable'
+                Condition:
+                  ForAllValues:StringEquals:
+                    dynamodb:Attributes: [planHash, id, kind, status, requester, tenant, tool, risk, argsSha256, resources, createdAt, expiresAt, approver, decidedAt, consumedAt, summary]
+                  StringEqualsIfExists:
+                    dynamodb:Select: SPECIFIC_ATTRIBUTES
+              - Sid: RateCounters
+                Effect: Allow
+                Action: dynamodb:UpdateItem
+                Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-RateLimitTable'
+                Condition:
+                  ForAllValues:StringLike:
+                    dynamodb:LeadingKeys: ['aiws:*']
+              - Sid: AuditWrite
+                Effect: Allow
+                Action: dynamodb:PutItem
+                Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AuditLogsTable'
+              - Sid: AuditProjectedRead
+                Effect: Allow
+                Action: dynamodb:Scan
+                Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AuditLogsTable'
+                Condition:
+                  ForAllValues:StringEquals:
+                    dynamodb:Attributes: [timestamp, action, userId, resourceType, resourceId]
+                  StringEqualsIfExists:
+                    dynamodb:Select: SPECIFIC_ATTRIBUTES
+              - Sid: ConversationsAndRequestRecords
+                Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:GetItem, dynamodb:UpdateItem]
+                Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AIInteractionsTable'
+                Condition:
+                  ForAllValues:StringLike:
+                    dynamodb:LeadingKeys: ['aiws#*']
+              - Sid: AiUsageAndHistoryScan
+                Effect: Allow
+                Action: dynamodb:Scan
+                Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AIInteractionsTable'
+              - Sid: ProviderCredentialMetadataOnly
+                Effect: Allow
+                Action: secretsmanager:DescribeSecret
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/ai/openai-*'
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/ai/anthropic-*'
+              - Sid: ProviderApiKeysForTheGatewayOnly
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/ai/openai-*'
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/ai/anthropic-*'
+              - Sid: BedrockConverse
+                Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/*'
+                  - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*'
+Outputs:
+  RoleArn:
+    Value: !GetAtt Role.Arn
+  LogGroupName:
+    Value: !Ref LogGroup

@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  buildToolArguments, canOpenAiWorkspace, canUseAiChat, providerStatusLabel, formatMicroUsd, approvalStatusLabel, firstSelectable, REQUEST_ID, WS_AI_VIEWS, apiErrorMessage, firstRowSet, pageSlice, resolveWsAiView, safeCsvCell, toSafeCsv, apiUnavailableMessage,
+} from '../src/lib/wsAiAccess.ts';
+
+// Views fall back to the Explorer; unknown values never select a hidden view.
+assert.equal(resolveWsAiView(undefined), 'chat');
+for (const v of WS_AI_VIEWS) assert.equal(resolveWsAiView(v.id), v.id);
+assert.equal(resolveWsAiView('providers'), 'providers');
+assert.equal(resolveWsAiView(['usage']), 'usage');
+assert.equal(resolveWsAiView('admin'), 'chat');
+// UI gate: staff roles only; Partner, unknown and loading are refused (the backend is the real gate).
+for (const [role, loading, want] of [['Admin',false,true],['Operator',false,true],['Viewer',false,true],['Partner',false,false],['',false,false],['Admin',true,false],['admin',false,false]])
+  assert.equal(canOpenAiWorkspace(role, loading), want, `${role}/${loading}`);
+// Chat gate is a hint only (Admin/Operator); Viewer and Partner are refused server-side.
+for (const [role, want] of [['Admin', true], ['Operator', true], ['Viewer', false], ['Partner', false], ['', false]]) assert.equal(canUseAiChat(role), want, role);
+// Provider status never reads as healthy without a passed live probe.
+assert.equal(providerStatusLabel('connected'), 'Verified (live probe passed)');
+for (const st of ['configured', 'unverified', 'not_configured', 'failing', 'unknown', 'operational', '']) assert.ok(!/verified \(live/i.test(providerStatusLabel(st)) && !/operational|healthy|connected/i.test(providerStatusLabel(st)), st);
+assert.equal(providerStatusLabel('configured'), 'Credential present, not verified');
+assert.deepEqual([formatMicroUsd(0), formatMicroUsd(600), formatMicroUsd(2_500_000), formatMicroUsd(NaN)], ['$0.0', '$0.0006', '$2.50', '$0.00']);
+assert.equal(approvalStatusLabel('pending'), 'Waiting for approval');
+assert.equal(approvalStatusLabel('weird'), 'Unknown');
+// Model choice comes only from server-reported selectable providers; nothing is hard-coded.
+const prov = (id, selectable, models) => ({ id, name: id, status: 'x', detail: '', enabled: true, selectable, models, dataClasses: [] });
+assert.equal(firstSelectable([prov('a', false, ['m1']), prov('b', true, [])]), null);
+assert.deepEqual(firstSelectable([prov('a', false, ['m1']), prov('b', true, ['m2', 'm3'])]), { provider: 'b', model: 'm2' });
+assert.ok(REQUEST_ID.test('abc-1234_X') && !REQUEST_ID.test('short') && !REQUEST_ID.test('has space 123'));
+assert.equal(await apiErrorMessage({ status: 403, json: async () => ({ message: 'you are not on the approver list' }) }), 'Your role does not allow this. you are not on the approver list');
+assert.equal(await apiErrorMessage({ status: 404, json: async () => ({ message: 'x' }) }).then(m => /not deployed/.test(m)), true);
+// Form arguments are typed and bounded; nothing is guessed.
+const schema = { type: 'object', required: ['n'], properties: { n: { type: 'integer', minimum: 1, maximum: 10 }, s: { type: 'string', enum: ['a','b'] }, b: { type: 'boolean' } } };
+assert.deepEqual(buildToolArguments(schema, { n: '5', s: 'a', b: 'true' }), { args: { n: 5, s: 'a', b: true }, errors: {} });
+assert.deepEqual(buildToolArguments(schema, { n: '5' }).args, { n: 5 });
+assert.equal(buildToolArguments(schema, {}).errors.n, 'Required');
+for (const bad of [{ n: '1.5' }, { n: 'x' }, { n: '0' }, { n: '11' }, { n: '2', s: 'z' }, { n: '2', b: 'yes' }]) assert.ok(Object.keys(buildToolArguments(schema, bad).errors).length, JSON.stringify(bad));
+// Pagination clamps.
+const rows = Array.from({ length: 60 }, (_, i) => ({ i }));
+assert.deepEqual([pageSlice(rows, 0).rows.length, pageSlice(rows, 0).pages, pageSlice(rows, 99).page, pageSlice(rows, -5).page, pageSlice([], 3).pages], [25, 3, 2, 0, 1]);
+// Safe export: formula injection neutralised, quotes escaped, objects serialised.
+assert.equal(safeCsvCell('=HYPERLINK("x")'), `"'=HYPERLINK(""x"")"`);
+for (const lead of ['+1', '-1', '@a', '\tx']) assert.ok(safeCsvCell(lead).startsWith(`"'`), lead);
+assert.equal(safeCsvCell(null), '""');
+assert.equal(toSafeCsv([{ a: 1, b: '=1+1' }, { a: 2, c: { x: 1 } }]).split('\r\n')[0], '"a","b","c"');
+assert.deepEqual(firstRowSet({ providers: [{ id: 1 }] })?.key, 'providers');
+assert.equal(firstRowSet({ n: 1 }), null);
+assert.match(apiUnavailableMessage(404), /not deployed/);
+assert.match(apiUnavailableMessage(401), /expired/);
+// Contracts on the shell and page.
+const ws = readFileSync('src/components/ws/WsShell.tsx', 'utf8');
+assert.ok(ws.includes("id: 'ai', label: 'AI', href: '/ws/ai'"));
+assert.equal((ws.match(/\{ id: '/g) || []).length >= 8, true);
+const page = readFileSync('src/pages/ws/ai.tsx', 'utf8');
+assert.ok(page.includes('noindex') && page.includes('canOpenAiWorkspace'));
+const ui = readFileSync('src/components/ws/ai/AiWorkspace.tsx', 'utf8');
+const ui2 = ['AiChat', 'AiApprovals', 'aiApi'].map(n => readFileSync(`src/components/ws/ai/${n}.tsx`, 'utf8')).join('\n') + ui;
+assert.ok(!/localStorage|sessionStorage|caches\.|indexedDB/.test(ui2), 'chat text and tool results are never persisted client-side');
+assert.ok(/cache: 'no-store'/.test(readFileSync('src/components/ws/ai/aiApi.tsx', 'utf8')), 'API reads and writes opt out of HTTP caching');
+assert.ok(!/dangerouslySetInnerHTML|innerHTML/.test(ui2), 'model output is rendered as text only');
+const approvals = readFileSync('src/components/ws/ai/AiApprovals.tsx', 'utf8');
+assert.ok(/role|ariaLabel/.test(approvals) && /useConfirm/.test(approvals), 'approval inbox is labelled and confirms before approving');
+const settings = readFileSync('src/pages/ws/settings/index.tsx', 'utf8');
+assert.ok(settings.includes("platformView==='ai-approvals' && <AiApprovals />"), 'approval inbox is part of Settings, not a parallel admin');
+assert.ok(/aria-live="polite"/.test(readFileSync('src/components/ws/ai/AiChat.tsx', 'utf8')) && /role="log"/.test(readFileSync('src/components/ws/ai/AiChat.tsx', 'utf8')), 'chat log is announced');
+assert.ok(/role="alert"/.test(ui) && /role="status"/.test(ui) && /AbortController/.test(ui), 'error, loading and cancel states exist');
+console.log('WS AI Workspace: view routing, role gate, schema forms, pagination, safe CSV and shell contracts passed.');
