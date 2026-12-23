@@ -30,3 +30,14 @@ def test_packaged_function_imports_and_lists_gtm_tools_without_repo_paths(tmp_pa
     r = subprocess.run([sys.executable, "-c", code, str(tmp_path / "x")], capture_output=True, text=True, cwd=tmp_path,
                        env={"PATH": "/usr/bin", "AWS_DEFAULT_REGION": "us-east-1"})
     assert r.returncode == 0 and "ok" in r.stdout, r.stderr[-800:]
+def test_release_spec_packages_every_ph_module_imported_by_ph_hub():
+    """The release build runs deploy_all_lambdas.py for the whole fleet; a ph_* import missing from the
+    wecare-google-mcp spec fails packaging and therefore the whole release build (seen at 59dbced4a)."""
+    import re
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import deploy_all_lambdas as deploy
+    spec = next(s for s in deploy.SPECS if s.name == "wecare-google-mcp")
+    packaged = {dst for _src, dst in spec.external_files}
+    hub = (ROOT / "amplify" / "functions" / "integrations" / "platform-hub" / "ph_hub.py").read_text()
+    imported = {m + ".py" for m in re.findall(r"^\s*(?:import|from)\s+(ph_[a-z_]+)", hub, re.M)}
+    assert imported <= packaged, sorted(imported - packaged)
