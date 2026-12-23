@@ -10,10 +10,13 @@ No Google private key is stored anywhere on this path.
 Local operator path (`LocalGcloudTokenProvider`) exists only so an operator can run live probes
 from a laptop. It refuses to run inside Lambda.
 """
+import calendar
 import json
 import os
+import re
 import subprocess
 import tempfile
+import threading
 import time
 import urllib.parse
 from typing import Dict, Iterable, Optional, Tuple
@@ -31,6 +34,23 @@ SCOPE_GTM_VERSIONS = "https://www.googleapis.com/auth/tagmanager.edit.containerv
 SCOPE_GTM_PUBLISH = "https://www.googleapis.com/auth/tagmanager.publish"
 
 
+REFRESH_MARGIN_SECONDS = 120   # a cached token is replaced this long before it expires
+MAX_CACHED_SCOPE_SETS = 8
+_ERROR_CODE = re.compile(r"[a-z][a-z_]{0,39}")
+def _error_code(body) -> str:
+    """Google's machine error code ("invalid_grant", "PERMISSION_DENIED"...) or "". Never the description: it can name principals."""
+    err = body.get("error") if isinstance(body, dict) else None
+    if isinstance(err, dict):
+        err = err.get("status")
+    err = err.lower() if isinstance(err, str) else ""
+    return err if _ERROR_CODE.fullmatch(err) else ""
+def _expiry(value, fallback: float) -> float:
+    """Epoch seconds from an RFC 3339 `expireTime` (e.g. 2026-12-24T10:15:00Z), never later than `fallback`."""
+    if isinstance(value, str):
+        m = re.fullmatch(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?Z", value)
+        if m:
+            return min(fallback, float(calendar.timegm(time.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S"))))
+    return fallback
 class TokenProvider:
     def token(self, scopes: Iterable[str]) -> str:  # pragma: no cover - interface
         raise NotImplementedError
@@ -61,6 +81,7 @@ class WifTokenProvider(TokenProvider):
         self.http = http or Http()
         self._credentials_fn = credentials_fn or self._default_credentials
         self._cache: Dict[Tuple[str, ...], Tuple[str, float]] = {}
+        self._lock = threading.Lock()   # one exchange at a time: concurrent callers reuse the first caller's token
 
     @staticmethod
     def _default_credentials():
@@ -70,11 +91,21 @@ class WifTokenProvider(TokenProvider):
             raise HubError("no AWS credentials available for workload identity federation")
         return creds.get_frozen_credentials()
 
+    def invalidate(self) -> None:
+        with self._lock:
+            self._cache.clear()
     def token(self, scopes: Iterable[str]) -> str:
         key = tuple(sorted(set(scopes)))
-        hit = self._cache.get(key)
-        if hit and hit[1] > time.time() + 60:
-            return hit[0]
+        with self._lock:
+            hit = self._cache.get(key)
+            if hit and hit[1] > time.time() + REFRESH_MARGIN_SECONDS:
+                return hit[0]
+            token, expires = self._mint(key)
+            if len(self._cache) >= MAX_CACHED_SCOPE_SETS:
+                self._cache.pop(min(self._cache, key=lambda k: self._cache[k][1]))
+            self._cache[key] = (token, expires)
+            return token
+    def _mint(self, key: Tuple[str, ...]) -> Tuple[str, float]:
         subject = aws_subject_token(self.audience, self.region, self._credentials_fn())
         status, body = self.http.request("POST", STS_URL, json_body={
             "grantType": "urn:ietf:params:oauth:grant-type:token-exchange",
@@ -84,17 +115,16 @@ class WifTokenProvider(TokenProvider):
             "subjectTokenType": SUBJECT_TOKEN_TYPE,
             "subjectToken": subject})
         if status != 200 or not isinstance(body, dict) or not body.get("access_token"):
-            raise HubError("Google STS rejected the AWS identity (HTTP %s). Check the workload identity provider condition." % status)
+            raise HubError("Google STS rejected the AWS identity (HTTP %s%s). Check the workload identity provider condition."
+                           % (status, ", " + _error_code(body) if _error_code(body) else ""))
         status, imp = self.http.request(
             "POST", IAMCRED_URL % self.sa,
             headers={"Authorization": "Bearer " + body["access_token"]},
             json_body={"scope": list(key), "lifetime": TOKEN_LIFETIME})
         if status != 200 or not isinstance(imp, dict) or not imp.get("accessToken"):
-            raise HubError("service account impersonation denied (HTTP %s). Grant roles/iam.workloadIdentityUser to the federated principal." % status)
-        self._cache[key] = (imp["accessToken"], time.time() + 840)
-        return imp["accessToken"]
-
-
+            raise HubError("service account impersonation denied (HTTP %s%s). Grant roles/iam.workloadIdentityUser to the federated principal."
+                           % (status, ", " + _error_code(imp) if _error_code(imp) else ""))
+        return imp["accessToken"], _expiry(imp.get("expireTime"), time.time() + 840)
 class StaticTokenProvider(TokenProvider):
     """Wraps an already-minted short-lived token (tests, operator tooling)."""
 

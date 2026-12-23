@@ -230,7 +230,8 @@ def vertex_adapter(get_token: Callable[[], str], project: str, location: str, po
                 raise GatewayError("blocked", "the provider blocked this request", 422)
             text = "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", [])).strip()
             u = r["usageMetadata"]
-            return text, int(u["promptTokenCount"]), int(u.get("candidatesTokenCount", 0))
+            # thoughtsTokenCount (Gemini thinking) is billed at the output rate, so it counts as output here
+            return text, int(u["promptTokenCount"]), int(u.get("candidatesTokenCount", 0)) + int(u.get("thoughtsTokenCount", 0))
         except (KeyError, IndexError, TypeError, ValueError, AttributeError):
             raise GatewayError("bad_provider_response", "provider response was malformed", 502)
     return call

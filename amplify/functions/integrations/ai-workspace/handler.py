@@ -5,6 +5,8 @@ Routes (HTTP API zllr9lrg7j, Cognito staff authorizer via lambda_utils.middlewar
                                     mode is chosen by the server). A non-read tool without approvalId files a pending
                                     approval and returns 202; it never runs on the first call.
   GET  /ws-ai/providers             verified provider status (credential metadata + live-probe evidence only)
+  POST /ws-ai/providers/test        {"provider"} administrator test connection: one minimal real inference call, recorded in
+                                    ai.providerProbes (Admin + MFA + recent sign-in, rate limited, allow-listed model only)
   GET  /ws-ai/models                provider/model allow-list from SystemConfig for the chat selector
   POST /ws-ai/chat                  starts one chat turn: records it (queued), invokes this same Lambda asynchronously
                                     (InvocationType=Event) and returns at once; {"async": false} runs the old one-shot path
@@ -20,6 +22,8 @@ worker for a queued chat turn (the function's own role holds lambda:InvokeFuncti
 Fourth entry point, not HTTP: an EventBridge rule or Scheduler target that invokes this function with
 {"source":"wecare.ai-workspace.workflow","workflow":"<name>"} runs a workflow defined in SystemConfig `ai.workflows`
 through the same pipeline in `workflow` mode as a service identity (read-only: a service has no MFA).
+Fifth entry point, not HTTP: {"source":"wecare.ai-workspace.probe"} refreshes the live probes of the providers an administrator
+listed in `ai.probes.scheduled` (default none) when their last probe is older than 20 h (healthy) or 1 h (failing).
 Uses only existing resources: AuditLogs, RateLimit (rate limit + daily spend ledger), SystemConfig (read, ai.* keys),
 AIInteractions (conversations, request/usage rows), AgentApprovals (approvals, idempotency claims). Secrets Manager:
 DescribeSecret for status; GetSecretValue only inside the gateway for the two named provider API keys.
@@ -34,8 +38,10 @@ from botocore.exceptions import ClientError
 import aw_approvals as ap
 import aw_chat
 import aw_exec as ex
+import aw_google
 import aw_models as models
 import aw_policy as policy
+import aw_probes
 import aw_providers
 import aw_store as store
 import aw_tools
@@ -55,6 +61,7 @@ ENV = os.environ.get("WECARE_ENV", "prod")
 MAX_BODY_BYTES = 64 * 1024
 WORKFLOW_SOURCE = "wecare.ai-workspace.workflow"
 CHAT_TURN_SOURCE = "wecare.ai-workspace.chat-turn"
+PROBE_SOURCE = "wecare.ai-workspace.probe"
 _self = {"arn": os.environ.get("AI_WORKSPACE_SELF_ARN", "")}
 StoreUnavailable = store.StoreUnavailable
 def _secret_exists(name):
@@ -79,7 +86,7 @@ def _config_strict(key, default):
     try:
         item = _ddb.Table(CONFIG).get_item(Key={"id": key}, ConsistentRead=True).get("Item")
     except Exception as e:  # noqa: BLE001
-        raise StoreUnavailable(type(e).__name__)
+        raise store.unavailable(e, "GetItem", CONFIG)
     try:
         return json.loads(item["value"]) if item and "value" in item else default
     except (ValueError, TypeError) as e:
@@ -91,7 +98,7 @@ def _scan(table, limit, fields):
         return _ddb.Table(table).scan(Limit=int(limit), ProjectionExpression=",".join(names),
                                       ExpressionAttributeNames=names).get("Items", [])
     except Exception as e:  # noqa: BLE001
-        raise StoreUnavailable(type(e).__name__)
+        raise store.unavailable(e, "Scan", table)
 def _digest(prefix, key):
     return prefix + hashlib.sha256(key.encode()).hexdigest()
 def _claim(prefix, key, ttl):
@@ -152,6 +159,23 @@ def _rate_ok(bucket, subject, per_minute):
         return False
 def _audit(row):
     return record_audit(row["action"], actor=row["actor"], resource_type="ai_tool", resource_id=row["tool"], details=row)
+def _counter(key):
+    try:
+        item = _ddb.Table(RATE).get_item(Key={"id": key}, ConsistentRead=True).get("Item") or {}
+    except Exception as e:  # noqa: BLE001
+        raise store.unavailable(e, "GetItem", RATE)
+    return int(item.get("spentMicro", 0) or 0)
+def _budget_view(subject, is_admin):
+    """Spend counters the Ledger enforces (aiws:budget:*) with the configured limits. Global day/month totals only for administrators."""
+    cfg = _config_strict("ai.budget", {}) or {}
+    day = time.strftime("%Y%m%d", time.gmtime())
+    who = hashlib.sha256(subject.encode()).hexdigest()[:24]
+    out = {"day": day, "month": day[:6], "currency": "micro-USD",
+           "own": {"spentToday": _counter("aiws:budget:u:%s:%s" % (who, day)), "dailyLimit": cfg.get("perUserDailyMicro")}}
+    if is_admin:
+        out["global"] = {"spentToday": _counter("aiws:budget:all:" + day), "dailyLimit": cfg.get("dailyMicro"),
+                         "spentThisMonth": _counter("aiws:budget:month:" + day[:6]), "monthlyLimit": cfg.get("monthlyMicro")}
+    return out
 def _approvals():
     approvers = lambda: set(x for x in _config("ai.approvers", []) if isinstance(x, str))  # noqa: E731
     return ap.ApprovalService(store.ApprovalStore(_ddb.Table(APPROVALS)), lambda subject: subject in approvers())
@@ -160,14 +184,18 @@ def _pipeline():
         _secret_exists, lambda: _config("ai.providerSecrets", {}), lambda: _config("ai.providerProbes", {}),
         lambda: _config("ai.providersEnabled", {}),
         lambda n: _scan(AI_TABLE, n, ("model", "costMicroUsd", "kind", "userId")),
-        lambda n: _scan(AUDIT, n, ("timestamp", "action", "userId", "resourceType", "resourceId")))
+        lambda n: _scan(AUDIT, n, ("timestamp", "action", "userId", "resourceType", "resourceId")), budget_view=_budget_view)
     deps = ex.Deps(rate_ok=_rate_ok, audit=_audit, claim_idempotency=lambda k: _claim("aiidem#", k, 86400),
                    approvals=_approvals(), env=ENV)
     return ex.Pipeline(tools, deps)
 # ---- model gateway wiring ----------------------------------------------------------------------------------
 def _verified():
+    """Per provider: True only when a fresh (<24 h) successful live probe exists AND, for key-based providers, the registered
+    credential's secret exists (metadata check). Uses the real credential registry, never a dummy checker."""
     probes = _config("ai.providerProbes", {})
-    rows = aw_providers.provider_status(lambda _s: None, probes if isinstance(probes, dict) else {}, {}, None, {})
+    registry = _config("ai.providerSecrets", {})
+    rows = aw_providers.provider_status(_secret_exists, probes if isinstance(probes, dict) else {}, {},
+                                        None, registry if isinstance(registry, dict) else {})
     return {r["id"]: r["status"] == "connected" for r in rows}
 def _gateway_config():
     return models.config_from_settings(_config("ai.models", {}), _config("ai.prices", {}), _config_strict("ai.budget", {}),
@@ -198,17 +226,18 @@ def _api_key(provider):
             raise LookupError("no credential registered")
         return _secret_key(provider, _sm.get_secret_value(SecretId=sid)["SecretString"])
     return get
+# Vertex AI / Gemini token: AWS role -> Google Workload Identity Federation -> service-account impersonation (aw_google).
+# No Google key exists anywhere; a failure raises LookupError and the reason is in _google.last_error and the log.
+_google = aw_google.GoogleTokenSource(lambda: _config_strict("ai.google", {}), region=REGION)
 def _google_token():
-    # Workload Identity Federation from the Lambda role has not been proven. Until a live probe is recorded and
-    # this is implemented, Vertex/Gemini stay refused by the gateway ('provider_unverified').
-    raise LookupError("google workload identity token source is not configured")
+    return _google()
 def _invoke_turn(turn_key):
     """Fire-and-forget the worker for a queued turn on this same function (alias included). Raises on failure."""
     arn = _self["arn"] or os.environ.get("AWS_LAMBDA_FUNCTION_NAME", "")
     if not arn:
         raise RuntimeError("no function to invoke")
     _lambda.invoke(FunctionName=arn, InvocationType="Event", Payload=json.dumps({"source": CHAT_TURN_SOURCE, "turnKey": turn_key}).encode())
-def _gateway(per_user_limit, monthly_limit=None):
+def _adapters():
     google = _config("ai.google", {}) or {}
     bedrock = {}
     adapters = {
@@ -217,13 +246,80 @@ def _gateway(per_user_limit, monthly_limit=None):
         "anthropic": models.anthropic_adapter(_api_key("anthropic")),
     }
     vertex = models.vertex_adapter(_google_token, str(google.get("project", "")), str(google.get("location", "")))
-    adapters["vertex"] = adapters["gemini"] = vertex
+    adapters["vertex"] = adapters["gemini"] = vertex   # both ids are the Vertex AI endpoint; there is no Gemini Developer API path
+    return adapters, bedrock
+def _gateway(per_user_limit, monthly_limit=None):
+    adapters, bedrock = _adapters()
     streams = {
         "bedrock": models.bedrock_stream_adapter(lambda: bedrock.setdefault("c", boto3.client("bedrock-runtime", region_name=REGION))),
         "openai": models.openai_stream_adapter(_api_key("openai")),
         "anthropic": models.anthropic_stream_adapter(_api_key("anthropic")),
     }   # Vertex/Gemini has no streaming adapter: the gateway delivers its whole reply as one chunk
     return models.Gateway(adapters, _gateway_config, store.Ledger(_ddb.Table(RATE), per_user_limit, monthly_limit_micro=monthly_limit), streams)
+# ---- live provider probes (evidence behind ai.providerProbes) --------------------------------------------------
+def _probe_one(provider, model, adapters):
+    _google.last_error = None
+    result = aw_probes.run_probe(provider, model, adapters[provider], reason=lambda: _google.last_error if provider in ("vertex", "gemini") else None)
+    aw_probes.record(_ddb.Table(CONFIG), provider, result)
+    print(json.dumps({"event": "ai_workspace_probe", "provider": provider, "ok": result["ok"], "model": model,
+                      "latencyMs": result["latencyMs"], "detail": result["detail"]}))
+    return result
+def _test_provider(principal, event):
+    """Administrator-triggered test connection: one minimal real inference call, recorded as evidence. Admin + MFA + a recent
+    sign-in, rate limited, one call per provider per minute, allow-listed model only, audit intent recorded first."""
+    if not principal.valid() or principal.role != "Admin" or not principal.mfa:
+        raise ex.ExecError("forbidden", "an administrator with MFA is required", 403)
+    _require_recent_sign_in(event)
+    body = _json_body(event)
+    provider = body.get("provider")
+    if provider not in models.SUPPORTED:
+        raise ex.ExecError("bad_request", "provider must be one of: " + ", ".join(models.SUPPORTED), 400)
+    if not _rate_ok("probe", principal.subject, 3):
+        raise ex.ExecError("rate_limited", "too many test connections; wait a minute", 429)
+    try:
+        model = aw_probes.pick_model(_gateway_config(), provider, body.get("model"))
+    except aw_probes.ProbeError as e:
+        raise ex.ExecError(e.code, e.message, e.status)
+    probes = _config_strict("ai.providerProbes", {})
+    now = int(time.time())
+    if aw_probes.too_soon(provider, probes if isinstance(probes, dict) else {}, now):
+        raise ex.ExecError("rate_limited", "this provider was tested less than a minute ago", 429)
+    if not _audit({"action": "ai_workspace.provider_test", "actor": principal.subject, "tool": "provider_test", "provider": provider,
+                   "model": model, "mode": "direct", "outcome": "pending"}):
+        raise ex.ExecError("audit_unavailable", "audit log unavailable; refusing to run a paid test", 503)
+    adapters, _ = _adapters()
+    try:
+        result = _probe_one(provider, model, adapters)
+    except RuntimeError:
+        raise ex.ExecError("store_unavailable", "the test ran but its result could not be recorded; the provider stays unverified", 503)
+    _audit({"action": "ai_workspace.provider_test", "actor": principal.subject, "tool": "provider_test", "provider": provider,
+            "model": model, "mode": "direct", "outcome": "ok" if result["ok"] else "failed"})
+    return {"provider": provider, "probe": result, "recorded": True}
+def run_probes(event, config=_config_strict):
+    """Non-HTTP entry (EventBridge Scheduler): refreshes the probes of providers listed in `ai.probes.scheduled` (empty by
+    default, so no scheduled spend until an administrator opts in). Authorization is the Lambda resource policy; an
+    HTTP-shaped event can never take this path."""
+    if event.get("source") != PROBE_SOURCE or "requestContext" in event or "headers" in event:
+        return None
+    try:
+        wanted = aw_probes.scheduled_providers(config("ai.probes", {}))
+        probes = config("ai.providerProbes", {})
+        probes = probes if isinstance(probes, dict) else {}
+        cfg, adapters, now, out = _gateway_config(), _adapters()[0], int(time.time()), {}
+        for provider in wanted:
+            if not aw_probes.due(provider, probes, now):
+                out[provider] = "fresh"
+                continue
+            try:
+                out[provider] = "ok" if _probe_one(provider, aw_probes.pick_model(cfg, provider), adapters)["ok"] else "failed"
+            except aw_probes.ProbeError as e:
+                out[provider] = e.code
+            except RuntimeError:
+                out[provider] = "not_recorded"
+        return {"ok": True, "providers": out}
+    except Exception as e:  # noqa: BLE001 - never raise: Lambda would retry an async invocation
+        print(json.dumps({"event": "ai_workspace_probe_error", "type": type(e).__name__}))
+        return {"ok": False, "error": type(e).__name__}
 def _chat_service(pipe):
     chat_cfg = _config_strict("ai.chat", {}) or {}
     if not isinstance(chat_cfg, dict):
@@ -268,11 +364,17 @@ def _executions(principal, limit=50):
         try:   # the caller's own rows straight from the userId-timestamp index (owner-created, see the deploy runbook)
             items = run(table.query, {**base, "IndexName": store.INDEX_AUDIT_USER, "KeyConditionExpression": "#u = :u",
                                       "ScanIndexForward": False, "ExpressionAttributeValues": {":u": principal.subject, ":t": "ai_tool"}})
-        except Exception:  # noqa: BLE001 - no index yet (or Query denied): bounded filtered Scan
-            items = run(table.scan, {**base, "FilterExpression": "#u = :u AND #t = :t",
-                                     "ExpressionAttributeValues": {":u": principal.subject, ":t": "ai_tool"}})
+        except Exception as e:  # noqa: BLE001 - no index yet (or Query denied): log why, then a bounded filtered Scan
+            store.unavailable(e, "Query", AUDIT, store.INDEX_AUDIT_USER)
+            try:
+                items = run(table.scan, {**base, "FilterExpression": "#u = :u AND #t = :t",
+                                         "ExpressionAttributeValues": {":u": principal.subject, ":t": "ai_tool"}})
+            except Exception as e2:  # noqa: BLE001
+                raise store.unavailable(e2, "Scan", AUDIT)
+    except StoreUnavailable:
+        raise
     except Exception as e:  # noqa: BLE001
-        raise StoreUnavailable(type(e).__name__)
+        raise store.unavailable(e, "Query", AUDIT)
     rows = []
     for it in items:
         try:
@@ -350,6 +452,9 @@ def lambda_handler(event, context):
     wf = run_workflow(event)
     if wf is not None:
         return wf
+    pr = run_probes(event)
+    if pr is not None:
+        return pr
     # Identity only ever comes from require_auth below. A caller-supplied `_auth` (possible on a direct Lambda
     # invoke) is discarded, and an event without an API Gateway context is refused: require_auth skips such
     # events as "internal", which would otherwise let a forged principal through.
@@ -378,6 +483,8 @@ def lambda_handler(event, context):
             return _out(200, {"tools": pipe.catalog(principal)}, origin)
         if (method, route) == ("GET", "/ws-ai/providers"):
             return _out(200, pipe.execute(principal, "direct", "ws.providers_status", {}), origin)
+        if (method, route) == ("POST", "/ws-ai/providers/test"):
+            return _out(200, _test_provider(principal, event), origin)
         if (method, route) == ("POST", "/ws-ai/tools/call"):
             body = _json_body(event)
             if not isinstance(body.get("tool"), str):

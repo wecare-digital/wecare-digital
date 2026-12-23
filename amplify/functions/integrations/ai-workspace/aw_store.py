@@ -17,6 +17,20 @@ from botocore.exceptions import ClientError
 import aw_budget as budget
 class StoreUnavailable(Exception):
     pass
+_SAFE_CODE = __import__("re").compile(r"[A-Za-z][A-Za-z0-9]{0,63}")
+def error_code(e: Exception) -> str:
+    """The AWS error code of a ClientError (AccessDeniedException, ValidationException, ResourceNotFoundException...), else the
+    exception type name. Never the message: AWS messages carry role ARNs, account ids and key values."""
+    code = getattr(e, "response", {}).get("Error", {}).get("Code") if isinstance(getattr(e, "response", None), dict) else None
+    code = code if isinstance(code, str) and _SAFE_CODE.fullmatch(code) else type(e).__name__
+    return code[:64]
+def unavailable(e: Exception, op: str, table: str = "", index: str = "", log=print) -> StoreUnavailable:
+    """Log one structured, sanitised line for a failed DynamoDB call and return the StoreUnavailable to raise."""
+    code = error_code(e)
+    name = getattr(table, "name", None) or (table if isinstance(table, str) else "")
+    log(__import__("json").dumps({"event": "ai_workspace_dynamodb_error", "op": op, "table": str(name).rsplit("-", 1)[-1][:64],
+                                  "index": index[:64], "code": code}))
+    return StoreUnavailable(code)
 def plain(obj: Any) -> Any:
     """boto3 returns every DynamoDB number as Decimal. Turn them back into int (when whole) or float, recursively, so
     request validation (`isinstance(x, int)`) and JSON output (`default=str` would render a Decimal as a string) behave."""
@@ -59,14 +73,14 @@ class DynStore:
         except Exception as e:  # noqa: BLE001
             if _failed(e):
                 return False
-            raise StoreUnavailable(type(e).__name__)
+            raise unavailable(e, "PutItem", self.table)
     def _key(self, ident: str) -> str:
         return self.prefix + ident
     def get(self, ident: str) -> Optional[Dict[str, Any]]:
         try:
             return plain(self.table.get_item(Key={self.key_attr: self._key(ident)}, ConsistentRead=True).get("Item"))
         except Exception as e:  # noqa: BLE001
-            raise StoreUnavailable(type(e).__name__)
+            raise unavailable(e, "GetItem", self.table)
     def transition(self, ident: str, require: Dict[str, Any], live_at: Optional[int], updates: Dict[str, Any],
                    forbid: Optional[Dict[str, Any]] = None) -> bool:
         try:
@@ -75,7 +89,7 @@ class DynStore:
         except Exception as e:  # noqa: BLE001
             if _failed(e):
                 return False
-            raise StoreUnavailable(type(e).__name__)
+            raise unavailable(e, "UpdateItem", self.table)
     def scan(self, extra_filter: Optional[Dict[str, Any]], fields: tuple, limit: int, max_pages: int = 10, prefix: Optional[str] = None) -> List[Dict[str, Any]]:
         """Bounded filtered Scan: key prefix plus optional equality filters. Only the named attributes are read."""
         names = {"#k": self.key_attr, **{"#p%d" % i: f for i, f in enumerate(fields)}}
@@ -94,7 +108,7 @@ class DynStore:
                     break
                 kw["ExclusiveStartKey"] = page["LastEvaluatedKey"]
         except Exception as e:  # noqa: BLE001
-            raise StoreUnavailable(type(e).__name__)
+            raise unavailable(e, "Scan", self.table)
         return plain(out[:limit])
     def query_index(self, index: str, hash_attr: str, hash_value: Any, fields: tuple, limit: int, prefix: Optional[str] = None,
                     max_pages: int = 10) -> List[Dict[str, Any]]:
@@ -117,7 +131,7 @@ class DynStore:
                     break
                 kw["ExclusiveStartKey"] = page["LastEvaluatedKey"]
         except Exception as e:  # noqa: BLE001
-            raise StoreUnavailable(type(e).__name__)
+            raise unavailable(e, "Query", self.table, index)
         return plain(out[:limit])
     def indexed_or_scan(self, index: str, hash_attr: str, hash_value: Any, fields: tuple, limit: int, prefix: Optional[str] = None,
                         scan_filter: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
@@ -163,7 +177,7 @@ class Ledger:
         except Exception as e:  # noqa: BLE001
             if _failed(e):
                 return False
-            raise StoreUnavailable(type(e).__name__)
+            raise unavailable(e, "UpdateItem", self.table)
     def reserve(self, actor: str, estimate: int, limit: Optional[int]) -> str:
         if limit is None:
             raise budget.BudgetError("no daily AI spending limit configured; set one before enabling AI calls")

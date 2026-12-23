@@ -16,7 +16,7 @@ def test_zip_is_self_contained_and_imports_without_repo_paths(tmp_path):
     (tmp_path / "z.zip").write_bytes(payload)
     zipfile.ZipFile(tmp_path / "z.zip").extractall(tmp_path / "x")
     code = ("import sys; sys.path[:] = [sys.argv[1]] + [p for p in sys.path if 'site-packages' in p or 'lib/python' in p]; "
-            "import handler; t = sorted(handler._pipeline().tools); assert t == ['ws.ai_usage_summary','ws.audit_recent','ws.providers_status'], t; print('ok')")
+            "import handler; t = sorted(handler._pipeline().tools); assert t == ['ws.ai_budget_status','ws.ai_usage_summary','ws.audit_recent','ws.integrations_catalog','ws.provider_probes','ws.providers_status'], t; print('ok')")
     r = subprocess.run([sys.executable, "-c", code, str(tmp_path / "x")], capture_output=True, text=True, cwd=tmp_path,
                        env={"PATH": "/usr/bin", "AWS_DEFAULT_REGION": "us-east-1", "AWS_ACCESS_KEY_ID": "x", "AWS_SECRET_ACCESS_KEY": "x"})
     assert r.returncode == 0 and "ok" in r.stdout, r.stderr[-800:]
@@ -57,9 +57,10 @@ def test_routes_are_exact_and_staff_scoped():
     mod = importlib.util.module_from_spec(spec)
     sys.modules["provision_ai_workspace_t"] = mod
     spec.loader.exec_module(mod)
-    assert len(mod.ROUTES) == 24 and len(set(mod.ROUTES)) == 24
+    assert len(mod.ROUTES) == 26 and len(set(mod.ROUTES)) == 26
     assert all("{" not in r and "*" not in r and r.split(" ")[1].startswith("/ws-ai/") for r in mod.ROUTES)
-    assert {r for r in mod.ROUTES if r.startswith("POST")} == {"POST /ws-ai/tools/call", "POST /ws-ai/chat", "POST /ws-ai/chat/cancel", "POST /ws-ai/approvals/decide"}
+    assert {r for r in mod.ROUTES if r.startswith("POST")} == {"POST /ws-ai/tools/call", "POST /ws-ai/chat", "POST /ws-ai/chat/cancel", "POST /ws-ai/approvals/decide",
+                                                                "POST /ws-ai/providers/test"}
     assert all(r in mod.ROUTES for r in mod.ROUTE_THROTTLES)
     assert mod.ROUTE_THROTTLES["POST /ws-ai/chat"][0] <= 1.0                         # the billable route is the tightest
     src = (ROOT / "scripts" / "provision_ai_workspace.py").read_text()
