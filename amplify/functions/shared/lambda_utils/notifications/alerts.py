@@ -19,17 +19,20 @@ reference disagree on any byte, because a body that differs from the DLT registr
 accepted by the API and then dropped by the operator.
 
 Neither channel is a fallback for the other. Each has its own flag, idempotency claim,
-cooldown, provider message id and status, so one channel failing never blocks, retries or
-duplicates the other.
+provider message id and status, so one channel failing never blocks, retries or duplicates
+the other. An unexpected exception in one channel is contained to that channel (logged,
+never retried, because it may have been sent); only :class:`AlertRetryable` retries.
 
 Flow
 ----
 ``request_alert`` (inside a webhook Lambda) -> async invoke ``wecare-notification-worker:live``
 with ``{"action": "alert"}`` -> ``process_alert``. The webhook never waits on a provider.
 
-Per channel, in order: flag -> provider readiness -> consent / opt-out -> idempotency claim
--> per-customer cooldown -> send -> record. A suppressed or not-ready channel takes no claim
-and no cooldown, so it cannot block a later genuine event.
+Per channel, in order: flag -> provider readiness -> RCS reachability marker -> idempotency
+claim -> RCS template verification (skipped for a duplicate, cached 5 minutes once verified)
+-> send -> record. There is no consent or opt-out check and no cooldown: every number is
+opted in and each qualifying event sends (owner decision, 1 Dec 2026). A not-ready channel
+takes no claim, so it cannot block a later genuine event.
 
 Outcomes
 --------
@@ -431,6 +434,15 @@ class AlertStore:
         except Exception as exc:  # noqa: BLE001
             raise AlertRetryable(f"claim store: {_error_code(exc)}") from exc
 
+    def exists_not_retryable(self, key: str) -> bool:
+        """True only when a claim row exists and is not RETRYABLE. Any error or doubt is False
+        (the caller then behaves as it did before this look existed)."""
+        try:
+            item = self.table.get_item(Key={"eventId": key}, ConsistentRead=True).get("Item")
+        except Exception:  # noqa: BLE001
+            return False
+        return bool(item) and str(item.get("processingStatus") or "") != RETRYABLE
+
     def take_cooldown(self, key: str, *, owner: str, now: int, seconds: int) -> bool:
         if seconds <= 0:
             return True
@@ -486,7 +498,33 @@ class AlertStore:
 # inventory must report the same card and an approved status before a send.
 RCS_SUCCESSOR_REFERENCE = json.loads(r'''{"wecareivralert_v2":{"richCard":{"standaloneCard":{"cardContent":{"description":"Submit your service request at https://wecare.digital. Our team will review and respond if needed.","media":{"height":"SHORT","contentInfo":{"fileUrl":"https://wecare.digital/get/secure/d/public/whatsapp/wa-tpl/rcs-header.png","forceRefresh":false}},"suggestions":[{"action":{"openUrlAction":{"application":"BROWSER","url":"https://wecare.digital"},"postbackData":"wecareivralert_v2","text":"Start here"}}],"title":"Thank you for contacting WECARE.DIGITAL!"},"cardOrientation":"VERTICAL"}}},"smsalert_v2":{"richCard":{"standaloneCard":{"cardContent":{"description":"An important update about your order or request has been sent to your registered WhatsApp. Please check and respond if needed.\n\nWECARE.DIGITAL","media":{"height":"SHORT","contentInfo":{"fileUrl":"https://wecare.digital/get/secure/d/public/whatsapp/wa-tpl/rcs-header.png","forceRefresh":false}},"suggestions":[{"action":{"openUrlAction":{"application":"BROWSER","url":"https://wa.me/message/APDM5HUWH26SG1"},"postbackData":"smsalert_v2","text":"Open WhatsApp"}}],"title":"Alert"},"cardOrientation":"VERTICAL"}}}}''')
 
-def rcs_approval_verified(client, template: str) -> bool:
+#: template -> monotonic expiry of a successful verification. Only successes are cached, so
+#: any doubt (miss, expiry, failure) falls back to the live read.
+RCS_VERIFY_TTL_SECONDS = 300
+_rcs_verified: Dict[str, float] = {}
+
+
+def _rcs_reason(templates: Any, template: str) -> str:
+    """'' when the template is the approved successor, else a short non-secret reason."""
+    mine = [t for t in templates if isinstance(t, dict) and t.get("name") == template]
+    if not mine:
+        return "template_not_listed"
+    for t in mine:
+        if (t.get("type") == "rich_card" and str(t.get("status", "")).lower() == "approved"
+                and t.get("component") == RCS_SUCCESSOR_REFERENCE.get(template)):
+            return ""
+    t = mine[0]
+    if str(t.get("status", "")).lower() != "approved":
+        return "status_" + (str(t.get("status", "")).lower() or "unknown")[:30]
+    if t.get("type") != "rich_card":
+        return "type_not_rich_card"
+    return "component_mismatch"
+
+
+def rcs_approval_verified(client, template: str, *, reason_out: Optional[list] = None) -> bool:
+    cached = _rcs_verified.get(template)
+    if cached is not None and time.monotonic() < cached:
+        return True
     payload = {"requestContext": {"http": {"method": "POST"}},
                "body": json.dumps({"action": "templates"})}
     try:
@@ -498,10 +536,14 @@ def rcs_approval_verified(client, template: str) -> bool:
         if int(outer.get("statusCode") or 0) != 200:
             raise AlertRetryable("RCS template read unavailable")
         templates = json.loads(outer.get("body") or "{}").get("templates", [])
-        return any(t.get("name") == template and t.get("type") == "rich_card"
-                   and str(t.get("status", "")).lower() == "approved"
-                   and t.get("component") == RCS_SUCCESSOR_REFERENCE.get(template)
-                   for t in templates if isinstance(t, dict))
+        reason = _rcs_reason(templates, template)
+        if reason:
+            _rcs_verified.pop(template, None)
+            if reason_out is not None:
+                reason_out.append(reason)
+            return False
+        _rcs_verified[template] = time.monotonic() + RCS_VERIFY_TTL_SECONDS
+        return True
     except AlertRetryable:
         raise
     except Exception as exc:
@@ -615,6 +657,14 @@ def process_alert(alert: Dict[str, Any], *, request_id: str = "", ssm_client: An
                 contacts_table=contacts_table)
         except AlertRetryable as exc:
             results[channel] = {"status": RETRYABLE, "errorCode": str(exc)[:120]}
+        except Exception as exc:  # noqa: BLE001 - one channel must never block the other
+            # Not retried: the provider may already have accepted this channel (a timed-out
+            # SMS must never be resent). A claim left CLAIMED goes stale into
+            # RECONCILIATION_REQUIRED, which is never retried either.
+            log_event(logger, "alert_channel_exception", level="error", channel=channel,
+                      intent=str(alert.get("intent") or ""), error=_error_code(exc),
+                      alert="NOTIF_ALERT_CHANNEL_EXCEPTION", requestId=request_id)
+            results[channel] = {"status": "ERROR", "errorCode": _error_code(exc)[:120]}
         if results[channel]["status"] == RETRYABLE:
             retry = True
 
@@ -669,19 +719,26 @@ def _process_channel(alert: Dict[str, Any], channel: str, *, stamp: int, request
     unreachable = None
     if channel == CHANNEL_RCS:
         unreachable = rcs_reachability.check_skip(phone, table=contacts_table, now=stamp)
-    # Verify the live successor before taking a claim or cooldown.
+    # 3. idempotency, then RCS template verification. The verification is a synchronous
+    # rcs-send call, so a duplicate must not trigger it.
+    key = claim_key(alert, channel, template)
+    # Read-only look before claiming: a live (non-RETRYABLE) row means this is a duplicate,
+    # in progress or stale, and claim() will say which without any verification call. Any
+    # doubt (read error, no row) takes the verified path, as before.
+    already = channel == CHANNEL_RCS and not unreachable and store.exists_not_retryable(key)
     client = lambda_client
-    if channel == CHANNEL_RCS and not unreachable:
+    if channel == CHANNEL_RCS and not unreachable and not already:
         if client is None:
             import boto3
             from botocore.config import Config
             client = boto3.client("lambda", region_name=os.environ.get("AWS_REGION", "us-east-1"),
                                   config=Config(retries={"total_max_attempts": 1}, read_timeout=70))
-        if not rcs_approval_verified(client, template):
+        reason: list = []
+        if not rcs_approval_verified(client, template, reason_out=reason):
+            log_event(logger, "alert_rcs_not_ready", level="warning", channel=channel,
+                      intent=intent, template=template, reason=(reason or ["read_failed"])[0],
+                      alert="NOTIF_ALERT_RCS_NOT_READY", requestId=request_id)
             return {"status": NOT_READY, "reason": "RCS_SUCCESSOR_UNVERIFIED"}
-
-    # 3. idempotency
-    key = claim_key(alert, channel, template)
     state = store.claim(key, now=stamp, attrs={
         "channel": channel, "intent": intent, "templateKey": template,
         "templateId": template_id, "alertSource": alert["source"],
@@ -692,6 +749,11 @@ def _process_channel(alert: Dict[str, Any], channel: str, *, stamp: int, request
         "phoneMasked": mask(phone), "phoneHash": phone_hash(phone),
         "provider": sinch_sms.PROVIDER_ID if channel == CHANNEL_SMS else "sinch-rcs",
     })
+    if state == "claimed" and already:
+        # The row vanished between the look and the claim (TTL). Nothing was verified or
+        # sent; hand the claim back and let the retry take the verified path.
+        store.finish(key, status=RETRYABLE, now=stamp, fields={"errorCode": "VERIFY_SKIPPED"})
+        raise AlertRetryable("claim retaken without verification")
     if state != "claimed":
         log_event(logger, "alert_duplicate", channel=channel, intent=intent, state=state,
                   requestId=request_id)
