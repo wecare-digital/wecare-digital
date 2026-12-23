@@ -144,7 +144,7 @@ def main(argv=None):
     print(f"bedrock catalog={b['catalog_models']} profiles={b['system_inference_profiles']} text_candidates={b['text_candidates']}")
     for p, v in b["by_provider"].items():
         print(f"  {p:<14} {v}")
-    print("gemini api key present:", report["google"]["gemini_api_key_present"])
+    print("Google AI secret summary written to", a.out, "(field names only; values are never read out)")
     return 0
 
 
