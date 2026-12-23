@@ -25,7 +25,7 @@ def test_preserved_two_pixel_change_through_one_loader_passes():
 
 
 def test_second_loader_snippet_fails():
-    assert any("exactly one" in p for p in px.check_source(ONE + "\n" + LOADER))
+    assert any("at most one" in p for p in px.check_source(ONE + "\n" + LOADER))
 
 
 def test_same_pixel_initialised_twice_fails():
@@ -51,3 +51,8 @@ def test_cli_exit_codes(tmp_path):
     run = lambda *a: subprocess.run([sys.executable, str(ROOT / "scripts/check_openai_pixel_single_install.py"), *a], capture_output=True, text=True)  # noqa: E731
     assert run("--document", str(doc)).returncode == 0
     assert run("--document", str(doc), "--gtm-audit", str(audit)).returncode == 1
+
+
+def test_site_without_any_pixel_code_passes_once_gtm_is_the_single_installer():
+    assert px.check_source("export default function Document() { return null }") == []
+    assert any("without a loader" in p for p in px.check_source('oaiq("init",{pixelId:"AAAAAAAAAAAA",debug:false});'))
