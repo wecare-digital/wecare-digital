@@ -96,7 +96,6 @@ _*.json
 _*.ps1
 _*.txt
 recordings/
-_*.txt
 _*.cmd
 tmp-*.py
 
@@ -231,3 +230,22 @@ public/vendor/mattercount-ocr/
 
 # Disposable rendered QA screenshots; original design inputs remain tracked.
 /docs/design/foundation/screenshots/**/*.png
+
+# Generated test and build output
+playwright-report/
+test-results/
+cdk.out/
+
+# Merge and editor leftovers
+*.bak
+*.orig
+*.rej
+
+# Signing keys, mobile-app config and registry auth must never be committed
+*.p12
+*.pfx
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
+.npmrc
