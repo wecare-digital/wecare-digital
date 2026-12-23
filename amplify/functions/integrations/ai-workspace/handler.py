@@ -6,15 +6,18 @@ Routes (HTTP API zllr9lrg7j, Cognito staff authorizer via lambda_utils.middlewar
                                     approval and returns 202; it never runs on the first call.
   GET  /ws-ai/providers             verified provider status (credential metadata + live-probe evidence only)
   GET  /ws-ai/models                provider/model allow-list from SystemConfig for the chat selector
-  POST /ws-ai/chat                  one chat turn through the model gateway (not streaming; see gap register)
-  POST /ws-ai/chat/cancel           {"requestId"}
-  GET  /ws-ai/chat/status           ?requestId=
+  POST /ws-ai/chat                  starts one chat turn: records it (queued), invokes this same Lambda asynchronously
+                                    (InvocationType=Event) and returns at once; {"async": false} runs the old one-shot path
+  POST /ws-ai/chat/cancel           {"requestId"}   honoured between provider chunks
+  GET  /ws-ai/chat/status           ?requestId=&offset=   state plus the text after offset (the turn's owner only)
   GET  /ws-ai/conversations         ?q=&limit=      the caller's own conversations; q searches title and messages
   GET  /ws-ai/conversation          ?id=
   GET  /ws-ai/approvals             inbox: own requests, plus pending ones for permitted approvers
   POST /ws-ai/approvals/decide      {"approvalId","decision":"approve"|"reject"}  (human Admin + MFA, not the requester)
   GET  /ws-ai/executions            the caller's own tool/chat execution history from the audit log
-Third entry point, not HTTP: an EventBridge rule or Scheduler target that invokes this function with
+Third entry point, not HTTP: {"source":"wecare.ai-workspace.chat-turn","turnKey":"aiws#req#<40 hex>"} is the self-invoked
+worker for a queued chat turn (the function's own role holds lambda:InvokeFunction on this function only).
+Fourth entry point, not HTTP: an EventBridge rule or Scheduler target that invokes this function with
 {"source":"wecare.ai-workspace.workflow","workflow":"<name>"} runs a workflow defined in SystemConfig `ai.workflows`
 through the same pipeline in `workflow` mode as a service identity (read-only: a service has no MFA).
 Uses only existing resources: AuditLogs, RateLimit (rate limit + daily spend ledger), SystemConfig (read, ai.* keys),
@@ -41,6 +44,7 @@ from lambda_utils.response import cors_response, extract_origin
 REGION = os.environ.get("AWS_REGION", "us-east-1")
 _ddb = boto3.resource("dynamodb", region_name=REGION)
 _sm = boto3.client("secretsmanager", region_name=REGION)
+_lambda = boto3.client("lambda", region_name=REGION)
 CONFIG = os.environ.get("SYSTEM_CONFIG_TABLE", "stack-wecare-digital-SystemConfigTable")
 AI_TABLE = os.environ.get("AI_INTERACTIONS_TABLE", "stack-wecare-digital-AIInteractionsTable")
 AUDIT = os.environ.get("AUDIT_LOG_TABLE", "stack-wecare-digital-AuditLogsTable")
@@ -49,6 +53,8 @@ RATE = os.environ.get("RATE_LIMIT_TABLE", "stack-wecare-digital-RateLimitTable")
 ENV = os.environ.get("WECARE_ENV", "prod")
 MAX_BODY_BYTES = 64 * 1024
 WORKFLOW_SOURCE = "wecare.ai-workspace.workflow"
+CHAT_TURN_SOURCE = "wecare.ai-workspace.chat-turn"
+_self = {"arn": os.environ.get("AI_WORKSPACE_SELF_ARN", "")}
 StoreUnavailable = store.StoreUnavailable
 def _secret_exists(name):
     try:
@@ -131,6 +137,12 @@ def _google_token():
     # Workload Identity Federation from the Lambda role has not been proven. Until a live probe is recorded and
     # this is implemented, Vertex/Gemini stay refused by the gateway ('provider_unverified').
     raise LookupError("google workload identity token source is not configured")
+def _invoke_turn(turn_key):
+    """Fire-and-forget the worker for a queued turn on this same function (alias included). Raises on failure."""
+    arn = _self["arn"] or os.environ.get("AWS_LAMBDA_FUNCTION_NAME", "")
+    if not arn:
+        raise RuntimeError("no function to invoke")
+    _lambda.invoke(FunctionName=arn, InvocationType="Event", Payload=json.dumps({"source": CHAT_TURN_SOURCE, "turnKey": turn_key}).encode())
 def _gateway(per_user_limit):
     google = _config("ai.google", {}) or {}
     bedrock = {}
@@ -141,7 +153,12 @@ def _gateway(per_user_limit):
     }
     vertex = models.vertex_adapter(_google_token, str(google.get("project", "")), str(google.get("location", "")))
     adapters["vertex"] = adapters["gemini"] = vertex
-    return models.Gateway(adapters, _gateway_config, store.Ledger(_ddb.Table(RATE), per_user_limit))
+    streams = {
+        "bedrock": models.bedrock_stream_adapter(lambda: bedrock.setdefault("c", boto3.client("bedrock-runtime", region_name=REGION))),
+        "openai": models.openai_stream_adapter(_api_key("openai")),
+        "anthropic": models.anthropic_stream_adapter(_api_key("anthropic")),
+    }   # Vertex/Gemini has no streaming adapter: the gateway delivers its whole reply as one chunk
+    return models.Gateway(adapters, _gateway_config, store.Ledger(_ddb.Table(RATE), per_user_limit), streams)
 def _chat_service(pipe):
     chat_cfg = _config("ai.chat", {}) or {}
     roles = [r for r in chat_cfg.get("roles", ["Admin", "Operator"]) if r in ("Admin", "Operator")] if isinstance(chat_cfg.get("roles", []), list) else ["Admin"]
@@ -149,7 +166,8 @@ def _chat_service(pipe):
     rpm = rpm if isinstance(rpm, int) and 1 <= rpm <= 60 else 10
     per_user = (_config("ai.budget", {}) or {}).get("perUserDailyMicro")
     per_user = per_user if isinstance(per_user, int) and not isinstance(per_user, bool) and per_user >= 0 else None
-    return aw_chat.ChatService(_gateway(per_user), store.DynStore(_ddb.Table(AI_TABLE), "id", ""), pipe, _rate_ok, _audit, roles, rpm)
+    return aw_chat.ChatService(_gateway(per_user), store.DynStore(_ddb.Table(AI_TABLE), "id", ""), pipe, _rate_ok, _audit, roles, rpm,
+                               invoke=_invoke_turn)
 def _model_catalog(principal):
     cfg = _gateway_config()
     probes = _config("ai.providerProbes", {})
@@ -165,16 +183,24 @@ def _model_catalog(principal):
 def _executions(principal, limit=50):
     """The caller's own tool and chat runs, from the audit log (never other users' rows)."""
     names = {"#u": "userId", "#t": "resourceType", "#ts": "timestamp", "#d": "details", "#r": "resourceId"}
-    kw = {"FilterExpression": "#u = :u AND #t = :t", "ProjectionExpression": "#ts,#d,#r",
-          "ExpressionAttributeNames": names, "ExpressionAttributeValues": {":u": principal.subject, ":t": "ai_tool"}}
-    items = []
-    try:
+    base = {"FilterExpression": "#t = :t", "ProjectionExpression": "#ts,#d,#r", "ExpressionAttributeNames": names}
+    def run(op, kw):
+        out = []
         for _ in range(10):
-            page = _ddb.Table(AUDIT).scan(**kw)
-            items.extend(page.get("Items", []))
-            if len(items) >= 500 or "LastEvaluatedKey" not in page:
+            page = op(**kw)
+            out.extend(page.get("Items", []))
+            if len(out) >= 500 or "LastEvaluatedKey" not in page:
                 break
             kw["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+        return out
+    table = _ddb.Table(AUDIT)
+    try:
+        try:   # the caller's own rows straight from the userId-timestamp index (owner-created, see the deploy runbook)
+            items = run(table.query, {**base, "IndexName": store.INDEX_AUDIT_USER, "KeyConditionExpression": "#u = :u",
+                                      "ScanIndexForward": False, "ExpressionAttributeValues": {":u": principal.subject, ":t": "ai_tool"}})
+        except Exception:  # noqa: BLE001 - no index yet (or Query denied): bounded filtered Scan
+            items = run(table.scan, {**base, "FilterExpression": "#u = :u AND #t = :t",
+                                     "ExpressionAttributeValues": {":u": principal.subject, ":t": "ai_tool"}})
     except Exception as e:  # noqa: BLE001
         raise StoreUnavailable(type(e).__name__)
     rows = []
@@ -234,7 +260,23 @@ def run_workflow(event, pipe=None, config=_config):
         return {"ok": False, "error": e.code}
     except Exception as e:  # noqa: BLE001
         return {"ok": False, "error": type(e).__name__}
+def run_chat_turn(event, make_service=None):
+    """Non-HTTP entry: the self-invoked Event for a queued chat turn. An HTTP-shaped event can never take this path, and
+    the turn runs only if its stored record is queued (so a duplicate delivery or a forged key does nothing)."""
+    if event.get("source") != CHAT_TURN_SOURCE or "requestContext" in event or "headers" in event:
+        return None
+    try:
+        svc = make_service() if make_service else _chat_service(_pipeline())
+        return svc.run_turn(event.get("turnKey"))
+    except Exception as e:  # noqa: BLE001 - never raise: Lambda would retry an async invocation
+        return {"ok": False, "error": type(e).__name__}
 def lambda_handler(event, context):
+    arn = getattr(context, "invoked_function_arn", None)
+    if isinstance(arn, str) and arn.startswith("arn:"):
+        _self["arn"] = arn
+    turn = run_chat_turn(event)
+    if turn is not None:
+        return turn
     wf = run_workflow(event)
     if wf is not None:
         return wf
@@ -270,11 +312,14 @@ def lambda_handler(event, context):
         if route.startswith("/ws-ai/chat") or route.startswith("/ws-ai/conversation"):
             chat = _chat_service(pipe)
             if (method, route) == ("POST", "/ws-ai/chat"):
-                return _out(200, chat.chat(principal, _json_body(event), cid), origin)
+                body = _json_body(event)
+                if body.get("async") is False:
+                    return _out(200, chat.chat(principal, body, cid), origin)
+                return _out(202, chat.start(principal, body, cid), origin)
             if (method, route) == ("POST", "/ws-ai/chat/cancel"):
                 return _out(200, chat.cancel(principal, _json_body(event).get("requestId")), origin)
             if (method, route) == ("GET", "/ws-ai/chat/status"):
-                return _out(200, chat.status(principal, qs.get("requestId")), origin)
+                return _out(200, chat.status(principal, qs.get("requestId"), int(qs["offset"]) if str(qs.get("offset", "")).isdigit() else 0), origin)
             if (method, route) == ("GET", "/ws-ai/conversations"):
                 limit = int(qs["limit"]) if str(qs.get("limit", "")).isdigit() else 50
                 return _out(200, {"conversations": chat.list_conversations(principal, qs.get("q"), limit)}, origin)

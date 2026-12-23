@@ -83,6 +83,23 @@ class FakeTable:
                     keep = [names.get(x, x) for x in (ProjectionExpression or "").split(",") if x]
                     out.append(copy.deepcopy({a: r[a] for a in keep if a in r}) if keep else copy.deepcopy(r))
             return {"Items": out}
+    def query(self, IndexName=None, KeyConditionExpression=None, FilterExpression=None, ProjectionExpression=None,
+              ExpressionAttributeNames=None, ExpressionAttributeValues=None, ScanIndexForward=True, **_):
+        """Query on a declared index: `indexes` maps IndexName -> (hash attr, range attr). An undeclared index raises the
+        ValidationException DynamoDB returns, so the callers' scan fallback is exercised."""
+        self._check()
+        idx = getattr(self, "indexes", {}).get(IndexName)
+        if idx is None:
+            raise ClientError({"Error": {"Code": "ValidationException"}}, "Query")
+        self.queries = getattr(self, "queries", 0) + 1     # counts Queries that were served by a declared index
+        names, vals = ExpressionAttributeNames or {}, ExpressionAttributeValues or {}
+        m = re.fullmatch(r"(\S+) = (:\w+)", KeyConditionExpression)
+        assert m and names.get(m.group(1), m.group(1)) == idx[0], "key condition must be on the index hash key"
+        with self.lock:
+            rows = [r for r in self.rows.values() if r.get(idx[0]) == vals[m.group(2)] and self._cond(FilterExpression, r, names, vals)]
+            rows.sort(key=lambda r: str(r.get(idx[1], "")), reverse=not ScanIndexForward)
+            keep = [names.get(x, x) for x in (ProjectionExpression or "").split(",") if x]
+            return {"Items": [copy.deepcopy({a: r[a] for a in keep if a in r}) if keep else copy.deepcopy(r) for r in rows]}
 class Clock:
     def __init__(self, t=1_800_000_000):
         self.t = t
