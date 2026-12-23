@@ -18,7 +18,7 @@ from ph_core import HubError
 PROJECT_ID = "wecaredigitalbw"
 PROJECT_NUMBER = "756034744787"
 POOL = "wecare-platform-pool"
-DEFAULT_PROVIDER = "aws-prod"
+DEFAULT_WIF_PROVIDER_ID = "aws-prod"
 DEFAULT_SERVICE_ACCOUNT = "wecare-ai-workspace@%s.iam.gserviceaccount.com" % PROJECT_ID
 AUDIENCE_PREFIX = "//iam.googleapis.com/projects/%s/locations/global/workloadIdentityPools/%s/providers/" % (PROJECT_NUMBER, POOL)
 SCOPE = "https://www.googleapis.com/auth/cloud-platform"
@@ -34,7 +34,7 @@ def resolve(google_cfg: Any) -> Dict[str, str]:
     project = cfg.get("project", PROJECT_ID)
     if project != PROJECT_ID:
         raise ValueError("ai.google.project is not the approved Google project")
-    audience = cfg.get("audience") or AUDIENCE_PREFIX + DEFAULT_PROVIDER
+    audience = cfg.get("audience") or AUDIENCE_PREFIX + DEFAULT_WIF_PROVIDER_ID
     if not (isinstance(audience, str) and audience.startswith(AUDIENCE_PREFIX) and _PROVIDER.fullmatch(audience[len(AUDIENCE_PREFIX):])):
         raise ValueError("ai.google.audience is not a provider in the approved workload identity pool")
     sa = cfg.get("serviceAccount") or DEFAULT_SERVICE_ACCOUNT

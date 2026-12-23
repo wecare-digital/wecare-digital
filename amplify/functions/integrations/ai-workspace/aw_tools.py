@@ -69,15 +69,15 @@ def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Di
         (p.ToolPolicy("ws.audit_recent", p.READ, R({"Admin"}), requires_mfa=True, sensitivity="customer", rate_per_minute=10,
                       description="Most recent audit events",
                       permission="Administrators only. Reads action, actor, resource; details are not returned."), lim(200), audit_recent),
-        (p.ToolPolicy("ws.provider_probes", p.READ, R({"Admin", "Operator"}), requires_mfa=True, provider="ai-workspace", rate_per_minute=20,
+        (p.ToolPolicy("ws.provider_probes", p.READ, R({"Admin", "Operator"}), requires_mfa=True, provider="aws", rate_per_minute=20,
                       description="Live provider probe evidence (result, time, model, latency, sanitised detail)",
                       permission="Reads the ai.providerProbes setting only. Running a new probe is POST /ws-ai/providers/test (Admin)."), OBJ, provider_probes),
-        (p.ToolPolicy("ws.integrations_catalog", p.READ, R({"Admin", "Operator", "Viewer"}), provider="ai-workspace", rate_per_minute=20,
+        (p.ToolPolicy("ws.integrations_catalog", p.READ, R({"Admin", "Operator", "Viewer"}), provider="aws", rate_per_minute=20,
                       description="Approved platform integrations and where each is served",
                       permission="Static metadata. No credential, account or customer data is read."), OBJ, integrations_catalog),
     ]
     if budget_view is not None:
-        tools.append((p.ToolPolicy("ws.ai_budget_status", p.READ, R({"Admin", "Operator"}), provider="aws-dynamodb", rate_per_minute=20,
+        tools.append((p.ToolPolicy("ws.ai_budget_status", p.READ, R({"Admin", "Operator"}), provider="aws", rate_per_minute=20,
                                    description="AI spend today and this month against the configured limits",
                                    permission="Reads the aiws:budget:* counters (amounts only). Administrators see the global totals; everyone sees their own daily spend."),
                       OBJ, budget_status))
