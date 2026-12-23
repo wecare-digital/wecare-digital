@@ -1,5 +1,5 @@
 {
- "count": 61,
+ "count": 63,
  "notFound": "Providers with no tool yet are listed in docs/platform-hub/MCP-COMPLETION-20261224.md (gap list).",
  "schemaVersion": 1,
  "tools": [
@@ -410,6 +410,161 @@
    "provider": "bing-webmaster",
    "rateLimit": null,
    "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": null,
+   "description": "Dry-run reconciliation of captured Razorpay payments against ad platforms: consent state, eligible platforms, dedup decision and payload validation. Hash prefixes only; never posts a conversion.",
+   "health": {
+    "blockers": [
+     "service not in capability matrix"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "conversions",
+    "stage": "unknown"
+   },
+   "id": "conversions_reconcile_dry_run",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "from_ts": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "meta_test_event_code": {
+      "description": "Active code from Events Manager > Test Events. An inactive code is NOT a sandbox: Meta receives the event normally.",
+      "maxLength": 24,
+      "type": "string"
+     },
+     "platforms": {
+      "items": {
+       "enum": [
+        "openai",
+        "meta",
+        "google_ads",
+        "ga4",
+        "microsoft"
+       ],
+       "type": "string"
+      },
+      "maxItems": 5,
+      "type": "array"
+     },
+     "remote_validate": {
+      "type": "boolean"
+     },
+     "to_ts": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "conversions",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": "signed one-use token bound to tool + exact arguments (5 min)",
+    "required": true
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "write",
+   "costControl": null,
+   "credentialLocator": null,
+   "description": "Send consented, de-duplicated captured-payment conversions to OpenAI, Meta and GA4 (stores them; affects measurement). Dry-run by default. Needs approval and an idempotency key.",
+   "health": {
+    "blockers": [
+     "service not in capability matrix"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "conversions",
+    "stage": "unknown"
+   },
+   "id": "conversions_send",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "approval_token": {
+      "description": "Signed one-use approval minted by the owner for these exact arguments.",
+      "type": "string"
+     },
+     "dry_run": {
+      "type": "boolean"
+     },
+     "from_ts": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "idempotency_key": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "platforms": {
+      "items": {
+       "enum": [
+        "openai",
+        "meta",
+        "google_ads",
+        "ga4",
+        "microsoft"
+       ],
+       "type": "string"
+      },
+      "maxItems": 5,
+      "type": "array"
+     },
+     "to_ts": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "conversions",
+   "rateLimit": null,
+   "risk": "write",
    "servedBy": "google-mcp (platform hub)"
   },
   {

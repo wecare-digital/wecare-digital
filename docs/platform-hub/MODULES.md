@@ -18,6 +18,7 @@
 | Merchant Center | **to build** | WIF service account added as a Merchant Center user | read first | Merchant API (v1) products/accounts; needs the SA invited in Merchant Center |
 | BigQuery | **to build** | WIF SA with `bigquery.dataViewer` + `jobUser` | read | no connector exists in this repo; data lives in project `wecaredigitalbw` |
 | Microsoft Advertising + UET | **to build** | Entra OAuth refresh token + developer token (no workload identity exists) | read, budget | see `SETUP-MICROSOFT.md` |
+| Captured-payment conversions (`ph_conversions`) | built (extra services), dry-run only | `wecare/razorpay/api`; per platform: `wecare/openai-conversions-api` (missing), `wecare/meta-system-user-token`, GA4 MP secret (missing) | read (`conversions_reconcile_dry_run`), write (`conversions_send`, approval) | see `CONVERSIONS-RECONCILER.md`: no consent or click ids are stored server-side, so nothing is eligible yet |
 | Vertex AI, Firebase | **to build** | WIF SA | read | |
 Each new module follows the same pattern: a class with `tools()` returning `ToolSpec`s, a risk class per tool, strict input validation,
 a test file with a fake HTTP double, a probe in `ph_probes.py`, and a row in `ph_registry.py` with the probe names required for "tested".

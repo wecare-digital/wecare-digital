@@ -109,9 +109,42 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
             if t.name == "openai_ads_audit_tracking" and gtm is None:
                 continue
             gw.register(t)
-        for t in ph_razorpay.RazorpayAdapter(lambda: secrets.get("wecare/razorpay/api") or {}, http).tools():
+        rzp = ph_razorpay.RazorpayAdapter(lambda: secrets.get("wecare/razorpay/api") or {}, http)
+        for t in rzp.tools():
+            gw.register(t)
+        import ph_conversions
+        for t in ph_conversions.Reconciler(
+                rzp, _attempt_store(env), _conversion_ledger(env), http,
+                openai_key_fn=lambda: (secrets.get("wecare/openai-conversions-api") or {}).get("api_key", ""),
+                meta_secret_fn=lambda: secrets.get("wecare/meta-system-user-token") or {},
+                ga4_secret_fn=lambda: (secrets.get(env["GA4_MP_SECRET"]) or {}) if env.get("GA4_MP_SECRET") else {},
+                meta_dataset_id=env.get("META_CAPI_DATASET_ID", ""),
+                google_ads_conversion_action=env.get("GOOGLE_ADS_PURCHASE_CONVERSION_ACTION", ""),
+                microsoft_conversion_name=env.get("MICROSOFT_UET_PURCHASE_GOAL", "")).tools():
             gw.register(t)
     return gw
+
+
+class _Unconfigured:
+    def by_reference(self, _ref):
+        raise HubError("payment attempt table is not configured (env PAYMENT_ATTEMPTS_TABLE)")
+
+
+def _table(name: str):
+    import boto3
+    return boto3.resource("dynamodb").Table(name)
+
+
+def _attempt_store(env):
+    import ph_conversions
+    name = env.get("PAYMENT_ATTEMPTS_TABLE", "")
+    return ph_conversions.DynamoAttemptStore(_table(name)) if name else _Unconfigured()
+
+
+def _conversion_ledger(env):
+    import ph_conversions
+    name = env.get("CONVERSIONS_LEDGER_TABLE", "")
+    return ph_conversions.DynamoLedger(_table(name)) if name else None
 
 
 TOKENINFO_URL = "https://oauth2.googleapis.com/tokeninfo"
