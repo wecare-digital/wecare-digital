@@ -222,7 +222,7 @@ def test_http_errors_are_translated():
 def test_reader_tools_are_all_read_and_exclude_writes():
     a, _, _ = adapter()
     tools = a.tools()
-    assert {t.risk for t in tools} == {core.READ} and len(tools) == 11
+    assert {t.risk for t in tools} == {core.READ} and len(tools) == 15
     assert not any(t.name.startswith(("gtm_create", "gtm_update", "gtm_publish", "gtm_delete", "gtm_rollback")) for t in tools)
     assert not hasattr(a, "publish_version")
 

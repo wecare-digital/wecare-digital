@@ -219,6 +219,95 @@ class GtmReader(_Base):
                 "liveVersion": version.get("containerVersionId"), "siteSignals": site, "findings": findings,
                 "summary": {s: sum(1 for f in findings if f["severity"] == s) for s in ("error", "warning", "info")}}
 
+    # -- consent, conversion and Google tag gateway diagnostics (read-only)
+    def _site_url(self, args) -> Optional[str]:
+        url = args.get("site_url")
+        if not url:
+            return None
+        if not isinstance(url, str) or not _SITE.match(url):
+            raise HubError("site_url must be an https URL")
+        if urllib.parse.urlparse(url).hostname not in SITE_HOSTS:
+            raise HubError("site_url host must be one of: " + ", ".join(SITE_HOSTS))
+        return url
+
+    def audit_consent(self, args):
+        _need(args, ("container_path", "site_url"), ("container_path",))
+        version = self._read(self._path(args, "container_path", _CONTAINER) + "/versions:live")
+        url = self._site_url(args)
+        site = audit.extract_consent_signals(self._site_fetch(url)) if url else None
+        findings = audit.analyze_consent(version, site)
+        tags = [t for t in version.get("tag", []) if not t.get("paused")]
+        return {"container": version.get("container", {}).get("publicId"), "liveVersion": version.get("containerVersionId"),
+                "siteConsent": site,
+                "tags": [{"tagId": t.get("tagId"), "name": t.get("name"), "type": t.get("type"),
+                          "consentStatus": (t.get("consentSettings") or {}).get("consentStatus", "notSet")} for t in tags[:MAX_ITEMS]],
+                "findings": findings,
+                "summary": {s: sum(1 for f in findings if f["severity"] == s) for s in ("error", "warning", "info")}}
+
+    def diagnose_conversions(self, args):
+        _need(args, ("container_path", "site_url"), ("container_path",))
+        version = self._read(self._path(args, "container_path", _CONTAINER) + "/versions:live")
+        url = self._site_url(args)
+        site = audit.extract_site_signals(self._site_fetch(url)) if url else None
+        findings = audit.analyze_conversions(version, site)
+        kinds = {}
+        for t in version.get("tag", []):
+            if not t.get("paused") and t.get("type") in ("awct", "gaawe", "gclidw", "googtag", "html", "sp"):
+                kinds[t["type"]] = kinds.get(t["type"], 0) + 1
+        return {"container": version.get("container", {}).get("publicId"), "liveVersion": version.get("containerVersionId"),
+                "activeTagsByType": kinds, "siteSignals": site, "findings": findings,
+                "summary": {s: sum(1 for f in findings if f["severity"] == s) for s in ("error", "warning", "info")},
+                "note": "Reads the published container and served HTML only. Server-side events (Meta CAPI, OpenAI CAPI) are "
+                        "not visible here; their event_id (purchase:<paymentAttemptId>) must match the browser event_id."}
+
+    def gateway_status(self, args):
+        _need(args, ("container_path", "site_url"), ("container_path",))
+        container = self._read(self._path(args, "container_path", _CONTAINER))
+        public_id = container.get("publicId", "")
+        url = self._site_url(args) or "https://wecare.digital/"
+        analysis = audit.analyze_gateway_html(self._site_fetch(url), public_id)
+        return {"container": public_id, "usageContext": container.get("usageContext"), "measurementPath": audit.GATEWAY_PATH,
+                "origin": "%s.fps.goog" % public_id, "page": analysis,
+                "edge": "CloudFront E3S985W8REDBY8 behaviours for %s and %s/* are managed by stack wecare-gen3-front-door-prod "
+                        "(tools/gen3-front-door/generate.py). This tool cannot read CloudFront; use gtm_gateway_health for the live result."
+                        % (audit.GATEWAY_PATH, audit.GATEWAY_PATH)}
+
+    def gateway_health(self, args):
+        _need(args, ("container_path", "host"), ("container_path",))
+        host = args.get("host", SITE_HOSTS[0])
+        if host not in SITE_HOSTS:
+            raise HubError("host must be one of: " + ", ".join(SITE_HOSTS))
+        container = self._read(self._path(args, "container_path", _CONTAINER))
+        public_id = container.get("publicId", "")
+        if not re.match(r"^GTM-[A-Z0-9]{4,10}$", public_id) or "web" not in (container.get("usageContext") or []):
+            raise HubError("the gateway serves web containers only")
+        base = "https://%s%s" % (host, audit.GATEWAY_PATH)
+        probes = (("geo_health", base + "/?validate_geo=healthy"), ("loader_slash", base + "/?id=" + public_id),
+                  ("loader_exact", base + "?id=" + public_id))
+        checks = []
+        for name, url in probes:
+            try:
+                status, ctype, body = self._probe(url)
+            except Exception as exc:  # network failure is a finding, not a crash
+                checks.append({"check": name, "ok": False, "status": 0, "error": type(exc).__name__})
+                continue
+            checks.append(audit.evaluate_probe(name, status, ctype, body))
+        return {"container": public_id, "host": host, "checks": checks, "healthy": all(c["ok"] for c in checks)}
+
+    @staticmethod
+    def _probe(url: str):
+        import urllib.error
+        import urllib.request
+        class _NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a, **k):
+                return None
+        req = urllib.request.Request(url, headers={"User-Agent": "wecare-platform-hub/1.0"})
+        try:
+            with urllib.request.build_opener(_NoRedirect).open(req, timeout=15) as r:
+                return r.status, r.headers.get("content-type", ""), r.read(1_000_000).decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            return e.code, e.headers.get("content-type", "") if e.headers else "", ""
+
     def tools(self):
         cont = {"type": "string", "description": "accounts/<a>/containers/<c>"}
         ws = {"type": "string", "description": "accounts/<a>/containers/<c>/workspaces/<w>"}
@@ -242,6 +331,14 @@ class GtmReader(_Base):
             ToolSpec("gtm_live_version", S, "Summarise the published container version.", R, object_schema({"container_path": cont}, ("container_path",)), self.live_version),
             ToolSpec("gtm_audit_tracking", S, "Audit the published container (and optionally the live site HTML) for duplicate or debug pixels and dead tags.",
                      R, object_schema({"container_path": cont, "site_url": {"type": "string"}}, ("container_path",)), self.audit_tracking),
+            ToolSpec("gtm_audit_consent", S, "Audit Consent Mode v2: per-tag consent settings in the published container, custom pixels without a consent check, and (optionally) the served page's consent defaults.",
+                     R, object_schema({"container_path": cont, "site_url": {"type": "string"}}, ("container_path",)), self.audit_consent),
+            ToolSpec("gtm_diagnose_conversions", S, "Diagnose conversion tracking in the published container: duplicate Google Ads, GA4, Meta and UET tags, missing Conversion Linker, browser purchases without an event id for server-side de-duplication.",
+                     R, object_schema({"container_path": cont, "site_url": {"type": "string"}}, ("container_path",)), self.diagnose_conversions),
+            ToolSpec("gtm_gateway_status", S, "Google tag gateway configuration as the served page shows it: loader path, single loader, fallback, container reference, consent order.",
+                     R, object_schema({"container_path": cont, "site_url": {"type": "string"}}, ("container_path",)), self.gateway_status),
+            ToolSpec("gtm_gateway_health", S, "Probe the first-party measurement path (/xnsn) on wecare.digital or www: geo health, /xnsn/ loader, and the exact /xnsn loader.",
+                     R, object_schema({"container_path": cont, "host": {"type": "string", "enum": list(SITE_HOSTS)}}, ("container_path",)), self.gateway_health),
         ]
 
 

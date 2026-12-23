@@ -271,5 +271,51 @@ class FrontDoor(unittest.TestCase):
                          "no-store, max-age=0, must-revalidate")
 
 
+class GoogleTagGateway(unittest.TestCase):
+    """/xnsn is the Google tag gateway measurement path, proxied to the container's fps.goog host."""
+    CFG = RES["Distribution"]["Properties"]["DistributionConfig"]
+    def test_origin_is_https_only_google_host_with_no_path(self):
+        origin = next(o for o in self.CFG["Origins"] if o["Id"] == "gtmgateway")
+        self.assertEqual(origin["DomainName"], "GTM-TXZ8JT78.fps.goog")
+        self.assertNotIn("OriginPath", origin)
+        self.assertEqual(origin["CustomOriginConfig"]["OriginProtocolPolicy"], "https-only")
+        self.assertEqual(origin["CustomOriginConfig"]["OriginSSLProtocols"], ["TLSv1.2"])
+    def test_exact_and_wildcard_behaviors_outrank_everything(self):
+        paths = [b["PathPattern"] for b in self.CFG["CacheBehaviors"]]
+        self.assertEqual(paths[:2], ["/xnsn", "/xnsn/*"])
+        self.assertNotIn("/xnsn", [b.get("PathPattern") for b in [self.CFG["DefaultCacheBehavior"]]])
+    def test_behavior_settings(self):
+        for b in self.CFG["CacheBehaviors"][:2]:
+            self.assertEqual(b["TargetOriginId"], "gtmgateway")
+            self.assertIs(b["Compress"], False)
+            self.assertEqual(b["ViewerProtocolPolicy"], "https-only")
+            self.assertEqual(b["AllowedMethods"], ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"])
+            self.assertEqual(b["CachePolicyId"], "4135ea2d-6df8-44a3-9df3-4b5a84be39ad")  # CachingDisabled
+            self.assertEqual(b["OriginRequestPolicyId"], "b689b0a8-53d0-40ab-baf2-68738e2966ac")  # AllViewerExceptHostHeader
+    def test_only_the_exact_path_has_a_function_and_it_is_gateway_only(self):
+        exact, wild = self.CFG["CacheBehaviors"][:2]
+        self.assertEqual([f["EventType"] for f in exact["FunctionAssociations"]], ["viewer-request"])
+        self.assertEqual(exact["FunctionAssociations"][0]["FunctionARN"], {"Fn::GetAtt": ["GatewayRequestFunction", "FunctionARN"]})
+        self.assertNotIn("FunctionAssociations", wild)
+    def test_exact_path_gets_a_trailing_slash_and_nothing_else_changes(self):
+        fn = code("GatewayRequestFunction")
+        r = run_js(fn, request("/xnsn", {"id": {"value": "GTM-TXZ8JT78"}}))
+        self.assertEqual(r["uri"], "/xnsn/")
+        self.assertEqual(r["querystring"], {"id": {"value": "GTM-TXZ8JT78"}})
+        self.assertEqual(run_js(fn, request("/xnsn/"))["uri"], "/xnsn/")
+        self.assertEqual(run_js(fn, request("/xnsn/gtm.js"))["uri"], "/xnsn/gtm.js")
+    def test_existing_functions_are_not_attached_to_the_gateway(self):
+        gw = {"GatewayRequestFunction"}
+        for name, r in RES.items():
+            if name in gw or r["Type"] != "AWS::CloudFront::Function":
+                continue
+            for b in self.CFG["CacheBehaviors"][:2]:
+                for f in b.get("FunctionAssociations", []):
+                    self.assertNotEqual(f["FunctionARN"], {"Fn::GetAtt": [name, "FunctionARN"]})
+    def test_site_request_function_would_redirect_so_the_gateway_must_not_use_it(self):
+        # The site default behavior adds a trailing slash; the bare path must never reach it.
+        r = run_js(code("SiteRequestFunction"), request("/xnsn", headers={"host": {"value": "wecare.digital"}}))
+        self.assertEqual(r.get("statusCode"), 301)
+        self.assertEqual(self.CFG["DefaultCacheBehavior"]["TargetOriginId"], "site")
 if __name__ == "__main__":
     unittest.main(verbosity=2)

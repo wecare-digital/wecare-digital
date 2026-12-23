@@ -33,6 +33,8 @@ SECURITY_KEYS = ("X-Frame-Options", "X-Content-Type-Options", "Referrer-Policy",
 # assetlinks.json (Android) is JSON at the origin; it is listed so it stays application/json.
 JSON_PATHS = ["/.well-known/assetlinks.json"]
 API_STAGE = "/prod"
+GTM_GATEWAY_PATH = "/xnsn"  # Measurement path; must match NEXT_PUBLIC_GTM_GATEWAY_PATH and the Google tag gateway setting.
+GTM_GATEWAY_ORIGIN = "GTM-TXZ8JT78.fps.goog"
 
 
 def rules() -> list[dict]:
@@ -207,6 +209,15 @@ function handler(event) {
   return request;
 }
 """
+# Google answers /xnsn/ (and /xnsn/<file>) but 404s the bare /xnsn. A loader that requests the bare path with a
+# query string (/xnsn?id=GTM-...) is sent on as /xnsn/?id=..., the query string is carried by CloudFront untouched.
+# This function is attached only to the exact /xnsn behavior; it touches no other path.
+GATEWAY_FUNCTION = r"""function handler(event) {
+  var request = event.request;
+  if (request.uri === '%(path)s') { request.uri = '%(path)s/'; }
+  return request;
+}
+"""
 STRIP_FUNCTION = r"""function handler(event) {
   var request = event.request;
   request.uri = request.uri.replace(/^\/%(prefix)s(\/|$)/, '/') || '/';
@@ -317,6 +328,8 @@ def build() -> dict:
         "ProxyRequestFunction": {**fn("proxy-request", "Strip /api; test host presents the production Origin to the API", {"Fn::Sub": PROXY_FUNCTION})},
         "OauthDiscoveryFunction": fn("oauth-discovery", "Path-inserted OAuth/MCP discovery URLs -> wecare-google-mcp well-known routes",
                                      DISCOVERY_FUNCTION % {"map": json.dumps(OAUTH_DISCOVERY)}),
+        "GatewayRequestFunction": fn("gtm-gateway", "Exact /xnsn -> /xnsn/ for the Google tag gateway origin only",
+                                     GATEWAY_FUNCTION % {"path": GTM_GATEWAY_PATH}),
         "GetStripFunction": fn("get-strip", "/get/<*> -> /<*>", STRIP_FUNCTION % {"prefix": "get"}),
         "SiteResponseFunction": fn("site-response", "Per-path Cache-Control from customHttp.yml (200 only)",
                                   prelude(variants) + RESPONSE_FUNCTION % {"rules": json.dumps(response_rules), "json_paths": json.dumps(JSON_PATHS)}),
@@ -391,7 +404,20 @@ def build() -> dict:
             b["PathPattern"] = path
         return b
 
+    # Google tag gateway: first-party measurement path proxied to the GTM container's fps.goog host.
+    # Settings follow Google's CloudFront guide: uncompressed, HTTPS only, all methods, no caching,
+    # AllViewerExceptHostHeader (forwards the CloudFront-Viewer-* geolocation headers Google validates).
+    # No response function or headers policy: Google's origin answers directly. Both behaviors are listed before
+    # every other pattern. Only the exact one carries a (gateway-only) request function.
+    gtm_gateway = lambda path, assoc=None: {  # noqa: E731
+        "PathPattern": path, "TargetOriginId": "gtmgateway",
+        "ViewerProtocolPolicy": "https-only", "AllowedMethods": all_methods,
+        "CachedMethods": ["GET", "HEAD", "OPTIONS"], "Compress": False,
+        "CachePolicyId": caching_disabled, "OriginRequestPolicyId": all_viewer_except_host,
+        **({"FunctionAssociations": [fn_assoc("viewer-request", assoc)]} if assoc else {})}
     behaviors = [
+        gtm_gateway(GTM_GATEWAY_PATH, "GatewayRequestFunction"),  # exact path first: must outrank every other behavior
+        gtm_gateway(GTM_GATEWAY_PATH + "/*"),
         *[proxy(path, "api", strip="OauthDiscoveryFunction", response="ApiResponseFunction", headers="ApiSecurityHeaders") for path in OAUTH_DISCOVERY],
         proxy("/api/*", "api", strip="ProxyRequestFunction", response="ApiResponseFunction", headers="ApiSecurityHeaders"),
         proxy("/r/*", "api", strip="ProxyRequestFunction", response="ApiResponseFunction", headers="ApiSecurityHeaders"),
@@ -417,6 +443,7 @@ def build() -> dict:
             api_origin("api", "zllr9lrg7j.execute-api.us-east-1.amazonaws.com", API_STAGE),
             api_origin("auth", "rcjr7v32bd.execute-api.us-east-1.amazonaws.com"),
             api_origin("get", "d1kf2rchz7yras.cloudfront.net"),
+            api_origin("gtmgateway", GTM_GATEWAY_ORIGIN),
             {"Id": "notfound", "DomainName": {"Fn::Select": [2, {"Fn::Split": ["/", {"Fn::GetAtt": ["NotFoundUrl", "FunctionUrl"]}]}]},
              "OriginAccessControlId": {"Fn::GetAtt": ["NotFoundAccessControl", "Id"]},
              "CustomOriginConfig": {"OriginProtocolPolicy": "https-only", "OriginSSLProtocols": ["TLSv1.2"]}},
