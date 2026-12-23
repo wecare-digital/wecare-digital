@@ -133,14 +133,14 @@ class Ledger:
     """Daily spend counters on RateLimit (keys aiws:budget:*). reserve() is two conditional ADDs (global, then
     per user) and rolls the first back if the second fails. settle() corrects the reservation to the actual
     cost; a failed provider call keeps the whole estimate because the provider may have billed it."""
-    def __init__(self, table: Any, per_user_limit_micro: Optional[int], now=time.time):
-        self.table, self.per_user, self.now = table, per_user_limit_micro, now
+    def __init__(self, table: Any, per_user_limit_micro: Optional[int], now=time.time, monthly_limit_micro: Optional[int] = None):
+        self.table, self.per_user, self.now, self.monthly = table, per_user_limit_micro, now, monthly_limit_micro
     def _key(self, scope: str, day: str) -> str:
         return "aiws:budget:%s:%s" % (scope, day)
-    def _add(self, key: str, delta: int, ceiling: Optional[int]) -> bool:
+    def _add(self, key: str, delta: int, ceiling: Optional[int], ttl_days: int = 3) -> bool:
         if ceiling is not None and delta > ceiling:
             return False  # a first write to an empty counter must not slip past the limit via attribute_not_exists
-        ttl = int(self.now()) + 3 * 86400
+        ttl = int(self.now()) + ttl_days * 86400
         kw = {"Key": {"id": key}, "UpdateExpression": "ADD spentMicro :d SET lastUpdatedAt = :ttl",
               "ExpressionAttributeValues": {":d": int(delta), ":ttl": ttl}}
         if ceiling is not None:
@@ -158,12 +158,19 @@ class Ledger:
             raise budget.BudgetError("no daily AI spending limit configured; set one before enabling AI calls")
         day = time.strftime("%Y%m%d", time.gmtime(self.now()))
         who = hashlib.sha256(actor.encode()).hexdigest()[:24]
+        done = []   # (key, ttl_days) counters already incremented, undone in reverse if a later cap refuses
+        def take(key, cap, message, ttl_days=3):
+            if not self._add(key, estimate, cap, ttl_days):
+                for k, d in reversed(done):
+                    self._add(k, -estimate, None, d)
+                raise budget.BudgetError(message)
+            done.append((key, ttl_days))
         try:
-            if not self._add(self._key("all", day), estimate, limit):
-                raise budget.BudgetError("daily AI spending limit would be exceeded")
-            if self.per_user is not None and not self._add(self._key("u:" + who, day), estimate, self.per_user):
-                self._add(self._key("all", day), -estimate, None)
-                raise budget.BudgetError("your daily AI spending limit would be exceeded")
+            take(self._key("all", day), limit, "daily AI spending limit would be exceeded")
+            if self.monthly is not None:   # calendar month (UTC); the counter outlives the 3-day daily TTL
+                take("aiws:budget:month:" + day[:6], self.monthly, "monthly AI spending limit would be exceeded", 40)
+            if self.per_user is not None:
+                take(self._key("u:" + who, day), self.per_user, "your daily AI spending limit would be exceeded")
         except StoreUnavailable:
             raise budget.BudgetError("spend ledger unavailable; refusing an uncounted call")
         return "%s|%s|%d|%s" % (day, who, estimate, uuid.uuid4().hex[:8])
@@ -172,5 +179,7 @@ class Ledger:
         delta = 0 if row.get("failed") else int(row.get("costMicroUsd", 0)) - int(est)
         if delta:
             self._add(self._key("all", day), delta, None)
+            if self.monthly is not None:
+                self._add("aiws:budget:month:" + day[:6], delta, None, 40)
             if self.per_user is not None:
                 self._add(self._key("u:" + who, day), delta, None)

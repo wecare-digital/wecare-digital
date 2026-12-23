@@ -267,3 +267,31 @@ def test_store_failure_returns_a_readable_reason_and_logs_it(env, capsys):
     assert "Workspace storage could not be read or written" in body["message"] and "down" not in body["message"].lower()
     logged = capsys.readouterr().out
     assert '"event": "ai_workspace_store_unavailable"' in logged and '"/ws-ai/executions"' in logged
+class _Sm:
+    def __init__(self, secret):
+        self.secret = secret
+    def get_secret_value(self, SecretId):  # noqa: N803
+        return {"SecretString": self.secret}
+@pytest.mark.parametrize("provider,secret,expected", [
+    ("openai", "sk-plain-key\n", "sk-plain-key"),
+    ("openai", json.dumps({"OPENAI_API_KEY": " sk-json-key "}), "sk-json-key"),
+    ("anthropic", json.dumps({"api_key": "ak-json-key"}), "ak-json-key"),
+    ("anthropic", json.dumps({"ANTHROPIC_API_KEY": "ak-json-key2"}), "ak-json-key2"),
+])
+def test_provider_secret_accepts_plain_text_and_the_json_shape_the_hub_uses(env, monkeypatch, provider, secret, expected):
+    env.tables.config("ai.providerSecrets", {provider: "wecare/ai/" + provider})
+    monkeypatch.setattr(env.h, "_sm", _Sm(secret))
+    assert env.h._api_key(provider)() == expected
+@pytest.mark.parametrize("secret", ['{"other": "x"}', '{"api_key": ""}', '{"api_key": 5}', '["a"]', "{broken"])
+def test_provider_secret_json_without_the_expected_field_is_refused_without_leaking_it(env, monkeypatch, secret):
+    env.tables.config("ai.providerSecrets", {"anthropic": "wecare/ai/anthropic"})
+    monkeypatch.setattr(env.h, "_sm", _Sm(secret))
+    with pytest.raises(LookupError) as e:
+        env.h._api_key("anthropic")()
+    assert "broken" not in str(e.value) and "other" not in str(e.value)
+def test_chat_service_passes_the_monthly_cap_to_the_ledger(env):
+    env.tables.config("ai.budget", {"dailyMicro": 10_000_000, "perUserDailyMicro": 3_000_000, "monthlyMicro": 100_000_000})
+    svc = env.h._chat_service(env.h._pipeline())
+    assert (svc.gw.ledger.per_user, svc.gw.ledger.monthly) == (3_000_000, 100_000_000)
+    env.tables.config("ai.budget", {"dailyMicro": 10_000_000, "monthlyMicro": -5})
+    assert env.h._chat_service(env.h._pipeline()).gw.ledger.monthly is None

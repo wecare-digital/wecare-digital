@@ -140,12 +140,31 @@ def _verified():
 def _gateway_config():
     return models.config_from_settings(_config("ai.models", {}), _config("ai.prices", {}), _config_strict("ai.budget", {}),
                                        _config("ai.providersEnabled", {}), _verified())
+# Field names the platform hub already reads from these secrets (ph_registry.py), so one secret serves both.
+_SECRET_FIELDS = {"openai": ("OPENAI_API_KEY", "api_key"), "anthropic": ("ANTHROPIC_API_KEY", "api_key")}
+def _secret_key(provider, raw):
+    """The API key from a secret string: plain text, or the JSON object the hub uses ({"OPENAI_API_KEY": ...}). Errors never
+    include the secret text."""
+    text = raw.strip() if isinstance(raw, str) else ""
+    if text[:1] not in ("{", "["):
+        if text:
+            return text
+        raise LookupError("credential is empty")
+    try:
+        obj = json.loads(text)
+    except ValueError:
+        raise LookupError("credential is malformed")
+    for field in _SECRET_FIELDS.get(provider, ("api_key",)):
+        v = obj.get(field) if isinstance(obj, dict) else None
+        if isinstance(v, str) and v.strip():
+            return v.strip()
+    raise LookupError("credential has no usable key field")
 def _api_key(provider):
     def get():
         sid = (_config("ai.providerSecrets", {}) or {}).get(provider)
         if not isinstance(sid, str) or not (sid == "wecare/ai/" + provider or sid.startswith("wecare/ai/" + provider + "-")):
             raise LookupError("no credential registered")
-        return _sm.get_secret_value(SecretId=sid)["SecretString"].strip()
+        return _secret_key(provider, _sm.get_secret_value(SecretId=sid)["SecretString"])
     return get
 def _google_token():
     # Workload Identity Federation from the Lambda role has not been proven. Until a live probe is recorded and
@@ -157,7 +176,7 @@ def _invoke_turn(turn_key):
     if not arn:
         raise RuntimeError("no function to invoke")
     _lambda.invoke(FunctionName=arn, InvocationType="Event", Payload=json.dumps({"source": CHAT_TURN_SOURCE, "turnKey": turn_key}).encode())
-def _gateway(per_user_limit):
+def _gateway(per_user_limit, monthly_limit=None):
     google = _config("ai.google", {}) or {}
     bedrock = {}
     adapters = {
@@ -172,7 +191,7 @@ def _gateway(per_user_limit):
         "openai": models.openai_stream_adapter(_api_key("openai")),
         "anthropic": models.anthropic_stream_adapter(_api_key("anthropic")),
     }   # Vertex/Gemini has no streaming adapter: the gateway delivers its whole reply as one chunk
-    return models.Gateway(adapters, _gateway_config, store.Ledger(_ddb.Table(RATE), per_user_limit), streams)
+    return models.Gateway(adapters, _gateway_config, store.Ledger(_ddb.Table(RATE), per_user_limit, monthly_limit_micro=monthly_limit), streams)
 def _chat_service(pipe):
     chat_cfg = _config_strict("ai.chat", {}) or {}
     if not isinstance(chat_cfg, dict):
@@ -183,7 +202,9 @@ def _chat_service(pipe):
     budget_cfg = _config_strict("ai.budget", {}) or {}
     per_user = budget_cfg.get("perUserDailyMicro") if isinstance(budget_cfg, dict) else None
     per_user = per_user if isinstance(per_user, int) and not isinstance(per_user, bool) and per_user >= 0 else None
-    return aw_chat.ChatService(_gateway(per_user), store.DynStore(_ddb.Table(AI_TABLE), "id", ""), pipe, _rate_ok, _audit, roles, rpm,
+    monthly = budget_cfg.get("monthlyMicro") if isinstance(budget_cfg, dict) else None
+    monthly = monthly if isinstance(monthly, int) and not isinstance(monthly, bool) and monthly >= 0 else None
+    return aw_chat.ChatService(_gateway(per_user, monthly), store.DynStore(_ddb.Table(AI_TABLE), "id", ""), pipe, _rate_ok, _audit, roles, rpm,
                                invoke=_invoke_turn)
 def _model_catalog(principal):
     cfg = _gateway_config()
