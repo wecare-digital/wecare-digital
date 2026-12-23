@@ -1,0 +1,62 @@
+import hashlib
+import hmac
+import ph_probes as pr
+import ph_provider_probes as pp
+import ph_registry as reg
+import ph_google_auth as ga
+from hub_fakes import FakeHttp
+
+META = {"wecare/meta-system-user-token": {"access_token": "TOKSECRET", "app_secret": "APPSEC"},
+        "wecare/meta/payments": {"waba_accounts": {"1111111111111111": {}, "_note": {}}}}
+
+
+def ctx(secrets, routes=None, tokens=None, http=None):
+    return pr.ProbeContext(lambda n: secrets.get(n), tokens, None, http or FakeHttp(routes or {}), now=7)
+
+
+def _no_secret(ev, *values):
+    text = repr([e.to_json() for e in ev])
+    return all(v not in text for v in values)
+
+
+def test_all_new_probes_are_registered_and_merged():
+    assert set(pp.PROBES) <= set(reg.BY_ID)
+    assert set(pp.PROBES) <= set(pr.PROBES)
+
+
+def test_whatsapp_probe_reads_numbers_and_templates_with_appsecret_proof():
+    proof = hmac.new(b"APPSEC", b"TOKSECRET", hashlib.sha256).hexdigest()
+    http = FakeHttp({("GET", pp.GRAPH + "1111111111111111/phone_numbers"): (200, {"data": [{"status": "CONNECTED", "quality_rating": "GREEN"}]}),
+                     ("GET", pp.GRAPH + "1111111111111111/message_templates"): (200, {"data": []})})
+    ev = pr.PROBES["whatsapp-business"](ctx(META, http=http))
+    assert {e.probe for e in ev if e.ok and e.stage == "tested"} == {"phone_numbers", "templates_read"}
+    assert all("appsecret_proof=" + proof in c["url"] for c in http.calls)
+    assert all(c["method"] == "GET" for c in http.calls)
+    assert _no_secret(ev, "TOKSECRET", "APPSEC")
+
+
+def test_meta_devtools_invalid_token_fails():
+    http = FakeHttp({("GET", pp.GRAPH + "debug_token"): (200, {"data": {"is_valid": False}})})
+    ev = pp.probe_meta_devtools(ctx(META, http=http))
+    assert not any(e.ok for e in ev)
+
+
+def test_plivo_and_amadeus_use_get_only_and_hide_keys():
+    http = FakeHttp({("GET", "https://api.plivo.com/v1/Account/AID/"): (200, {"account_type": "x"}),
+                     ("GET", "https://api.amadeus.com/v1/reference-data/airlines"): (200, {"data": [{"iataCode": "AI"}]})})
+    c = ctx({"wecare/plivo/api": {"auth_id": "AID", "auth_token": "PLIVOSECRET"}, "wecare/amadeus-travel-builder": "AMAKEY"}, http=http)
+    ev = pp.probe_plivo(c) + pp.probe_amadeus(c)
+    assert sum(e.ok and e.stage == "authenticated" for e in ev) == 2
+    assert http.calls[1]["headers"]["X-API-Key"] == "AMAKEY"
+    assert _no_secret(ev, "PLIVOSECRET", "AMAKEY")
+
+
+def test_google_probe_failure_records_http_status():
+    http = FakeHttp({("GET", "https://merchantapi.googleapis.com/accounts/v1beta/accounts"): (404, None)})
+    ev = pp.probe_merchant(ctx({}, tokens=ga.StaticTokenProvider("t"), http=http))
+    assert len(ev) == 1 and not ev[0].ok and "404" in ev[0].detail
+
+
+def test_google_probe_without_token_provider_fails_closed():
+    ev = pp.probe_search_console(ctx({}))
+    assert not ev[0].ok

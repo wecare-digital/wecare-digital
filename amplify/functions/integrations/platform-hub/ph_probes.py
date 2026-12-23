@@ -57,7 +57,7 @@ def probe_configured(desc: Descriptor, ctx: ProbeContext) -> Optional[Evidence]:
         if data is None:
             missing.append("%s (absent)" % name)
         else:
-            missing += ["%s.%s (empty)" % (name, k) for k in keys if not data.get(k)]
+            missing += ["%s.%s (empty)" % (name, k) for k in keys if not (isinstance(data, dict) and data.get(k))]
     return _ev(ctx, desc.id, "configured", not missing, "", "ok" if not missing else "missing: " + ", ".join(missing))
 
 
@@ -208,7 +208,52 @@ def probe_meta(ctx: ProbeContext) -> List[Evidence]:
     return out
 
 
+
+def _probe_ai_key(ctx, svc, secret, fields, url, headers):
+    """Free GET /v1/models: proves the stored key authenticates and lists models. No tokens are spent."""
+    out: List[Evidence] = []
+    body = ctx.secret(secret) or {}
+    key = next((body[f] for f in fields if body.get(f)), "")
+    if not key:
+        return [_ev(ctx, svc, "tested", False, "list_models", "no key in " + secret)]
+    def models():
+        status, data = ctx.http.request("GET", url, headers=headers(key))
+        if status != 200 or not isinstance(data, dict):
+            raise core.HubError("HTTP %s from model list" % status)
+        return _need(data.get("data"), "no models listed")
+    if _run(ctx, svc, "list_models", models, out):
+        out.append(_ev(ctx, svc, "authenticated", True, "", "API key accepted"))
+    return out
+def probe_openai_platform(ctx: ProbeContext) -> List[Evidence]:
+    return _probe_ai_key(ctx, "openai-platform", "wecare/ai/openai", ("OPENAI_API_KEY", "api_key"),
+                         "https://api.openai.com/v1/models", lambda k: {"Authorization": "Bearer " + k})
+def probe_anthropic(ctx: ProbeContext) -> List[Evidence]:
+    return _probe_ai_key(ctx, "anthropic-claude", "wecare/ai/anthropic", ("api_key", "ANTHROPIC_API_KEY"),
+                         "https://api.anthropic.com/v1/models", lambda k: {"x-api-key": k, "anthropic-version": "2023-06-01"})
+def probe_analytics(ctx: ProbeContext) -> List[Evidence]:
+    """Governance and catalog only; no query is run by the probe."""
+    import ph_analytics
+    out: List[Evidence] = []
+    if ctx.aws_session is None:
+        return [_ev(ctx, "aws-data-analytics", "tested", False, "athena_workgroup_governed", "no AWS session")]
+    ad = ph_analytics.AnalyticsAdapter(ctx.aws_session.client("athena"), ctx.aws_session.client("glue"))
+    def gov():
+        g = ad.governance()
+        if g["problems"]:
+            raise core.HubError("; ".join(g["problems"]))
+        return g
+    if _run(ctx, "aws-data-analytics", "athena_workgroup_governed", gov, out):
+        out.append(_ev(ctx, "aws-data-analytics", "authenticated", True, "", "Athena workgroup readable"))
+    _run(ctx, "aws-data-analytics", "glue_tables", lambda: _need(ad.tables(), "no tables"), out)
+    _run(ctx, "aws-data-analytics", "sts_identity", lambda: ctx.aws_session.client("sts").get_caller_identity()["Account"], out)
+    return out
 PROBES: Dict[str, Callable[[ProbeContext], List[Evidence]]] = {
     "google-tag-manager": probe_gtm, "openai-ads": probe_openai, "razorpay": probe_razorpay,
     "aws-core": probe_aws, "github": probe_github, "bing-webmaster": probe_bing, "meta-ads": probe_meta,
+    "openai-platform": probe_openai_platform, "anthropic-claude": probe_anthropic,
+    "aws-data-analytics": probe_analytics,
 }
+
+# Remaining approved providers live in ph_provider_probes (imported last: it reuses the helpers above).
+import ph_provider_probes  # noqa: E402
+PROBES.update(ph_provider_probes.PROBES)

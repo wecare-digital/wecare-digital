@@ -61,7 +61,9 @@ def secret_fn(session):
             data = json.loads(raw)
             return data if isinstance(data, dict) else {}
         except ValueError:
-            return {}
+            # Some provider secrets are a bare key string (e.g. Amadeus). Hand it to the probe as-is;
+            # probes never print it and probe_configured only checks presence for such secrets.
+            return raw.strip() or {}
     return get
 
 

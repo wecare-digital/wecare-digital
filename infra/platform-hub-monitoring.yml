@@ -1,0 +1,94 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  APPROVAL-READY, NOT DEPLOYED. Alarms for the unified MCP platform that reuse the existing SNS topic
+  wecare-alarm-notifications and the existing log groups. Creates no topic, queue, schedule, role or
+  function. Every alarm is additive; nothing here changes an existing resource.
+Parameters:
+  AlarmTopicName:
+    Type: String
+    Default: wecare-alarm-notifications
+    AllowedPattern: '^[A-Za-z0-9_-]{1,256}$'
+    Description: Existing SNS topic with a confirmed human subscriber. Not created here.
+  McpFunctionName:
+    Type: String
+    Default: wecare-google-mcp
+  WebhookLogGroup:
+    Type: String
+    Default: /aws/lambda/wecare-razorpay-webhook
+    Description: Existing log group (30 day retention already enforced).
+Resources:
+  McpErrors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: wecare-platform-mcp-errors
+      AlarmDescription: wecare-google-mcp (live alias) returned a function error. Check the log group, then the provider status.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - {Name: FunctionName, Value: !Ref McpFunctionName}
+        - {Name: Resource, Value: !Sub '${McpFunctionName}:live'}
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Sub 'arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:${AlarmTopicName}']
+  McpThrottles:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: wecare-platform-mcp-throttles
+      AlarmDescription: wecare-google-mcp is throttled (reserved concurrency is 5). Raise it or find the caller.
+      Namespace: AWS/Lambda
+      MetricName: Throttles
+      Dimensions:
+        - {Name: FunctionName, Value: !Ref McpFunctionName}
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Sub 'arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:${AlarmTopicName}']
+  ConversionFailureFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref WebhookLogGroup
+      FilterPattern: '?openai_capi_failed ?openai_capi_error'
+      MetricTransformations:
+        - {MetricNamespace: Wecare/Platform, MetricName: OpenAiConversionFailures, MetricValue: '1', DefaultValue: 0}
+  ConversionFailures:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: wecare-platform-openai-conversion-failures
+      AlarmDescription: Server-side OpenAI purchase conversions failed to deliver (logged by razorpay-webhook).
+      Namespace: Wecare/Platform
+      MetricName: OpenAiConversionFailures
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 3
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Sub 'arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:${AlarmTopicName}']
+  ConversionSecretMissingFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref WebhookLogGroup
+      FilterPattern: '"openai_capi_skipped" "secret_unavailable"'
+      MetricTransformations:
+        - {MetricNamespace: Wecare/Platform, MetricName: OpenAiConversionSecretUnavailable, MetricValue: '1', DefaultValue: 0}
+  ConversionSecretMissing:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: wecare-platform-openai-conversion-secret-unavailable
+      AlarmDescription: Purchases are being skipped because wecare/openai-conversions-api is absent or unreadable by the webhook role.
+      Namespace: Wecare/Platform
+      MetricName: OpenAiConversionSecretUnavailable
+      Statistic: Sum
+      Period: 86400
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Sub 'arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:${AlarmTopicName}']

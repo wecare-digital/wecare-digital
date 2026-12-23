@@ -14,7 +14,7 @@
   "group": "Cross-platform",
   "id": "openai-ads",
   "implemented": true,
-  "last_live_evidence": 1798034915,
+  "last_live_evidence": 1798047005,
   "name": "OpenAI Ads conversion tracking (CAPI + pixel)",
   "next_step": "Create secret wecare/openai-conversions-api {api_key} from Ads Manager > Conversions; server-side purchases are not being sent until it exists.",
   "passing_probes": [
@@ -40,7 +40,7 @@
   "group": "Google",
   "id": "google-tag-manager",
   "implemented": true,
-  "last_live_evidence": 1798034915,
+  "last_live_evidence": 1798047005,
   "name": "Google Tag Manager (web + server)",
   "next_step": "Create the WIF pool/provider (docs/platform-hub/SETUP-GOOGLE.md) then retire the stored SA key.",
   "passing_probes": [
@@ -54,7 +54,7 @@
   "unit_tests": "none"
  },
  {
-  "auth_mode": "IAM Identity Center / role credentials (short-lived)",
+  "auth_mode": "IAM role credentials; per-model bedrock:InvokeModel",
   "blockers": [],
   "flags": {
    "authenticated": true,
@@ -63,27 +63,72 @@
    "registered": true,
    "tested": true
   },
-  "group": "AWS",
-  "id": "aws-core",
+  "group": "AI",
+  "id": "amazon-bedrock",
   "implemented": true,
-  "last_live_evidence": 1798034915,
-  "name": "AWS Core (Lambda, API Gateway, DynamoDB, S3, CloudWatch)",
-  "next_step": "Read-only is the default; deployments stay behind approval.",
+  "last_live_evidence": 1798047129,
+  "name": "Amazon Bedrock (Claude, Nova, OpenAI-on-Bedrock and others)",
+  "next_step": "Catalog, entitlement and IAM are checked separately. A real invocation is a paid test and needs approval. Agents, Knowledge Bases, Flows and AgentCore are empty and not proposed (docs/platform-hub/AI-GATEWAY.md).",
   "passing_probes": [
-   "apigw_list",
-   "aws_mcp_run_script",
-   "cloudwatch_alarms",
-   "dynamodb_list",
-   "lambda_list",
-   "sts_identity"
+   "entitlement",
+   "iam_invoke_simulation",
+   "list_models"
   ],
   "priority": 2,
-  "reuse": "aws-mcp server in ~/.kiro/settings/mcp.json",
+  "reuse": "aws-mcp; scripts/ai_gateway_audit.py (dynamic discovery)",
   "stage": "operational",
   "unit_tests": "none"
  },
  {
-  "auth_mode": "n/a",
+  "auth_mode": "x-api-key from Secrets Manager",
+  "blockers": [],
+  "flags": {
+   "authenticated": true,
+   "configured": true,
+   "operational": true,
+   "registered": true,
+   "tested": true
+  },
+  "group": "AI",
+  "id": "anthropic-claude",
+  "implemented": true,
+  "last_live_evidence": 1798047005,
+  "name": "Anthropic Claude API",
+  "next_step": "Key validated by GET /v1/models. Paid completion tests are approval-gated.",
+  "passing_probes": [
+   "list_models"
+  ],
+  "priority": 2,
+  "reuse": "wecare/ai/anthropic (field api_key)",
+  "stage": "operational",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "Bearer API key from Secrets Manager",
+  "blockers": [],
+  "flags": {
+   "authenticated": true,
+   "configured": true,
+   "operational": true,
+   "registered": true,
+   "tested": true
+  },
+  "group": "AI",
+  "id": "openai-platform",
+  "implemented": true,
+  "last_live_evidence": 1798047005,
+  "name": "OpenAI Platform API",
+  "next_step": "Key validated by GET /v1/models. Paid completion tests are approval-gated.",
+  "passing_probes": [
+   "list_models"
+  ],
+  "priority": 2,
+  "reuse": "wecare/ai/openai (field OPENAI_API_KEY)",
+  "stage": "operational",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "n/a (public documentation)",
   "blockers": [
    "no live evidence recorded"
   ],
@@ -95,15 +140,71 @@
    "tested": false
   },
   "group": "AWS",
-  "id": "aws-data-analytics",
-  "implemented": false,
+  "id": "aws-context",
+  "implemented": true,
   "last_live_evidence": 0,
-  "name": "AWS Data Analytics MCP",
-  "next_step": "Connection not discovered. Add the awslabs data-processing MCP only if wanted; otherwise use aws-core.",
+  "name": "AWS Context (documentation, regions, pricing, API surface)",
+  "next_step": "Reused as-is. No credentials.",
   "passing_probes": [],
   "priority": 2,
-  "reuse": "no AWS Data Analytics MCP entry found in ~/.kiro/settings/mcp.json",
+  "reuse": "aws-mcp server (search_documentation, read_documentation, get_regional_availability)",
   "stage": "registered",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "IAM Identity Center / role credentials (short-lived)",
+  "blockers": [
+   "functional probes not passed: aws_mcp_run_script"
+  ],
+  "flags": {
+   "authenticated": true,
+   "configured": true,
+   "operational": false,
+   "registered": true,
+   "tested": false
+  },
+  "group": "AWS",
+  "id": "aws-core",
+  "implemented": true,
+  "last_live_evidence": 1798047005,
+  "name": "AWS Core (Lambda, API Gateway, DynamoDB, S3, CloudWatch)",
+  "next_step": "Read-only is the default; deployments stay behind approval.",
+  "passing_probes": [
+   "apigw_list",
+   "cloudwatch_alarms",
+   "dynamodb_list",
+   "lambda_list",
+   "sts_identity"
+  ],
+  "priority": 2,
+  "reuse": "aws-mcp server in ~/.kiro/settings/mcp.json",
+  "stage": "authenticated",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "IAM role credentials (short-lived); Athena workgroup wecare-analytics-governed only",
+  "blockers": [],
+  "flags": {
+   "authenticated": true,
+   "configured": true,
+   "operational": true,
+   "registered": true,
+   "tested": true
+  },
+  "group": "AWS",
+  "id": "aws-data-analytics",
+  "implemented": true,
+  "last_live_evidence": 1798047005,
+  "name": "AWS Data Analytics (Glue + governed Athena)",
+  "next_step": "Add the awslabs data-processing MCP entry to mcp.json only on owner request; until then use ph_analytics named queries.",
+  "passing_probes": [
+   "athena_workgroup_governed",
+   "glue_tables",
+   "sts_identity"
+  ],
+  "priority": 2,
+  "reuse": "Glue db wecare_analytics, workgroup wecare-analytics-governed (1 GiB scan cutoff, enforced); ph_analytics allowlist",
+  "stage": "operational",
   "unit_tests": "none"
  },
  {
@@ -119,7 +220,7 @@
   "group": "GitHub",
   "id": "github",
   "implemented": true,
-  "last_live_evidence": 1798034915,
+  "last_live_evidence": 1798047005,
   "name": "GitHub (repos, PRs, Actions, OIDC deploys)",
   "next_step": "Create the AWS OIDC deploy role (infra/platform-hub.yml) and a GCP WIF provider for Actions.",
   "passing_probes": [
@@ -148,61 +249,115 @@
   "group": "Google",
   "id": "google-ads",
   "implemented": false,
-  "last_live_evidence": 1798034915,
+  "last_live_evidence": 1798047005,
   "name": "Google Ads (all campaign types)",
-  "next_step": "Deploy wecare-google-mcp; budget/campaign mutations need a BUDGET-risk tool and approval.",
+  "next_step": "Owner OAuth sign-in pending; budget/campaign mutations need a BUDGET-risk tool and approval.",
   "passing_probes": [],
   "priority": 2,
-  "reuse": "wecare-google-mcp (read-only GAQL)",
+  "reuse": "wecare-google-mcp (deployed, read-only GAQL)",
+  "stage": "configured",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "Workload Identity Federation -> SA, read-only roles",
+  "blockers": [
+   "authentication not proven",
+   "no functional probes defined"
+  ],
+  "flags": {
+   "authenticated": false,
+   "configured": true,
+   "operational": false,
+   "registered": true,
+   "tested": false
+  },
+  "group": "Google",
+  "id": "google-cloud",
+  "implemented": false,
+  "last_live_evidence": 1798047005,
+  "name": "Google Cloud (project wecaredigitalbw)",
+  "next_step": "Verify federation from the deployed Lambda (needs the redeploy approval).",
+  "passing_probes": [],
+  "priority": 2,
+  "reuse": "wecare-platform-pool / provider aws-lambda",
   "stage": "configured",
   "unit_tests": "none"
  },
  {
   "auth_mode": "Owner OAuth via wecare-google-mcp",
   "blockers": [
-   "latest probe failed: missing: wecare/google/mcp-oauth (absent)"
+   "adapter not implemented"
   ],
   "flags": {
-   "authenticated": false,
-   "configured": false,
+   "authenticated": true,
+   "configured": true,
    "operational": false,
    "registered": true,
-   "tested": false
+   "tested": true
   },
   "group": "Google",
   "id": "google-ga4",
   "implemented": false,
-  "last_live_evidence": 1798034915,
+  "last_live_evidence": 1798047005,
   "name": "Google Analytics 4",
-  "next_step": "Deploy wecare-google-mcp and complete owner OAuth.",
-  "passing_probes": [],
+  "next_step": "Complete the one-time owner Google sign-in via ChatGPT/Claude, then run the authenticated tool calls.",
+  "passing_probes": [
+   "run_report"
+  ],
   "priority": 2,
-  "reuse": "wecare-google-mcp (not deployed)",
-  "stage": "registered",
+  "reuse": "wecare-google-mcp (deployed, alias live v1; owner OAuth sign-in pending)",
+  "stage": "tested",
   "unit_tests": "none"
  },
  {
   "auth_mode": "Owner OAuth via wecare-google-mcp",
   "blockers": [
-   "latest probe failed: missing: wecare/google/mcp-oauth (absent)"
+   "adapter not implemented"
   ],
   "flags": {
-   "authenticated": false,
-   "configured": false,
+   "authenticated": true,
+   "configured": true,
    "operational": false,
    "registered": true,
-   "tested": false
+   "tested": true
   },
   "group": "Google",
   "id": "google-search-console",
   "implemented": false,
-  "last_live_evidence": 1798034915,
+  "last_live_evidence": 1798047005,
   "name": "Google Search Console",
-  "next_step": "Deploy wecare-google-mcp and complete owner OAuth.",
-  "passing_probes": [],
+  "next_step": "Complete the one-time owner Google sign-in via ChatGPT/Claude, then run the authenticated tool calls.",
+  "passing_probes": [
+   "list_sites"
+  ],
   "priority": 2,
-  "reuse": "wecare-google-mcp (not deployed)",
-  "stage": "registered",
+  "reuse": "wecare-google-mcp (deployed, alias live v1; owner OAuth sign-in pending)",
+  "stage": "tested",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "Existing deployed Lambdas; Graph API via stored tokens",
+  "blockers": [],
+  "flags": {
+   "authenticated": true,
+   "configured": true,
+   "operational": true,
+   "registered": true,
+   "tested": true
+  },
+  "group": "Meta",
+  "id": "whatsapp-business",
+  "implemented": true,
+  "last_live_evidence": 1798047005,
+  "name": "WhatsApp Business (WABA, templates, Flows, catalogs)",
+  "next_step": "Expose read-only status/template-audit tools only. Sends stay in the existing authorized staff paths.",
+  "passing_probes": [
+   "phone_numbers",
+   "templates_read"
+  ],
+  "priority": 2,
+  "reuse": "wecare-outbound-whatsapp, wecare-inbound-whatsapp, partner-token-refresh",
+  "stage": "operational",
   "unit_tests": "none"
  },
  {
@@ -220,7 +375,7 @@
   "group": "Razorpay",
   "id": "razorpay",
   "implemented": true,
-  "last_live_evidence": 1798034915,
+  "last_live_evidence": 1798047005,
   "name": "Razorpay payments, settlements, attribution truth",
   "next_step": "Refund wrapper intentionally not in hub: use existing razorpay_refund (FINANCIAL, approval).",
   "passing_probes": [
@@ -233,7 +388,7 @@
   "unit_tests": "none"
  },
  {
-  "auth_mode": "System-user token from Secrets Manager",
+  "auth_mode": "none (public HTTP, allowlisted host)",
   "blockers": [
    "no live evidence recorded"
   ],
@@ -244,22 +399,124 @@
    "registered": true,
    "tested": false
   },
-  "group": "Cross-platform",
-  "id": "meta-ads",
-  "implemented": false,
+  "group": "SEO",
+  "id": "schema-seo",
+  "implemented": true,
   "last_live_evidence": 0,
-  "name": "Meta Ads + Conversions API",
-  "next_step": "Not built. Verify ads_read scope first.",
+  "name": "Schema.org / JSON-LD audit",
+  "next_step": "Mounted in the owner MCP as schema_audit_url. Sitemap/canonical/indexing audit and JSON-LD generation not built.",
   "passing_probes": [],
-  "priority": 3,
-  "reuse": "wecare/meta-system-user-token (WhatsApp); ads scopes unverified",
+  "priority": 2,
+  "reuse": "",
   "stage": "registered",
   "unit_tests": "none"
  },
  {
-  "auth_mode": "WIF -> SA",
+  "auth_mode": "API key or WIF -> SA (no Gemini key stored)",
+  "blockers": [
+   "authentication not proven",
+   "no functional probes defined"
+  ],
+  "flags": {
+   "authenticated": false,
+   "configured": true,
+   "operational": false,
+   "registered": true,
+   "tested": false
+  },
+  "group": "AI",
+  "id": "google-gemini",
+  "implemented": false,
+  "last_live_evidence": 1798047005,
+  "name": "Google Gemini API",
+  "next_step": "The stored Google key is correctly restricted: Generative Language API returns 403 PERMISSION_DENIED. Prefer Vertex AI through WIF. Enabling the API or widening the key needs owner approval.",
+  "passing_probes": [],
+  "priority": 3,
+  "reuse": "",
+  "stage": "configured",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "OAuth to the existing Google MCP endpoint; local MCP config",
   "blockers": [
    "no live evidence recorded"
+  ],
+  "flags": {
+   "authenticated": false,
+   "configured": false,
+   "operational": false,
+   "registered": true,
+   "tested": false
+  },
+  "group": "AI",
+  "id": "kiro-claude-code",
+  "implemented": true,
+  "last_live_evidence": 0,
+  "name": "Kiro and Claude Code interoperability",
+  "next_step": "Register the same remote MCP URL in each client. No second server.",
+  "passing_probes": [],
+  "priority": 3,
+  "reuse": "https://wecare.digital/api/integrations/google/mcp",
+  "stage": "registered",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "System-user token + appsecret_proof (Secrets Manager)",
+  "blockers": [
+   "proven from an operator machine only; deployed hub (production path) not yet probed"
+  ],
+  "flags": {
+   "authenticated": true,
+   "configured": true,
+   "operational": false,
+   "registered": true,
+   "tested": true
+  },
+  "group": "Cross-platform",
+  "id": "meta-ads",
+  "implemented": true,
+  "last_live_evidence": 1798047005,
+  "name": "Meta Ads + Conversions API",
+  "next_step": "Read-only insights tools exist. CAPI reconciliation and any budget tool (BUDGET risk, approval) not built.",
+  "passing_probes": [
+   "ad_accounts",
+   "permissions"
+  ],
+  "priority": 3,
+  "reuse": "wecare/meta-system-user-token (token has ads_read AND ads_management: every write must be approval-gated)",
+  "stage": "tested",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "WIF -> SA (roles/bigquery.dataViewer + jobUser, read-only)",
+  "blockers": [
+   "adapter not implemented"
+  ],
+  "flags": {
+   "authenticated": true,
+   "configured": true,
+   "operational": false,
+   "registered": true,
+   "tested": true
+  },
+  "group": "Google",
+  "id": "google-bigquery",
+  "implemented": false,
+  "last_live_evidence": 1798047005,
+  "name": "BigQuery",
+  "next_step": "Not built. Reuse the project, add a read-only WIF service account.",
+  "passing_probes": [
+   "list_datasets"
+  ],
+  "priority": 3,
+  "reuse": "No connector exists in this repo; data lives in project wecaredigitalbw (VayuLok runs on Cloud Run)",
+  "stage": "tested",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "Owner OAuth via wecare-google-mcp",
+  "blockers": [
+   "latest probe failed: google-business-profile HTTP 429"
   ],
   "flags": {
    "authenticated": false,
@@ -269,14 +526,14 @@
    "tested": false
   },
   "group": "Google",
-  "id": "google-bigquery",
+  "id": "google-business-profile",
   "implemented": false,
-  "last_live_evidence": 0,
-  "name": "BigQuery",
-  "next_step": "Not built.",
+  "last_live_evidence": 1798047005,
+  "name": "Google Business Profile",
+  "next_step": "APIs are enabled but return 429 RESOURCE_EXHAUSTED: the project has zero Business Profile API quota until Google approves the access request (owner form).",
   "passing_probes": [],
   "priority": 3,
-  "reuse": "Cloud Run VayuLok project wecaredigitalbw",
+  "reuse": "wecare-google-mcp",
   "stage": "registered",
   "unit_tests": "none"
  },
@@ -308,7 +565,7 @@
   "auth_mode": "API key (restricted)",
   "blockers": [
    "authentication not proven",
-   "no functional probes defined"
+   "functional probes not passed: geocode"
   ],
   "flags": {
    "authenticated": false,
@@ -320,9 +577,9 @@
   "group": "Google",
   "id": "google-maps",
   "implemented": false,
-  "last_live_evidence": 1798034915,
+  "last_live_evidence": 1798047005,
   "name": "Google Maps Platform",
-  "next_step": "Not built.",
+  "next_step": "Probe only. Restrict the key to the Maps APIs and server IPs/referrers in Cloud Console.",
   "passing_probes": [],
   "priority": 3,
   "reuse": "",
@@ -330,9 +587,9 @@
   "unit_tests": "none"
  },
  {
-  "auth_mode": "WIF -> SA",
+  "auth_mode": "WIF -> SA (Merchant API; add the SA as a Merchant Center user)",
   "blockers": [
-   "no live evidence recorded"
+   "latest probe failed: google-merchant HTTP 404"
   ],
   "flags": {
    "authenticated": false,
@@ -344,9 +601,9 @@
   "group": "Google",
   "id": "google-merchant",
   "implemented": false,
-  "last_live_evidence": 0,
+  "last_live_evidence": 1798047005,
   "name": "Google Merchant Center",
-  "next_step": "Not built.",
+  "next_step": "Merchant API is enabled but no Merchant Center account lists this service account (HTTP 404). Owner: add wecare-google-mcp@ as a read user in Merchant Center.",
   "passing_probes": [],
   "priority": 3,
   "reuse": "",
@@ -354,9 +611,9 @@
   "unit_tests": "none"
  },
  {
-  "auth_mode": "WIF -> SA",
+  "auth_mode": "WIF -> SA (wecare-google-mcp@ has roles/aiplatform.viewer only)",
   "blockers": [
-   "no live evidence recorded"
+   "latest probe failed: google-vertex HTTP 403"
   ],
   "flags": {
    "authenticated": false,
@@ -368,9 +625,9 @@
   "group": "Google",
   "id": "google-vertex",
   "implemented": false,
-  "last_live_evidence": 0,
+  "last_live_evidence": 1798047005,
   "name": "Vertex AI",
-  "next_step": "Not built.",
+  "next_step": "Read permission proven. Prediction needs roles/aiplatform.user on wecare-google-mcp@ (owner approval, paid).",
   "passing_probes": [],
   "priority": 3,
   "reuse": "",
@@ -378,35 +635,133 @@
   "unit_tests": "none"
  },
  {
+  "auth_mode": "Secrets Manager credentials",
+  "blockers": [
+   "authentication not proven",
+   "no functional probes defined"
+  ],
+  "flags": {
+   "authenticated": false,
+   "configured": true,
+   "operational": false,
+   "registered": true,
+   "tested": false
+  },
+  "group": "Legal",
+  "id": "ecourts",
+  "implemented": false,
+  "last_live_evidence": 1798047005,
+  "name": "eCourts India",
+  "next_step": "eCourts API contract is not in the repo (bare key string only), so no safe read probe exists. Dastavez is verified: live index.py is byte-identical to scripts/dastavez_pilot/stack.py output; customer auth enforced.",
+  "passing_probes": [],
+  "priority": 3,
+  "reuse": "ecourts-india (secret) and Dastavez/Mattercount",
+  "stage": "configured",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "Secrets Manager credentials",
+  "blockers": [],
+  "flags": {
+   "authenticated": true,
+   "configured": true,
+   "operational": true,
+   "registered": true,
+   "tested": true
+  },
+  "group": "Messaging",
+  "id": "plivo",
+  "implemented": true,
+  "last_live_evidence": 1798047005,
+  "name": "Plivo voice and PSTN",
+  "next_step": "Call-history read tools only.",
+  "passing_probes": [
+   "account_get"
+  ],
+  "priority": 3,
+  "reuse": "wecare/plivo/api, wecare/plivo-answer",
+  "stage": "operational",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "Secrets Manager credentials",
+  "blockers": [
+   "authentication not proven",
+   "no functional probes defined"
+  ],
+  "flags": {
+   "authenticated": false,
+   "configured": true,
+   "operational": false,
+   "registered": true,
+   "tested": false
+  },
+  "group": "Messaging",
+  "id": "sinch",
+  "implemented": true,
+  "last_live_evidence": 1798047005,
+  "name": "Sinch SMS and RCS",
+  "next_step": "Sinch SMS has no read-only endpoint (auth is proven only by a send). Sinch RCS Conversation API returns 401 with the stored username/password (security gap register G-15); the owner must confirm the credential type. Live use: wecare-rcs-send 257 and rcs-dlr 261 invocations, 0 errors in 7 days.",
+  "passing_probes": [],
+  "priority": 3,
+  "reuse": "wecare-rcs-send, wecare/sinch/sms, wecare/sinch/rcs",
+  "stage": "configured",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "System-user token + appsecret_proof",
+  "blockers": [],
+  "flags": {
+   "authenticated": true,
+   "configured": true,
+   "operational": true,
+   "registered": true,
+   "tested": true
+  },
+  "group": "Meta",
+  "id": "meta-devtools",
+  "implemented": true,
+  "last_live_evidence": 1798047005,
+  "name": "Meta DevTools (app, permissions, webhooks diagnostics)",
+  "next_step": "System-user token valid, never expires, 33 scopes incl. ads_management and whatsapp_business_messaging. Over-broad for a read hub: owner should issue a read-scoped system user for MCP reads.",
+  "passing_probes": [
+   "permissions"
+  ],
+  "priority": 3,
+  "reuse": "wecare/meta-system-user-token",
+  "stage": "operational",
+  "unit_tests": "none"
+ },
+ {
   "auth_mode": "API key from Secrets Manager",
   "blockers": [
-   "adapter not implemented"
+   "functional probes not passed: url_submission_quota, sitemaps"
   ],
   "flags": {
    "authenticated": true,
    "configured": true,
    "operational": false,
    "registered": true,
-   "tested": true
+   "tested": false
   },
   "group": "Microsoft",
   "id": "bing-webmaster",
-  "implemented": false,
-  "last_live_evidence": 1798034915,
+  "implemented": true,
+  "last_live_evidence": 1798047005,
   "name": "Bing Webmaster Tools API",
-  "next_step": "Probe only. Adapter (sitemaps, URL submission quota, crawl stats) not built.",
+  "next_step": "Read-only tools exist (sites, crawl stats, quota, sitemaps). Not mounted in the owner MCP: its role cannot read wecare/bing/api.",
   "passing_probes": [
    "get_user_sites"
   ],
   "priority": 3,
   "reuse": "",
-  "stage": "tested",
+  "stage": "authenticated",
   "unit_tests": "none"
  },
  {
-  "auth_mode": "Key file on site",
+  "auth_mode": "Key file hosted on the site (+ secret wecare/indexnow)",
   "blockers": [
-   "no live evidence recorded"
+   "latest probe failed: missing: wecare/indexnow (absent)"
   ],
   "flags": {
    "authenticated": false,
@@ -417,10 +772,10 @@
   },
   "group": "Microsoft",
   "id": "indexnow",
-  "implemented": false,
-  "last_live_evidence": 0,
+  "implemented": true,
+  "last_live_evidence": 1798047005,
   "name": "IndexNow",
-  "next_step": "Not built. Needs key file hosted at /<key>.txt.",
+  "next_step": "Tool exists (WRITE, dry-run, approval). Create the key, host https://wecare.digital/<key>.txt, store secret wecare/indexnow {key}.",
   "passing_probes": [],
   "priority": 3,
   "reuse": "",
@@ -476,7 +831,55 @@
   "unit_tests": "none"
  },
  {
-  "auth_mode": "none (repo + HTTP)",
+  "auth_mode": "Restricted Google API key",
+  "blockers": [],
+  "flags": {
+   "authenticated": true,
+   "configured": true,
+   "operational": true,
+   "registered": true,
+   "tested": true
+  },
+  "group": "SEO",
+  "id": "google-pagespeed",
+  "implemented": true,
+  "last_live_evidence": 1798047005,
+  "name": "PageSpeed Insights / Core Web Vitals",
+  "next_step": "Lab data works. CrUX field data returns NOT_FOUND for the origin (too little Chrome traffic), so field CWV are unavailable.",
+  "passing_probes": [
+   "run_pagespeed"
+  ],
+  "priority": 3,
+  "reuse": "",
+  "stage": "operational",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "API key from Secrets Manager",
+  "blockers": [],
+  "flags": {
+   "authenticated": true,
+   "configured": true,
+   "operational": true,
+   "registered": true,
+   "tested": true
+  },
+  "group": "Travel",
+  "id": "amadeus",
+  "implemented": true,
+  "last_live_evidence": 1798047005,
+  "name": "Amadeus Travel Builder",
+  "next_step": "Search tools only; no booking.",
+  "passing_probes": [
+   "reference_airlines"
+  ],
+  "priority": 3,
+  "reuse": "wecare/amadeus-travel-builder",
+  "stage": "operational",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "Short-lived OIDC or project token",
   "blockers": [
    "no live evidence recorded"
   ],
@@ -487,14 +890,38 @@
    "registered": true,
    "tested": false
   },
-  "group": "SEO",
-  "id": "schema-seo",
+  "group": "GitHub",
+  "id": "gitlab",
   "implemented": false,
   "last_live_evidence": 0,
-  "name": "Schema.org / JSON-LD + technical SEO audit",
-  "next_step": "Not built. CI validation planned.",
+  "name": "GitLab (authorized projects only)",
+  "next_step": "No GitLab credential exists. Skipped until the owner names an authorized project.",
   "passing_probes": [],
-  "priority": 3,
+  "priority": 4,
+  "reuse": "",
+  "stage": "registered",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "Connector-native OAuth in the client; separate from the hub",
+  "blockers": [
+   "no live evidence recorded"
+  ],
+  "flags": {
+   "authenticated": false,
+   "configured": false,
+   "operational": false,
+   "registered": true,
+   "tested": false
+  },
+  "group": "Google",
+  "id": "google-productivity",
+  "implemented": false,
+  "last_live_evidence": 0,
+  "name": "Authorized Google productivity connectors (Drive, Gmail, Calendar)",
+  "next_step": "Kept separate. The deleted Workspace MCP is not restored.",
+  "passing_probes": [],
+  "priority": 4,
   "reuse": "",
   "stage": "registered",
   "unit_tests": "none"
