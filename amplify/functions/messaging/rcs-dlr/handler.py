@@ -31,6 +31,7 @@ from lambda_utils.message_store import put_message  # canonical MessagesTable wr
 from lambda_utils import sinch_signature  # raw-body HMAC on the public callback
 from lambda_utils import rcs_status  # monotonic status ordering + failure classification
 from lambda_utils import contact_key  # `id` is the physical key; `contactId` is its alias
+from lambda_utils import rcs_reachability  # contact-level RCS unreachable marker
 
 logger = get_logger(__name__)
 
@@ -328,6 +329,7 @@ def _process_delivery(data: Dict, request_id: str):
         if reason_text:
             update_expression += ', failureReason = :freason'
             values[':freason'] = reason_text[:200]
+    out_of_order = False
     try:
         dynamodb.Table(MESSAGES_TABLE).update_item(
             Key={'id': message_id},
@@ -341,6 +343,7 @@ def _process_delivery(data: Dict, request_id: str):
         # means a later status already won. Logged distinctly so the two cases are not
         # conflated in triage.
         if 'ConditionalCheckFailed' in str(e):
+            out_of_order = True
             logger.info(json.dumps({
                 'event': 'rcs_delivery_out_of_order_skipped',
                 'messageId': message_id,
@@ -357,6 +360,18 @@ def _process_delivery(data: Dict, request_id: str):
                 'error': type(e).__name__,
                 'requestId': request_id,
             }))
+    # Contact-level marker, so the alert sender can skip an RCS leg that cannot arrive.
+    # Only for a report that was applied: a stale FAILED refused by the monotonic guard
+    # (a later DELIVERED already won) must not mark a reachable contact. Never raises.
+    if out_of_order or not identity:
+        return
+    if unreachable:
+        rcs_reachability.mark_unreachable(
+            identity, reason_text, table=dynamodb.Table(CONTACTS_TABLE), now=now,
+            request_id=request_id)
+    elif status in ('delivered', 'read'):
+        rcs_reachability.clear_marker(
+            identity, table=dynamodb.Table(CONTACTS_TABLE), request_id=request_id)
 
 
 def _process_inbound(data: Dict, request_id: str):

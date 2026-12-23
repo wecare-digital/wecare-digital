@@ -51,6 +51,7 @@ import os
 import time
 from typing import Any, Dict, Iterable, Optional
 
+from lambda_utils import rcs_reachability
 from lambda_utils.comms import numbers
 from lambda_utils.logging import get_logger, log_event
 
@@ -137,6 +138,8 @@ COOLDOWN_ENV = {INTENT_INBOUND: "NOTIF_ALERT_COOLDOWN_SECONDS_INBOUND",
 CLAIMED = "CLAIMED"
 ACCEPTED = "ACCEPTED"
 SKIPPED = "SKIPPED"
+#: RCS leg not attempted: rcs-dlr recorded a recent RCS_DISABLED verdict for this contact.
+SKIPPED_RCS_UNREACHABLE = "SKIPPED_RCS_UNREACHABLE"
 FAILED = "FAILED"
 RETRYABLE = "RETRYABLE"
 RECONCILIATION_REQUIRED = "RECONCILIATION_REQUIRED"
@@ -659,9 +662,16 @@ def _process_channel(alert: Dict[str, Any], channel: str, *, stamp: int, request
 
     # 2. no consent / opt-out check: every number is opted in (owner, 1 Dec 2026)
 
+    # Reachability, not consent: rcs-dlr marks a contact whose latest RCS attempt failed as
+    # RCS-disabled / bot-not-launched. Skip only the RCS leg while that marker is under 14 days
+    # old (retries resume by themselves after). The QA number is never skipped and any lookup
+    # error sends as before (fail open). SMS is a separate channel pass and is unaffected.
+    unreachable = None
+    if channel == CHANNEL_RCS:
+        unreachable = rcs_reachability.check_skip(phone, table=contacts_table, now=stamp)
     # Verify the live successor before taking a claim or cooldown.
     client = lambda_client
-    if channel == CHANNEL_RCS:
+    if channel == CHANNEL_RCS and not unreachable:
         if client is None:
             import boto3
             from botocore.config import Config
@@ -690,6 +700,15 @@ def _process_channel(alert: Dict[str, Any], channel: str, *, stamp: int, request
 
     # 4. no cooldown: 10 calls send 10 alerts (owner, 1 Dec 2026)
 
+    if unreachable:
+        store.finish(key, status=SKIPPED_RCS_UNREACHABLE, now=stamp, fields={
+            "errorCode": "RCS_UNREACHABLE_MARKER"})
+        log_event(logger, "alert_rcs_skipped_unreachable", level="warning", channel=channel,
+                  intent=intent, source=alert["source"], status=SKIPPED_RCS_UNREACHABLE,
+                  template=template, phone=mask(phone), markerAgeSeconds=unreachable["ageSeconds"],
+                  markerReason=unreachable["reason"] or None, requestId=request_id)
+        return {"status": SKIPPED_RCS_UNREACHABLE, "reason": "rcs_unreachable_marker",
+                "markerAgeSeconds": unreachable["ageSeconds"]}
     # 5. send
     if channel == CHANNEL_SMS:
         sms_request = {**sms_request, "clientMessageId": sinch_sms.client_message_id(key)}

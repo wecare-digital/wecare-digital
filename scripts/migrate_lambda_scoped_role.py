@@ -1486,6 +1486,7 @@ def communications_runtime_policy(fn: str, rcs_secret_arn: str = "") -> dict:
             ("ReadCallbackCredential", ["secretsmanager:GetSecretValue"], rcs_secret_arn),
             ("ReceiptAndInboundRecords", ["dynamodb:UpdateItem", "dynamodb:PutItem"], table + "MessagesTable"),
             ("ContactPhoneLookup", ["dynamodb:Query"], table + "ContactsTable/index/phone-index"),
+            ("ContactRcsReachabilityMarker", ["dynamodb:UpdateItem"], table + "ContactsTable"),
             ("ExistingAlertWorker", ["lambda:InvokeFunction"], function + "wecare-notification-worker:live"),
             own_logs, xray],
     }[fn]
