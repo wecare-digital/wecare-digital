@@ -1,5 +1,5 @@
 # Nano Climate environmental data
-> Legacy deployed names (`wecare-vayulok-environment`, `/vayulok/environment`, `VAYULOK_*`, `gcp/vayulok-weather-insights`) are kept as written: legacy deployed name, pending staged migration. See [vayulok-infra-migration-plan-20261218.md](execution/vayulok-infra-migration-plan-20261218.md).
+> Legacy deployed names (`wecare-vayulok-environment`, `/vayulok/environment`, `VAYULOK_*`, `gcp/vayulok-weather-insights`) are kept as written: legacy deployed name, pending staged migration.
 
 This document describes the data sources Nano Climate uses today. Anything not
 listed here is not implemented.

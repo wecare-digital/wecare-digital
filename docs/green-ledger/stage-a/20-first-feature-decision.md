@@ -1,6 +1,6 @@
 # 20 First edge feature decision and design: energy calculator (GL-S01) over CBAM supplier pack (GL-S02)
 
-Retrieval date for all evidence: 2026-11-30 (sandbox clock). Evidence rows are in [06-evidence-register.md](06-evidence-register.md). Inputs: [18-india-regulatory-research.md](18-india-regulatory-research.md), [19-small-supplier-needs.md](19-small-supplier-needs.md), [09-service-catalogue.md](09-service-catalogue.md), [10-data-model-api.md](10-data-model-api.md), [11-journeys-calc-ai-contracts.md](11-journeys-calc-ai-contracts.md), [13-test-strategy-fixtures.md](13-test-strategy-fixtures.md), [14-cost-model.md](14-cost-model.md), [15-risk-register-gates.md](15-risk-register-gates.md).
+Retrieval date for all evidence: 2026-11-30 (sandbox clock). Evidence register and input documents 09 to 19 (service catalogue, data model, journeys, test strategy, cost model, risk register, regulatory research, supplier needs) were removed from the tree and remain in Git history.
 
 Rules for this document:
 
@@ -8,7 +8,7 @@ Rules for this document:
 - No ratings are numeric scores. A cell says High, Medium, Low or UNKNOWN only with the evidence beside it. Where no evidence exists the cell says UNKNOWN.
 - Numbers inside fixtures are SYNTHETIC. They are round numbers chosen for hand calculation and say nothing about real tariffs, equipment or fuels.
 - UNKNOWN is not zero. Nothing here says a supplier or a result is compliant, certified, verified or audit-grade.
-- This is a recommendation for the owner. It is not an approval. Status: CONFIRMED by the owner on 2026-11-30 for the energy calculator (GL-S01) as the first edge feature (OQ-10 in [16](16-open-questions-name-risk.md)). The reasoning below is unchanged and demand remains UNKNOWN.
+- This is a recommendation for the owner. It is not an approval. Status: CONFIRMED by the owner on 2026-11-30 for the energy calculator (GL-S01) as the first edge feature (OQ-10 in document 16, Git history). The reasoning below is unchanged and demand remains UNKNOWN.
 
 ## 1. Decision in one paragraph
 
@@ -243,4 +243,4 @@ Proposed minimum for the second feature, subject to the reversal triggers in sec
 
 ## 7. Open points this decision depends on
 
-Recorded in [16](16-open-questions-name-risk.md): OQ-10 (owner confirms energy calculator first), OQ-11 to OQ-15 (source reading and interview tasks proposed from 18 section 9). OQ-1 and OQ-2 are updated there. New risks R-37 to R-40 are in [15](15-risk-register-gates.md).
+Recorded in document 16 (Git history): OQ-10 (owner confirms energy calculator first), OQ-11 to OQ-15 (source reading and interview tasks proposed from 18 section 9). OQ-1 and OQ-2 are updated there. New risks R-37 to R-40 are in document 15 (Git history).

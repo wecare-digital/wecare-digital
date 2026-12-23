@@ -1,6 +1,6 @@
 # Component inventory and migration tracking
 
-Status: current source inventory. Production, authenticated operation and physical-device acceptance are tracked separately. The complete 10 December search-foundation follow-up is recorded in [the scan audit](../../audit/2026-12-unified-control-scan.md); older rollout notes below retain their historical context.
+Status: current source inventory. Production, authenticated operation and physical-device acceptance are tracked separately. Older rollout notes below retain their historical context.
 
 ## Where each version stands
 
@@ -169,7 +169,7 @@ Additional screen-local feedback: WhatsApp scripts, subscribe settings, migratio
 ## Branch tracker: feat/foundation-legacy-migration
 | Item | State |
 |---|---|
-| Reference archive | Five references documented in [samples/README.md](samples/README.md). References 1, 3 and 4 come from one SVG. Five original raster references are archived in `samples/originals/` with a checksum manifest |
+| Reference archive | Five references. References 1, 3 and 4 come from one SVG. Five original raster references are archived in `samples/originals/` with a checksum manifest |
 | Concepts | `v6-more-products.svg` and `v13-account-legal-review.svg` moved to [concepts/](concepts/) so `samples/` holds only the references |
 | Dead CSS and duplicate icons | A grep of `ui-` and `wc-` selectors in `src/styles` found no class without a user in source. Nothing was removed. No duplicate icon implementation was proven unused |
 | Ratchet | Recomputed after the rebase: tables 0, toggles 8, raw buttons 15, bare structural buttons 63, checkboxes 2 |
@@ -211,4 +211,4 @@ The actual changes in this batch are the field/picker foundation and reviewed na
 
 ## V14 Unified Contextual Control Shelf
 
-Activities and MatterCount use `src/components/public/PublicControlShelf.tsx`; the master design reference includes a provider-free EquityLens specimen. The shared shelf uses V4/V5 labels and search, V8 Tabs, the Shop palette, and `PublicProgressSlider`. Share keeps its existing dock and adds only allowlisted public tab identifiers. See [V14 acceptance](v14-control-shelf.md).
+Activities and MatterCount use `src/components/public/PublicControlShelf.tsx`; the master design reference includes a provider-free EquityLens specimen. The shared shelf uses V4/V5 labels and search, V8 Tabs, the Shop palette, and `PublicProgressSlider`. Share keeps its existing dock and adds only allowlisted public tab identifiers.
