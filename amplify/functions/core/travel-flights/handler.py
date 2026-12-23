@@ -956,6 +956,17 @@ def _customer_search_authenticated(event: Dict[str, Any]) -> bool:
         return False
 
 
+def _json_body(event):
+    raw = event.get("body")
+    if not isinstance(raw, str) or event.get("isBase64Encoded") or len(raw) > 4000:
+        raise BadRequest("Invalid request body")
+    try:
+        body = json.loads(raw)
+    except (ValueError, RecursionError):
+        raise BadRequest("Invalid request body") from None
+    if not isinstance(body, dict):
+        raise BadRequest("Invalid request body")
+    return body
 def _record_route(event, path, method):
     """Dedicated authenticated POST search/request and read-only records routes."""
     from lambda_utils.customer_auth import authenticate, CustomerNotAuthenticated
@@ -963,6 +974,28 @@ def _record_route(event, path, method):
     from lambda_utils.ecommerce.reference_ids import new_reference
     table = boto3.resource("dynamodb", region_name=REGION).Table(records.TABLE_NAME)
     try:
+        if path.endswith("/travel/staff-records/status"):
+            from lambda_utils.middleware import require_auth
+            denied = require_auth(event, required_role="Operator")
+            if denied is not None:
+                return denied
+            role = (event.get("_auth") or {}).get("role")
+            if role not in ("Admin", "Operator"):
+                return _response(event, 403, {"error": "Forbidden"})
+            body = _json_body(event)
+            if not {"referenceId", "status"} <= set(body) <= {"referenceId", "status", "note", "bookingReference"}:
+                raise BadRequest("Invalid status fields")
+            try:
+                row = records.update_status(table, body["referenceId"], body["status"], actor_role=role,
+                                            note=body.get("note"), booking_reference=body.get("bookingReference"))
+            except records.RecordNotFound:
+                return _response(event, 404, {"error": "Request not found"})
+            except records.StatusConflict:
+                return _response(event, 409, {"error": "status_conflict"})
+            # Audit trail without PII: ids, states and role only, never the note or provider reference.
+            logger.info("travel_status_change %s", json.dumps({"referenceId": row["referenceId"], "kind": row["kind"],
+                        "status": row["status"], "actor": role, "hasNote": "staffNote" in row}))
+            return _response(event, 200, row)
         if path.endswith("/travel/staff-records"):
             from lambda_utils.middleware import require_auth
             denied = require_auth(event, required_role="Operator")
@@ -983,15 +1016,7 @@ def _record_route(event, path, method):
             return _response(event, 200, records.list_records(table, customer_id=identity.customer_id,
                                                               before=_query(event).get("before"),
                                                               product=_query(event).get("product")))
-        raw = event.get("body")
-        if not isinstance(raw, str) or event.get("isBase64Encoded") or len(raw) > 4000:
-            raise BadRequest("Invalid request body")
-        try:
-            body = json.loads(raw)
-        except RecursionError:
-            raise BadRequest("Invalid request body") from None
-        if not isinstance(body, dict):
-            raise BadRequest("Invalid request body")
+        body = _json_body(event)
         if path.endswith("/travel/search"):
             if set(body) - {"origins", "destinations", "dates", "adults", "children", "infants",
                            "infants_with_seat", "travel_class", "currency", "locale", "platform"} or not all(isinstance(v, str) for v in body.values()):
@@ -1052,7 +1077,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                 table = boto3.resource("dynamodb", region_name=REGION).Table(records.TABLE_NAME)
                 records.save_search(table, owner, _flight_query(params), value, channel="whatsapp")
             return reply
-        if ((method == "POST" and path.endswith(("/travel/search", "/travel/booking-request")))
+        if ((method == "POST" and path.endswith(("/travel/search", "/travel/booking-request", "/travel/staff-records/status")))
                 or (method == "GET" and path.endswith(("/travel/my-records", "/travel/staff-records")))):
             if not _origin_allowed(event):
                 return _response(event, 403, {"error": "Not allowed from this origin"})

@@ -207,6 +207,67 @@ def request_activity(table, customer_id, search_id, product_id, preference):
             raise PermissionError("request unavailable")
         row = prior
     return public_row(row)
+STATUS_TRANSITIONS = {"requested": {"in_progress"}, "in_progress": {"booked", "cancelled"}}
+STATUS_KINDS = {"booking_request", "activity_request"}
+STAFF_ROLES = {"Admin", "Operator"}
+MAX_NOTE = 500
+MAX_HISTORY = 10
+BOOKING_REFERENCE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 /-]{2,31}")
+class RecordNotFound(Exception):
+    """No booking or activity request has this reference."""
+class StatusConflict(Exception):
+    """The request is no longer in the state the caller saw, or the move is not allowed."""
+def _clean_note(note):
+    if note is None or note == "":
+        return None
+    if not isinstance(note, str) or any(ord(ch) < 32 and ch not in "\n\t" for ch in note):
+        raise ValueError("invalid note")
+    note = note.strip()
+    if len(note) > MAX_NOTE:
+        raise ValueError("note too long")
+    return note or None
+def update_status(table, reference_id, new_status, *, actor_role, note=None, booking_reference=None):
+    """Staff move of one request along STATUS_TRANSITIONS. The write is conditional on the status
+    just read, so two staff members never overwrite each other, and the history keeps only the
+    latest MAX_HISTORY entries. The note belongs to this move; the provider reference persists."""
+    if not valid_uuid(reference_id) or new_status not in {"in_progress", "booked", "cancelled"} or actor_role not in STAFF_ROLES:
+        raise ValueError("invalid status change")
+    note = _clean_note(note)
+    if booking_reference is not None:
+        if not isinstance(booking_reference, str) or not BOOKING_REFERENCE.fullmatch(booking_reference.strip()) or new_status == "cancelled":
+            raise ValueError("invalid booking reference")
+        booking_reference = booking_reference.strip()
+    row = table.get_item(Key={"referenceId": reference_id}, ConsistentRead=True).get("Item") or {}
+    if row.get("kind") not in STATUS_KINDS:
+        raise RecordNotFound(reference_id)
+    current = row.get("status")
+    if new_status not in STATUS_TRANSITIONS.get(current, set()):
+        raise StatusConflict("transition not allowed")
+    at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    entry = {"status": new_status, "at": at, "actor": actor_role}
+    if note:
+        entry["note"] = note
+    history = (list(row.get("history") or []) + [entry])[-MAX_HISTORY:]
+    sets = ["#s = :new", "statusUpdatedAt = :at", "history = :history"]
+    values = {":new": new_status, ":cur": current, ":at": at, ":history": history}
+    removes = []
+    if note:
+        sets.append("staffNote = :note"); values[":note"] = note
+    else:
+        removes.append("staffNote")
+    if booking_reference:
+        sets.append("bookingReference = :ref"); values[":ref"] = booking_reference
+    expression = "SET " + ", ".join(sets) + (" REMOVE " + ", ".join(removes) if removes else "")
+    try:
+        reply = table.update_item(Key={"referenceId": reference_id}, UpdateExpression=expression,
+                                  ConditionExpression="#s = :cur AND attribute_exists(referenceId)",
+                                  ExpressionAttributeNames={"#s": "status"}, ExpressionAttributeValues=values,
+                                  ReturnValues="ALL_NEW")
+    except ClientError as error:
+        if error.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+            raise StatusConflict("status changed") from None
+        raise
+    return public_row(reply.get("Attributes") or {**row, "status": new_status})
 def _plain(value):
     """DynamoDB hands back Decimal; the JSON replies need plain ints."""
     if isinstance(value, dict):
@@ -218,8 +279,9 @@ def _plain(value):
     return value
 def public_row(row):
     result = {key: row[key] for key in ("referenceId", "flightSearchId", "activitySearchId", "customerId", "kind", "channel",
-            "createdAt", "status", "itinerary", "criteria", "selection", "preference", "offerCount") if key in row}
-    for key in ("criteria", "selection"):
+            "createdAt", "status", "itinerary", "criteria", "selection", "preference", "offerCount",
+            "staffNote", "bookingReference", "statusUpdatedAt", "history") if key in row}
+    for key in ("criteria", "selection", "history"):
         if key in result:
             result[key] = _plain(result[key])
     result["product"] = row.get("product") or PRODUCT_OF_KIND.get(row.get("kind"), "flight")

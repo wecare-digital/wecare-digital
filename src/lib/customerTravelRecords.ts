@@ -6,6 +6,7 @@ export type TravelRecord = {
   activitySearchId?: string;
   referenceId: string; flightSearchId?: string; product: 'flight' | 'activities'; kind: TravelKind; channel: 'website' | 'whatsapp';
   createdAt: string; status: string; route: string; dates: string; offerCount?: number; preference?: string;
+  staffNote?: string; bookingReference?: string;
 };
 const KINDS: TravelKind[] = [ 'search', 'booking_request', 'activity_search', 'activity_request' ];
 const text = ( value: unknown, max: number ) => typeof value === 'string' ? value.slice( 0, max ) : '';
@@ -32,6 +33,8 @@ export function parseTravelRecords( body: unknown ): TravelRecord[] {
         : text( itinerary.dates, 80 ).replace( /,/g, ' · ' ),
       offerCount: typeof row.offerCount === 'number' ? row.offerCount : undefined,
       preference: text( row.preference, 60 ) || undefined,
+      staffNote: text( row.staffNote, 500 ) || undefined,
+      bookingReference: /^[A-Za-z0-9][A-Za-z0-9 /-]{2,31}$/.test( text( row.bookingReference, 32 ) ) ? text( row.bookingReference, 32 ) : undefined,
     } ];
   } );
 }

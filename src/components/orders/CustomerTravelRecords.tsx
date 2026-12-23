@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import Button from '../ui/Button';
 import { fetchTravelPage, type TravelRecord } from '../../lib/customerTravelRecords';
-const STATUS: Record<string, string> = { results: 'Results shown', no_results: 'No results found', requested: 'Request received' };
+const STATUS: Record<string, string> = { results: 'Results shown', no_results: 'No results found', requested: 'Request received',
+  in_progress: 'In progress', booked: 'Booked', cancelled: 'Cancelled' };
 const LABEL: Record<TravelRecord['kind'], string> = { search: 'Flight search', booking_request: 'Booking request',
   activity_search: 'Activity search', activity_request: 'Activity request' };
 /** The signed-in customer's own flight and activity searches and requests. Renders nothing when there are none. */
@@ -40,6 +41,8 @@ export default function CustomerTravelRecords ( { token }: { token: string } ): 
         { row.route && <div>{ row.route }{ row.dates ? ' · ' + row.dates : '' }</div> }
         { row.kind === 'booking_request' && row.flightSearchId && <div>Flight search ID: <span className="ord-trip-id" data-wc-no-translate>{ row.flightSearchId }</span></div> }
         { row.kind === 'activity_request' && row.activitySearchId && <div>Activity search ID: <span className="ord-trip-id" data-wc-no-translate>{ row.activitySearchId }</span></div> }
+        { row.bookingReference && <div>Booking reference: <span className="ord-trip-id" data-wc-no-translate>{ row.bookingReference }</span></div> }
+        { row.staffNote && <div className="ord-trip-note">{ row.staffNote }</div> }
         <div>{ row.channel === 'whatsapp' ? 'WhatsApp' : 'Website' } · <time dateTime={ row.createdAt }>{ new Date( row.createdAt ).toLocaleString( [], { dateStyle: 'medium', timeStyle: 'short' } ) }</time></div>
       </li> ) }
     </ul>
@@ -50,6 +53,7 @@ export default function CustomerTravelRecords ( { token }: { token: string } ): 
       ul{list-style:none;margin:0;padding:0}
       li{padding:10px 0;border-block-start:1px solid var(--public-hairline)}
       .ord-trip-id{user-select:all;overflow-wrap:anywhere}
+      .ord-trip-note{white-space:pre-line}
       .ord-trip-head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
     `}</style>
   </details>;
