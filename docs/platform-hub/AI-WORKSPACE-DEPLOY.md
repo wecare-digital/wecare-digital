@@ -35,11 +35,11 @@ Check the table's billing mode first: if it is provisioned, add `ProvisionedThro
 |---|---|
 | `ai.models` | `{"allow":{"bedrock":["<model id>"]},"dataClasses":{"bedrock":["public","internal"]}}` (model ids are yours to choose; none are hard-coded) |
 | `ai.prices` | `{"<model id>":{"inPerMTok":<micro-USD per 1M input tokens>,"outPerMTok":<micro-USD per 1M output tokens>}}` |
-| `ai.budget` | `{"dailyMicro":<int>,"perUserDailyMicro":<int, optional>}` |
+| `ai.budget` | `{"dailyMicro":<int>,"perUserDailyMicro":<int, optional>,"monthlyMicro":<int, optional>}` (monthly = calendar month UTC, counter `aiws:budget:month:YYYYMM` on RateLimit, 40-day TTL) |
 | `ai.providersEnabled` | `{"bedrock":true}` (enable one provider at a time) |
 | `ai.approvers` | `["<cognito username of each approving administrator>"]` |
 | `ai.chat` | `{"roles":["Admin","Operator"],"ratePerMinute":10}` (optional) |
-| `ai.providerSecrets` | `{"openai":"wecare/ai/openai","anthropic":"wecare/ai/anthropic"}` (secret string = the API key; the CI provider allow-list does not approve this prefix, see G1) |
+| `ai.providerSecrets` | `{"openai":"wecare/ai/openai","anthropic":"wecare/ai/anthropic"}` (secret string = the API key as plain text, or the JSON object the platform hub uses: `{"OPENAI_API_KEY":"..."}` / `{"api_key":"..."}`; the CI provider allow-list does not approve this prefix, see G1) |
 | `ai.providerProbes` | written only after a real successful call, e.g. `{"bedrock":{"ok":true,"at":<unix>}}`. Vertex and Gemini additionally need a working WIF token source (not implemented) |
 | `ai.workflows` | `{"<name>":{"enabled":true,"tool":"ws.ai_usage_summary","arguments":{"limit":50},"asRole":"Viewer"}}` (optional) |
 

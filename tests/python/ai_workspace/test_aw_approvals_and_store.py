@@ -196,3 +196,38 @@ def test_ledger_concurrent_reservations_never_exceed_the_limit():
     [x.start() for x in ts]
     [x.join() for x in ts]
     assert len(ok) == 10
+# ---- monthly cap ------------------------------------------------------------------------------------------
+def _month_rows(t):
+    return {k: r for k, r in t.rows.items() if k.startswith("aiws:budget:month:")}
+def test_ledger_monthly_cap_stops_a_call_that_would_pass_it_and_rolls_back_the_other_counters():
+    t = kit.FakeTable("id")
+    led = store.Ledger(t, 500, now=lambda: 1_800_000_000, monthly_limit_micro=700)
+    led.reserve("alice", 400, 1000)
+    with pytest.raises(store.budget.BudgetError) as e:
+        led.reserve("bob", 400, 1000)                        # month would be 800 > 700
+    assert "monthly" in str(e.value)
+    assert next(r["spentMicro"] for k, r in t.rows.items() if ":all:" in k) == 400      # the day counter was rolled back
+    assert not any(k.startswith("aiws:budget:u:") and "bob" in k for k in t.rows) and len(_month_rows(t)) == 1
+    assert next(iter(_month_rows(t).values()))["spentMicro"] == 400
+def test_ledger_monthly_counter_spans_days_settles_and_outlives_the_daily_ttl():
+    clock = {"t": 1_800_000_000}
+    t = kit.FakeTable("id")
+    led = store.Ledger(t, None, now=lambda: clock["t"], monthly_limit_micro=1000)
+    r1 = led.reserve("a", 300, 10_000)
+    clock["t"] += 86400                                      # next day, same month (1_800_000_000 is 2027-01-15)
+    r2 = led.reserve("a", 300, 10_000)
+    led.settle(r1, {"costMicroUsd": 100, "failed": False})
+    led.settle(r2, {"costMicroUsd": 0, "failed": True})
+    row = next(iter(_month_rows(t).values()))
+    assert len(_month_rows(t)) == 1 and row["spentMicro"] == 100 + 300
+    assert row["lastUpdatedAt"] - clock["t"] >= 31 * 86400   # a month counter must not expire after the 3-day daily TTL
+def test_ledger_per_user_failure_also_rolls_back_the_monthly_counter():
+    t = kit.FakeTable("id")
+    led = store.Ledger(t, 100, now=lambda: 1_800_000_000, monthly_limit_micro=10_000)
+    with pytest.raises(store.budget.BudgetError):
+        led.reserve("a", 300, 10_000)                        # over the per-user cap
+    assert next(iter(_month_rows(t).values()))["spentMicro"] == 0
+def test_ledger_without_a_monthly_limit_writes_no_monthly_counter():
+    t = kit.FakeTable("id")
+    store.Ledger(t, None, now=lambda: 1_800_000_000).reserve("a", 10, 100)
+    assert not _month_rows(t)
