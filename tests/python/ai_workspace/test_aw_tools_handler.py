@@ -20,9 +20,10 @@ def test_all_initial_tools_are_read_only():
 
 def test_role_visibility():
     cat = lambda role: {t["name"] for t in pipe().catalog(p.Principal("u", role, mfa=True, tenant="t" if role == "Partner" else None))}  # noqa: E731
-    assert cat("Admin") == {"ws.providers_status", "ws.ai_usage_summary", "ws.audit_recent", "ws.provider_probes", "ws.integrations_catalog"}
-    assert cat("Operator") == {"ws.providers_status", "ws.ai_usage_summary", "ws.provider_probes", "ws.integrations_catalog"}
-    assert cat("Viewer") == {"ws.ai_usage_summary", "ws.integrations_catalog"}
+    ws = lambda names: {n for n in names if n.startswith("ws.")}  # noqa: E731  (aws.* visibility is asserted in test_aw_tools_aws.py)
+    assert ws(cat("Admin")) == {"ws.providers_status", "ws.ai_usage_summary", "ws.audit_recent", "ws.provider_probes", "ws.integrations_catalog"}
+    assert ws(cat("Operator")) == {"ws.providers_status", "ws.ai_usage_summary", "ws.provider_probes", "ws.integrations_catalog"}
+    assert ws(cat("Viewer")) == {"ws.ai_usage_summary", "ws.integrations_catalog"}
     assert cat("Partner") == set()
 
 

@@ -16,7 +16,7 @@ def test_zip_is_self_contained_and_imports_without_repo_paths(tmp_path):
     (tmp_path / "z.zip").write_bytes(payload)
     zipfile.ZipFile(tmp_path / "z.zip").extractall(tmp_path / "x")
     code = ("import sys; sys.path[:] = [sys.argv[1]] + [p for p in sys.path if 'site-packages' in p or 'lib/python' in p]; "
-            "import handler; t = sorted(handler._pipeline().tools); assert t == ['ws.ai_budget_status','ws.ai_usage_summary','ws.audit_recent','ws.integrations_catalog','ws.provider_probes','ws.providers_status'], t; print('ok')")
+            "import handler; t = sorted(handler._pipeline().tools); assert t == sorted(['aws.apigw_routes','aws.athena_query','aws.cloudwatch_alarms','aws.cloudwatch_log_errors','aws.context_docs','aws.dynamodb_tables','aws.eventbridge_rules','aws.glue_tables','aws.lambda_function','aws.lambda_functions','aws.s3_buckets','aws.scheduler_schedules','ws.ai_budget_status','ws.ai_usage_summary','ws.audit_recent','ws.integrations_catalog','ws.provider_probes','ws.providers_status']), t; print('ok')")
     r = subprocess.run([sys.executable, "-c", code, str(tmp_path / "x")], capture_output=True, text=True, cwd=tmp_path,
                        env={"PATH": "/usr/bin", "AWS_DEFAULT_REGION": "us-east-1", "AWS_ACCESS_KEY_ID": "x", "AWS_SECRET_ACCESS_KEY": "x"})
     assert r.returncode == 0 and "ok" in r.stdout, r.stderr[-800:]
@@ -32,7 +32,7 @@ def _statement(sid):
 def test_role_template_is_least_privilege():
     text = _policies()
     assert "Action: secretsmanager:*" not in text and "Action: dynamodb:*" not in text and "Action: bedrock:*" not in text
-    assert not re.search(r"Resource:\s*'?\*'?\s*$", text, re.M)
+    assert not re.search(r"Resource:\s*'?\*'?\s*$", text.replace(_statement("AwsReadListOnly"), ""), re.M)   # only the List-only statement (no resource-level support)
     for guarded in ("aiappr#*", "aiidem#*", "aiws:*", "aiws#*", "ai.*"):
         assert guarded in text
     assert "ainonce#" not in text                                    # signed-token approvals are gone

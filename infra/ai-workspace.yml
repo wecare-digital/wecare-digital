@@ -173,6 +173,76 @@ Resources:
                 Resource:
                   - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/*'
                   - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*'
+              # ---- Native read-only AWS tools (aws.* in aw_tools_aws.py). List/Describe/Get only; no write, no data-plane read except the
+              # governed Athena data prefix, which only Athena may use (aws:CalledVia). Resource-level scoping wherever AWS supports it.
+              - Sid: AwsReadListOnly
+                Effect: Allow
+                # These list APIs do not support resource-level permissions; they return names/metadata, never contents.
+                Action: [lambda:ListFunctions, dynamodb:ListTables, s3:ListAllMyBuckets, cloudwatch:DescribeAlarms, scheduler:ListSchedules, events:ListRules]
+                Resource: '*'
+              - Sid: AwsReadLambdaConfigWecareOnly
+                Effect: Allow
+                Action: [lambda:GetFunctionConfiguration, lambda:GetAlias, lambda:ListAliases, lambda:ListVersionsByFunction]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:wecare-*'
+                  - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:wecare-*:*'
+              - Sid: AwsReadHttpApiRoutes
+                Effect: Allow
+                Action: apigateway:GET
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/zllr9lrg7j/routes'
+                  - !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/zllr9lrg7j/integrations'
+              - Sid: AwsReadWecareLambdaLogsOnly
+                Effect: Allow
+                Action: logs:FilterLogEvents
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wecare-*'
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wecare-*:*'
+              - Sid: AwsDescribeTablesOnly
+                Effect: Allow
+                Action: dynamodb:DescribeTable
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-*'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/wecare*'
+              - Sid: AwsBucketMetadataOnly
+                Effect: Allow
+                Action: [s3:GetBucketLocation, s3:GetBucketPublicAccessBlock]
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::wecare*'
+              - Sid: AwsAthenaGovernedWorkgroupOnly
+                Effect: Allow
+                Action: [athena:StartQueryExecution, athena:GetQueryExecution, athena:GetQueryResults, athena:StopQueryExecution]
+                Resource: !Sub 'arn:${AWS::Partition}:athena:${AWS::Region}:${AWS::AccountId}:workgroup/wecare-analytics-governed'
+              - Sid: AwsGlueAnalyticsCatalogReadOnly
+                Effect: Allow
+                Action: [glue:GetDatabase, glue:GetTable, glue:GetTables, glue:GetPartitions]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog'
+                  - !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/wecare_analytics'
+                  - !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/wecare_analytics/*'
+              - Sid: AwsAthenaReadsAnalyticsPrefixViaAthenaOnly
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::wecare-digital-get/secure/d/analytics/whatsapp/operational/*'
+                Condition:
+                  ForAnyValue:StringEquals:
+                    aws:CalledVia: [athena.amazonaws.com]
+              - Sid: AwsAthenaListsAnalyticsPrefixViaAthenaOnly
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::wecare-digital-get'
+                Condition:
+                  StringLike:
+                    s3:prefix: ['secure/d/analytics/whatsapp/operational/*']
+                  ForAnyValue:StringEquals:
+                    aws:CalledVia: [athena.amazonaws.com]
+              - Sid: AwsReadEventBridgeRules
+                Effect: Allow
+                Action: events:ListTargetsByRule
+                Resource: !Sub 'arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:rule/*'
+              - Sid: AwsReadSchedulerSchedules
+                Effect: Allow
+                Action: scheduler:GetSchedule
+                Resource: !Sub 'arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/*/*'
 Outputs:
   RoleArn:
     Value: !GetAtt Role.Arn

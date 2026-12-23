@@ -11,6 +11,7 @@ import aw_exec as ex
 import aw_policy as p
 import aw_providers as providers
 import aw_safety as safety
+import aw_tools_aws
 
 R = frozenset
 OBJ = {"type": "object", "properties": {}, "additionalProperties": False}
@@ -104,6 +105,7 @@ def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Di
                                    description="AI spend today and this month against the configured limits",
                                    permission="Reads the aiws:budget:* counters (amounts only). Administrators see the global totals; everyone sees their own daily spend."),
                       OBJ, budget_status))
+    tools += aw_tools_aws.tools()                      # native read-only AWS tools (aws.*)
     return {pol.name: ex.Tool(pol, schema, fn, OUTPUT_SCHEMAS.get(pol.name)) for pol, schema, fn in tools}
 # Approved integration scope (platform hub, 23-24 Dec 2026). Excluded integrations and Cloudflare are deliberately absent, and the
 # retired Workspace MCP is not listed. servedBy says which component runs the tools; "planned" means no tool is implemented yet.
