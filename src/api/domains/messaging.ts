@@ -508,6 +508,30 @@ export async function sendWhatsAppMessage ( request: SendMessageRequest ): Promi
 }
 
 /**
+ * Same send as sendWhatsAppMessage, but keeps the failure so the caller can show WHY a send
+ * was refused (for example the 24-hour window) and tell an ambiguous outcome (timeout/5xx:
+ * `failure.outcomeUnknown`) apart from a clean refusal. The write is never replayed.
+ */
+export function sendWhatsAppMessageResult ( request: SendMessageRequest ): Promise<ApiResult<{ messageId: string; status: string }>> {
+  return apiCallResult<{ messageId: string; status: string }>( `${API_BASE}/whatsapp/send`, {
+    method: 'POST',
+    body: JSON.stringify( request ),
+  }, 0, 30000 );
+}
+/** React to one WhatsApp message (default 👍) from the WABA that received it. */
+export function sendWhatsAppReaction ( request: { contactId: string; phoneNumberId?: string; whatsappMessageId: string; emoji?: string } ): Promise<ApiResult<{ messageId: string; status: string }>> {
+  return apiCallResult<{ messageId: string; status: string }>( `${API_BASE}/whatsapp/send`, {
+    method: 'POST',
+    body: JSON.stringify( {
+      contactId: request.contactId,
+      phoneNumberId: request.phoneNumberId,
+      isReaction: true,
+      reactionMessageId: request.whatsappMessageId,
+      reactionEmoji: request.emoji || '\u{1F44D}',
+    } ),
+  }, 0, 15000 );
+}
+/**
  * Block / unblock / list blocked WhatsApp users (Meta block_users API).
  * Only users who messaged in the last 24h can be blocked (Meta rule).
  */
