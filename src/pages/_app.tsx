@@ -294,7 +294,7 @@ const websiteSchema = WEBSITE;
 const serviceSchema = {
   "@context": "https://schema.org",
   "@type": "Service",
-  "@id": "https://wecare.digital/#service",
+  "@id": "https://wecare.digital/hilos/#service-catalog",
   // `name` was missing. It is a required property on Service, and without it the
   // entity describes a serviceType with nothing to call it - a validator reports it and
   // Google has no label to attach.

@@ -14,6 +14,7 @@ import products from '../../../content/visaProducts.json';
 import officialSources from '../../../content/visaOfficialSources.json';
 import styles from '../visa.module.css';
 import { visaGuideSchema } from '../../../lib/schema';
+import { buildPageTitle } from '../../../lib/page-title';
 
 function questionTone(index:number) {
   const {fill,accent}=PUBLIC_SHELF_CARD_PALETTE[index % PUBLIC_SHELF_CARD_PALETTE.length];
@@ -42,7 +43,7 @@ export default function VisaGuide(props:Props) {
 function Guide({product:p,tone,official}:Props) {
   const name=p.name+' DIY Visa Guide';
   const [type,setType]=useState<'Tourist'|'Work'>('Tourist');
-  const description='Compare tourist and work guide options for '+p.name+'. Check official contacts before applying. Guide requirements are pending verification.';
+  const description='DIY visa guide for travel from India to '+p.name+': tourist and work options, a document checklist and official contact links.';
   const released=guideReleased(p.sku);
   const directory='https://www.mea.gov.in/indian-mission-abroad';
   const needsDirectory=official?.sources.some(s=>s.url.startsWith('https://www.mea.gov.in/indian-mission?'))
@@ -50,7 +51,7 @@ function Guide({product:p,tone,official}:Props) {
   return <main data-visa-hero="" className={styles.page}>
     <div className={`${styles.flow} ${styles.country}`}>
     <Head><meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" /></Head>
-    <PageMeta title={p.title} description={description} path={p.path} jsonLd={visaGuideSchema({path:p.path,name,description,sku:p.sku,country:p.name})} />
+    <PageMeta title={buildPageTitle(p.title).length>60?p.name+' Visa Guide':p.title} description={description} path={p.path} jsonLd={visaGuideSchema({path:p.path,name,description,sku:p.sku,country:p.name})} />
 
     <Breadcrumbs backLabel="All destinations" items={[
       {label:'Home',href:'/'},{label:'Visa',href:'/elsewhere/visa/'},{label:p.name}

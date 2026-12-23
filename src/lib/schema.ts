@@ -33,6 +33,7 @@
  */
 
 import { MEDIA_BASE, SITE_ORIGIN } from '../config/share';
+import { PLAY_STORE } from '../config/analytics';
 
 /** Trailing-slash-free origin. `trailingSlash: true`, so page URLs add their own. */
 export const ORIGIN = SITE_ORIGIN;
@@ -111,6 +112,9 @@ const BASE_ORGANIZATION = {
   },
   image: LOGO_URL,
   description: COMPANY_DESCRIPTION,
+  // Only profiles the site itself already links to (Android/iOS entries in publicNavigation).
+  // Add another URL here only once it is linked from the site.
+  sameAs: [ PLAY_STORE.developerUrl ],
   address: POSTAL_ADDRESS,
   // The coordinates sit on a Place, not on the Organization. schema.org defines `geo` for Place
   // (and LocalBusiness, which is a Place), not for Organization, so `geo` here was an undefined

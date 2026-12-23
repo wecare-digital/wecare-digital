@@ -32,6 +32,17 @@
 import Head from 'next/head';
 import { buildPageTitle } from '../lib/page-title';
 import { ld } from '../lib/schema';
+import { SOCIAL_CARD_URL, SOCIAL_CARD_W, SOCIAL_CARD_H, SOCIAL_CARD_ALT, SHARE_CARD_TYPE } from '../config/share';
+
+/** Default card: the approved sitewide brand image, so pages in the content-public chain
+ *  (where _app.tsx does not emit og:image) still carry one. Same keys as _app.tsx. */
+const DEFAULT_IMAGE = {
+  url: SOCIAL_CARD_URL,
+  alt: SOCIAL_CARD_ALT,
+  width: Number( SOCIAL_CARD_W ),
+  height: Number( SOCIAL_CARD_H ),
+  card: SHARE_CARD_TYPE,
+} as const;
 
 const SITE = 'https://wecare.digital';
 
@@ -72,7 +83,8 @@ interface PageMetaProps {
   };
 }
 
-export default function PageMeta( { title, description, path, jsonLd, image }: PageMetaProps ) {
+export default function PageMeta( { title, description, path, jsonLd, image: imageProp }: PageMetaProps ) {
+  const image = imageProp ?? DEFAULT_IMAGE;
   title = buildPageTitle( title );
   const url = `${SITE}${path}`;
   const twitterCard = image ? ( image.card || 'summary_large_image' ) : undefined;
