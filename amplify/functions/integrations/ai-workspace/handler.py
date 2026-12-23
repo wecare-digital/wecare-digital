@@ -45,6 +45,7 @@ import aw_probes
 import aw_providers
 import aw_store as store
 import aw_tools
+import aw_tools_google
 from lambda_utils import middleware
 from lambda_utils.audit import record_audit
 from lambda_utils.response import cors_response, extract_origin
@@ -196,7 +197,8 @@ def _pipeline():
         _secret_exists, lambda: _config("ai.providerSecrets", {}), lambda: _config("ai.providerProbes", {}),
         lambda: _config("ai.providersEnabled", {}),
         lambda n: _scan(AI_TABLE, n, ("model", "costMicroUsd", "kind", "userId")),
-        lambda n: _scan(AUDIT, n, ("timestamp", "action", "userId", "resourceType", "resourceId")), budget_view=_budget_view)
+        lambda n: _scan(AUDIT, n, ("timestamp", "action", "userId", "resourceType", "resourceId")), budget_view=_budget_view,
+        google=aw_tools_google.GoogleContext(_google_api_key, lambda: _google()))
     deps = ex.Deps(rate_ok=_rate_ok, audit=_audit, claim_idempotency=lambda k: _claim("aiidem#", k, 86400),
                    approvals=_approvals(), env=ENV, health_record=_health_record, health_read=_health_read)
     return ex.Pipeline(tools, deps)
@@ -238,6 +240,14 @@ def _api_key(provider):
             raise LookupError("no credential registered")
         return _secret_key(provider, _sm.get_secret_value(SecretId=sid)["SecretString"])
     return get
+def _google_api_key(secret_id):
+    """Restricted Google API key for the Maps/PageSpeed tools. Only the two secrets aw_tools_google names can be read here."""
+    if secret_id not in aw_tools_google.SECRET_IDS:
+        raise LookupError("credential not allowed")
+    try:
+        return _secret_key("google", _sm.get_secret_value(SecretId=secret_id)["SecretString"])
+    except ClientError:
+        raise LookupError("credential unreadable")
 # Vertex AI / Gemini token: AWS role -> Google Workload Identity Federation -> service-account impersonation (aw_google).
 # No Google key exists anywhere; a failure raises LookupError and the reason is in _google.last_error and the log.
 _google = aw_google.GoogleTokenSource(lambda: _config_strict("ai.google", {}), region=REGION)

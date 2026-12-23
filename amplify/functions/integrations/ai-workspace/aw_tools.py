@@ -11,6 +11,7 @@ import aw_exec as ex
 import aw_policy as p
 import aw_providers as providers
 import aw_safety as safety
+import aw_tools_google as google_tools
 
 R = frozenset
 OBJ = {"type": "object", "properties": {}, "additionalProperties": False}
@@ -41,7 +42,8 @@ OUTPUT_SCHEMAS: Dict[str, Dict[str, Any]] = {
 }
 def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Dict[str, str]], probes: Callable[[], Dict[str, Any]],
                 enabled: Callable[[], Dict[str, bool]], usage_rows: Callable[[int], list],
-                audit_rows: Callable[[int], list], budget_view: Optional[Callable[[str, bool], Dict[str, Any]]] = None) -> Dict[str, ex.Tool]:
+                audit_rows: Callable[[int], list], budget_view: Optional[Callable[[str, bool], Dict[str, Any]]] = None,
+                google: Optional[google_tools.GoogleContext] = None) -> Dict[str, ex.Tool]:
     def providers_status(principal, args):
         return {"providers": providers.provider_status(secret_exists, probes(), enabled(), None, secret_ids())}
 
@@ -104,7 +106,10 @@ def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Di
                                    description="AI spend today and this month against the configured limits",
                                    permission="Reads the aiws:budget:* counters (amounts only). Administrators see the global totals; everyone sees their own daily spend."),
                       OBJ, budget_status))
-    return {pol.name: ex.Tool(pol, schema, fn, OUTPUT_SCHEMAS.get(pol.name)) for pol, schema, fn in tools}
+    registry = {pol.name: ex.Tool(pol, schema, fn, OUTPUT_SCHEMAS.get(pol.name)) for pol, schema, fn in tools}
+    if google is not None:
+        registry.update(google_tools.build(google))   # Maps, PageSpeed, BigQuery (aw_tools_google.py)
+    return registry
 # Approved integration scope (platform hub, 23-24 Dec 2026). Excluded integrations and Cloudflare are deliberately absent, and the
 # retired Workspace MCP is not listed. servedBy says which component runs the tools; "planned" means no tool is implemented yet.
 INTEGRATIONS = (
@@ -115,7 +120,7 @@ INTEGRATIONS = (
     {"id": "search-console", "name": "Google Search Console", "servedBy": "google-mcp", "tools": ["gsc_list_sites", "gsc_search_analytics"], "auth": "owner Google OAuth"},
     {"id": "google-ads", "name": "Google Ads", "servedBy": "google-mcp", "tools": ["ads_list_customers", "ads_search"], "auth": "owner Google OAuth + developer token"},
     {"id": "gtm", "name": "Google Tag Manager", "servedBy": "google-mcp (platform hub)", "tools": ["gtm read tools; writes need PLATFORM_HUB_WRITES and a signed approval"], "auth": "Workload Identity Federation"},
-    {"id": "bigquery", "name": "BigQuery", "servedBy": "google-mcp (federation self-test only)", "tools": [], "auth": "Workload Identity Federation"},
+    google_tools.BIGQUERY_ENTRY,
     {"id": "google-cloud", "name": "Google Cloud (project wecaredigitalbw)", "servedBy": "google-mcp (federation self-test only)", "tools": [], "auth": "Workload Identity Federation"},
     {"id": "meta-ads", "name": "Meta Ads", "servedBy": "google-mcp (platform hub)", "tools": ["platform hub Meta read tools"], "auth": "stored Meta token"},
     {"id": "razorpay", "name": "Razorpay", "servedBy": "google-mcp (platform hub)", "tools": ["platform hub Razorpay read tools"], "auth": "stored Razorpay key"},
@@ -123,7 +128,7 @@ INTEGRATIONS = (
     {"id": "bing", "name": "Bing Webmaster", "servedBy": "google-mcp (platform hub)", "tools": ["platform hub Bing tools"], "auth": "stored key"},
     {"id": "whatsapp-business", "name": "WhatsApp Business", "servedBy": "planned", "tools": [], "auth": "existing WABA integration (no MCP tool yet)"},
     {"id": "github", "name": "GitHub", "servedBy": "planned", "tools": [], "auth": "GitHub Actions OIDC (no MCP tool yet)"},
-)
+) + google_tools.CATALOG
 
 
 __all__ = ["build_tools", "safety"]

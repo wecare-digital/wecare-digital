@@ -16,7 +16,7 @@ def test_zip_is_self_contained_and_imports_without_repo_paths(tmp_path):
     (tmp_path / "z.zip").write_bytes(payload)
     zipfile.ZipFile(tmp_path / "z.zip").extractall(tmp_path / "x")
     code = ("import sys; sys.path[:] = [sys.argv[1]] + [p for p in sys.path if 'site-packages' in p or 'lib/python' in p]; "
-            "import handler; t = sorted(handler._pipeline().tools); assert t == ['ws.ai_budget_status','ws.ai_usage_summary','ws.audit_recent','ws.integrations_catalog','ws.provider_probes','ws.providers_status'], t; print('ok')")
+            "import handler; t = sorted(handler._pipeline().tools); assert t == ['google.air_quality_current','google.bigquery_datasets','google.bigquery_query','google.geocode','google.pagespeed','google.places_search','google.pollen_forecast','google.routes_compute','google.weather_current','ws.ai_budget_status','ws.ai_usage_summary','ws.audit_recent','ws.integrations_catalog','ws.provider_probes','ws.providers_status'], t; print('ok')")
     r = subprocess.run([sys.executable, "-c", code, str(tmp_path / "x")], capture_output=True, text=True, cwd=tmp_path,
                        env={"PATH": "/usr/bin", "AWS_DEFAULT_REGION": "us-east-1", "AWS_ACCESS_KEY_ID": "x", "AWS_SECRET_ACCESS_KEY": "x"})
     assert r.returncode == 0 and "ok" in r.stdout, r.stderr[-800:]
@@ -39,7 +39,12 @@ def test_role_template_is_least_privilege():
 def test_secret_values_are_readable_only_for_the_two_named_provider_keys():
     block = _statement("ProviderApiKeysForTheGatewayOnly")
     assert block.count("secret:wecare/ai/") == 2 and "GetSecretValue" in block
-    assert "GetSecretValue" not in text_without(block)
+    assert "GetSecretValue" not in text_without(block).replace(_statement("GoogleApiKeyForMapsAndPageSpeedToolsOnly"), "")
+def test_google_api_keys_are_readable_for_exactly_two_secrets_and_never_described_or_written():
+    block = _statement("GoogleApiKeyForMapsAndPageSpeedToolsOnly")
+    assert block.count("Action:") == 1 and "secretsmanager:GetSecretValue" in block
+    assert block.count("secret:wecare/") == 2 and "secret:wecare/google-maps-*" in block and "secret:wecare/google/cloud-*" in block
+    assert "Put" not in block and "Update" not in block and "Resource: '*'" not in block
 def test_bedrock_is_invoke_only():
     block = _statement("BedrockConverse")
     assert "bedrock:InvokeModel" in block and block.count("Action:") == 1 and "Action: bedrock:*" not in block
