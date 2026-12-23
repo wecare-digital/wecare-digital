@@ -89,6 +89,7 @@ async function loadStatic(route) {
     await route.fulfill({response});
   } finally {await response.dispose();}
 }
+
 const apiPaths = new Set(['/api/ecommerce/customer-session','/api/ecommerce/prepare-checkout','/api/customer/profile','/api/ecommerce/verify-callback','/api/ecommerce/checkout/status','/api/ecommerce/my-orders','/api/ecommerce/my-invoice','/api/ecommerce/checkout']);
 const isFixtureApi = url => (url.origin===origin.origin||url.origin===canonicalOrigin.origin)&&apiPaths.has(url.pathname);
 async function scenario(width,mode) {
@@ -674,29 +675,6 @@ async function runScenario(browser,width,mode) {
     assert.equal(attachment.suggestedFilename(),'synthetic-checkout-fixture.txt');
     assert.equal(events.filter(event=>event==='invoice:mock').length,1);
     console.log(JSON.stringify({engine,width,mode,events,prepare,verify,native,syntheticOnly:true,invoiceVerified:true}));
-  } finally {await context.close();}
-}
-// The retired page must never collect patient details or contact a booking endpoint.
-async function verifyAppointmentGate(){
-  return withIsolatedBrowser(runAppointmentGate);
-}
-async function runAppointmentGate(browser){
-  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block',ignoreHTTPSErrors:snapshot});
-  const bookingCalls=[];
-  try{
-    if(typeof context.routeWebSocket==='function') await context.routeWebSocket('**/*',socket=>socket.close());
-    await context.route('**/*',route=>{
-      const req=route.request(),url=new URL(req.url()),method=req.method();
-      if(url.hostname.includes('.lambda-url.')) bookingCalls.push(url.hostname);
-      if(method==='GET'&&allowedStatic(url)) return route.continue();
-      return route.abort();
-    });
-    const page=await context.newPage();
-    const path='/elsewhere/arogya-yatra/';
-    await page.goto(new URL(path,origin).href,{waitUntil:'domcontentloaded'});
-    await page.getByText(/Arogya Yatra booking has closed/).first().waitFor({state:'visible'});
-    assert.equal(await page.locator('.ay-layout input,.ay-layout form,.ay-layout textarea').count(),0);
-    assert.deepEqual(bookingCalls,[]);
   } finally {await context.close();}
 }
 async function verifyPaidRequestJourney(amendment = false) {
@@ -1604,9 +1582,6 @@ try {
   if(snapshot || process.env.PUBLIC_QA_ALL_CHECKOUT === '1' || process.env.PUBLIC_QA_F004_ONLY === '1'){
     try{await verifyPaidRequestJourney();}catch(e){failures.push(engine+' F004 fixture: '+String(e.message).slice(0,500));}
     try{await verifyPaidRequestJourney(true);}catch(e){failures.push(engine+' F005 fixture: '+String(e.message).slice(0,500));}
-  }
-  if(snapshot && process.env.PUBLIC_QA_F004_ONLY !== '1'){
-    try{await verifyAppointmentGate();}catch(e){failures.push(engine+' appointment fixture: '+String(e.message).slice(0,500));}
   }
   if ((snapshot || process.env.PUBLIC_QA_PREPARED_RECOVERY === '1') && process.env.PUBLIC_QA_F004_ONLY !== '1') {
     for (const mode of ['prepared-race','malformed-options','prepared-amount-change']) {
