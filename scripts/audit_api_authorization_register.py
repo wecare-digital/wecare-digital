@@ -290,6 +290,16 @@ def rule_for(fn: str, method: str, path: str, rk: str) -> dict:  # noqa: C901
                    [(gm + "gm_oauth.py", r"code_challenge_method"),
                     (gm + "gm_oauth.py", r"hmac\.compare_digest\(_s256\(verifier\)")],
                    replay="one-use auth codes and pending state")
+    if f == "wecare-ai-workspace":
+        # Staff-only AI Workspace API. Gateway auth is NONE by design: the Lambda enforces the staff pool itself.
+        aw = "integrations/ai-workspace/handler.py"
+        if m == "OPTIONS":
+            return res(PUBLIC, ["CORS preflight answered before any auth or data access"], [(aw, r"""method == ['"]OPTIONS['"]""")])
+        return staff("Viewer", [(aw, r"middleware\.require_auth\(event, [\"']Viewer[\"']\)")],
+                     detail="any staff group reaches the route; every tool is then authorised per role, MFA, "
+                            "argument schema, rate limit and (non-read) a recorded approval by a different Admin",
+                     notes="Partner and customer tokens are refused by the staff authorizer. The execution mode is chosen "
+                           "by the server, never by the request body.", mfa=True)
     if f == "wecare-faq-handler":
         return staff("Viewer", [("core/faq-handler/handler.py", r"_auth = require_auth\(event\)")])
     if f == "wecare-inbound-whatsapp":
@@ -631,14 +641,13 @@ def rule_for(fn: str, method: str, path: str, rk: str) -> dict:  # noqa: C901
                    [(rs, r"MAX_BODY_BYTES = 32"), (rs, r"FREE_METHOD = ")])
     if f == "wecare-razorpay-abandoned-checkout":
         ra = "payments/razorpay-abandoned-checkout/handler.py"
-        return res(PUBLIC, ["anonymous Razorpay notification; X-Razorpay-Signature is checked when present "
-                            "and the record tagged verified/unverified/unsigned, never rejected on it "
-                            "(the Dashboard subscription has no secret)",
-                            "informational only: never changes payment state; PII-safe summary, one "
-                            "conditional PutItem per delivery, TTL, body <= 32 KB"],
-                   [(ra, r'sig_state = "unsigned"'), (ra, r'ConditionExpression="attribute_not_exists\(eventId\)"')],
-                   notes="Anyone can add a tagged, TTL-bound record to the WebhookDedup table. Accepted by "
-                         "the owner on 18 Dec 2026 (see the handler's trust-model note).")
+        return res(PROVIDER, ["Razorpay X-Razorpay-Signature (HMAC-SHA256 over the raw body) is required: a missing "
+                              "or wrong signature is 401, an unreadable or unset secret is 503 (fails closed)",
+                              "informational only: never changes payment state; PII-safe summary, one "
+                              "conditional PutItem per delivery, TTL, body <= 32 KB"],
+                   [(ra, r'abandoned_signature_missing'), (ra, r'hmac\.compare_digest\(expected'),
+                    (ra, r'ConditionExpression="attribute_not_exists\(eventId\)"')],
+                   notes="Signature enforcement added in PR #4042 (previously tagged and never rejected).")
     if f.startswith("wecare-dastavez-sonnet-Draft-") and path == "/dastavez/legal/ai":
         dp = "scripts/dastavez_pilot/handler.py"
         return res(CUSTOMER, ["customer-pool access token (customer_auth.authenticate) whose subject is a "
@@ -659,6 +668,7 @@ MAIN = {
     "wecare-customer-registration": "auth/customer-registration/handler.py",
     "wecare-email-verification": "auth/email-verification/handler.py",
     "wecare-google-mcp": "integrations/google-mcp/handler.py",
+    "wecare-ai-workspace": "integrations/ai-workspace/handler.py",
     "wecare-marketing-ads": "messaging/marketing-ads/handler.py",
     "wecare-partner-onboarding": "messaging/partner-onboarding/handler.py",
     "wecare-rcs-send": "messaging/rcs-send/handler.py", "wecare-site-language": "core/site-language/handler.py",
