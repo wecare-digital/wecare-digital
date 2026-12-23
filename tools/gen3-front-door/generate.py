@@ -29,7 +29,7 @@ OUT = ROOT / "amplify/infra/gen3-front-door.json"
 # No path redirects: retired /dastavez/drafting and /dastavez/legal-reference answer with the origin 404.
 REDIRECTS = {}
 SECURITY_KEYS = ("X-Frame-Options", "X-Content-Type-Options", "Referrer-Policy", "Permissions-Policy",
-                 "Strict-Transport-Security", "Content-Security-Policy", "Content-Security-Policy-Report-Only")
+                 "Strict-Transport-Security", "Content-Security-Policy")
 # assetlinks.json (Android) is JSON at the origin; it is listed so it stays application/json.
 JSON_PATHS = ["/.well-known/assetlinks.json"]
 API_STAGE = "/prod"
@@ -116,7 +116,6 @@ def rhp(name: str, comment: str, h: dict[str, str]) -> dict:
 
 # Shared by the request function (generated redirects) and the response functions. %(...)s are JSON literals.
 CSP_PRELUDE = r"""var CSP = %(csp)s;
-var CSP_RO = %(csp_ro)s;
 var CSP_BY_NAME = %(by_name)s;
 var CSP_VARIANTS = %(variants)s;
 var PLAIN = %(plain)s;
@@ -128,7 +127,6 @@ function cspFor(uri) {
 function setSecurity(headers, uri, host) {
   if (host !== 'wecare.digital') { headers['x-robots-tag'] = { value: 'noindex, nofollow' }; }
   headers['content-security-policy'] = { value: cspFor(uri) };
-  headers['content-security-policy-report-only'] = { value: CSP_RO };
   for (var k in PLAIN) { headers[k] = { value: PLAIN[k] }; }
 }
 """
@@ -189,7 +187,7 @@ STRIP_FUNCTION = r"""function handler(event) {
 }
 """
 
-# Report-Only CSP goes on every response. Cache-Control exists only on 200 responses of existing files (404s and redirects carry none),
+# The CSP goes on every response. Cache-Control exists only on 200 responses of existing files (404s and redirects carry none),
 # and the last matching rule wins, as with the Amplify customHeaders it replaces.
 RESPONSE_FUNCTION = r"""var RULES = %(rules)s;
 var JSON_PATHS = %(json_paths)s;
@@ -256,7 +254,6 @@ def build() -> dict:
                     "/fonts/MaterialSymbolsRounded-v392-95258bc5.woff2", "/vendor/global-public.*.css")), "asset"]]
     plain = {k.lower(): v for k, v in base.items() if not k.startswith("Content-Security")}
     prelude = lambda v: CSP_PRELUDE % {"csp": json.dumps(base["Content-Security-Policy"]),  # noqa: E731
-                                       "csp_ro": json.dumps(base["Content-Security-Policy-Report-Only"]),
                                        "by_name": json.dumps({n: by_name[n] for _, n in v}),
                                        "variants": json.dumps(v), "plain": json.dumps(plain)}
     fn = lambda name, comment, code: {  # noqa: E731
@@ -310,8 +307,7 @@ def build() -> dict:
             "Role": {"Fn::GetAtt": ["NotFoundRole", "Arn"]},
             "Environment": {"Variables": {"SITE_ORIGIN": {"Ref": "SiteOriginDomain"}}},
             "Code": {"ZipFile": NOT_FOUND_CODE % {"headers": json.dumps(
-                {**plain, "content-security-policy": base["Content-Security-Policy"],
-                 "content-security-policy-report-only": base["Content-Security-Policy-Report-Only"]}, indent=4)}}}},
+                {**plain, "content-security-policy": base["Content-Security-Policy"]}, indent=4)}}}},
         "NotFoundUrl": {"Type": "AWS::Lambda::Url", "Properties": {
             "TargetFunctionArn": {"Fn::GetAtt": ["NotFoundFunction", "Arn"]}, "AuthType": "AWS_IAM"}},
         "NotFoundAccessControl": {"Type": "AWS::CloudFront::OriginAccessControl", "Properties": {

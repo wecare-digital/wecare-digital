@@ -189,8 +189,10 @@ customHeaders:
           base-uri 'self';
           frame-ancestors 'self';
           form-action 'self'
-      # REPORT-ONLY EXPERIMENT: the enforced policy minus 'unsafe-eval' in script-src, to find out
-      # whether any shipped script still needs eval. It cannot break anything.
+      # REPORT-ONLY EXPERIMENT (ENDED 23 Dec 2026): it tested the enforced policy minus 'unsafe-eval'.
+      # After the browser pass 'unsafe-eval' left the enforced policy, the report-only copy became
+      # identical with no report-to (Safari warned on every load), so the header was removed.
+      # The notes below are history.
       # (History of the origin list follows.)
       #
       # The origin list is derived from the built export rather than guessed: fonts from
@@ -257,51 +259,6 @@ customHeaders:
       #
       # `python scripts/verify_deployed_headers.py --local` now refuses this shape, so
       # the mistake fails before a deploy rather than after one.
-      - key: Content-Security-Policy-Report-Only
-        value: >-
-          default-src 'self';
-          script-src 'self' 'unsafe-inline'
-          https://checkout.razorpay.com https://api.razorpay.com
-          https://*.plivo.com https://www.googletagmanager.com
-          https://connect.facebook.net https://bzrcdn.openai.com
-          https://maps.googleapis.com
-          https://googleads.g.doubleclick.net;
-          style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-          font-src 'self' data: https://fonts.gstatic.com;
-          img-src 'self' data: blob:
-          https://img.icons8.com https://*.cloudfront.net https://images.holibob.tech
-          https://www.googletagmanager.com https://www.facebook.com
-          https://maps.googleapis.com https://maps.gstatic.com
-          https://connect.facebook.net
-          https://www.google.com https://www.google.co.in
-          https://googleads.g.doubleclick.net https://ad.doubleclick.net;
-          connect-src 'self' https://wecare.digital
-          https://udjoxscuuvmn6lz2j535atwmnu0xdmjo.lambda-url.us-east-1.on.aws
-          https://*.execute-api.us-east-1.amazonaws.com
-          https://cognito-idp.us-east-1.amazonaws.com
-          https://cognito-identity.us-east-1.amazonaws.com
-          https://api.razorpay.com https://lumberjack.razorpay.com
-          https://*.plivo.com wss://*.plivo.com
-          https://*.cloudfront.net https://www.googletagmanager.com
-          https://www.facebook.com https://api.frankfurter.dev
-          https://www.google-analytics.com https://*.google-analytics.com
-          https://analytics.google.com https://*.analytics.google.com
-          https://www.google.com https://stats.g.doubleclick.net
-          https://ad.doubleclick.net
-          https://maps.googleapis.com https://weather.googleapis.com
-          https://airquality.googleapis.com https://api.open-meteo.com
-          https://*.openai.com;
-          media-src 'self' blob: https://*.cloudfront.net;
-          frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com
-          https://www.googletagmanager.com;
-          worker-src 'self' blob:;
-          manifest-src 'self';
-          object-src 'none';
-          base-uri 'self';
-          frame-ancestors 'self';
-          form-action 'self'
-
-
   # ── HTML pages ───────────────────────────────────────────────────────────────────
   #
   # One block per page section under src/pages (see the PRECEDENCE and safety notes at the

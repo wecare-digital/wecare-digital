@@ -98,7 +98,7 @@ class FrontDoor(unittest.TestCase):
         site = code("SiteResponseFunction")
         out = run_js(site, response("/shop/", 200))["headers"]
         self.assertEqual(out["content-security-policy"]["value"], base["Content-Security-Policy"])
-        self.assertEqual(out["content-security-policy-report-only"]["value"], base["Content-Security-Policy-Report-Only"])
+        self.assertNotIn("content-security-policy-report-only", out)
         for key in ("x-frame-options", "x-content-type-options", "referrer-policy", "permissions-policy",
                     "strict-transport-security"):
             self.assertEqual(out[key]["value"], base[next(k for k in base if k.lower() == key)])
