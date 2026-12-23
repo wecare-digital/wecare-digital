@@ -135,7 +135,10 @@ def cmd_approve(a):
 
 def cmd_record(a):
     """Operator-attested evidence for a connection that is not probed by code (e.g. the aws-mcp server)."""
-    e = cap.Evidence(a.service, a.stage, True, int(time.time()), "live", a.probe, ("attested: " + a.detail)[:160])
+    at = a.at if a.at else int(time.time())
+    if at > time.time() + 60:
+        raise SystemExit("--at is in the future")
+    e = cap.Evidence(a.service, a.stage, True, at, "live", a.probe, ("attested: " + a.detail)[:160], a.path)
     save_evidence(load_evidence() + [e])
     print("recorded", e.to_json())
 
@@ -150,7 +153,10 @@ def main():
     s.add_argument("--approver", required=True); s.add_argument("--ttl", type=int, default=300)
     s.add_argument("--key-secret", default="wecare/platform-hub/approval-key"); s.set_defaults(fn=cmd_approve)
     s = sub.add_parser("record"); s.add_argument("--service", required=True); s.add_argument("--stage", required=True, choices=("configured", "authenticated", "tested"))
-    s.add_argument("--probe", default=""); s.add_argument("--detail", required=True); s.set_defaults(fn=cmd_record)
+    s.add_argument("--probe", default=""); s.add_argument("--detail", required=True)
+    s.add_argument("--path", choices=("operator", "production"), default="operator",
+                   help="production = observed from the deployed runtime identity (e.g. an ai.providerProbes record)")
+    s.add_argument("--at", type=int, default=0, help="unix time of the observed call (default now)"); s.set_defaults(fn=cmd_record)
     a = p.parse_args()
     a.fn(a)
 
