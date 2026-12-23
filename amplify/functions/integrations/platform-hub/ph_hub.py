@@ -138,7 +138,19 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
             if t.name == "openai_ads_audit_tracking" and gtm is None:
                 continue
             gw.register(t)
-        for t in ph_razorpay.RazorpayAdapter(lambda: secrets.get("wecare/razorpay/api") or {}, http).tools():
+        rzp = ph_razorpay.RazorpayAdapter(lambda: secrets.get("wecare/razorpay/api") or {}, http)
+        for t in rzp.tools():
+            gw.register(t)
+        import ph_conversions
+        # Conversion core: sends are WRITE (approval + dry-run). Idempotency rides the approval nonce table when
+        # one is mounted (pk prefix conv#), otherwise it is per-container memory (dry-run safe, not durable).
+        idem = ph_conversions.DynamoIdempotencyStore(nonce_table) if nonce_table is not None else None
+        conv = ph_conversions.ConversionService(
+            http, idem, rzp.list_payments,
+            openai_key_fn=lambda: (secrets.get("wecare/openai-conversions-api") or {}).get("api_key", ""),
+            ga4_fn=lambda: secrets.get("wecare/ga4/measurement-protocol") or {},
+            meta_fn=lambda: secrets.get("wecare/meta-system-user-token") or {})
+        for t in conv.tools():
             gw.register(t)
     return gw
 
