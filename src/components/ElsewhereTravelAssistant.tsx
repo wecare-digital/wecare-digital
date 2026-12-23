@@ -5,6 +5,11 @@ import { PLAN_TRIP_ANCHOR } from './flight/PlanTripCard';
 import PublicControlShelf from './public/PublicControlShelf';
 import { ACTIVITY_MODES, DEFAULT_ACTIVITY_MODE, PUBLIC_CONTROL_SELECTION_EVENT, readActivityMode } from '../lib/publicControlRoutes';
 import IconButton from './ui/IconButton';
+import ReferenceId from './flight/ReferenceId';
+import { API_BASE } from '../config/constants';
+import { customerSearchAccess } from '../lib/customerSearchAccess';
+import { searchReference } from '../lib/searchReference';
+import { useRouter } from 'next/router';
 import Button from './ui/Button';
 import { publicActionText } from '../lib/publicActionNotices';
 import { symbol, type MaterialSymbol } from '../config/materialSymbols';
@@ -187,7 +192,25 @@ async function searchTravel( mode: TravelMode, query: string, preferences: strin
   throw new Error( 'Live travel search is unavailable. No provider is configured.' );
 }
 
+/**
+ * Asks the server for a UUID and a ledger row for one answer. Only the topic and up to three result
+ * titles are sent. The typed prompt, provider links and tokens in the answer are never sent.
+ */
+async function recordAnswer( topic: TravelMode, results: TravelResult[], accessToken: string, signal: AbortSignal ): Promise<string> {
+  const titles = results.slice( 0, 3 ).map( result => result.title.replace( /[\u0000-\u001f\u007f]/g, ' ' ).trim().slice( 0, 120 ) );
+  const response = await fetch( `${ API_BASE }/travel/activities/search`, {
+    method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ accessToken }`, 'X-Wecare-Client': 'activities' },
+    body: JSON.stringify( { mode: 'assistant', topic, titles } ),
+  } );
+  if ( !response.ok ) throw new Error( 'Could not record the answer (' + String( response.status ) + ')' );
+  const id = searchReference( ( await response.json() as { activitySearchId?: unknown } ).activitySearchId );
+  if ( !id ) throw new Error( 'No answer reference was issued' );
+  return id;
+}
 const ElsewhereTravelAssistant: React.FC = () => {
+  const router = useRouter();
+  const [ answerId, setAnswerId ] = useState( '' );
   const [ mode, setMode ] = useState<TravelMode>( DEFAULT_ACTIVITY_MODE );
   const [ query, setQuery ] = useState( '' );
   const [ preferences, setPreferences ] = useState<string[]>( [] );
@@ -209,6 +232,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
     setResults( [] );
     setResponseSummary( '' );
     setResponseSource( null );
+    setAnswerId( '' );
     setStatus( 'idle' );
     setContinuationNote( '' );
   }, [] );
@@ -254,16 +278,28 @@ const ElsewhereTravelAssistant: React.FC = () => {
     setResults( [] );
     setResponseSummary( '' );
     setResponseSource( null );
+    setAnswerId( '' );
     setContinuationNote( '' );
-
     try {
+      // Same gate as the Activities finder: signed-in customers with complete details only.
+      const access = await customerSearchAccess();
+      if ( controller.signal.aborted ) return;
+      if ( access.kind === 'auth' ) {
+        setStatus( 'idle' );
+        void router.push( '/auth/?return=' + encodeURIComponent( window.location.pathname ) ).catch( () => setStatus( 'error' ) );
+        return;
+      }
+      if ( access.kind !== 'ready' ) { setStatus( 'error' ); return; }
       const response = await searchTravel(
         mode,
         typed || 'Preferences: ' + selectedPreferenceText,
         [ ...preferences ],
         controller.signal,
       );
-      setResults( response.results.slice( 0, 3 ) );
+      const shown = response.results.slice( 0, 3 );
+      const id = await recordAnswer( mode, shown, access.accessToken, controller.signal );
+      setAnswerId( id );
+      setResults( shown );
       setResponseSummary( response.summary || 'Verified options from the connected travel provider.' );
       setResponseSource( response.source || 'api' );
       setStatus( 'ready' );
@@ -341,6 +377,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
           { status === 'ready' && (
             <>
               <p className="eta-line eta-response-intro"><strong>Guide</strong> { responseSummary || 'Verified options from the connected travel provider.' }</p>
+              <ReferenceId label="Answer ID" value={ answerId } />
               <div className="eta-results">
                 { results.map( ( result, index ) => (
                   <article className={ 'eta-result eta-result-' + mode } key={ result.id }>

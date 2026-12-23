@@ -972,7 +972,8 @@ def _record_route(event, path, method):
                 return _response(event, 403, {"error": "Forbidden"})
             params = _query(event)
             return _response(event, 200, records.list_records(table, customer_id=params.get("customerId"),
-                                                              kind=params.get("kind"), before=params.get("before")))
+                                                              kind=params.get("kind"), before=params.get("before"),
+                                                              product=params.get("product")))
         try:
             identity = authenticate(event)
         except CustomerNotAuthenticated:
@@ -980,7 +981,8 @@ def _record_route(event, path, method):
         if path.endswith("/travel/my-records"):
             _enforce_ip_rate_limit(event, "travel-records", "TRAVEL_RECORDS_PER_MINUTE", 30)
             return _response(event, 200, records.list_records(table, customer_id=identity.customer_id,
-                                                              before=_query(event).get("before")))
+                                                              before=_query(event).get("before"),
+                                                              product=_query(event).get("product")))
         raw = event.get("body")
         if not isinstance(raw, str) or event.get("isBase64Encoded") or len(raw) > 4000:
             raise BadRequest("Invalid request body")

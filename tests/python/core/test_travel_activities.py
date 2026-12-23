@@ -390,3 +390,27 @@ def test_request_is_owner_bound_idempotent_and_allowlisted(mod):
 def mod_valid(value):
     from lambda_utils.ecommerce.reference_ids import valid_uuid
     return valid_uuid(value)
+
+def test_assistant_answer_gets_server_uuid_and_bounded_ledger_row(mod):
+    reply = mod.handler(post("/travel/activities/search", {"mode": "assistant", "topic": "activities",
+                        "titles": ["Old city walk", "Spice tour"]}), None)
+    body = json.loads(reply["body"])
+    answer_id = body["activitySearchId"]
+    assert reply["statusCode"] == 200 and mod_valid(answer_id) and set(body) == {"activitySearchId"}
+    row = mod.ledger.items[answer_id]
+    assert row["customerId"] == OWNER and row["kind"] == "activity_search" and row["product"] == "activities"
+    assert row["criteria"] == {"mode": "assistant", "topic": "activities"} and row["offerCount"] == 2
+    assert mod.calls == []  # no provider spend
+    second = json.loads(mod.handler(post("/travel/activities/search", {"mode": "assistant", "topic": "activities",
+                        "titles": []}), None)["body"])["activitySearchId"]
+    assert second != answer_id and mod.ledger.items[second]["status"] == "no_results"
+def test_assistant_answer_rejects_prompts_extra_keys_and_anonymous_callers(mod):
+    for bad in ({"mode": "assistant", "topic": "activities", "titles": [], "query": "my passport"},
+                {"mode": "assistant", "topic": "flights", "titles": []},
+                {"mode": "assistant", "topic": "activities", "titles": ["a"] * 4},
+                {"mode": "assistant", "topic": "activities"}):
+        assert mod.handler(post("/travel/activities/search", bad), None)["statusCode"] == 400, bad
+    assert mod.ledger.items == {}
+    mod._customer = mod._real_customer
+    reply = mod.handler(post("/travel/activities/search", {"mode": "assistant", "topic": "activities", "titles": []}), None)
+    assert reply["statusCode"] == 401 and mod.ledger.items == {}

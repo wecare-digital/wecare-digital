@@ -34,6 +34,9 @@ const CatalogManager = dynamic<PanelProps>(
 const RECORD_KIND: Record<string, 'search' | 'booking_request' | 'activity_search' | 'activity_request'> = {
   searches: 'search', bookings: 'booking_request', 'activity-searches': 'activity_search', 'activity-requests': 'activity_request',
 };
+const RECORD_PRODUCT: Record<string, 'flight' | 'activities'> = {
+  searches: 'flight', bookings: 'flight', 'activity-searches': 'activities', 'activity-requests': 'activities',
+};
 const WsCommerce: React.FC<PageProps> = ({ signOut, user }) => {
   const router = useRouter();
   const { role, loading } = useUserRole();
@@ -73,7 +76,7 @@ const WsCommerce: React.FC<PageProps> = ({ signOut, user }) => {
                 : view === 'manage' ? (canManage ? <CatalogManager signOut={signOut} user={user} embedded />
                   : <p role="alert">Catalog management is restricted to administrators.</p>)
                 : view === 'orders' ? <Orders signOut={signOut} user={user} embedded />
-                 : view in RECORD_KIND ? <TravelRecords key={view + searchId} kind={RECORD_KIND[view]} searchId={view === 'bookings' || view === 'activity-requests' ? searchId : undefined} />
+                 : view in RECORD_KIND ? <TravelRecords key={view + searchId} kind={RECORD_KIND[view]} product={RECORD_PRODUCT[view]} searchId={view === 'bookings' || view === 'activity-requests' ? searchId : undefined} />
                 : <PriceCatalog />}
             </Suspense>
           </div>

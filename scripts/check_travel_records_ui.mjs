@@ -77,3 +77,26 @@ test('failed fetch reports ok:false so Show more keeps rows and cursor; success 
     assert.equal(last.nextCursor, undefined);
   } finally { globalThis.fetch = orig; }
 });
+test('product is a server-side filter: staff tabs, customer fetch, and the signed-in assistant answer id', async () => {
+  const staff = read('../src/components/workspace/commerce/TravelRecords.tsx');
+  assert.match(staff, /query\.set\( 'product', product \)/);
+  assert.match(staff, /!product \|\| product === 'flight'/);
+  const page = read('../src/pages/ws/commerce/index.tsx');
+  assert.match(page, /product=\{RECORD_PRODUCT\[view\]\}/);
+  const orig = globalThis.fetch;
+  const urls = [];
+  try {
+    globalThis.fetch = async url => { urls.push(url); return { ok: true, json: async () => ({ records: [] }) }; };
+    await mod.fetchTravelPage('t', '', 'activities');
+    await mod.fetchTravelPage('t', CURSOR, 'flight');
+    await mod.fetchTravelPage('t', '', 'hotel');
+    assert.deepEqual(urls, ['/travel/my-records?product=activities',
+      '/travel/my-records?before=' + encodeURIComponent(CURSOR) + '&product=flight', '/travel/my-records']);
+  } finally { globalThis.fetch = orig; }
+  const assistant = read('../src/components/ElsewhereTravelAssistant.tsx');
+  assert.match(assistant, /await customerSearchAccess\(\)/);
+  assert.ok(assistant.indexOf('customerSearchAccess()') < assistant.indexOf('await searchTravel('), 'gate before provider call');
+  assert.match(assistant, /<ReferenceId label="Answer ID" value=\{ answerId \}/);
+  assert.match(assistant, /JSON\.stringify\( \{ mode: 'assistant', topic, titles \} \)/);
+  assert.doesNotMatch(assistant.slice(assistant.indexOf('async function recordAnswer'), assistant.indexOf('const ElsewhereTravelAssistant')), /query|typed/);
+});
