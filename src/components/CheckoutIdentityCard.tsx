@@ -2,6 +2,7 @@ import React from 'react';
 
 import { StoredAddress } from './AddressFields';
 import Button from './ui/Button';
+import ActionLink from './ui/ActionLink';
 
 interface CheckoutIdentity {
   name: string;
@@ -34,17 +35,21 @@ interface Props {
   addressLabel?: string;
   onEditProfile: () => void;
   onEditAddress: () => void;
+  /** Set once the profile is complete: details change only through WhatsApp Subscribe. */
+  subscribeHref?: string;
 }
 
 const CheckoutIdentityCard: React.FC<Props> = ( {
-  identity, editorOpen, emptyAddressLabel, showAddress = true, addressLabel = 'Deliver', onEditProfile, onEditAddress, compact = false,
+  identity, editorOpen, emptyAddressLabel, showAddress = true, addressLabel = 'Deliver', onEditProfile, onEditAddress, subscribeHref, compact = false,
 } ) => {
   const locked = !!editorOpen;
 
   return (
     <section className={`identity-card${compact ? ' identity-compact' : ''}`}  aria-label="Checkout details">
       { ( !compact || !locked ) && <div className="identity-head">
-        <Button data-wcs="components-checkoutidentitycard" variant="secondary" className="public-auth-action" onClick={ onEditProfile } disabled={ locked }>{ compact ? 'Edit' : 'Edit profile' }</Button>
+        { subscribeHref
+          ? <ActionLink variant="secondary" href={ subscribeHref } target="_blank">Update via Subscribe</ActionLink>
+          : <Button data-wcs="components-checkoutidentitycard" variant="secondary" className="public-auth-action" onClick={ onEditProfile } disabled={ locked }>{ compact ? 'Edit' : 'Edit profile' }</Button> }
       </div> }
 
       <dl className="identity-rows">
@@ -100,7 +105,7 @@ const CheckoutIdentityCard: React.FC<Props> = ( {
               { identity.address ? identity.address.fullAddress : ( emptyAddressLabel || '' ) }
             </span>
           </dd>
-          { !compact && <Button data-wcs="components-checkoutidentitycard" variant="secondary" className="public-auth-action" onClick={ onEditAddress } disabled={ locked }>Edit address</Button> }
+          { !compact && !subscribeHref && <Button data-wcs="components-checkoutidentitycard" variant="secondary" className="public-auth-action" onClick={ onEditAddress } disabled={ locked }>Edit address</Button> }
         </div> }
       </dl>
 

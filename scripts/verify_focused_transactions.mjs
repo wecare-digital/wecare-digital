@@ -281,7 +281,8 @@ try{
         const protectedStart=calls.length;
         await nav.goto(new URL('/orders/request/#action=customer-information',origin).href,{waitUntil:'domcontentloaded'});
         await nav.getByRole('heading',{name:'Customer Information',exact:true}).waitFor();
-        await nav.getByRole('button',{name:'Save details',exact:true}).waitFor();
+        await nav.getByRole('link',{name:'Update via Subscribe',exact:true}).waitFor();
+        assert.equal(await nav.getByRole('button',{name:'Save details',exact:true}).count(),0);
         assert.ok(calls.slice(protectedStart).some(c=>c.path==='/api/customer/profile'&&Object.keys(c.body).length===0),
           'Customer Information requires an authenticated, read-only profile request');
         assert.equal(calls.filter(c=>c.action==='prepare').length,0);

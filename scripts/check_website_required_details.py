@@ -8,7 +8,10 @@ module = ast.parse(source)
 names = {"_website_profile_complete", "_website_address_complete"}
 functions = [node for node in module.body if isinstance(node, ast.FunctionDef) and node.name in names]
 assert len(functions) == 2
-scope = {"re": re, "Any": Any, "Dict": Dict, "Optional": Optional}
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "amplify/functions/shared"))
+from lambda_utils import profile_lock
+scope = {"profile_lock": profile_lock, "re": re, "Any": Any, "Dict": Dict, "Optional": Optional}
 exec(compile(ast.Module(body=functions, type_ignores=[]), "<website-required-details>", "exec"), scope)
 profile = dict(firstName="Synthetic", lastName="Customer", companyName="QA", designation="Tester")
 address = dict(addressLine1="Synthetic street", addressLine2="Not applicable", locality="Synthetic area", city="Kolkata", state="West Bengal", postalCode="700001", country="India", countryCode="IN")

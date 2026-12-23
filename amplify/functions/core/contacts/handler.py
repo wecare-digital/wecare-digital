@@ -453,7 +453,15 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             if not contact_id:
                 return cors_response(400, {'error': 'contactId is required'}, origin)
             body = json.loads(event.get('body') or '{}')
-            return _update(contact_id, body, request_id, origin)
+            updated = _update(contact_id, body, request_id, origin)
+            if updated.get('statusCode') == 200:
+                _auth = event.get('_auth') or {}
+                record_audit(
+                    action='staff.contact.profile_updated',
+                    actor=str(_auth.get('username') or _auth.get('email') or 'staff'),
+                    resource_type='contact', resource_id=contact_id,
+                    details={'fields': sorted(k for k in body if k in ALLOWED_UPDATE_FIELDS), 'source': 'workspace'})
+            return updated
 
         # DELETE /contacts/{id}
         if method == 'DELETE':

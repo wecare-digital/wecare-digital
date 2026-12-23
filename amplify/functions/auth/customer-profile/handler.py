@@ -22,7 +22,7 @@ import boto3
 from boto3.dynamodb.conditions import Key
 
 from lambda_utils import contact_key, customer_auth, customer_session, shared_tables, identity_claims
-from lambda_utils import legal_acceptance
+from lambda_utils import legal_acceptance, profile_lock
 from lambda_utils.audit import record_audit
 from lambda_utils.ecommerce import contact_address
 from lambda_utils.identity import customer as identity
@@ -1121,6 +1121,15 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         _log_profile_error(exc, "ownership_lookup")
         return _no_store(cors_response(500, {"error": "INTERNAL_ERROR"}, origin))
     creating = owned is None
+    # OWNER RULE: a complete profile is changed only through the WhatsApp Subscribe Flow.
+    # The website may still bootstrap (empty body) and record legal acceptance (separate action).
+    if owned is not None and profile_lock.touches_personal_fields(body) and profile_lock.is_locked(
+            owned, contact_address.from_contact(owned)):
+        record_audit(
+            action="customer.profile.write_refused", actor=identity_session.customer_id,
+            resource_type="contact", resource_id=contact_key.resolve(owned),
+            details={"reason": profile_lock.PROFILE_LOCKED, "fields": sorted(set(body) & profile_lock.PERSONAL_FIELDS)})
+        return _no_store(cors_response(409, {"error": profile_lock.PROFILE_LOCKED, "route": "SUBSCRIBE"}, origin))
     # Empty POST is the authenticated identity bootstrap used immediately after WhatsApp-OTP
     # sign-in and before Vault native payment. It creates only the minimal phone-bound contact
     # when no contact exists yet; profile completeness is still enforced for any user-entered

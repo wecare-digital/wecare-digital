@@ -51,7 +51,8 @@ export default function AuthCustomerProfileReview ( { destination, skipComplete 
         if ( result.kind !== 'ok' ) { setState( { kind: result.kind } ); return; }
         if ( getSession()?.accessToken !== session.accessToken ) { setState( { kind: 'expired' } ); return; }
         const profile = profileFrom( result.reply );
-        if ( skipComplete && profile?.addressComplete && result.reply.profileComplete !== false && checkoutDetailsComplete( profile ) ) {
+        // A complete profile is never shown as a form again; it changes only through Subscribe.
+        if ( profile?.addressComplete && result.reply.profileComplete !== false && checkoutDetailsComplete( profile ) ) {
           window.location.replace( destination );
           return;
         }
