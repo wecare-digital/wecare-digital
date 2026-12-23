@@ -1,13 +1,45 @@
 /** Pure helpers for the /ws/ai workspace. No network, no React, so they run in the Node contract checks. */
-export type WsAiView = 'tools' | 'providers' | 'usage';
+export type WsAiView = 'chat' | 'tools' | 'executions' | 'approvals' | 'providers' | 'usage';
 export const WS_AI_VIEWS: ReadonlyArray<{ id: WsAiView; label: string }> = [
+  { id: 'chat', label: 'Chat' },
   { id: 'tools', label: 'MCP Explorer' },
+  { id: 'executions', label: 'Execution history' },
+  { id: 'approvals', label: 'Approvals' },
   { id: 'providers', label: 'Model providers' },
   { id: 'usage', label: 'Usage and audit' },
 ];
 export function resolveWsAiView(raw: string | string[] | undefined): WsAiView {
   const v = Array.isArray(raw) ? raw[0] : raw;
-  return v === 'providers' || v === 'usage' ? v : 'tools';
+  return WS_AI_VIEWS.some(x => x.id === v) ? (v as WsAiView) : 'chat';
+}
+/** UI hint only: the API refuses Viewer and Partner chat regardless of what the browser shows. */
+export function canUseAiChat(role: string): boolean { return role === 'Admin' || role === 'Operator'; }
+/** Only a recorded successful live probe reads as verified. A stored secret never does. */
+export function providerStatusLabel(status: string): string {
+  switch (status) {
+    case 'connected': return 'Verified (live probe passed)';
+    case 'configured': return 'Credential present, not verified';
+    case 'unverified': return 'Not verified';
+    case 'not_configured': return 'Not configured';
+    case 'failing': return 'Failing';
+    default: return 'Unknown';
+  }
+}
+export function formatMicroUsd(micro: number | null | undefined): string {
+  const n = Number(micro ?? 0);
+  if (!Number.isFinite(n)) return '$0.00';
+  return n < 10_000 ? `$${(n / 1_000_000).toFixed(6).replace(/0+$/, '').replace(/\.$/, '.0')}` : `$${(n / 1_000_000).toFixed(2)}`;
+}
+export function approvalStatusLabel(status: string): string {
+  return ({ pending: 'Waiting for approval', approved: 'Approved, not yet run', rejected: 'Rejected', consumed: 'Approved and used', expired: 'Expired' } as Record<string, string>)[status] ?? 'Unknown';
+}
+export const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
+export const MAX_CHAT_CHARS = 8000;
+export interface ModelProvider { id: string; name: string; status: string; detail: string; enabled: boolean; selectable: boolean; models: string[]; dataClasses: string[] }
+/** Pick the first selectable provider/model, or null when none is available (no guessing a model name). */
+export function firstSelectable(providers: ReadonlyArray<ModelProvider>): { provider: string; model: string } | null {
+  const p = providers.find(x => x.selectable && x.models.length > 0);
+  return p ? { provider: p.id, model: p.models[0] } : null;
 }
 /** UI gate only. The backend re-checks role, MFA, tenant and tool grants on every call. */
 export function canOpenAiWorkspace(role: string, loading: boolean): boolean {
@@ -19,6 +51,12 @@ export interface ToolSchema { type: 'object'; properties: Record<string, JsonSch
 export interface AiTool {
   name: string; risk: string; roles: string[]; permission: string;
   needsApproval: boolean; needsMfa: boolean; aiSelectable: boolean; tenantScoped: boolean; inputSchema: ToolSchema;
+  provider?: string; version?: string; readOnly?: boolean; timeoutSeconds?: number; ratePerMinute?: number; costClass?: string;
+  idempotencyRequired?: boolean; sensitivity?: string; audited?: boolean;
+}
+export interface ApprovalRow {
+  id: string; status: string; requester: string; tool: string; risk: string; resources: string[]; createdAt: number; expiresAt: number;
+  approver?: string; mine: boolean; canDecide: boolean;
 }
 
 /** Turn text-field values into typed arguments. Empty optional fields are omitted. Returns errors instead of guessing. */
@@ -73,6 +111,12 @@ export function firstRowSet(data: unknown): { key: string; rows: Record<string, 
     }
   }
   return null;
+}
+/** Prefer the server's own (non-sensitive) message; fall back to a status-based sentence. */
+export async function apiErrorMessage(res: { status: number; json: () => Promise<unknown> }): Promise<string> {
+  const body = (await res.json().catch(() => ({}))) as { message?: unknown };
+  const base = apiUnavailableMessage(res.status);
+  return typeof body.message === 'string' && body.message && res.status !== 404 ? `${base} ${body.message.slice(0, 200)}` : base;
 }
 export function apiUnavailableMessage(status: number): string {
   if (status === 404) return 'The AI Workspace API is not deployed in this environment. Nothing is connected.';

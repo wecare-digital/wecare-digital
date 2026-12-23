@@ -61,17 +61,10 @@ def test_happy_path_records_usage_without_content():
     assert "Summarise" not in str(usage)
 
 
-@pytest.mark.parametrize("provider", ["vertex", "gemini", "nope", ""])
+@pytest.mark.parametrize("provider", ["nope", ""])
 def test_unsupported_providers_refused(provider):
     g, calls, _ = make()
     assert code(lambda: g.chat("u", provider, "mdl", GOOD, 10, "internal")) == "provider_unsupported" and not calls
-
-
-def test_vertex_and_gemini_report_not_implemented():
-    g, _, _ = make()
-    with pytest.raises(m.GatewayError) as e:
-        g.chat("u", "vertex", "x", GOOD, 10, "internal")
-    assert e.value.status == 501
 
 
 @pytest.mark.parametrize("messages", [

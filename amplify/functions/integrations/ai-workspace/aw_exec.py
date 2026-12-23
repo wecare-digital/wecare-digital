@@ -1,8 +1,10 @@
 """The single execution pipeline shared by AI-assisted, direct MCP and workflow runs.
 
 Order, identical for all modes:
-  authorize -> validate arguments -> rate limit -> (non-read) audit intent -> approval -> idempotency
+  authorize -> validate arguments -> rate limit -> (non-read) audit intent -> approval (request, or atomically
+  consume an approved record bound to user, tenant, tool, argument hash and idempotency key) -> idempotency
   -> run -> redact/contain -> audit outcome.
+A non-read call with no approval id creates a pending approval and returns status "approval_pending"; nothing runs.
 Side effects (rate limit, audit, nonce and idempotency stores, clock) are injected so the pipeline is
 unit-testable and the Lambda wires the existing DynamoDB tables.
 """
@@ -20,6 +22,7 @@ if os.path.isdir(_HUB) and _HUB not in sys.path:
 import ph_core as core  # noqa: E402  (signed one-use approvals + canonical hashing, reused, not copied)
 
 import aw_policy as policy  # noqa: E402
+import aw_approvals as ap  # noqa: E402
 import aw_safety as safety  # noqa: E402
 import re  # noqa: E402
 
@@ -43,17 +46,12 @@ class Tool:
 class Deps:
     rate_ok: Callable[[str, str, int], bool]           # (bucket, subject, per_minute) -> allowed; must fail closed
     audit: Callable[[Dict[str, Any]], Optional[str]]  # returns an audit id, or None when the write failed
-    nonces: Any                                        # ph_core.NonceStore-like (one-use approvals)
     claim_idempotency: Callable[[str], bool]           # True when this key is new
-    approval_key: Optional[bytes] = None
-    approver_ok: Callable[[str, policy.Principal], bool] = lambda approver, principal: False
+    approvals: Optional[Any] = None                    # aw_approvals.ApprovalService; None => no write can run
     env: str = "prod"
     now: Callable[[], int] = lambda: int(time.time())
 
 
-def approval_scope(env: str, principal: policy.Principal, mode: str, tool: str) -> str:
-    """What a signed approval is bound to besides the arguments: environment, requester, mode, tool."""
-    return "%s|%s|%s|%s" % (env, principal.subject, mode, tool)
 
 
 class Pipeline:
@@ -91,7 +89,9 @@ class Pipeline:
 
         def log(decision, outcome, detail="", approver=None):
             return d.audit({"action": "ai_workspace.tool", "correlationId": cid, "mode": mode, "tool": name,
-                            "risk": tool.policy.risk if tool else "unknown", "actor": subject,
+                            "risk": tool.policy.risk if tool else "unknown",
+                            "provider": tool.policy.provider if tool else "", "version": tool.policy.version if tool else "",
+                            "costClass": tool.policy.cost_class if tool else "", "actor": subject,
                             "role": principal.role if principal else "none", "argsSha256": ahash,
                             "decision": decision, "outcome": outcome, "detail": safety.redact_text(detail)[:200], "approver": approver})
 
@@ -117,22 +117,21 @@ class Pipeline:
                 raise ExecError("audit_unavailable", "audit log unavailable; refusing a state-changing call", 503)
             if not idempotency_key or not (8 <= len(idempotency_key) <= 128):
                 raise ExecError("idempotency_required", "an Idempotency-Key of 8-128 characters is required", 400)
-            if not d.approval_key:
-                raise ExecError("approvals_unavailable", "approval key not configured", 503)
+            if d.approvals is None:
+                raise ExecError("approvals_unavailable", "approval store not configured", 503)
             try:
-                payload = core.verify_approval(d.approval_key, approval,
-                                               approval_scope(d.env, principal, mode, name), clean, d.nonces)
-            except core.PolicyDenied as e:
-                log("denied", "not_run", str(e))
-                raise ExecError("approval_required", str(e), 403)
-            approver = str(payload.get("approver", ""))
-            if approver == principal.subject or not d.approver_ok(approver, principal):
-                log("denied", "not_run", "approver not permitted", approver)
-                raise ExecError("approval_invalid", "approver is not permitted to approve this request", 403)
+                if not approval:
+                    rec = d.approvals.request(principal, tool.policy, clean, idempotency_key)
+                    log("approval_requested", "not_run", rec.get("id", ""))
+                    return {"correlationId": cid, "tool": name, "mode": mode, "status": "approval_pending" if rec.get("status") == ap.PENDING else "approval_ready", "approval": rec}
+                rec = d.approvals.consume(principal, approval, name, clean, idempotency_key)
+            except ap.ApprovalError as e:
+                log("denied", "not_run", e.message)
+                raise ExecError(e.code, e.message, e.status)
+            approver = str(rec.get("approver", ""))
             if not d.claim_idempotency("%s|%s|%s" % (principal.subject, name, idempotency_key)):
                 log("replayed", "not_run", "duplicate idempotency key", approver)
                 raise ExecError("duplicate_request", "this request was already processed", 409)
-
         try:
             raw = tool.handler(principal, clean)
         except ExecError:

@@ -4,15 +4,13 @@ import json
 import aw_exec as ex
 import aw_policy as p
 import aw_tools
-import ph_core as core
 import pytest
 
 
 def pipe(secrets=lambda n: True):
     tools = aw_tools.build_tools(secrets, lambda: {"openai": "x/openai"}, lambda: {}, lambda: {}, lambda n: [{"model": "m", "costMicroUsd": 5}] * 3,
                                  lambda n: [{"timestamp": "t", "action": "a", "userId": "u", "details": "SECRET"}])
-    deps = ex.Deps(rate_ok=lambda *a: True, audit=lambda r: "id", nonces=core.NonceStore(),
-                   claim_idempotency=lambda k: True)
+    deps = ex.Deps(rate_ok=lambda *a: True, audit=lambda r: "id", claim_idempotency=lambda k: True)
     return ex.Pipeline(tools, deps)
 
 
@@ -75,17 +73,6 @@ class FakeTable:
         if k in self.rows:
             raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "PutItem")
         self.rows[k] = Item
-
-
-def test_nonce_store_is_shared_across_requests_not_per_invocation(monkeypatch):
-    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
-    h = _load_handler()
-    table = FakeTable()
-    monkeypatch.setattr(h, "_ddb", type("D", (), {"Table": lambda self, n: table})())
-    import time
-    assert h.DynamoNonces().consume("n1", int(time.time()) + 300) is True
-    assert h.DynamoNonces().consume("n1", int(time.time()) + 300) is False  # a second request cannot reuse it
-    assert all(k.startswith("ainonce#") for k in table.rows)
 
 
 def test_store_failure_fails_closed(monkeypatch):
@@ -152,8 +139,7 @@ def test_sensitive_reads_need_mfa_for_admin():
 def test_hostile_tool_name_and_correlation_id_are_not_persisted_or_echoed():
     rows = []
     tools = aw_tools.build_tools(lambda n: True, lambda: {}, lambda: {}, lambda: {}, lambda n: [], lambda n: [])
-    deps = ex.Deps(rate_ok=lambda *a: True, audit=lambda r: rows.append(r) or "id", nonces=core.NonceStore(),
-                   claim_idempotency=lambda k: True)
+    deps = ex.Deps(rate_ok=lambda *a: True, audit=lambda r: rows.append(r) or "id", claim_idempotency=lambda k: True)
     pp = ex.Pipeline(tools, deps)
     with pytest.raises(ex.ExecError):
         pp.execute(p.Principal("a", "Admin", mfa=True), "direct", "x" * 60000, {}, None, None, "<script>" * 1000)
@@ -163,8 +149,7 @@ def test_hostile_tool_name_and_correlation_id_are_not_persisted_or_echoed():
 def test_denied_calls_are_throttled_before_they_are_audited():
     rows = []
     tools = aw_tools.build_tools(lambda n: True, lambda: {}, lambda: {}, lambda: {}, lambda n: [], lambda n: [])
-    deps = ex.Deps(rate_ok=lambda *a: False, audit=lambda r: rows.append(r) or "id", nonces=core.NonceStore(),
-                   claim_idempotency=lambda k: True)
+    deps = ex.Deps(rate_ok=lambda *a: False, audit=lambda r: rows.append(r) or "id", claim_idempotency=lambda k: True)
     with pytest.raises(ex.ExecError) as e:
         ex.Pipeline(tools, deps).execute(p.Principal("v", "Viewer"), "direct", "ws.audit_recent", {})
     assert e.value.code == "rate_limited" and rows == []

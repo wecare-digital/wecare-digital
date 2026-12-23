@@ -457,7 +457,8 @@ SPECS: List[Spec] = [
          provisioned_by="python scripts/provision_google_mcp.py --apply --owner-email <owner>"),
     # Staff-only AI Workspace API (/ws-ai/*). Reuses the platform-hub approval primitives (ph_core) flat in the zip.
     Spec("wecare-ai-workspace", "integrations/ai-workspace",
-         extra_files=["aw_budget.py", "aw_exec.py", "aw_policy.py", "aw_providers.py", "aw_safety.py", "aw_tools.py"],
+         extra_files=["aw_approvals.py", "aw_budget.py", "aw_chat.py", "aw_exec.py", "aw_models.py", "aw_policy.py", "aw_providers.py",
+                       "aw_safety.py", "aw_store.py", "aw_tools.py"],
          external_files=(("integrations/platform-hub/ph_core.py", "ph_core.py"),),
          provisioned_by="python scripts/provision_ai_workspace.py --apply"),
     # --- operations ---

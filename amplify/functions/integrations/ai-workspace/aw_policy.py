@@ -16,6 +16,8 @@ READ, WRITE, BUDGET, FINANCIAL, DEPLOY, DESTRUCTIVE = "read", "write", "budget",
 RISKS = (READ, WRITE, BUDGET, FINANCIAL, DEPLOY, DESTRUCTIVE)
 ROLES = ("Admin", "Operator", "Viewer", "Partner")
 MODES = ("ai", "direct", "workflow")
+COST_CLASSES = ("free", "metered", "billed")
+SENSITIVITIES = ("public", "internal", "customer", "legal")
 # Risk classes each role may ever run. A tool policy can narrow this, never widen it.
 ROLE_RISK_CEILING = {
     "Admin": frozenset(RISKS) - {DESTRUCTIVE},      # destructive tools are never exposed here
@@ -55,6 +57,12 @@ class ToolPolicy:
     requires_mfa: Optional[bool] = None     # None = required for every non-READ tool
     tenant_scoped: bool = False             # Partner tools: args.tenantId must equal principal.tenant
     rate_per_minute: int = 30
+    # Governance metadata. Every registered tool carries all of it; nothing is implied.
+    provider: str = "wecare"                # who owns the tool: "wecare" (in-account) or an integration id
+    version: str = "1.0.0"
+    timeout_s: int = 10                     # budget for the tool body; stays under the Lambda timeout
+    cost_class: str = "free"                # free | metered | billed
+    sensitivity: str = "internal"           # data class of the output: public | internal | customer | legal
 
     def __post_init__(self):
         if not TOOL_NAME.match(self.name):
@@ -71,11 +79,23 @@ class ToolPolicy:
             raise ValueError("Partner tools must be read-only and tenant scoped")
         if self.ai_exposed and self.risk in (FINANCIAL, DEPLOY):
             raise ValueError("money-moving and deploy tools are not selectable by a model")
+        if not re.fullmatch(r"\d+\.\d+\.\d+", self.version) or not re.fullmatch(r"[a-z][a-z0-9_-]{1,31}", self.provider):
+            raise ValueError("bad provider or version")
+        if self.cost_class not in COST_CLASSES or self.sensitivity not in SENSITIVITIES:
+            raise ValueError("unknown cost class or sensitivity")
+        if not 1 <= self.timeout_s <= 25 or not 1 <= self.rate_per_minute <= 600:
+            raise ValueError("timeout or rate limit out of range")
 
     @property
     def mfa_needed(self) -> bool:
         return self.risk != READ if self.requires_mfa is None else self.requires_mfa
 
+    @property
+    def read_only(self) -> bool:
+        return self.risk == READ
+    @property
+    def idempotency_required(self) -> bool:
+        return self.risk != READ
     @property
     def approval_needed(self) -> bool:
         return self.risk != READ
@@ -129,4 +149,7 @@ def explain(policy: ToolPolicy) -> Dict[str, Any]:
         "permission": policy.permission or policy.description,
         "needsApproval": policy.approval_needed, "needsMfa": policy.mfa_needed,
         "aiSelectable": policy.ai_exposed, "tenantScoped": policy.tenant_scoped,
+        "provider": policy.provider, "version": policy.version, "readOnly": policy.read_only,
+        "timeoutSeconds": policy.timeout_s, "ratePerMinute": policy.rate_per_minute, "costClass": policy.cost_class,
+        "idempotencyRequired": policy.idempotency_required, "sensitivity": policy.sensitivity, "audited": True,
     }

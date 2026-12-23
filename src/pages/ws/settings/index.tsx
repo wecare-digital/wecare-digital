@@ -32,6 +32,7 @@ const TotpSetup = dynamic( () => import( '../../../components/security/TotpSetup
 const Architecture = dynamic(() => import('../../../components/workspace/platform/SystemArchitecture'), {ssr:false});
 const LambdaInventory = dynamic(() => import('../../../components/workspace/platform/LambdaFunctions'), {ssr:false});
 const CodeRepo = dynamic(() => import('../../../components/workspace/platform/CodeRepo'), {ssr:false});
+const AiApprovals = dynamic(() => import('../../../components/ws/ai/AiApprovals'), {ssr:false});
 const AdminOperations = dynamic(() => import('../../../components/ws/settings/WsAdminOperations'), {ssr:false});
 const PLATFORM_VIEWS = [
   {id:'settings',label:'Account settings'},
@@ -40,6 +41,7 @@ const PLATFORM_VIEWS = [
   {id:'code-repo',label:'Code Repo'},
   {id:'automation',label:'Automation'},
   {id:'content',label:'Content'},
+  {id:'ai-approvals',label:'AI approvals'},
 ] as const;
 
 interface PageProps { signOut?: () => void; user?: any; }
@@ -69,6 +71,7 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
             {platformView==='architecture' && <Architecture embedded user={user} signOut={signOut} />}
             {platformView==='lambda-inventory' && <LambdaInventory embedded user={user} signOut={signOut} />}
             {platformView==='code-repo' && <CodeRepo embedded user={user} signOut={signOut} />}
+            {platformView==='ai-approvals' && <AiApprovals />}
             {(platformView==='automation'||platformView==='content') && <AdminOperations section={platformView} user={user} signOut={signOut} />}
           </>)}
           {platformView === 'settings' && <>

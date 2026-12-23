@@ -9,9 +9,11 @@ One entry point (`Gateway.chat`) for every provider so the same controls apply e
   6. the provider call through an adapter
   7. a usage row (counts and cost only; prompts and completions are never stored or logged)
 
-Network is limited to two fixed HTTPS hosts. Bedrock uses the Lambda role. API keys are read from Secrets
-Manager inside this process and never returned. Vertex AI and Gemini are not implemented: they need a
-Workload Identity Federation probe that has not been proven from the Lambda role yet, and the gateway says so.
+Network is limited to two fixed HTTPS hosts plus the regional Vertex AI host. Bedrock uses the Lambda role. API
+keys are read from Secrets Manager inside this process and never returned. Vertex AI and Gemini share one
+adapter (the Vertex generateContent endpoint, Workload Identity Federation token supplied by the caller). They are
+DISABLED until the provider is enabled in configuration AND a successful live probe is recorded (`verified`):
+nothing here proves that the federation works from the Lambda role, so the gateway refuses until someone has.
 """
 import json
 import re
@@ -31,7 +33,12 @@ ROLES = ("user", "assistant")
 DATA_CLASSES = ("public", "internal", "customer", "legal")
 HOSTS = {"openai": "https://api.openai.com/v1/chat/completions",
          "anthropic": "https://api.anthropic.com/v1/messages"}
-SUPPORTED = ("bedrock", "openai", "anthropic")
+SUPPORTED = ("bedrock", "openai", "anthropic", "vertex", "gemini")
+REQUIRES_VERIFICATION = ("vertex", "gemini")   # refused until a live probe has succeeded
+_VERTEX_HOST = re.compile(r"https://[a-z0-9-]{3,30}-aiplatform\.googleapis\.com/v1/projects/[a-z][a-z0-9-]{4,60}/locations/[a-z0-9-]{3,30}/publishers/google/models/[A-Za-z0-9._-]{1,80}:generateContent")
+_PROJECT = re.compile(r"[a-z][a-z0-9-]{4,60}")
+_LOCATION = re.compile(r"[a-z0-9-]{3,30}")
+_MODEL_ID = re.compile(r"[A-Za-z0-9._-]{1,80}")
 HTTP_TIMEOUT = 25
 # Ordered least to most sensitive. The effective class of a call is the higher of what the caller asks for
 # and the floor that the authorization context sets (for example "customer" on a customer record page).
@@ -142,7 +149,7 @@ _OPENER = urllib.request.build_opener(_NoRedirect)
 
 
 def _http_post(url: str, headers: Dict[str, str], body: Dict[str, Any]) -> Dict[str, Any]:
-    if url not in HOSTS.values():
+    if url not in HOSTS.values() and not _VERTEX_HOST.fullmatch(url):
         raise GatewayError("host_not_allowed", "provider host is not allow-listed", 500)
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
     try:
@@ -198,6 +205,29 @@ def anthropic_adapter(get_key: Callable[[], str], post: Callable = _http_post):
     return call
 
 
+def vertex_adapter(get_token: Callable[[], str], project: str, location: str, post: Callable = _http_post):
+    """Gemini models served through Vertex AI. get_token returns a short-lived Google access token obtained by
+    Workload Identity Federation; this adapter never creates or stores credentials."""
+    def call(model, system, messages, max_tokens):
+        if not (_PROJECT.fullmatch(project or "") and _LOCATION.fullmatch(location or "") and _MODEL_ID.fullmatch(model or "")):
+            raise GatewayError("provider_unconfigured", "Google project, location or model id is invalid", 503)
+        url = ("https://%s-aiplatform.googleapis.com/v1/projects/%s/locations/%s/publishers/google/models/%s:generateContent"
+               % (location, project, location, model))
+        body = {"contents": [{"role": "user" if m["role"] == "user" else "model", "parts": [{"text": m["content"]}]} for m in messages],
+                "generationConfig": {"maxOutputTokens": max_tokens}}
+        if system:
+            body["systemInstruction"] = {"parts": [{"text": system}]}
+        r = post(url, {"Authorization": "Bearer " + _key(get_token), "Content-Type": "application/json"}, body)
+        try:
+            cand = r["candidates"][0]
+            if cand.get("finishReason") in ("SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "RECITATION") or r.get("promptFeedback", {}).get("blockReason"):
+                raise GatewayError("blocked", "the provider blocked this request", 422)
+            text = "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", [])).strip()
+            u = r["usageMetadata"]
+            return text, int(u["promptTokenCount"]), int(u.get("candidatesTokenCount", 0))
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+            raise GatewayError("bad_provider_response", "provider response was malformed", 502)
+    return call
 @dataclass
 class Config:
     """All values come from SystemConfig. allow: {provider: [model ids]}. data_classes: {provider: [classes]}.
@@ -207,6 +237,7 @@ class Config:
     prices: Dict[str, Dict[str, int]]
     daily_limit_micro: Optional[int]
     enabled: Dict[str, bool]
+    verified: Optional[Dict[str, bool]] = None   # live-probe evidence per provider; needed for REQUIRES_VERIFICATION
 
 
 class Gateway:
@@ -224,7 +255,7 @@ class Gateway:
         The call is judged at the more sensitive of data_class and context_class."""
         if provider not in SUPPORTED:
             raise GatewayError("provider_unsupported",
-                               "provider %r is not available through this gateway" % provider, 501 if provider in ("vertex", "gemini") else 400)
+                               "provider %r is not available through this gateway" % provider, 400)
         validate_request(messages, max_tokens, data_class)
         if context_class not in _ORDER:
             raise GatewayError("bad_data_class", "context class is invalid", 500)
@@ -234,6 +265,8 @@ class Gateway:
         cfg = self.config()
         if not cfg.enabled.get(provider):
             raise GatewayError("provider_disabled", "provider is disabled by policy", 403)
+        if provider in REQUIRES_VERIFICATION and not (cfg.verified or {}).get(provider):
+            raise GatewayError("provider_unverified", "provider has no successful live probe yet; it stays disabled", 403)
         if model not in cfg.allow.get(provider, []):
             raise GatewayError("model_not_allowed", "model is not on the allow-list for this provider", 403)
         if effective not in cfg.data_classes.get(provider, []):
@@ -264,3 +297,26 @@ class Gateway:
         if not text:
             raise GatewayError("empty", "the provider returned no text", 502)
         return Result(scrub(text), tin, tout, row["costMicroUsd"], provider, model, warnings)
+
+def _str_list_map(raw: Any, allowed: Optional[tuple] = None) -> Dict[str, List[str]]:
+    out: Dict[str, List[str]] = {}
+    if isinstance(raw, dict):
+        for k, v in raw.items():
+            if isinstance(k, str) and isinstance(v, list):
+                out[k] = [x for x in v if isinstance(x, str) and x and (allowed is None or x in allowed)]
+    return out
+def _micro(raw: Any) -> Optional[int]:
+    return raw if isinstance(raw, int) and not isinstance(raw, bool) and raw >= 0 else None
+def config_from_settings(models_cfg: Any, prices: Any, budget_cfg: Any, enabled: Any, verified: Any) -> Config:
+    """Build the gateway Config from SystemConfig values (`ai.models`, `ai.prices`, `ai.budget`, `ai.providersEnabled`).
+    Malformed or missing settings produce an EMPTY allow-list / no limit, which makes the gateway refuse."""
+    m = models_cfg if isinstance(models_cfg, dict) else {}
+    price_map: Dict[str, Dict[str, int]] = {}
+    if isinstance(prices, dict):
+        for model, p in prices.items():
+            if isinstance(p, dict) and _micro(p.get("inPerMTok")) is not None and _micro(p.get("outPerMTok")) is not None:
+                price_map[str(model)] = {"inPerMTok": p["inPerMTok"], "outPerMTok": p["outPerMTok"]}
+    b = budget_cfg if isinstance(budget_cfg, dict) else {}
+    return Config(_str_list_map(m.get("allow")), _str_list_map(m.get("dataClasses"), DATA_CLASSES), price_map,
+                  _micro(b.get("dailyMicro")), {k: v is True for k, v in (enabled if isinstance(enabled, dict) else {}).items()},
+                  {k: v is True for k, v in (verified if isinstance(verified, dict) else {}).items()})

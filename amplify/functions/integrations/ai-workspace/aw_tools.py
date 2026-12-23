@@ -22,7 +22,7 @@ def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Di
         return {"providers": providers.provider_status(secret_exists, probes(), enabled(), None, secret_ids())}
 
     def usage_summary(principal, args):
-        rows = usage_rows(args.get("limit", 200))
+        rows = [r for r in usage_rows(args.get("limit", 200)) if r.get("kind", "request") == "request"]  # not conversation rows
         by_model: Dict[str, Dict[str, int]] = {}
         for r in rows:
             m = by_model.setdefault(str(r.get("model", "unknown")), {"calls": 0, "costMicroUsd": 0})
@@ -39,13 +39,13 @@ def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Di
     lim = lambda hi: {"type": "object", "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": hi}},  # noqa: E731
                       "additionalProperties": False}
     tools = [
-        (p.ToolPolicy("ws.providers_status", p.READ, R({"Admin", "Operator"}), ai_exposed=True, requires_mfa=True,
+        (p.ToolPolicy("ws.providers_status", p.READ, R({"Admin", "Operator"}), ai_exposed=True, provider="aws-secrets", requires_mfa=True,
                       description="AI provider credential metadata and last live-probe result",
                       permission="Reads secret NAMES and existence only. Never reads secret values."), OBJ, providers_status),
-        (p.ToolPolicy("ws.ai_usage_summary", p.READ, R({"Admin", "Operator", "Viewer"}), ai_exposed=True,
+        (p.ToolPolicy("ws.ai_usage_summary", p.READ, R({"Admin", "Operator", "Viewer"}), ai_exposed=True, version="1.1.0",
                       description="AI call counts and cost by model",
                       permission="Reads the AI interactions table (counts and cost only, no prompts)."), lim(500), usage_summary),
-        (p.ToolPolicy("ws.audit_recent", p.READ, R({"Admin"}), requires_mfa=True,
+        (p.ToolPolicy("ws.audit_recent", p.READ, R({"Admin"}), requires_mfa=True, sensitivity="customer", rate_per_minute=10,
                       description="Most recent audit events",
                       permission="Administrators only. Reads action, actor, resource; details are not returned."), lim(200), audit_recent),
     ]

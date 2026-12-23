@@ -1,39 +1,28 @@
 """Negative and positive authorization tests for every role, through the real pipeline."""
 import pytest
-
+import aw_approvals as ap
 import aw_exec as ex
 import aw_policy as p
-import ph_core as core
-
-KEY = b"k" * 40
+import aw_testkit as kit
 R = frozenset
-
-
 def spec(props=None, req=()):
     return {"type": "object", "properties": props or {}, "required": list(req), "additionalProperties": False}
-
-
 class Rec:
     def __init__(self):
         self.audit_rows, self.ran, self.claimed = [], [], set()
         self.audit_ok, self.rate = True, True
-
     def audit(self, row):
         self.audit_rows.append(row)
         return "id" if self.audit_ok else None
-
     def claim(self, key):
         if key in self.claimed:
             return False
         self.claimed.add(key)
         return True
-
-
 def tools(rec):
     def h(name):
         return lambda principal, a: (rec.ran.append((name, principal.subject, a)) or {"ok": True, "name": name})
     t = {}
-
     def add(pol, schema=None):
         t[pol.name] = ex.Tool(pol, schema or spec(), h(pol.name))
     add(p.ToolPolicy("report.read", p.READ, R({"Admin", "Operator", "Viewer"}), ai_exposed=True))
@@ -45,30 +34,27 @@ def tools(rec):
     add(p.ToolPolicy("ads.budget_set", p.BUDGET, R({"Admin"}), ai_exposed=True), spec({"amount": {"type": "integer"}}))
     add(p.ToolPolicy("payments.refund_issue", p.FINANCIAL, R({"Admin"})), spec({"id": {"type": "string"}}))
     return t
-
-
-def build(rec, approver_ok=lambda a, pr: a == "owner"):
-    deps = ex.Deps(rate_ok=lambda b, s, n: rec.rate, audit=rec.audit, nonces=core.NonceStore(),
-                   claim_idempotency=rec.claim, approval_key=KEY, approver_ok=approver_ok)
-    return ex.Pipeline(tools(rec), deps)
-
-
 ADMIN = p.Principal("a1", "Admin", mfa=True)
 OPER = p.Principal("o1", "Operator", mfa=True)
 VIEW = p.Principal("v1", "Viewer", mfa=True)
 PART = p.Principal("p1", "Partner", mfa=False, tenant="t-1")
-
-
-def approval(principal, mode, tool, args, approver="owner"):
-    return core.mint_approval(KEY, ex.approval_scope("prod", principal, mode, tool), args, approver)
-
-
+OWNER = p.Principal("owner", "Admin", mfa=True)
+def build(rec, approvers=("owner", "owner2", "a1")):
+    svc, table, clock = kit.approval_service(approvers)
+    deps = ex.Deps(rate_ok=lambda b, s, n: rec.rate, audit=rec.audit, claim_idempotency=rec.claim, approvals=svc)
+    pipe = ex.Pipeline(tools(rec), deps)
+    pipe.svc, pipe.table, pipe.clock = svc, table, clock
+    return pipe
+def approved(pipe, who, mode, tool, args, key, approver=OWNER):
+    """File a request as `who`, have `approver` approve it, return the approval id."""
+    out = pipe.execute(who, mode, tool, args, None, key)
+    assert out["status"] == "approval_pending"
+    pipe.svc.decide(approver, out["approval"]["id"], "approve")
+    return out["approval"]["id"]
 def code(fn, *a, **k):
-    with pytest.raises(ex.ExecError) as e:
+    with pytest.raises((ex.ExecError, ap.ApprovalError)) as e:
         fn(*a, **k)
     return e.value.code
-
-
 # ---- unknown identities fail closed --------------------------------------------------------
 @pytest.mark.parametrize("who", [None, p.Principal("", "Admin"), p.Principal("x", "Root"), p.Principal("x", "Partner"),
                                  p.Principal("x", "admin")])
@@ -113,13 +99,14 @@ def test_operator_write_needs_mfa_approval_and_idempotency():
     args = {"note": "hello"}
     no_mfa = p.Principal("o1", "Operator", mfa=False)
     assert code(pipe.execute, no_mfa, "direct", "campaign.note_write", args) == "mfa_required"
-    assert code(pipe.execute, OPER, "direct", "campaign.note_write", args, None, "idem-0001") == "approval_required"
-    assert code(pipe.execute, OPER, "direct", "campaign.note_write", args, approval(OPER, "direct", "campaign.note_write", args)) \
-        == "idempotency_required"
-    assert rec.ran == []
-    ok = pipe.execute(OPER, "direct", "campaign.note_write", args, approval(OPER, "direct", "campaign.note_write", args), "idem-0001")
+    assert code(pipe.execute, OPER, "direct", "campaign.note_write", args) == "idempotency_required"
+    first = pipe.execute(OPER, "direct", "campaign.note_write", args, None, "idem-0001")
+    assert first["status"] == "approval_pending" and rec.ran == []          # a write never runs on the first call
+    aid = first["approval"]["id"]
+    assert code(pipe.execute, OPER, "direct", "campaign.note_write", args, aid, "idem-0001") == "approval_invalid"  # not approved yet
+    pipe.svc.decide(OWNER, aid, "approve")
+    ok = pipe.execute(OPER, "direct", "campaign.note_write", args, aid, "idem-0001")
     assert ok["result"]["data"]["ok"] and len(rec.ran) == 1
-
 
 # ---- Partner / tenant isolation ------------------------------------------------------------
 @pytest.mark.parametrize("tool", ["report.read", "admin.audit_read", "campaign.note_write", "ads.budget_set"])
@@ -164,12 +151,13 @@ def test_admin_financial_tool_needs_mfa_and_distinct_approver():
     pipe = build(rec)
     args = {"id": "pay_1"}
     assert code(pipe.execute, p.Principal("a1", "Admin", mfa=False), "direct", "payments.refund_issue", args) == "mfa_required"
-    self_approved = approval(ADMIN, "direct", "payments.refund_issue", args, approver="a1")
-    assert code(pipe.execute, ADMIN, "direct", "payments.refund_issue", args, self_approved, "idem-9999") == "approval_invalid"
-    stranger = approval(ADMIN, "direct", "payments.refund_issue", args, approver="nobody")
-    assert code(pipe.execute, ADMIN, "direct", "payments.refund_issue", args, stranger, "idem-9998") == "approval_invalid"
+    pending = pipe.execute(ADMIN, "direct", "payments.refund_issue", args, None, "idem-9999")
+    assert code(pipe.svc.decide, ADMIN, pending["approval"]["id"], "approve") == "self_approval"      # a1 is on the approver list
+    stranger = p.Principal("nobody", "Admin", mfa=True)
+    assert code(pipe.svc.decide, stranger, pending["approval"]["id"], "approve") == "forbidden"         # not on the list
+    assert code(pipe.svc.decide, p.Principal("owner", "Admin", mfa=False), pending["approval"]["id"], "approve") == "mfa_required"
+    assert code(pipe.execute, ADMIN, "direct", "payments.refund_issue", args, pending["approval"]["id"], "idem-9999") == "approval_invalid"
     assert rec.ran == []
-
 
 # ---- AI mode cannot bypass the application permissions -------------------------------------------
 def test_ai_mode_only_reaches_ai_exposed_tools():
@@ -189,47 +177,41 @@ def test_ai_mode_inherits_user_role_ceiling():
 def test_ai_mode_write_still_requires_exact_approval():
     rec = Rec()
     pipe = build(rec)
-    args = {"amount": 100}
-    tok = approval(ADMIN, "ai", "ads.budget_set", {"amount": 100})
-    changed = {"amount": 9999999}
-    assert code(pipe.execute, ADMIN, "ai", "ads.budget_set", changed, tok, "idem-1111") == "approval_required"
+    aid = approved(pipe, ADMIN, "ai", "ads.budget_set", {"amount": 100}, "idem-1111", approver=p.Principal("owner", "Admin", mfa=True))
+    assert code(pipe.execute, ADMIN, "ai", "ads.budget_set", {"amount": 9999999}, aid, "idem-1111") == "approval_invalid"
     assert rec.ran == []
-    assert pipe.execute(ADMIN, "ai", "ads.budget_set", args, tok, "idem-1111")["mode"] == "ai"
+    assert pipe.execute(ADMIN, "ai", "ads.budget_set", {"amount": 100}, aid, "idem-1111")["mode"] == "ai"
 
-
-def test_approval_cannot_cross_mode_user_or_environment():
+def test_approval_cannot_cross_user_key_tool_or_tenant():
     rec = Rec()
     pipe = build(rec)
     args = {"amount": 1}
-    tok = approval(ADMIN, "direct", "ads.budget_set", args)
-    assert code(pipe.execute, ADMIN, "ai", "ads.budget_set", args, tok, "idem-2222") == "approval_required"
+    aid = approved(pipe, ADMIN, "direct", "ads.budget_set", args, "idem-2222")
     other = p.Principal("a9", "Admin", mfa=True)
-    assert code(pipe.execute, other, "direct", "ads.budget_set", args, tok, "idem-2223") == "approval_required"
-    prod_scope = core.mint_approval(KEY, ex.approval_scope("dev", ADMIN, "direct", "ads.budget_set"), args, "owner")
-    assert code(pipe.execute, ADMIN, "direct", "ads.budget_set", args, prod_scope, "idem-2224") == "approval_required"
-
+    assert code(pipe.execute, other, "direct", "ads.budget_set", args, aid, "idem-2222") == "approval_invalid"
+    assert code(pipe.execute, ADMIN, "direct", "ads.budget_set", args, aid, "idem-other-key") == "approval_invalid"
+    assert code(pipe.execute, ADMIN, "direct", "payments.refund_issue", {"id": "x"}, aid, "idem-2222") == "approval_invalid"
+    assert rec.ran == []
+    assert pipe.execute(ADMIN, "direct", "ads.budget_set", args, aid, "idem-2222")["tool"] == "ads.budget_set"
 
 def test_replay_and_idempotency():
     rec = Rec()
     pipe = build(rec)
     args = {"amount": 3}
-    tok = approval(ADMIN, "direct", "ads.budget_set", args)
-    pipe.execute(ADMIN, "direct", "ads.budget_set", args, tok, "idem-3333")
-    assert code(pipe.execute, ADMIN, "direct", "ads.budget_set", args, tok, "idem-3334") == "approval_required"  # token reused
-    tok2 = approval(ADMIN, "direct", "ads.budget_set", args)
-    assert code(pipe.execute, ADMIN, "direct", "ads.budget_set", args, tok2, "idem-3333") == "duplicate_request"
+    aid = approved(pipe, ADMIN, "direct", "ads.budget_set", args, "idem-3333")
+    pipe.execute(ADMIN, "direct", "ads.budget_set", args, aid, "idem-3333")
+    assert code(pipe.execute, ADMIN, "direct", "ads.budget_set", args, aid, "idem-3333") == "approval_invalid"   # approval is single-use
+    assert code(pipe.execute, ADMIN, "direct", "ads.budget_set", args, None, "idem-3333") == "duplicate_request"  # same request again
+    aid2 = approved(pipe, ADMIN, "direct", "ads.budget_set", {"amount": 4}, "idem-3333")    # same key, different arguments
+    assert code(pipe.execute, ADMIN, "direct", "ads.budget_set", {"amount": 4}, aid2, "idem-3333") == "duplicate_request"
     assert len(rec.ran) == 1
-
 
 def test_mutation_refused_when_audit_unavailable_and_reads_still_audited():
     rec = Rec()
     pipe = build(rec)
     rec.audit_ok = False
-    args = {"amount": 3}
-    assert code(pipe.execute, ADMIN, "direct", "ads.budget_set", args, approval(ADMIN, "direct", "ads.budget_set", args), "idem-4444") \
-        == "audit_unavailable"
+    assert code(pipe.execute, ADMIN, "direct", "ads.budget_set", {"amount": 3}, None, "idem-4444") == "audit_unavailable"
     assert rec.ran == []
-
 
 def test_rate_limit_fails_closed():
     rec = Rec()
