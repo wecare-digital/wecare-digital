@@ -8,7 +8,7 @@ Amplify Hosting app did with its customRules and customHttp.yml (the classic not
   * /r/*    -> API Gateway zllr9lrg7j stage prod, path kept              (classic: /r/<*>   -> /prod/r/<*>)
   * /auth/state and /auth/step -> API Gateway rcjr7v32bd ($default)      (classic: exact rewrites)
   * /get/*  -> CloudFront d1kf2rchz7yras, `/get` stripped                (classic: /get/<*> -> /<*>)
-  * slash-less path -> 301 to the slash form (except /.well-known/apple-app-site-association: direct 200, JSON), unknown path -> HTML 404 page
+  * slash-less path -> 301 to the slash form, unknown path -> HTML 404 page
   * the security headers of customHttp.yml, per path
 
 Usage: python3 tools/gen3-front-door/generate.py > amplify/infra/gen3-front-door.json
@@ -30,11 +30,8 @@ OUT = ROOT / "amplify/infra/gen3-front-door.json"
 REDIRECTS = {}
 SECURITY_KEYS = ("X-Frame-Options", "X-Content-Type-Options", "Referrer-Policy", "Permissions-Policy",
                  "Strict-Transport-Security", "Content-Security-Policy", "Content-Security-Policy-Report-Only")
-# Apple fetches this unextensioned file and does not follow redirects. The Gen 3 origin serves it directly with 200
-# (application/octet-stream), so the front door must not slash-redirect it and sets application/json (customHttp.yml
-# states the same Content-Type). assetlinks.json already is JSON at the origin; it is listed so it stays JSON.
-AASA_PATH = "/.well-known/apple-app-site-association"
-JSON_PATHS = [AASA_PATH, "/.well-known/assetlinks.json"]
+# assetlinks.json (Android) is JSON at the origin; it is listed so it stays application/json.
+JSON_PATHS = ["/.well-known/assetlinks.json"]
 API_STAGE = "/prod"
 
 
@@ -158,7 +155,6 @@ function handler(event) {
   var uri = request.uri;
   var host = request.headers.host ? request.headers.host.value : '';
   if (REDIRECTS[uri]) { return redirect(REDIRECTS[uri] + qs(request), false, uri, host); }
-  if (uri === '%(aasa)s') { return request; }
   if (uri.charAt(uri.length - 1) !== '/' && uri.substring(uri.lastIndexOf('/') + 1).indexOf('.') === -1) {
     return redirect(uri + '/' + qs(request), false, uri, host);
   }
@@ -290,7 +286,7 @@ def build() -> dict:
                                      "CookiesConfig": {"CookieBehavior": "none"},
                                      "QueryStringsConfig": {"QueryStringBehavior": "none"}}}}},
         "SiteRequestFunction": fn("site-request", "Slash redirect",
-                                  prelude(variants) + REQUEST_FUNCTION % {"redirects": json.dumps(REDIRECTS), "aasa": AASA_PATH}),
+                                  prelude(variants) + REQUEST_FUNCTION % {"redirects": json.dumps(REDIRECTS)}),
         "ProxyRequestFunction": {**fn("proxy-request", "Strip /api; test host presents the production Origin to the API", {"Fn::Sub": PROXY_FUNCTION})},
         "GetStripFunction": fn("get-strip", "/get/<*> -> /<*>", STRIP_FUNCTION % {"prefix": "get"}),
         "SiteResponseFunction": fn("site-response", "Per-path Cache-Control from customHttp.yml (200 only)",

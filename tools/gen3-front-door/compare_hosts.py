@@ -26,7 +26,7 @@ PAGES = (
     "/dastavez/legal/drafting/", "/dastavez/legal/case-law/",
     "/fonts/InterVariable-4.1.woff2", "/fonts/MaterialSymbolsRounded-v392-95258bc5.woff2",
     "/robots.txt", "/sitemap.xml", "/manifest.json", "/favicon.ico",
-    "/.well-known/apple-app-site-association", "/.well-known/assetlinks.json",
+    "/.well-known/assetlinks.json",
     "/api/nonexistent", "/auth/state", "/auth/step", "/r/zzzz", "/get/", "/get/o/nonexistent.png",
 )
 
