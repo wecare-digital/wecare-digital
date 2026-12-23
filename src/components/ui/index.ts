@@ -96,3 +96,5 @@ export { default as WorkspaceMetricGrid } from './WorkspaceMetricGrid';
 export { default as WorkspaceDataRegion } from './WorkspaceDataRegion';
 export { default as FieldFeedbackFrame, FieldGlyph } from './FieldFeedback';
 export { default as ActionFeedbackNotice } from './ActionFeedbackNotice';
+export { default as TextField } from './TextField';
+export type { TextFieldProps } from './TextField';
