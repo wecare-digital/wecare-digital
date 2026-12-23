@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Provider-free regression tests for the Gen 3 build wiring and the cloud QA runner."""
+"""Provider-free regression tests for classic rollback, Gen 3 wiring and the cloud QA runner."""
 import os
 import base64
 import gzip
@@ -12,16 +12,55 @@ import sys
 import unittest
 
 
+if __package__:
+    from .check_amplify_revision import is_pinned_revision
+else:
+    from check_amplify_revision import is_pinned_revision
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class AmplifyRevisionTests(unittest.TestCase):
+    def test_exact_sha_only(self):
+        self.assertTrue(is_pinned_revision("0123456789abcdef" * 2 + "01234567"))
+        for bad in ("", "HEAD", "main", "a" * 39, "a" * 41, "g" * 40, "A" * 40, "a" * 40 + "\n"):
+            with self.subTest(value=bad):
+                self.assertFalse(is_pinned_revision(bad))
+
+    def test_cli_rejects_symbolic_or_absent_revision(self):
+        script = ROOT / "scripts/check_amplify_revision.py"
+        current = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
+                                 capture_output=True, text=True).stdout.strip() if (ROOT / ".git").exists() else "a" * 40
+        cases = [(None, 1), ("HEAD", 1), (current, 0)]
+        if (ROOT / ".git").exists():
+            cases.append(("b" * 40, 1))
+        for value, expected in cases:
+            with self.subTest(value=value):
+                env = os.environ.copy()
+                env.pop("AWS_COMMIT_ID", None)
+                if value is not None:
+                    env["AWS_COMMIT_ID"] = value
+                run = subprocess.run([sys.executable, str(script)], env=env, capture_output=True, text=True)
+                self.assertEqual(run.returncode, expected, run.stderr)
+
+    def test_amplify_checks_before_expensive_work(self):
+        spec = (ROOT / "amplify.yml").read_text()
+        check = spec.index("python3 scripts/check_amplify_revision.py")
+        for step in ("nvm install", "npm ci --cache", "npm run build"):
+            self.assertLess(check, spec.index(step))
+        self.assertIn('failures/${AWS_COMMIT_ID:-unknown}/${AWS_JOB_ID:-unknown}', spec)
+        for name in ("revision", "npm-ci", "release-contracts", "site-build"):
+            self.assertIn(f'$BUILD_FAILURE_DIAGNOSTICS/{name}-failure.log', spec)
+
+
     def test_site_build_does_not_stage_backend_packages(self):
         spec = (ROOT / "scripts/gen3_build.sh").read_text()
+        classic = (ROOT / "amplify.yml").read_text()
         for gone in ("stage_shop_checkout_packages", "stage_customer_auth_package", "stage_nano_climate_package",
                      "stage_security_runtime_packages", "build_arogya_booking", "SHOP_RELEASE_COMMIT"):
             self.assertNotIn(gone, spec)
-        self.assertFalse((ROOT / "amplify.yml").exists(), "classic amplify.yml was removed with the classic app")
+            self.assertNotIn(gone, classic)
+        self.assertNotIn("tools/customer-commerce/validate_pipeline.py", classic)
         release = (ROOT / "scripts/auto_release.py").read_text()
         self.assertIn("scripts/stage_backend_packages.py", release)
         stager = (ROOT / "scripts/stage_backend_packages.py").read_text()
@@ -68,6 +107,7 @@ for html in ("<html/>", page("a") + page("a"), page("bad id")):
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertLess(shell.index("qa_recheck=$(python3"), shell.index("unset AWS_ACCESS_KEY_ID"))
         self.assertIn("QA_NOT_CERTIFIED reason=REVISION_SUPERSEDED_BEFORE_PREFLIGHT", shell)
+        classic = (ROOT / "amplify.yml").read_text()
         for gone in ("d22dm4b0jn71jw", "aws amplify ", "classic", "build-evidence.json", "qa_bucket"):
             self.assertNotIn(gone, shell)
         self.assertLess(shell.index("deployment-build-id"), shell.index("PUBLIC_QA_EVIDENCE_JSON="))
