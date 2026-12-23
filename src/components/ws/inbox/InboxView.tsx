@@ -39,7 +39,6 @@ import { inboxConversationKey, mergeInboxMessages } from '../../../lib/inbox-fee
 import Button from '../../ui/Button';
 import IconButton from '../../ui/IconButton';
 import TemplateSender from '../../TemplateSender';
-import { WHATSAPP_PHONES } from '../../../config/constants';
 import { resolveWaMime, validateWaMediaSize, waMediaCategory, WA_ACCEPT_STRING } from '../../../lib/wa-media';
 import { describeWaError } from '../../../lib/wa-errors';
 import type { ApiFailure } from '../../../api/core';
@@ -123,26 +122,31 @@ function mediaKindOf ( m: Message ): MediaKind | null {
 }
 
 const GatedMedia: React.FC<{ messageId: string; url: string; kind: MediaKind; filename?: string }> = ( { messageId, url, kind, filename } ) => {
-  const [ src, setSrc ] = React.useState( url );
+  // Keyed by message id (not URL): messages-read re-signs the URL on every poll, and a URL key
+  // would remount the tile (resetting a playing video/audio) every 30 seconds.
+  const [ fresh, setFresh ] = React.useState<string | null>( null );
   const [ dead, setDead ] = React.useState( false );
-  const retried = React.useRef( false );
-  // Callers key this by URL, so a new URL remounts with fresh state (no reset effect).
-  const refresh = React.useCallback( async () => {
-    if ( retried.current || !messageId ) { setDead( true ); return; }
-    retried.current = true;
+  const lastRefresh = React.useRef( -Infinity );
+  const src = fresh || url;
+  const refresh = React.useCallback( async ( at: number ) => {
+    if ( !messageId || at - lastRefresh.current < 60000 ) { setDead( true ); return; }
+    lastRefresh.current = at;
     try {
-      const fresh = await api.getMessage( messageId );
-      if ( fresh?.mediaUrl ) setSrc( fresh.mediaUrl ); else setDead( true );
+      const m = await api.getMessage( messageId );
+      if ( m?.mediaUrl ) { setFresh( m.mediaUrl ); setDead( false ); } else setDead( true );
     } catch { setDead( true ); }
   }, [ messageId ] );
+  const onError = ( e: React.SyntheticEvent ) => { void refresh( e.timeStamp + performanceOrigin() ); };
   const box: React.CSSProperties = { display: 'block', maxWidth: '100%', maxHeight: 320, borderRadius: 8 };
   if ( dead ) return <span style={ { fontSize: 13, opacity: 0.8 } }>Media unavailable</span>;
   // eslint-disable-next-line @next/next/no-img-element -- short-lived presigned S3 URL; static export has no image optimizer
-  if ( kind === 'image' ) return <a href={ src } target="_blank" rel="noopener noreferrer"><img src={ src } alt="Received image" style={ box } onError={ refresh } /></a>;
-  if ( kind === 'video' ) return <video src={ src } controls style={ box } onError={ refresh } />;
-  if ( kind === 'audio' ) return <audio src={ src } controls style={ { maxWidth: '100%' } } onError={ refresh } />;
+  if ( kind === 'image' ) return <a href={ src } target="_blank" rel="noopener noreferrer"><img src={ src } alt="Received image" style={ box } onError={ onError } /></a>;
+  if ( kind === 'video' ) return <video src={ src } controls style={ box } onError={ onError } />;
+  if ( kind === 'audio' ) return <audio src={ src } controls style={ { maxWidth: '100%' } } onError={ onError } />;
   return <a href={ src } target="_blank" rel="noopener noreferrer">{ filename || 'Open document' }</a>;
 };
+// Event timestamps are relative to the page's time origin; add it so throttles survive remounts.
+const performanceOrigin = (): number => ( typeof performance !== 'undefined' ? performance.timeOrigin : 0 );
 
 const PLACEHOLDER_BODY = /^\[(image|video|audio|voice|document|sticker)\]$/i;
 
@@ -298,7 +302,7 @@ const InboxView: React.FC = () => {
       hasWhatsApp = true;
       if ( !lastInboundAt && m.direction === 'INBOUND' ) lastInboundAt = Date.parse( m.timestamp ) || 0;
       if ( !lastInboundWamid && m.direction === 'INBOUND' && m.whatsappMessageId ) lastInboundWamid = m.whatsappMessageId;
-      if ( !phone ) phone = ( m.direction === 'INBOUND' ? m.senderPhone : m.receivingPhone ) || m.senderPhone || m.receivingPhone || '';
+      if ( !phone ) phone = ( m.direction === 'INBOUND' ? m.senderPhone : m.receivingPhone ) || '';
       if ( !bsuid && m.senderBsuid ) bsuid = m.senderBsuid;
       if ( !waba && m.awsPhoneNumberId ) waba = m.awsPhoneNumberId;
       if ( phone && waba && lastInboundWamid && lastInboundAt ) break;
@@ -326,7 +330,7 @@ const InboxView: React.FC = () => {
   const canWhatsApp = !!selectedConv && ( selectedConv.channel === 'WHATSAPP' || replyTarget.hasWhatsApp );
   // Templates go to the saved contact, or (phone-only thread) to the thread's own number; the
   // template sender creates the contact server-side. Nothing is matched by phone in the browser.
-  const canTemplate = canWhatsApp && ( !!replyTarget.contactId || !!replyTarget.phone )
+  const canTemplate = canWhatsApp && !!replyTarget.waba && ( !!replyTarget.contactId || !!replyTarget.phone )
     && ( !directContact || ( !history.loading && !history.failure && directRows.length > 0 ) );
   const [ templateFor, setTemplateFor ] = React.useState<string | null>( null );
   const showTemplate = templateFor === selected && canTemplate;
@@ -379,6 +383,19 @@ const InboxView: React.FC = () => {
     lastTyping.current = { key: selected, at: now };
     void api.sendTypingIndicator( waba, lastInboundWamid, contactId ).catch( () => {} );
   };
+  // Stable idempotency key per logical message (thread + text, or thread + file) until it is
+  // confirmed sent or cleanly refused. A retry after an unknown outcome reuses the key, so the
+  // server returns the already-sent message instead of sending the customer a duplicate.
+  const sendKeys = React.useRef( new Map<string, string>() );
+  const keyFor = ( part: string ): string => {
+    const id = `${ selected }|${ part }`;
+    let k = sendKeys.current.get( id );
+    if ( !k ) { k = `ws-inbox:${ crypto.randomUUID() }`; sendKeys.current.set( id, k ); }
+    return k;
+  };
+  const settleKey = ( part: string ) => { sendKeys.current.delete( `${ selected }|${ part }` ); };
+  const UNKNOWN = 'The send result is unknown. Refresh the thread before sending again; a resend of the same message will not duplicate it.';
+
   const send = async () => {
     const text = draft.trim();
     if ( !canSend || !selectedConv || ( !text && !files.length ) || sending ) return;
@@ -391,44 +408,73 @@ const InboxView: React.FC = () => {
     let context = replyingTo?.whatsappMessageId || undefined;
     let sent = 0;
     let firstError = '';
+    let stop = false;
     let textSent = false;
-    const failedFiles: File[] = [];
+    const pending: File[] = [];
+    const clearDraft = () => setDraftState( current => current.key === selected && current.text === draft ? { key: selected, text: '' } : current );
+    // Only image/video/document carry a caption; with audio/sticker the text goes first on its own.
+    const captionCapable = !!text && !!files.length && [ 'image', 'video', 'document' ].includes( waMediaCategory( resolveWaMime( files[ 0 ] ) ) );
+    const textPart = `text|${ text }`;
+    const outcome = ( r: Awaited<ReturnType<typeof api.sendWhatsAppMessageResult>>, part: string ): 'sent' | 'refused' | 'unknown' => {
+      if ( r.ok && r.data?.messageId ) { settleKey( part ); return 'sent'; }
+      if ( r.ok || r.failure.outcomeUnknown ) { if ( !firstError ) firstError = UNKNOWN; return 'unknown'; }
+      // The server still holds an unconfirmed send for this key: keep the key, never re-key it.
+      if ( r.failure.code === 'MESSAGE_SEND_IN_FLIGHT' || r.failure.message.includes( 'MESSAGE_SEND_IN_FLIGHT' ) ) {
+        if ( !firstError ) firstError = 'This message is still being confirmed with WhatsApp. Refresh in a minute before sending again.';
+        return 'unknown';
+      }
+      settleKey( part );
+      if ( !firstError ) firstError = explainFailure( r.failure );
+      return 'refused';
+    };
     try {
-      // Only image/video/document carry a caption; with audio/sticker the text goes first on its own.
-      const captionCapable = !!text && !!files.length && [ 'image', 'video', 'document' ].includes( waMediaCategory( resolveWaMime( files[ 0 ] ) ) );
       if ( text && !captionCapable ) {
         const r = await api.sendWhatsAppMessageResult( { contactId: selectedConv.contactId, content: text,
-          ...base, contextMessageId: context } );
-        if ( r.ok && r.data?.messageId ) { sent++; context = undefined; textSent = true; }
-        else if ( !r.ok ) firstError = explainFailure( r.failure );
+          ...base, contextMessageId: context, idempotencyKey: keyFor( textPart ) } );
+        const o = outcome( r, textPart );
+        if ( o === 'sent' ) { sent++; context = undefined; textSent = true; clearDraft(); } else stop = true;
       }
       let captionPlaced = false;
-      for ( const file of ( firstError ? [] : files ) ) {
-        const type = resolveWaMime( file );
-        const key = await api.uploadMediaForSend( file, type, file.name );
-        if ( !key ) { failedFiles.push( file ); continue; }
-        const caption = captionCapable && !captionPlaced ? text : '';
-        const r = await api.sendWhatsAppMessageResult( { contactId: selectedConv.contactId, content: caption,
-          ...base, mediaFile: key, mediaType: type, mediaFileName: file.name, contextMessageId: context } );
-        if ( r.ok && r.data?.messageId ) { sent++; context = undefined; if ( caption ) { captionPlaced = true; textSent = true; } }
-        else { failedFiles.push( file ); if ( !r.ok && !firstError ) firstError = explainFailure( r.failure ); if ( !r.ok && r.failure.outcomeUnknown ) break; }
+      for ( let i = 0; i < files.length; i++ ) {
+        const file = files[ i ];
+        if ( stop ) { pending.push( file ); continue; }
+        const part = `file|${ file.name }|${ file.size }|${ file.lastModified }`;
+        try {
+          const type = resolveWaMime( file );
+          const s3Key = await api.uploadMediaForSend( file, type, file.name );
+          if ( !s3Key ) { pending.push( file ); if ( !firstError ) firstError = `Could not upload ${ file.name }.`; continue; }
+          const giveCaption = captionCapable && !captionPlaced;
+          const r = await api.sendWhatsAppMessageResult( { contactId: selectedConv.contactId, content: giveCaption ? text : '',
+            ...base, mediaFile: s3Key, mediaType: type, mediaFileName: file.name, contextMessageId: context,
+            idempotencyKey: keyFor( giveCaption ? `${ part }|${ textPart }` : part ) } );
+          const o = outcome( r, giveCaption ? `${ part }|${ textPart }` : part );
+          if ( o === 'sent' ) {
+            sent++; context = undefined;
+            if ( giveCaption ) { captionPlaced = true; textSent = true; clearDraft(); }
+          } else {
+            pending.push( file );
+            if ( o === 'unknown' ) stop = true;   // keep the rest queued; never fire more after an unknown
+          }
+        } catch {
+          pending.push( file );
+          if ( !firstError ) firstError = UNKNOWN;
+          stop = true;
+        }
       }
-      if ( !text || textSent ) setDraftState( current => current.key === selected && current.text === draft ? { key: selected, text: '' } : current );
-      setFilesState( { key: selected, files: firstError && !sent ? files : failedFiles } );
+      if ( !text || textSent ) clearDraft();
+      setFilesState( { key: selected, files: pending } );
       if ( sent ) {
         setReplyState( { key: selected, msg: null } );
         toast.success( sent > 1 ? `${ sent } messages sent.` : 'Message sent.' );
         await load();
       }
-      if ( firstError || failedFiles.length ) {
-        const text2 = firstError || `Could not send: ${ failedFiles.map( f => f.name ).join( ', ' ) }`;
-        setSendError( { key: selected, text: text2 } );
-        toast.error( text2 );
+      if ( firstError ) {
+        setSendError( { key: selected, text: firstError } );
+        toast.error( firstError );
       }
     } catch {
-      const text2 = 'The send result is unknown. Refresh the thread before sending again.';
-      setSendError( { key: selected, text: text2 } );
-      toast.error( text2 );
+      setSendError( { key: selected, text: UNKNOWN } );
+      toast.error( UNKNOWN );
     } finally {
       setSending( false );
     }
@@ -586,7 +632,7 @@ const InboxView: React.FC = () => {
                         <>
                           { ( () => {
                             const kind = mediaKindOf( m );
-                            return kind ? <GatedMedia key={ m.mediaUrl } messageId={ m.id || m.messageId } url={ m.mediaUrl as string } kind={ kind } /> : null;
+                            return kind ? <GatedMedia key={ m.id || m.messageId } messageId={ m.id || m.messageId } url={ m.mediaUrl as string } kind={ kind } /> : null;
                           } )() }
                           { m.content && !( mediaKindOf( m ) && PLACEHOLDER_BODY.test( m.content.trim() ) ) ? (
                             <span className="ib-body">{ m.content }</span>
@@ -705,7 +751,7 @@ const InboxView: React.FC = () => {
               <TemplateSender
                 contactId={ replyTarget.contactId || undefined }
                 contactName={ selectedConv.title }
-                phoneNumberId={ replyTarget.waba || WHATSAPP_PHONES.primary.id }
+                phoneNumberId={ replyTarget.waba }
                 recipientBsuid={ replyTarget.bsuid }
                 recipientPhone={ !replyTarget.contactId ? ( replyTarget.phone || undefined ) : undefined }
                 customerPhone={ replyTarget.phone || undefined }
