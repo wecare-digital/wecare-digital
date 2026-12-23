@@ -1,486 +1,6 @@
 [
  {
   "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "google-tag-manager",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "list_containers",
-  "service": "google-tag-manager",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "token accepted by tagmanager.googleapis.com",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "google-tag-manager",
-  "stage": "authenticated"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "live_version",
-  "service": "google-tag-manager",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "audit_tracking",
-  "service": "google-tag-manager",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "razorpay",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "list_payments",
-  "service": "razorpay",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "API key pair accepted",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "razorpay",
-  "stage": "authenticated"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "list_settlements",
-  "service": "razorpay",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "sts_identity",
-  "service": "aws-core",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "STS identity resolved",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "aws-core",
-  "stage": "authenticated"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "lambda_list",
-  "service": "aws-core",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "dynamodb_list",
-  "service": "aws-core",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "cloudwatch_alarms",
-  "service": "aws-core",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "apigw_list",
-  "service": "aws-core",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "get_user",
-  "service": "github",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "token accepted",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "github",
-  "stage": "authenticated"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "get_repo",
-  "service": "github",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "list_workflows",
-  "service": "github",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "google-search-console",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "google-ads",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "bing-webmaster",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "get_user_sites",
-  "service": "bing-webmaster",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "API key accepted",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "bing-webmaster",
-  "stage": "authenticated"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "google-maps",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "athena_workgroup_governed",
-  "service": "aws-data-analytics",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "Athena workgroup readable",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "aws-data-analytics",
-  "stage": "authenticated"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "glue_tables",
-  "service": "aws-data-analytics",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "sts_identity",
-  "service": "aws-data-analytics",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "list_sites",
-  "service": "google-search-console",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "operator service account: 2 sites",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "google-search-console",
-  "stage": "authenticated"
- },
- {
-  "at": 1798057038,
-  "detail": "missing: wecare/indexnow (absent)",
-  "kind": "live",
-  "ok": false,
-  "path": "operator",
-  "probe": "",
-  "service": "indexnow",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "list_datasets",
-  "service": "google-bigquery",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "operator service account: 2 datasets",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "google-bigquery",
-  "stage": "authenticated"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "google-pagespeed",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "run_pagespeed",
-  "service": "google-pagespeed",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "mobile performance 93",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "google-pagespeed",
-  "stage": "authenticated"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "openai-platform",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "list_models",
-  "service": "openai-platform",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "API key accepted",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "openai-platform",
-  "stage": "authenticated"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "anthropic-claude",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "list_models",
-  "service": "anthropic-claude",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "API key accepted",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "anthropic-claude",
-  "stage": "authenticated"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "google-gemini",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "google-cloud",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "sinch",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "ecourts",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "list_models",
-  "service": "amazon-bedrock",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
   "detail": "bedrock:ListFoundationModels allowed",
   "kind": "live",
   "ok": true,
@@ -515,8 +35,258 @@
   "kind": "live",
   "ok": true,
   "path": "operator",
+  "probe": "list_models",
+  "service": "amazon-bedrock",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
   "probe": "",
-  "service": "google-ga4",
+  "service": "anthropic-claude",
+  "stage": "configured"
+ },
+ {
+  "at": 1798057038,
+  "detail": "API key accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "anthropic-claude",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_models",
+  "service": "anthropic-claude",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "STS identity resolved",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "aws-core",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "apigw_list",
+  "service": "aws-core",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "cloudwatch_alarms",
+  "service": "aws-core",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "dynamodb_list",
+  "service": "aws-core",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "lambda_list",
+  "service": "aws-core",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "sts_identity",
+  "service": "aws-core",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "Athena workgroup readable",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "aws-data-analytics",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "athena_workgroup_governed",
+  "service": "aws-data-analytics",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "glue_tables",
+  "service": "aws-data-analytics",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "sts_identity",
+  "service": "aws-data-analytics",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "bing-webmaster",
+  "stage": "configured"
+ },
+ {
+  "at": 1798057038,
+  "detail": "API key accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "bing-webmaster",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "get_user_sites",
+  "service": "bing-webmaster",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "ecourts",
+  "stage": "configured"
+ },
+ {
+  "at": 1798057038,
+  "detail": "token accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "github",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "get_repo",
+  "service": "github",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "get_user",
+  "service": "github",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_workflows",
+  "service": "github",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-ads",
+  "stage": "configured"
+ },
+ {
+  "at": 1798057038,
+  "detail": "operator service account: 2 datasets",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-bigquery",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_datasets",
+  "service": "google-bigquery",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-cloud",
   "stage": "configured"
  },
  {
@@ -525,9 +295,9 @@
   "kind": "live",
   "ok": true,
   "path": "operator",
-  "probe": "run_report",
+  "probe": "",
   "service": "google-ga4",
-  "stage": "tested"
+  "stage": "configured"
  },
  {
   "at": 1798057038,
@@ -545,9 +315,269 @@
   "kind": "live",
   "ok": true,
   "path": "operator",
+  "probe": "run_report",
+  "service": "google-ga4",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-gemini",
+  "stage": "configured"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-maps",
+  "stage": "configured"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-pagespeed",
+  "stage": "configured"
+ },
+ {
+  "at": 1798057038,
+  "detail": "mobile performance 93",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-pagespeed",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "run_pagespeed",
+  "service": "google-pagespeed",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-search-console",
+  "stage": "configured"
+ },
+ {
+  "at": 1798057038,
+  "detail": "operator service account: 2 sites",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-search-console",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_sites",
+  "service": "google-search-console",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-tag-manager",
+  "stage": "configured"
+ },
+ {
+  "at": 1798057038,
+  "detail": "token accepted by tagmanager.googleapis.com",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-tag-manager",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "audit_tracking",
+  "service": "google-tag-manager",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_containers",
+  "service": "google-tag-manager",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "live_version",
+  "service": "google-tag-manager",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "missing: wecare/indexnow (absent)",
+  "kind": "live",
+  "ok": false,
+  "path": "operator",
+  "probe": "",
+  "service": "indexnow",
+  "stage": "configured"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-ads",
+  "stage": "configured"
+ },
+ {
+  "at": 1798057038,
+  "detail": "system-user token accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-ads",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "ad_accounts",
+  "service": "meta-ads",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "permissions",
+  "service": "meta-ads",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-devtools",
+  "stage": "configured"
+ },
+ {
+  "at": 1798057038,
+  "detail": "SYSTEM_USER, expires=never, 33 scopes",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-devtools",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "permissions",
+  "service": "meta-devtools",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "openai-platform",
+  "stage": "configured"
+ },
+ {
+  "at": 1798057038,
+  "detail": "API key accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "openai-platform",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_models",
+  "service": "openai-platform",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
   "probe": "",
   "service": "plivo",
   "stage": "configured"
+ },
+ {
+  "at": 1798057038,
+  "detail": "auth id/token accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "plivo",
+  "stage": "authenticated"
  },
  {
   "at": 1798057038,
@@ -561,13 +591,123 @@
  },
  {
   "at": 1798057038,
-  "detail": "auth id/token accepted",
+  "detail": "ok",
   "kind": "live",
   "ok": true,
   "path": "operator",
   "probe": "",
-  "service": "plivo",
+  "service": "razorpay",
+  "stage": "configured"
+ },
+ {
+  "at": 1798057038,
+  "detail": "API key pair accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "razorpay",
   "stage": "authenticated"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_payments",
+  "service": "razorpay",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_settlements",
+  "service": "razorpay",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "sinch",
+  "stage": "configured"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "whatsapp-business",
+  "stage": "configured"
+ },
+ {
+  "at": 1798057038,
+  "detail": "2 WABA, numbers CONNECTED/GREEN,CONNECTED/GREEN",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "whatsapp-business",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "phone_numbers",
+  "service": "whatsapp-business",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057038,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "templates_read",
+  "service": "whatsapp-business",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057169,
+  "detail": "google-business-profile HTTP 429",
+  "kind": "live",
+  "ok": false,
+  "path": "operator",
+  "probe": "list_accounts",
+  "service": "google-business-profile",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057169,
+  "detail": "google-merchant HTTP 404",
+  "kind": "live",
+  "ok": false,
+  "path": "operator",
+  "probe": "list_accounts",
+  "service": "google-merchant",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057169,
+  "detail": "google-vertex HTTP 403",
+  "kind": "live",
+  "ok": false,
+  "path": "operator",
+  "probe": "list_endpoints",
+  "service": "google-vertex",
+  "stage": "tested"
  },
  {
   "at": 1798057169,
@@ -597,36 +737,6 @@
   "path": "operator",
   "probe": "capi_validate_only",
   "service": "openai-ads",
-  "stage": "tested"
- },
- {
-  "at": 1798057169,
-  "detail": "google-merchant HTTP 404",
-  "kind": "live",
-  "ok": false,
-  "path": "operator",
-  "probe": "list_accounts",
-  "service": "google-merchant",
-  "stage": "tested"
- },
- {
-  "at": 1798057169,
-  "detail": "google-vertex HTTP 403",
-  "kind": "live",
-  "ok": false,
-  "path": "operator",
-  "probe": "list_endpoints",
-  "service": "google-vertex",
-  "stage": "tested"
- },
- {
-  "at": 1798057169,
-  "detail": "google-business-profile HTTP 429",
-  "kind": "live",
-  "ok": false,
-  "path": "operator",
-  "probe": "list_accounts",
-  "service": "google-business-profile",
   "stage": "tested"
  },
  {
@@ -741,42 +851,42 @@
  },
  {
   "at": 1798057290,
-  "detail": "attested: wecare-ai-workspace:live v5 role inference gemini gemini-3.5-flash-lite (7 in/1 out, 859 ms), ai.providerProbes",
+  "detail": "attested: AWS role wecare-ai-workspace-role -> WIF aws-prod -> wecare-ai-workspace@ token, used for Vertex generateContent 200",
   "kind": "live",
   "ok": true,
   "path": "production",
-  "probe": "ai_workspace_inference",
-  "service": "google-gemini",
+  "probe": "wif_aws_prod_to_wecare_ai_workspace_sa",
+  "service": "google-cloud",
   "stage": "authenticated"
  },
  {
   "at": 1798057290,
-  "detail": "attested: wecare-ai-workspace:live v5 role inference gemini gemini-3.5-flash-lite (7 in/1 out, 859 ms), ai.providerProbes",
+  "detail": "attested: AWS role wecare-ai-workspace-role -> WIF aws-prod -> wecare-ai-workspace@ token, used for Vertex generateContent 200",
   "kind": "live",
   "ok": true,
   "path": "production",
-  "probe": "ai_workspace_inference",
-  "service": "google-gemini",
+  "probe": "wif_aws_prod_to_wecare_ai_workspace_sa",
+  "service": "google-cloud",
   "stage": "tested"
  },
  {
   "at": 1798057290,
-  "detail": "attested: AWS role wecare-ai-workspace-role -> WIF aws-prod -> wecare-ai-workspace@ token, used for Vertex generateContent 200",
+  "detail": "attested: wecare-ai-workspace:live v5 role inference gemini gemini-3.5-flash-lite (7 in/1 out, 859 ms), ai.providerProbes",
   "kind": "live",
   "ok": true,
   "path": "production",
-  "probe": "wif_aws_prod_to_wecare_ai_workspace_sa",
-  "service": "google-cloud",
+  "probe": "ai_workspace_inference",
+  "service": "google-gemini",
   "stage": "authenticated"
  },
  {
   "at": 1798057290,
-  "detail": "attested: AWS role wecare-ai-workspace-role -> WIF aws-prod -> wecare-ai-workspace@ token, used for Vertex generateContent 200",
+  "detail": "attested: wecare-ai-workspace:live v5 role inference gemini gemini-3.5-flash-lite (7 in/1 out, 859 ms), ai.providerProbes",
   "kind": "live",
   "ok": true,
   "path": "production",
-  "probe": "wif_aws_prod_to_wecare_ai_workspace_sa",
-  "service": "google-cloud",
+  "probe": "ai_workspace_inference",
+  "service": "google-gemini",
   "stage": "tested"
  },
  {
@@ -788,16 +898,6 @@
   "probe": "",
   "service": "meta-ads",
   "stage": "configured"
- },
- {
-  "at": 1798058402,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "permissions",
-  "service": "meta-ads",
-  "stage": "tested"
  },
  {
   "at": 1798058402,
@@ -845,6 +945,16 @@
   "kind": "live",
   "ok": true,
   "path": "operator",
+  "probe": "ctwa_read",
+  "service": "meta-ads",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058402,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
   "probe": "insights_read",
   "service": "meta-ads",
   "stage": "tested"
@@ -855,7 +965,7 @@
   "kind": "live",
   "ok": true,
   "path": "operator",
-  "probe": "ctwa_read",
+  "probe": "permissions",
   "service": "meta-ads",
   "stage": "tested"
  },
@@ -868,16 +978,6 @@
   "probe": "",
   "service": "meta-devtools",
   "stage": "configured"
- },
- {
-  "at": 1798058417,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "permissions",
-  "service": "meta-devtools",
-  "stage": "tested"
  },
  {
   "at": 1798058417,
@@ -895,6 +995,16 @@
   "kind": "live",
   "ok": true,
   "path": "operator",
+  "probe": "business_assets",
+  "service": "meta-devtools",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058417,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
   "probe": "businesses",
   "service": "meta-devtools",
   "stage": "tested"
@@ -905,8 +1015,38 @@
   "kind": "live",
   "ok": true,
   "path": "operator",
-  "probe": "business_assets",
+  "probe": "permissions",
   "service": "meta-devtools",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058439,
+  "detail": "operator service account: 2 datasets; dry run 0 bytes",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-bigquery",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058439,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "dry_run_select",
+  "service": "google-bigquery",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058439,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_datasets",
+  "service": "google-bigquery",
   "stage": "tested"
  },
  {
@@ -918,16 +1058,6 @@
   "probe": "",
   "service": "whatsapp-business",
   "stage": "configured"
- },
- {
-  "at": 1798058441,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "phone_numbers",
-  "service": "whatsapp-business",
-  "stage": "tested"
  },
  {
   "at": 1798058441,
@@ -945,7 +1075,7 @@
   "kind": "live",
   "ok": true,
   "path": "operator",
-  "probe": "templates_read",
+  "probe": "calling_settings",
   "service": "whatsapp-business",
   "stage": "tested"
  },
@@ -965,7 +1095,7 @@
   "kind": "live",
   "ok": true,
   "path": "operator",
-  "probe": "waba_health",
+  "probe": "phone_numbers",
   "service": "whatsapp-business",
   "stage": "tested"
  },
@@ -975,8 +1105,48 @@
   "kind": "live",
   "ok": true,
   "path": "operator",
-  "probe": "calling_settings",
+  "probe": "templates_read",
   "service": "whatsapp-business",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058441,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "waba_health",
+  "service": "whatsapp-business",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058448,
+  "detail": "operator service account: 1 accounts",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-merchant",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058448,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_accounts",
+  "service": "google-merchant",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058454,
+  "detail": "Business Profile list accounts (HTTP 429, RESOURCE_EXHAUSTED): Business Profile API quota is 0 for this project until Google approves the API access request (ow",
+  "kind": "live",
+  "ok": false,
+  "path": "operator",
+  "probe": "list_accounts",
+  "service": "google-business-profile",
   "stage": "tested"
  },
  {
@@ -988,16 +1158,6 @@
   "probe": "",
   "service": "facebook-pages",
   "stage": "configured"
- },
- {
-  "at": 1798058460,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "pages_listed",
-  "service": "facebook-pages",
-  "stage": "tested"
  },
  {
   "at": 1798058460,
@@ -1030,6 +1190,46 @@
   "stage": "tested"
  },
  {
+  "at": 1798058460,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "pages_listed",
+  "service": "facebook-pages",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058461,
+  "detail": "operator service account: 0 endpoints (read permission only; no prediction made); 5 publisher models",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-vertex",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058461,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_endpoints",
+  "service": "google-vertex",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058461,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_publisher_models",
+  "service": "google-vertex",
+  "stage": "tested"
+ },
+ {
   "at": 1798058468,
   "detail": "ok",
   "kind": "live",
@@ -1038,16 +1238,6 @@
   "probe": "",
   "service": "instagram",
   "stage": "configured"
- },
- {
-  "at": 1798058468,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "accounts_listed",
-  "service": "instagram",
-  "stage": "tested"
  },
  {
   "at": 1798058468,
@@ -1075,7 +1265,7 @@
   "kind": "live",
   "ok": true,
   "path": "operator",
-  "probe": "media_read",
+  "probe": "accounts_listed",
   "service": "instagram",
   "stage": "tested"
  },
@@ -1090,6 +1280,36 @@
   "stage": "tested"
  },
  {
+  "at": 1798058468,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "media_read",
+  "service": "instagram",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058471,
+  "detail": "operator service account: metadata read ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-indexing",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058471,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "get_metadata",
+  "service": "google-indexing",
+  "stage": "tested"
+ },
+ {
   "at": 1798058478,
   "detail": "ok",
   "kind": "live",
@@ -1098,16 +1318,6 @@
   "probe": "",
   "service": "meta-catalogs",
   "stage": "configured"
- },
- {
-  "at": 1798058478,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "catalogs_listed",
-  "service": "meta-catalogs",
-  "stage": "tested"
  },
  {
   "at": 1798058478,
@@ -1125,7 +1335,7 @@
   "kind": "live",
   "ok": true,
   "path": "operator",
-  "probe": "feeds_read",
+  "probe": "catalogs_listed",
   "service": "meta-catalogs",
   "stage": "tested"
  },
@@ -1140,6 +1350,16 @@
   "stage": "tested"
  },
  {
+  "at": 1798058478,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "feeds_read",
+  "service": "meta-catalogs",
+  "stage": "tested"
+ },
+ {
   "at": 1798058488,
   "detail": "ok",
   "kind": "live",
@@ -1148,16 +1368,6 @@
   "probe": "",
   "service": "meta-pixel-capi",
   "stage": "configured"
- },
- {
-  "at": 1798058488,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "pixels_listed",
-  "service": "meta-pixel-capi",
-  "stage": "tested"
  },
  {
   "at": 1798058488,
@@ -1175,6 +1385,16 @@
   "kind": "live",
   "ok": true,
   "path": "operator",
+  "probe": "pixel_diagnostics",
+  "service": "meta-pixel-capi",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058488,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
   "probe": "pixel_stats",
   "service": "meta-pixel-capi",
   "stage": "tested"
@@ -1185,8 +1405,88 @@
   "kind": "live",
   "ok": true,
   "path": "operator",
-  "probe": "pixel_diagnostics",
+  "probe": "pixels_listed",
   "service": "meta-pixel-capi",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058499,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-maps",
+  "stage": "configured"
+ },
+ {
+  "at": 1798058499,
+  "detail": "API key from Secrets Manager: 1 results; 1 places; 1 routes; ok; ok; ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-maps",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058499,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "air_quality",
+  "service": "google-maps",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058499,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "compute_route",
+  "service": "google-maps",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058499,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "geocode",
+  "service": "google-maps",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058499,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "places_search",
+  "service": "google-maps",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058499,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "pollen",
+  "service": "google-maps",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058499,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "weather",
+  "service": "google-maps",
   "stage": "tested"
  }
 ]
