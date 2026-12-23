@@ -554,7 +554,7 @@ for (const path of ['src/components/mattercount/FormFields.tsx','src/components/
 const actionTypeCss = read('src/styles/public-button-theme.css');
 assert.match(actionTypeCss, /--wc-action-type:var\(--public-cta-font-size\)/, 'Default action typography inherits the public role token');
 assert.match(actionTypeCss, /--wc-action-type:var\(--public-mobile-cta-font-size\)/, 'Mobile actions inherit the responsive role token');
-// Added-wording audit (docs/audit/2026-12-added-wording-audit.md): migrated surfaces keep original
+// Added-wording rule: migrated surfaces keep original
 // messages; shared feedback adds glyph and state only.
 for (const [file, banned] of [
   ['src/components/ui/ContextualFeedback.tsx', /Saved successfully|Processing request|Retry request|Action required|Copy order number|Dismiss action feedback|'Copy failed'/],

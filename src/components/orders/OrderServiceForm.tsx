@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Button from '../ui/Button';
-import CheckoutProfile, { type CheckoutProfileValue } from '../CheckoutProfile';
+import CheckoutProfile, { checkoutDetailsComplete, type CheckoutProfileValue } from '../CheckoutProfile';
+import { whatsappServiceLink } from '../../config/whatsappServiceEntries';
 import CustomerOrderRequests, { assignedApplications, vaultAttachmentIds, type CustomerRequest } from './CustomerOrderRequests';
 import Application from './RequestApplication';
 import { requestHref } from '../../lib/orderActionRoute';
@@ -51,7 +52,12 @@ function CustomerInformationForm ( { token, onExpired, onClose, orderNumber }: {
     description={ state === 'saved' ? 'You can now use your saved details across WECARE.DIGITAL services.' : 'Review and update your customer details.' }>
     { state === 'loading' && <p role="status">Checking your profile…</p> }
     { state === 'error' && <p role="alert">Your profile could not be loaded.</p> }
-    { state === 'ready' && profile && <>
+    { state === 'ready' && profile && profile.addressComplete && checkoutDetailsComplete( profile ) && <>
+      <p className="osf-copy">Your customer details are saved. To change them, use Subscribe in WhatsApp.</p>
+      <div className="osf-actions"><ActionLink variant="primary" href={ whatsappServiceLink( 'subscribe' ) } target="_blank">Update via Subscribe</ActionLink>
+        <Button type="button" className="osf-action" variant="secondary" onClick={ onClose }>Done</Button></div>
+    </> }
+    { state === 'ready' && profile && !( profile.addressComplete && checkoutDetailsComplete( profile ) ) && <>
       <div className="osf-linked"><span>Verified WhatsApp number (read-only)</span><strong data-wc-no-translate="true">{ profile.phone }</strong></div>
       <p className="osf-copy">This number identifies your customer account and cannot be changed in this form.</p>
       <CheckoutProfile accessToken={ token } mode="create" initial={ profile } saveLabel="Save details" subscribeCopy

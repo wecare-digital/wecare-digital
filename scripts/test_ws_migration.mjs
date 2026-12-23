@@ -82,8 +82,6 @@ test('full panels preserve Admin gates and the retired namespace cannot open the
   assert.ok(payment.includes('if (!canAccessWsCollectView(role, loading, view))'));
   const service = read('src/panels/workspace/service/index.tsx');
   assert.ok(service.includes('restricted && !canAccessWsRequestTools(role, loading)'));
-  const apple = JSON.parse(read('public/.well-known/apple-app-site-association'));
-  for (const app of apple.applinks.details) assert.ok(!app.paths.includes('/workspace/*'));
   assert.ok(!read('src/pages/_app.tsx').includes('import( \'../components/WorkspaceShell\' )'));
 });
 

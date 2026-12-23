@@ -213,9 +213,9 @@ def test_intent_web_and_flow(mod, monkeypatch):
     result = json.loads(mod.handler(event, None)["body"])
     assert result["legs"][0][:2] == ["delhi", "kolkata"] and "plan" not in result
     model.converse.assert_not_called()
-    direct = {"f009SenderDigest": "a"*64, "queryStringParameters": {"intent": "heading to Kolkata from Delhi tomorrow"}}
+    direct = {"f009SenderDigest": "a"*64, "queryStringParameters": {"intent": "heading to Kolkata coming from Delhi tomorrow"}}
     assert json.loads(mod.handler(direct, None)["body"])["assisted"]
-    assert model.converse.call_args.kwargs["messages"][0]["content"] == [{"text": "heading to A from B DATE"}]
+    assert model.converse.call_args.kwargs["messages"][0]["content"] == [{"text": "heading to A _ from B DATE"}]
     monkeypatch.setattr(mod, "_bump", lambda key, *_: 101 if ":visitor:" in key else 1)
     assert mod.handler(direct, None)["statusCode"] == 429
     model.converse.assert_called_once()

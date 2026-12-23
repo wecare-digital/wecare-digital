@@ -25,6 +25,7 @@ import PublicNotice from '../public/PublicNotice';
 import { publicActionText } from '../../lib/publicActionNotices';
 import type { CheckoutProfileMode, CheckoutProfileValue } from '../CheckoutProfile';
 import CheckoutIdentityCard from '../CheckoutIdentityCard';
+import { whatsappServiceLink } from '../../config/whatsappServiceEntries';
 import CheckoutReceipt from './CheckoutReceipt';
 import { SHOP_LISTINGS } from '../../content/shopProducts';
 import { loadProfileStatus, profileFrom, readCustomerProfile } from '../../lib/customerProfile';
@@ -2082,6 +2083,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   addressLabel={ cartRequiresDelivery( items ) ? 'Deliver' : 'Address' }
                   emptyAddressLabel="Not saved yet"
                   editorOpen={ showProfile || busy || modalOpen || railTerminal }
+                  subscribeHref={ profileStatus === 'ready' ? whatsappServiceLink( 'subscribe' ) : undefined }
                   onEditProfile={ () => { if ( modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return; setProfileMode( 'create' ); setShowProfile( true ); } }
                   onEditAddress={ () => { if ( modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return; setProfileMode( 'create' ); setShowProfile( true ); } }
                 />

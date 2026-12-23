@@ -1,5 +1,6 @@
 """Website-only pilot. Never persist or log inputs, answers, tokens or filenames."""
 from lambda_utils.customer_auth import authenticate, is_cognito_subject, CustomerNotAuthenticated
+from lambda_utils.ecommerce.reference_ids import valid_uuid, derived_reference
 import hashlib
 import json
 import re
@@ -73,7 +74,7 @@ def prepare(body):
     if body['consent'] != 'us-sonnet-4-6-v1' or not isinstance(action,str) or action not in RULES:
         raise ValueError
     rule, limit, output = RULES[action]
-    if not isinstance(nonce,str) or not re.fullmatch('[a-f0-9-]{36}',nonce):
+    if not valid_uuid(nonce):
         raise ValueError
     if not isinstance(source,str) or not source.strip() or len(source.encode()) > limit:
         raise ValueError
@@ -118,7 +119,7 @@ def process(body, subject):
         db.update_item(TableName=table,Key=key(actor+':request:'+nonce),
                        UpdateExpression='SET inputTokens = :i, outputTokens = :o',
                        ExpressionAttributeValues={':i':{'N':str(tokens['input'])},':o':{'N':str(tokens['output'])}})
-        return reply(200, text=result, usage=tokens)
+        return reply(200, text=result, usage=tokens, reference=derived_reference(nonce, actor))
     except Exception:
         return reply(503, error='unknown')
 

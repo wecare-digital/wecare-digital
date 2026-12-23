@@ -54,3 +54,21 @@ Draft change: not a live launch. Run exact-head full CI, checkout/browser suite 
 - `POST /travel/activities/request` accepts only `{activitySearchId, productId, preference}` from a fixed list, owner-bound and idempotent. No order or payment is created.
 - Orders section and `/ws/commerce` (Activity searches / Activity requests tabs) show the product. `ElsewhereTravelAssistant` free text is not recorded.
 - Still open: ledger rows are not yet linked to service requests; the Assistant prompt flow has no search id.
+
+## Product inventory: customer search, quote, lookup and request flows (20261222)
+Class (a): public informational tool, stays anonymous. Class (b): customer request or order-like flow.
+
+| Product | Path | Class | Before | After |
+|---|---|---|---|---|
+| Flight, Activities | `FlightSearch`, `ActivitiesFinder`, `ActivityRequest` | b | Done in earlier PRs | Unchanged |
+| Dastavez AI review (Claude Sonnet) | `src/components/dastavez/SonnetReview.tsx`, `POST /dastavez/legal/ai` (stack `wecare-dastavez-sonnet`) | b | Signed in only (no profile check). Client-made request id, never shown | `customerSearchAccess` gate. Server returns a UUID from `reference_ids.derived_reference(requestId, actor)` (retry gives the same ID), shown as "Review ID". Existing usage table, no new table |
+| Service requests, paid request/application, DropDocs, Vault | `src/components/orders/*`, `/services/*`, `/ecommerce/checkout` | b | Already behind sign-in and profile. Live `WD-SR-`, `WD-AMD-`, `WD-PU-`, `WD-REQ-`, `WD-PAY-` references | Unchanged (live formats, payment journeys) |
+| Shop product pages and checkout | `src/pages/shop`, `src/pages/checkout` | b | Cart and checkout sign-in, `WD-ORD-` / `WD-PAY-` | Unchanged |
+| MatterCount cloud cases and records | `src/components/mattercount/Cloud*Panel.tsx`, `/mattercount/v1` | b (private storage) | Signed-in token on every call, own case/record/snapshot ids in its own tables | Unchanged. Not a request, no profile needed |
+| Vayulok environment, Nano Climate | `src/pages/atmos/nano-climate.tsx`, `GET /vayulok/environment` | a | Anonymous public weather/air data | Unchanged, guarded by `check_product_foundation.mjs` |
+| Bharat search (economy, geography, indices, ip, jan-suvidha, registry, statistics, yojana) | `src/pages/bharat-search/*`, `BharatSearchPage.tsx` | a | Static catalogue and public data, no backend call | Unchanged |
+| Aastha, Hunar, Niji-setu, Udyam bids, Get-kosh, Expo week, Dastavez references and registration | `src/pages/*` | a | Informational or static tools, no customer search against our backend | Unchanged |
+| Cruise, Rail, Trip, Visa, Arogya Yatra | `src/pages/elsewhere/*` via `ProductPage` | a | `CatalogueEstimate` only, creates no search or request | Unchanged. A request flow added later must use `customerSearchAccess` |
+| Contact location, support widget, site language, embedded signup | `ContactLocation.tsx`, `SupportWidget.tsx`, `EmbeddedSignupPanel.tsx` | a | Public map, weather, translation, partner interest | Unchanged |
+
+Guard: `scripts/check_product_foundation.mjs` (registered in `scripts/check_release_contracts.py`); server test `scripts/dastavez_pilot/test_pilot.py::test_server_reference`.

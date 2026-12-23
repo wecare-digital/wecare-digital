@@ -30,7 +30,7 @@ MARKER = "<!-- auto-repair:"
 # Financial, security, identity, infrastructure and dependency paths are never repaired by an agent.
 ESCALATE = re.compile(
     r"(^|/)(\.github/|\.kiro/steering/|amplify/|infra/|iam/)"
-    r"|(^|/)(amplify\.yml|package(-lock)?\.json|requirements[^/]*\.txt|\.nvmrc)$"
+    r"|(^|/)(amplify\.jsonc|gen3_build\.sh|package(-lock)?\.json|requirements[^/]*\.txt|\.nvmrc)$"
     r"|^scripts/(check_|auto_release|auto_merge_repair|test_auto_merge_|provision_|recover_)"
     r"|(^|/)(CODEOWNERS|Dockerfile[^/]*|buildspec[^/]*|\.npmrc|\.husky/|\.kiro/(hooks|settings)/|pnpm-lock\.yaml|yarn\.lock|poetry\.lock|Pipfile(\.lock)?|pyproject\.toml|\.node-version|next\.config\.[cm]?[jt]s|public/_headers|public/_redirects)"
     r"|athena|workgroup"

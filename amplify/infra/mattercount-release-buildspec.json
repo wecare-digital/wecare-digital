@@ -1,0 +1,124 @@
+{
+  "_comment": "Retired 2026-12-23 (owner decision): one-off CodeBuild project that packaged the MatterCount Lambda from pinned GitHub blobs on 2026-12-11. It was not part of CloudFormation stack wecare-mattercount; it was created directly. Kept for provenance (amplify/infra/mattercount-private-drafts.md). The Lambda artifact it produced remains in S3 (cdk-hnb659fds-assets-775261844268-us-east-1, mattercount/releases/697ab4cc59d613c4080de3b03138621bc0a69b02-native.zip).",
+  "sourceCommit": "697ab4cc59d613c4080de3b03138621bc0a69b02",
+  "pinnedBlobManifest": {
+    "amplify/functions/core/mattercount/index.mjs": "c5cbd34186d5cbf09d9c48c05fbb640e026a9473",
+    "src/lib/greenLedger/exports.ts": "bfc40d3eae56bb712ef5b0064f7b981013ee3b3b",
+    "src/lib/greenLedger/report.ts": "ee615ca885a89e169e0c8a295e60e0f55d564579",
+    "src/lib/greenLedger/engine.ts": "7a5dc1ee56414c1d22fabb983cbc09bd79bfa733",
+    "src/lib/greenLedger/registry/productionBundle.ts": "cfe18d919bada08c70a15aea118449d6bbb3f4be",
+    "src/lib/greenLedger/registry/bundle.json": "f4895d11e4c69bd2364fc282140c4cab0f45a04d",
+    "src/lib/greenLedger/registry/loader.ts": "d1ec65a1a3d33fc814035115ac18ff2b434c6485",
+    "src/lib/greenLedger/registry/types.ts": "3c4928818cd091f9f1542363239420f55c9952a0",
+    "src/lib/greenLedger/sha256.ts": "01135ff5cadd9bb3b5a8507eac22d095249b4217",
+    "src/lib/greenLedger/emissions.ts": "7f5abaf3067236ada138b57ce29c1b82c7e9828b",
+    "src/lib/greenLedger/form.ts": "c544a059962ab2910e993546934e5abfd65f24dd",
+    "src/lib/greenLedger/fields.ts": "708ad1ede2ffd1fbd1df518b4c2adbcc1ee82e42",
+    "src/lib/greenLedger/decimal.ts": "d5980b689e2dd71c619e7b17021193a4b6eb8def",
+    "src/lib/greenLedger/units.ts": "c8f1f2d50b410e42404b78ff95c8fcbfa6c98a00",
+    "src/lib/greenLedger/sensitivity.ts": "5b8b67a66840e78cc1f65fc3994d87e8c92aff14",
+    "src/lib/greenLedger/value.ts": "d6dc2fea9dfef5da7b79396f36c843bb9024312c",
+    "src/lib/greenLedger/rounding.ts": "67a4cf9882d3addc49c84c9e79c7a9007faf623b",
+    "src/lib/greenLedger/productName.ts": "2e0857544ea7b21507dcb1244e3d08a060b6acc1"
+  },
+  "project": {
+    "name": "wecare-mattercount-release-20261211",
+    "environment": {
+      "type": "LINUX_CONTAINER",
+      "image": "aws/codebuild/standard:7.0",
+      "computeType": "BUILD_GENERAL1_SMALL",
+      "environmentVariables": [],
+      "privilegedMode": false,
+      "imagePullCredentialsType": "CODEBUILD"
+    },
+    "serviceRole": "arn:aws:iam::775261844268:role/wecare-mattercount-release-20261211",
+    "timeoutInMinutes": 10,
+    "queuedTimeoutInMinutes": 10,
+    "tags": [
+      {
+        "key": "Application",
+        "value": "MatterCount"
+      },
+      {
+        "key": "Purpose",
+        "value": "VerifiedReleasePackaging"
+      }
+    ],
+    "logsConfig": {
+      "cloudWatchLogs": {
+        "status": "ENABLED",
+        "groupName": "/aws/codebuild/wecare-mattercount-release-20261211"
+      }
+    },
+    "created": "2026-12-11T05:48:47.071000+05:30"
+  },
+  "buildspec": {
+    "version": "0.2",
+    "phases": {
+      "build": {
+        "commands": [
+          "set -eu\nmkdir -p /tmp/mattercount-source /tmp/mattercount-dist\ncd /tmp/mattercount-source\npython3 - <<'PY'\nimport hashlib,pathlib,urllib.request,time\nmanifest = {\"amplify/functions/core/mattercount/index.mjs\":\"c5cbd34186d5cbf09d9c48c05fbb640e026a9473\",\"src/lib/greenLedger/exports.ts\":\"bfc40d3eae56bb712ef5b0064f7b981013ee3b3b\",\"src/lib/greenLedger/report.ts\":\"ee615ca885a89e169e0c8a295e60e0f55d564579\",\"src/lib/greenLedger/engine.ts\":\"7a5dc1ee56414c1d22fabb983cbc09bd79bfa733\",\"src/lib/greenLedger/registry/productionBundle.ts\":\"cfe18d919bada08c70a15aea118449d6bbb3f4be\",\"src/lib/greenLedger/registry/bundle.json\":\"f4895d11e4c69bd2364fc282140c4cab0f45a04d\",\"src/lib/greenLedger/registry/loader.ts\":\"d1ec65a1a3d33fc814035115ac18ff2b434c6485\",\"src/lib/greenLedger/registry/types.ts\":\"3c4928818cd091f9f1542363239420f55c9952a0\",\"src/lib/greenLedger/sha256.ts\":\"01135ff5cadd9bb3b5a8507eac22d095249b4217\",\"src/lib/greenLedger/emissions.ts\":\"7f5abaf3067236ada138b57ce29c1b82c7e9828b\",\"src/lib/greenLedger/form.ts\":\"c544a059962ab2910e993546934e5abfd65f24dd\",\"src/lib/greenLedger/fields.ts\":\"708ad1ede2ffd1fbd1df518b4c2adbcc1ee82e42\",\"src/lib/greenLedger/decimal.ts\":\"d5980b689e2dd71c619e7b17021193a4b6eb8def\",\"src/lib/greenLedger/units.ts\":\"c8f1f2d50b410e42404b78ff95c8fcbfa6c98a00\",\"src/lib/greenLedger/sensitivity.ts\":\"5b8b67a66840e78cc1f65fc3994d87e8c92aff14\",\"src/lib/greenLedger/value.ts\":\"d6dc2fea9dfef5da7b79396f36c843bb9024312c\",\"src/lib/greenLedger/rounding.ts\":\"67a4cf9882d3addc49c84c9e79c7a9007faf623b\",\"src/lib/greenLedger/productName.ts\":\"2e0857544ea7b21507dcb1244e3d08a060b6acc1\"}\nfor p, expected in manifest.items():\n    url = 'https://raw.githubusercontent.com/wecare-digital/wecare-digital/697ab4cc59d613c4080de3b03138621bc0a69b02/' + p\n    for attempt in range(3):\n        try:\n            with urllib.request.urlopen(url, timeout=30) as r: data = r.read()\n            break\n        except Exception:\n            if attempt == 2: raise\n            time.sleep(2)\n    assert hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\\0' + data).hexdigest() == expected, p\n    path = pathlib.Path(p)\n    path.parent.mkdir(parents=True, exist_ok=True)\n    path.write_bytes(data)\nprint('Verified source blobs:',len(manifest))\nPY\nnpm exec --yes --package=esbuild@0.28.2 -- esbuild amplify/functions/core/mattercount/index.mjs --bundle --platform=node --target=node24 --format=esm '--external:@aws-sdk/*' --outfile=/tmp/mattercount-dist/index.mjs\nnode --check /tmp/mattercount-dist/index.mjs\npython3 - <<'PY'\nimport pathlib,zipfile,hashlib\nroot=pathlib.Path('/tmp/mattercount-dist')\nout=root/'function.zip'\nwith zipfile.ZipFile(out,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:\n    info=zipfile.ZipInfo('index.mjs',(2020,1,1,0,0,0))\n    info.external_attr=0o644<<16\n    info.compress_type=zipfile.ZIP_DEFLATED\n    z.writestr(info,(root/'index.mjs').read_bytes())\nwith zipfile.ZipFile(out) as z: assert z.testzip() is None and z.namelist()==['index.mjs']\nprint('ARTIFACT_SHA256='+hashlib.sha256(out.read_bytes()).hexdigest())\nPY\naws s3api put-object --bucket cdk-hnb659fds-assets-775261844268-us-east-1 --key mattercount/releases/697ab4cc59d613c4080de3b03138621bc0a69b02-native.zip --body /tmp/mattercount-dist/function.zip --content-type application/zip --server-side-encryption aws:kms --if-none-match '*'\necho PACKAGE_SUCCESS"
+        ]
+      }
+    }
+  },
+  "role": {
+    "name": "wecare-mattercount-release-20261211",
+    "assumeRolePolicy": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Principal": {
+            "Service": "codebuild.amazonaws.com"
+          },
+          "Action": "sts:AssumeRole",
+          "Condition": {
+            "StringEquals": {
+              "aws:SourceAccount": "775261844268"
+            },
+            "ArnEquals": {
+              "aws:SourceArn": "arn:aws:codebuild:us-east-1:775261844268:project/wecare-mattercount-release-20261211"
+            }
+          }
+        }
+      ]
+    },
+    "inlinePolicy": {
+      "name": "ArtifactAndLogsOnly",
+      "document": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": [
+              "s3:PutObject"
+            ],
+            "Resource": "arn:aws:s3:::cdk-hnb659fds-assets-775261844268-us-east-1/mattercount/releases/697ab4cc59d613c4080de3b03138621bc0a69b02-native.zip"
+          },
+          {
+            "Effect": "Allow",
+            "Action": [
+              "kms:GenerateDataKey",
+              "kms:Decrypt"
+            ],
+            "Resource": "arn:aws:kms:us-east-1:775261844268:key/00dda739-d302-4a73-872a-f71f9d28bc81",
+            "Condition": {
+              "StringEquals": {
+                "kms:ViaService": "s3.us-east-1.amazonaws.com"
+              }
+            }
+          },
+          {
+            "Effect": "Allow",
+            "Action": [
+              "logs:CreateLogStream",
+              "logs:PutLogEvents"
+            ],
+            "Resource": "arn:aws:logs:us-east-1:775261844268:log-group:/aws/codebuild/wecare-mattercount-release-20261211:*"
+          }
+        ]
+      }
+    }
+  }
+}

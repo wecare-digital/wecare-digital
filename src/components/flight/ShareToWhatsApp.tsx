@@ -3,6 +3,7 @@ import { API_BASE } from '../../config/constants';
 import Button from '../ui/Button';
 import { withBrowserDeadline } from '../../lib/browserDeadline';
 import ConsentField from '../ui/ConsentField';
+import TextField from '../ui/TextField';
 import { getSession, nextSessionFrom, normaliseMobile, requestOtp, submitOtp, type OtpChallenge } from '../../lib/customerAuth';
 import {
   SHARE_CRM_CONSENT_TEXT, SHARE_WA_CONSENT_TEXT, buildShareBody, parseShareStatus, shareErrorText,
@@ -105,16 +106,12 @@ function ShareForm ( { search, crm }: { search: ShareSearch; crm: boolean } ) {
         <p className="share-note">We send the route, dates, travellers and cabin, with a link back to this search. Prices are not sent. Fares change.</p>
         { phase === 'phone' && <form onSubmit={ sendCode }>
           <p className="share-note">First verify your WhatsApp number. We send a one-time code to it.</p>
-          <label className="share-field"><span>WhatsApp number</span>
-            <input type="tel" inputMode="tel" autoComplete="tel" maxLength={ 30 } required value={ mobile } onChange={ event => setMobile( event.currentTarget.value ) } />
-          </label>
+          <TextField label="WhatsApp number" type="tel" inputMode="tel" autoComplete="tel" maxLength={ 30 } required value={ mobile } onChange={ setMobile } />
           <Button type="submit" variant="secondary" size="md" disabled={ busy || !mobile.trim() }>{ busy ? 'Sending code…' : 'Send code' }</Button>
         </form> }
         { phase === 'code' && <form onSubmit={ verify }>
           <p className="share-note">Enter the code sent to { challenge?.destination || 'your number' }.</p>
-          <label className="share-field"><span>Code</span>
-            <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={ 8 } required value={ code } onChange={ event => setCode( event.currentTarget.value ) } />
-          </label>
+          <TextField label="Code" inputMode="numeric" autoComplete="one-time-code" maxLength={ 8 } required value={ code } onChange={ setCode } />
           <Button type="submit" variant="secondary" size="md" disabled={ busy || code.trim().length < 4 }>{ busy ? 'Checking…' : 'Verify' }</Button>
         </form> }
         { ( phase === 'ready' || phase === 'sending' || phase === 'sent' ) && <form onSubmit={ send }>
@@ -129,8 +126,6 @@ function ShareForm ( { search, crm }: { search: ShareSearch; crm: boolean } ) {
         .share-card summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
         .share-card section,.share-card form{display:grid;gap:12px;margin-top:8px}
         .share-note,.share-status{margin:0;font-size:var(--public-meta-size,14px)}
-        .share-field{display:grid;gap:4px}
-        .share-field input{min-height:44px;padding:0 12px;border:1px solid var(--public-hairline,rgba(26,26,26,.14));border-radius:12px;font:inherit}
       `}</style>
     </details>
   );

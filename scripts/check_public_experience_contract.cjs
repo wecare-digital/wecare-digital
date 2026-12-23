@@ -208,7 +208,6 @@ const optimizedProfile = read('src/lib/customerProfile.ts');
 assert.ok(has(optimizedProfile, 'profileReads.get( accessToken )') && has(optimizedProfile, 'profileReads.delete( accessToken )') && has(optimizedProfile, "cache: 'no-store'") && has(optimizedProfile, "if ( signal || typeof window === 'undefined'"), 'Only in-flight same-token read sharing; independently cancellable calls unchanged');
 const optimizedHeaders = read('customHttp.yml');
 assert.ok(has(optimizedHeaders, 'pattern: "/fonts/InterVariable-4.1.woff2"') && has(optimizedHeaders, 'pattern: "/vendor/global-public.*.css"'), 'Immutable static assets only');
-assert.ok(has(optimizedHeaders, 'pattern: "/.well-known/apple-app-site-association"') && /pattern: "\/\.well-known\/apple-app-site-association"\s+headers:\s+- key: Content-Type\s+value: application\/json/.test(optimizedHeaders), 'AASA is served as application/json');
 
 assert.ok(has(forms, 'background-size:24px 2px;')&&has(forms, 'border-style:dashed;background-color:var(--public-form-active-surface)')&&has(forms, 'border-color:var(--public-brand-lime);border-style:solid;outline:0;')&&has(forms, 'box-shadow:inset 0 -3px 0 var(--public-control-focus)!important;'),'Stable focus and non-colour validation');
 assert.ok(has(theme, 'public-form-spin')&&has(theme, 'transform: scale(.98)')&&has(theme, 'background:var(--public-form-disabled-surface)'),'Motion and distinct disabled action state');

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Compare status, redirects and response headers of two hosts for the same paths.
 
-Used to prove the Gen 3 front door (amplify/infra/gen3-front-door.json) behaves like the
-classic Amplify app: `compare_hosts.py https://wecare.digital https://gen3.wecare.digital`.
+Used to compare a front-door hostname with production, e.g. before a front-door change:
+`compare_hosts.py https://wecare.digital https://<other-host>`.
 Only GET/HEAD requests, no cookies, no credentials. Exit 1 on any difference.
 """
 from __future__ import annotations
@@ -26,7 +26,7 @@ PAGES = (
     "/dastavez/legal/drafting/", "/dastavez/legal/case-law/",
     "/fonts/InterVariable-4.1.woff2", "/fonts/MaterialSymbolsRounded-v392-95258bc5.woff2",
     "/robots.txt", "/sitemap.xml", "/manifest.json", "/favicon.ico",
-    "/.well-known/apple-app-site-association", "/.well-known/assetlinks.json",
+    "/.well-known/assetlinks.json",
     "/api/nonexistent", "/auth/state", "/auth/step", "/r/zzzz", "/get/", "/get/o/nonexistent.png",
 )
 

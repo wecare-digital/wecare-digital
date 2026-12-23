@@ -98,7 +98,7 @@ class FrontDoor(unittest.TestCase):
         site = code("SiteResponseFunction")
         out = run_js(site, response("/shop/", 200))["headers"]
         self.assertEqual(out["content-security-policy"]["value"], base["Content-Security-Policy"])
-        self.assertEqual(out["content-security-policy-report-only"]["value"], base["Content-Security-Policy-Report-Only"])
+        self.assertNotIn("content-security-policy-report-only", out)
         for key in ("x-frame-options", "x-content-type-options", "referrer-policy", "permissions-policy",
                     "strict-transport-security"):
             self.assertEqual(out[key]["value"], base[next(k for k in base if k.lower() == key)])
@@ -141,6 +141,38 @@ class FrontDoor(unittest.TestCase):
         self.assertEqual(csp("/atmos/nano-climate/"), default)
         self.assertEqual(csp("/shop/"), default)
 
+    def test_api_csp_comes_from_policy_not_function(self):
+        """CloudFront Functions do not run on origin 4xx/5xx; a response headers policy does. Exactly one CSP source per behaviour."""
+        default = generate.headers_of(generate.rules()[0])["Content-Security-Policy"]
+        self.assertLessEqual(len(default.encode()), 4000)  # quota L-E9944CCE
+        pol = RES["ApiSecurityHeaders"]["Properties"]["ResponseHeadersPolicyConfig"]["SecurityHeadersConfig"]
+        self.assertEqual(pol["ContentSecurityPolicy"], {"ContentSecurityPolicy": default, "Override": True})
+        site_pol = RES["SecurityHeaders"]["Properties"]["ResponseHeadersPolicyConfig"]
+        self.assertNotIn("ContentSecurityPolicy", site_pol["SecurityHeadersConfig"])
+        self.assertNotIn("ContentSecurityPolicyReportOnly", json.dumps(RES["ApiSecurityHeaders"]))
+        # same other security headers in both policies
+        api_cfg = RES["ApiSecurityHeaders"]["Properties"]["ResponseHeadersPolicyConfig"]
+        self.assertEqual({k: v for k, v in pol.items() if k != "ContentSecurityPolicy"}, site_pol["SecurityHeadersConfig"])
+        self.assertEqual(api_cfg["CustomHeadersConfig"], site_pol["CustomHeadersConfig"])
+        cfg = RES["Distribution"]["Properties"]["DistributionConfig"]
+        by_path = {b["PathPattern"]: b for b in cfg["CacheBehaviors"]}
+        for path in ("/api/*", "/r/*", "/auth/state", "/auth/step", "/get/*"):
+            self.assertEqual(by_path[path]["ResponseHeadersPolicyId"], {"Ref": "ApiSecurityHeaders"}, path)
+            fn_name = "GetResponseFunction" if path == "/get/*" else "ApiResponseFunction"
+            for status in (200, 404, 500):
+                out = run_js(code(fn_name), response("/x", status))["headers"]
+                self.assertNotIn("content-security-policy", out)  # the policy sets it, never a second one
+        # origin CSP is overridden by the policy: Override True; a function-less response keeps other headers
+        out = run_js(code("ApiResponseFunction"), response("/x", 200))["headers"]
+        self.assertIn("x-frame-options", out)
+        self.assertIn("cache-control", out)
+        # site behaviours keep the function-set CSP (path variants) and the policy without CSP
+        self.assertEqual(by_path["/_next/static/*"]["ResponseHeadersPolicyId"], {"Ref": "SecurityHeaders"})
+        self.assertEqual(cfg["DefaultCacheBehavior"]["ResponseHeadersPolicyId"], {"Ref": "SecurityHeaders"})
+        # /get/* serves the default CSP (no path variants), so it uses the policy too: origin 4xx/5xx carry it, one copy only
+        self.assertEqual(by_path["/get/*"]["ResponseHeadersPolicyId"], {"Ref": "ApiSecurityHeaders"})
+        self.assertNotIn("content-security-policy", run_js(code("GetResponseFunction"), response("/o/a.png", 200))["headers"])
+        self.assertIn("cache-control", run_js(code("GetResponseFunction"), response("/o/a.png", 200))["headers"])
     def test_slash_redirect_and_retired_dastavez_paths(self):
         fn = code("SiteRequestFunction")
         r = run_js(fn, request("/shop", {"a": {"value": "1"}, "b": {"value": "2"}}))
@@ -155,27 +187,22 @@ class FrontDoor(unittest.TestCase):
             self.assertEqual((r["statusCode"], r["headers"]["location"]["value"]), (301, src + "/"), src)
         for uri in ("/", "/shop/", "/x.js", "/_next/static/chunks/a.js", "/404.html"):
             self.assertEqual(run_js(fn, request(uri))["uri"], uri, uri)
-        # AASA: Apple does not follow redirects; the origin serves the extensionless file directly.
-        r = run_js(fn, request("/.well-known/apple-app-site-association"))
-        self.assertEqual(r.get("uri"), "/.well-known/apple-app-site-association")
-        self.assertNotIn("statusCode", r)
-        for uri in ("/.well-known/other", "/.well-known/apple-app-site-association-x"):
-            self.assertEqual(run_js(fn, request(uri))["statusCode"], 301, uri)
+        self.assertEqual(run_js(fn, request("/.well-known/other"))["statusCode"], 301)
         self.assertEqual(run_js(fn, request("/.well-known/assetlinks.json"))["uri"], "/.well-known/assetlinks.json")
     def test_well_known_json_content_type(self):
         site = code("SiteResponseFunction")
-        for uri in ("/.well-known/apple-app-site-association", "/.well-known/assetlinks.json"):
+        for uri in ("/.well-known/assetlinks.json",):
             got = run_js(site, response(uri, 200, {"content-type": {"value": "application/octet-stream"}}))["headers"]
             self.assertEqual(got["content-type"]["value"], "application/json", uri)
         got = run_js(site, response("/robots.txt", 200, {"content-type": {"value": "text/plain"}}))["headers"]
         self.assertEqual(got["content-type"]["value"], "text/plain")
-        got = run_js(site, response("/.well-known/apple-app-site-association", 404, {"content-type": {"value": "text/html"}}))["headers"]
+        got = run_js(site, response("/.well-known/assetlinks.json", 404, {"content-type": {"value": "text/html"}}))["headers"]
         self.assertEqual(got["content-type"]["value"], "text/html")
 
     def test_api_prefix_strip_and_origin_presentation(self):
         proxy = "ProxyRequestFunction"
-        test = code(proxy, Hostname="gen3.wecare.digital", ViewerOriginRewrite="https://wecare.digital")
-        hdrs = {"origin": {"value": "https://gen3.wecare.digital"}, "referer": {"value": "https://gen3.wecare.digital/auth/?x=1"}}
+        test = code(proxy, Hostname="test.wecare.digital", ViewerOriginRewrite="https://wecare.digital")
+        hdrs = {"origin": {"value": "https://test.wecare.digital"}, "referer": {"value": "https://test.wecare.digital/auth/?x=1"}}
         r = run_js(test, request("/api/seo-tools/blog-public", headers=hdrs))
         self.assertEqual(r["uri"], "/seo-tools/blog-public")
         self.assertEqual(r["headers"]["origin"]["value"], "https://wecare.digital")

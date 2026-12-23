@@ -100,3 +100,28 @@ test('product is a server-side filter: staff tabs, customer fetch, and the signe
   assert.match(assistant, /JSON\.stringify\( \{ mode: 'assistant', topic, titles \} \)/);
   assert.doesNotMatch(assistant.slice(assistant.indexOf('async function recordAnswer'), assistant.indexOf('const ElsewhereTravelAssistant')), /query|typed/);
 });
+test('request lifecycle: staff controls call the status route and reload; customer sees status, note and reference', () => {
+  const staff = read('../src/components/workspace/commerce/TravelRecords.tsx');
+  assert.match(staff, /travel\/staff-records\/status`, \{ method: 'POST'/);
+  assert.match(staff, /import Select from '\.\.\/\.\.\/ui\/Select'/);
+  assert.match(staff, /import Button from '\.\.\/\.\.\/ui\/Button'/);
+  assert.match(staff, /requested: \[ \{ value: 'in_progress'/);
+  assert.match(staff, /in_progress: \[ \{ value: 'booked'[^\n]*\{ value: 'cancelled'/);
+  assert.match(staff, /if \( result\.ok \) \{ done\(\); return; \}/);
+  assert.match(staff, /done=\{ \(\) => setRevision/);
+  assert.match(staff, /maxLength=\{ 500 \}/);
+  const ui = read('../src/components/orders/CustomerTravelRecords.tsx');
+  for (const label of ['Request received', 'In progress', 'Booked', 'Cancelled']) assert.ok(ui.includes(`'${label}'`), label);
+  assert.match(ui, /row\.staffNote &&/);
+  assert.match(ui, /row\.bookingReference &&/);
+  assert.equal((ui.match(/<Button/g) || []).length, 1, 'only the existing Show more button');
+  assert.doesNotMatch(ui, /No (flight|records|travel)/i);
+  const lib = read('../src/lib/customerTravelRecords.ts');
+  assert.match(lib, /staffNote: text\( row\.staffNote, 500 \)/);
+});
+test('assistance fee checkout reuses the catalogue product, server stays price authority', () => {
+  const booking = read('../src/components/flight/AssistedBooking.tsx');
+  assert.match(booking, /<ProductBuyBox slug="elsewhere-flight"/);
+  assert.match(booking, /Continue to WhatsApp/);
+  assert.doesNotMatch(booking, /addItem\(|formattedPrice=/);
+});

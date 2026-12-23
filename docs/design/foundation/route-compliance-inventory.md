@@ -1,6 +1,6 @@
 # Route-level compliance inventory
 
-Scope: every public route under `src/pages` (Workspace `/ws` routes are covered by the Workspace section at the end). Status here is source-level only. Browser, device, authenticated and live checks are tracked in [../../audit/2026-12-public-page-compliance.md](../../audit/2026-12-public-page-compliance.md).
+Scope: every public route under `src/pages` (Workspace `/ws` routes are covered by the Workspace section at the end). Status here is source-level only. Browser, device, authenticated and live checks are tracked separately.
 
 ## Rules every public route follows
 
@@ -13,7 +13,7 @@ Scope: every public route under `src/pages` (Workspace `/ws` routes are covered 
 | Checkbox, radio, switch, consent | `ui/Checkbox`, `ui/Radio`, `ui/Switch`, `ui/ConsentField` | `scripts/check_foundation_legacy_ratchet.cjs` |
 | Policy details on commerce routes | `PublicPolicyDetails` tail or embedded `PolicyDetails` | `publicPolicyDetailsForRoute` in `src/content/publicPolicyDetails.ts` |
 | Customer task layout | `--public-task-measure`, `public-auth-task-container`, `public-unboxed-layout` | `scripts/check_public_experience_contract.cjs`, `scripts/verify_public_task_containers.mjs` |
-| No added wording | `docs/audit/2026-12-added-wording-audit.md` | `check_action_ui_contracts.cjs`, `check_legal_acceptance_contracts.cjs` |
+| No added wording | Rule enforced by the listed gates | `check_action_ui_contracts.cjs`, `check_legal_acceptance_contracts.cjs` |
 
 ## Routes
 

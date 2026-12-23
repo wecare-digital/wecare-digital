@@ -17,7 +17,7 @@ PR #3738 established `/ws/` as the only staff entry. The previous census and acc
 
 Do not publish a page, rewrite, wildcard alias or prerendered redirect under `/workspace`. A request must receive HTTP 404 with the exported noindex document. The existing 404 page replaces the location with `/` and offers a Home link without JavaScript. Old query strings and fragments are intentionally discarded. Preserve record identifiers and filters in new WS links. Keep the installed manifest ID `/workspace/` as an identity value only. Start at `/ws/`.
 
-The [migration ledger](../../architecture/ws-migration.md) maps all 20 original entries. Full Vault, invoice creation and payment records are available from Settings at `/ws/operations/vault`, `/ws/operations/collect` and `/ws/operations/payments`. Keep the shared operational modules outside Next's pages tree. Partner sessions redirect to `/ws/account/`. Unknown sessions cannot mount staff panels. Resource authorization remains server-side.
+The original 20-entry migration ledger is in Git history. Full Vault, invoice creation and payment records are available from Settings at `/ws/operations/vault`, `/ws/operations/collect` and `/ws/operations/payments`. Keep the shared operational modules outside Next's pages tree. Partner sessions redirect to `/ws/account/`. Unknown sessions cannot mount staff panels. Resource authorization remains server-side.
 
 The bare Payments route must stay on the payment console. Only explicit Collect and Vault create shortcuts without a separate item workflow may hand off to a workbench. Preserve the fragment, repeated filters and record IDs. Keep ledger, framework, GST and timing views on Payments.
 
@@ -25,7 +25,7 @@ Run the full export, `node scripts/test_ws_migration.mjs --export` and the separ
 
 Owner retirement acceptance (19 December 2026): after verified parity, caller migration and rollback window, remove `/workspace` and all `/workspace/*` route files; these URLs must return the existing shared HTTP 404 document and hand off to Home in JavaScript, with the existing Home link for no-JavaScript clients. Do not introduce a blanket rewrite or custom HTTP 200 fallback. Verify representative retired paths return HTTP 404 before the browser handoff. Existing explicit 404 exceptions and public/provider/API routes must remain unchanged. No business record deletion.
 
-Review the [original capability matrix](WS-CAPABILITY-MATRIX.md) and the [acceptance register](WS-MIGRATION-ACCEPTANCE-20261219.md) before lifting the hold. The source removal is staged for review. Keep the current production URLs live during validation and the rollback window.
+Review the [acceptance register](WS-MIGRATION-ACCEPTANCE-20261219.md) before lifting the hold. The source removal is staged for review. Keep the current production URLs live during validation and the rollback window.
 
 
 ## Release sequence

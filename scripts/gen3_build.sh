@@ -6,7 +6,7 @@
 # Gen 3 deployment, so nothing is published. Every gate is offline (no AWS calls):
 # one hash-pinned pip install (requirements-ci.txt) for boto3/pytest, imported but never called.
 #
-# Steps of the retired classic build (deleted 23 Dec 2026) intentionally NOT ported (see docs/runbooks/gen3-cutover.md):
+# Steps of the retired classic build (deleted 23 Dec 2026) intentionally NOT ported (see git history of docs/runbooks/gen3-cutover.md):
 #   - source revision check: needs AWS_COMMIT_ID, which Gen 3 does not set. Replaced
 #     by the Gen 3 source-revision gate below.
 #   - Google Maps key fetch from Secrets Manager: Gen 3 production holds the secret

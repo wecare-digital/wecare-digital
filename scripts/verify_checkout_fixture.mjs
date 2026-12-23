@@ -1559,12 +1559,14 @@ async function verifyMenuAuthentication() {
         assert.equal(await menu.locator('.nav-results a[href="/orders/#service=subscribe"]').count(),0);
         await page.goto(new URL('/orders/request/#action=customer-information',origin).href,{waitUntil:'domcontentloaded'});
         await page.getByRole('heading',{name:'Customer Information',exact:true}).waitFor();
-        await page.getByRole('button',{name:'Save details',exact:true}).waitFor();
+        await page.getByRole('link',{name:'Update via Subscribe',exact:true}).waitFor();
+        assert.equal(await page.getByRole('button',{name:'Save details',exact:true}).count(),0,'Complete profile is never an editable website form');
         assert.ok(customerProfileReads>customerProfileStart,'Protected service navigation verifies the owned profile');
         assert.ok(!visited.slice(profileStart).some(path=>path==='/auth/'||path==='/orders/'),'Signed-in customer information opens directly');
         await page.goto(new URL('/auth/?return=/orders/#action=customer-information',origin).href,{waitUntil:'domcontentloaded'});
         await waitForDestination(page,url=>url.pathname==='/orders/request/'&&url.hash==='#action=customer-information');
-        await page.getByRole('button',{name:'Save details',exact:true}).waitFor();
+        await page.getByRole('link',{name:'Update via Subscribe',exact:true}).waitFor();
+        assert.equal(await page.getByRole('button',{name:'Save details',exact:true}).count(),0,'Complete profile is never an editable website form');
         assert.equal(await page.getByRole('button',{name:'Save & continue',exact:true}).count(),0,'Existing complete profile need not repeat Auth review');
         // Signed-out legacy links retain the existing gate; retired direct form goes Home.
         authenticated=false;

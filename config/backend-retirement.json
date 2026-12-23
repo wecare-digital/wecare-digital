@@ -1,7 +1,8 @@
 {
   "retiredFunctions": [
     "wecare-ai-generate-response",
-    "wecare-meta-catalog-sync"
+    "wecare-meta-catalog-sync",
+    "wecare-arogya-booking"
   ],
   "retiredRoutes": [
     "GET /wa-business/catalog-sync",
@@ -10,8 +11,9 @@
   "retainedSharedModules": [
     "amplify/functions/shared/lambda_utils/ecommerce/meta_catalog_sync.py"
   ],
-  "reason": "Legacy AI generation and automatic Meta Commerce publishing are retired. Native product pricing, checkout, messaging and shared retailer-ID parsing remain active.",
+  "reason": "Legacy AI generation and automatic Meta Commerce publishing are retired. Native product pricing, checkout, messaging and shared retailer-ID parsing remain active. The Arogya booking Lambda, its Function URL and bookings table were retired 23 Dec 2026 (owner: not needed); Arogya Yatra pages stay as content.",
   "retiredTables": [
-    "stack-wecare-digital-SmsOutboundTable"
+    "stack-wecare-digital-SmsOutboundTable",
+    "wecare-arogya-bookings"
   ]
 }

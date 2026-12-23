@@ -51,4 +51,6 @@ for (const scene of j.evidence) {
 }
 JS
 done
+# Flight search, booking request and trips: mocked API, own static server on the same export.
+node scripts/check_flight_e2e.mjs || failed=1
 exit "$failed"

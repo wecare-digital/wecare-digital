@@ -106,7 +106,7 @@ from lambda_utils.ecommerce import (
 # prices there is no customer-proposed amount to validate.
 from lambda_utils.ecommerce.blog_contribution import (
     CONTRIBUTION_CHOICES_PAISE, CONTRIBUTION_PRODUCT_IDS, ContributionRejected)
-from lambda_utils import legal_acceptance
+from lambda_utils import legal_acceptance, profile_lock
 # Phase O-1 services (Submit Request / Request Amendment): the server allow-list and its
 # per-line price assertion. All logic lives in the module; this file only calls it.
 from lambda_utils.ecommerce import customer_checkout_slot, customer_dues, f004_customer_view, service_requests, request_service_contracts, website_submit_request
@@ -1257,19 +1257,10 @@ def _hardened(response: Dict[str, Any]) -> Dict[str, Any]:
 
 def _website_profile_complete(row: Optional[Dict[str, Any]]) -> bool:
     """New website purchase requirements; username and email are not required."""
-    return bool(row and all(isinstance(row.get(field), str) and row[field].strip()
-                            for field in ("firstName", "lastName", "companyName", "designation")))
-
-
+    return profile_lock.profile_complete(row)
 def _website_address_complete(address: Optional[Dict[str, Any]]) -> bool:
     """Require every displayed address answer without changing F001 storage."""
-    if not address or not all(isinstance(address.get(field), str) and address[field].strip()
-                              for field in ("addressLine1", "addressLine2", "locality", "city",
-                                            "state", "postalCode", "country", "countryCode")):
-        return False
-    return address["countryCode"].upper() != "IN" or bool(re.fullmatch(r"[1-9][0-9]{5}", address["postalCode"]))
-
-
+    return profile_lock.address_complete(address)
 def _profile_status(identity: customer_auth.CustomerIdentity, origin: str) -> Dict[str, Any]:
     """`action:"profile"` -- can this customer pay without being asked for anything?
 

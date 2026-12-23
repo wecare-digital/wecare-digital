@@ -12,7 +12,7 @@ The native fallback in `form-controls.css` covers both `.workspace-shell .worksp
 
 Approved V6 buttons, V7 contextual feedback and V8 selections remain separate component roles sharing the same tokens. Shared switch, picker, feedback disclosure and table sort controls carry the presentation marker so the old generic button rules cannot repaint them. Feedback dismissal uses `IconButton`; current action glyphs have named React components. Keep native validation, consent, disabled fieldsets, file restrictions, form values, callbacks, keyboard behavior, dialog focus, portal clamping and actual outcome semantics. No provider, payment, message-send or authentication protocol is changed.
 
-See [the complete scan record](audit/2026-12-unified-control-scan.md) and [component inventory](design/foundation/component-inventory.md) for adoption and verification. The historical decisions below explain the rollout sequence; they are not separate current themes.
+See the [component inventory](design/foundation/component-inventory.md) for adoption and verification. The historical decisions below explain the rollout sequence; they are not separate current themes.
 
 ## Historical rollout decisions
 

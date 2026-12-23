@@ -45,3 +45,6 @@ Frontend publication follows the existing GitHub Verify and Amplify release pipe
 
 ## Immutable live alias release
 The customer integration uses the stack-managed `live` alias. `LiveVersion` publishes the immutable code digest already deployed. A subsequent release must update the version-pinned S3 code artifact and `LiveVersion.Properties.CodeSha256` together; for configuration-only releases use a new version logical ID or change its Description to publish a fresh version. Review the change set and keep prior published versions for rollback. The original unqualified route permission is retained for rollback only; the public route remains JWT-protected and the alias permission is restricted to the exact same stage, verb and path. No storage, runtime role, customer pool or scanner changes are included.
+
+## Packaging project retired (23 December 2026)
+The one-off CodeBuild project `wecare-mattercount-release-20261211`, its role and its empty log group were deleted (owner decision; nothing started it after 11 December). They were never part of stack `wecare-mattercount`, which is unchanged. The project definition, buildspec and the 18-blob pinned manifest are kept in `amplify/infra/mattercount-release-buildspec.json`. The released artifact stays in S3 as referenced by the stack.
