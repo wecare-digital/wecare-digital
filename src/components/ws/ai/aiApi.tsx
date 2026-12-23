@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { authFetch } from '../../../api/client';
 import { API_BASE } from '../../../config/constants';
-import { apiErrorMessage } from '../../../lib/wsAiAccess';
-import { classifyHttpError, newIdempotencyKey, type ClassifiedError } from '../../../lib/wsAiExplorer';
+import { apiErrorMessage, classifyHttpError, type ClassifiedError } from '../../../lib/wsAiAccess';
 import Button from '../../ui/Button';
 export type Load<T> = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; data: T };
 /** GET a /ws-ai route. Nothing is cached or persisted: responses live only in component state. */
@@ -49,7 +48,7 @@ export function useToolData<T>(tool: string | null, args: Record<string, unknown
   useEffect(() => {
     if (!tool) return;
     const ctl = new AbortController();
-    const key = newIdempotencyKey();
+    const key = newId();
     void postJson<{ correlationId: string; result?: { data: T; truncated: boolean } }>('/ws-ai/tools/call', { tool, arguments: JSON.parse(argKey) }, { 'Idempotency-Key': key }, ctl.signal)
       .then(r => {
         if (ctl.signal.aborted) return;

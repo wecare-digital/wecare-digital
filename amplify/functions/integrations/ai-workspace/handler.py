@@ -176,6 +176,18 @@ def _budget_view(subject, is_admin):
         out["global"] = {"spentToday": _counter("aiws:budget:all:" + day), "dailyLimit": cfg.get("dailyMicro"),
                          "spentThisMonth": _counter("aiws:budget:month:" + day[:6]), "monthlyLimit": cfg.get("monthlyMicro")}
     return out
+HEALTH_TTL_SECONDS = 90 * 86400
+def _health_record(tool, ok):
+    """Per-tool health on the existing RateLimit table (aiws: prefix grant): one row per tool, so the catalog reads N bounded items
+    instead of scanning the audit log. Best effort; the pipeline ignores a failure here."""
+    now = int(time.time())
+    at = "lastSuccessAt" if ok else "lastErrorAt"
+    cnt = "okCount" if ok else "errorCount"
+    _ddb.Table(RATE).update_item(Key={"id": "aiws:toolhealth:" + tool}, UpdateExpression="ADD %s :one SET %s = :t, lastUpdatedAt = :ttl" % (cnt, at),
+                                 ExpressionAttributeValues={":one": 1, ":t": now, ":ttl": now + HEALTH_TTL_SECONDS})
+def _health_read(tool):
+    item = _ddb.Table(RATE).get_item(Key={"id": "aiws:toolhealth:" + tool}).get("Item")
+    return {k: int(item[k]) for k in ("lastSuccessAt", "lastErrorAt", "okCount", "errorCount") if k in item} if item else None
 def _approvals():
     approvers = lambda: set(x for x in _config("ai.approvers", []) if isinstance(x, str))  # noqa: E731
     return ap.ApprovalService(store.ApprovalStore(_ddb.Table(APPROVALS)), lambda subject: subject in approvers())
@@ -186,7 +198,7 @@ def _pipeline():
         lambda n: _scan(AI_TABLE, n, ("model", "costMicroUsd", "kind", "userId")),
         lambda n: _scan(AUDIT, n, ("timestamp", "action", "userId", "resourceType", "resourceId")), budget_view=_budget_view)
     deps = ex.Deps(rate_ok=_rate_ok, audit=_audit, claim_idempotency=lambda k: _claim("aiidem#", k, 86400),
-                   approvals=_approvals(), env=ENV)
+                   approvals=_approvals(), env=ENV, health_record=_health_record, health_read=_health_read)
     return ex.Pipeline(tools, deps)
 # ---- model gateway wiring ----------------------------------------------------------------------------------
 def _verified():

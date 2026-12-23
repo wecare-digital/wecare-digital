@@ -1,28 +1,21 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import Button from '../../ui/Button';
 import Checkbox from '../../ui/Checkbox';
 import Select from '../../ui/Select';
-import StatusBadge, { type StatusTone } from '../../ui/StatusBadge';
+import StatusBadge from '../../ui/StatusBadge';
 import Table, { type Column } from '../../ui/Table';
 import TextField from '../../ui/TextField';
-import { PAGE_SIZE, firstRowSet, pageSlice, toSafeCsv, type AiTool } from '../../../lib/wsAiAccess';
-import {
-  NO_TOOL_FILTERS, buildFormArguments, buildFormFields, buildHealthIndex, classifyHttpError, distinct, filterTools, maskSensitive, newIdempotencyKey,
-  previewJson, toolHealth, type ClassifiedError, type FormField, type HealthEntry, type HealthState, type ProbeRow, type ProviderLike, type ToolFilters,
-} from '../../../lib/wsAiExplorer';
-import { ErrorNotice, Status, postJson, useLoad, useToolData } from './aiApi';
-import { downloadText } from './download';
+import { NO_TOOL_FILTER, buildFormFields, buildToolArguments, classifyHttpError, distinct, filterTools, healthLabel, type AiTool, type ClassifiedError, type FormField, type ToolFilter } from '../../../lib/wsAiAccess';
+import { ErrorNotice, Status, newId, postJson, useLoad } from './aiApi';
+const AiResult = dynamic(() => import('./AiResult'), { ssr: false });
 interface CallResult { correlationId: string; tool: string; mode: string; status?: string; approval?: { id: string; status: string; expiresAt: number }; result?: { untrusted: boolean; truncated: boolean; injectionSignals: string[]; data: unknown } }
 interface Pending { tool: string; args: Record<string, unknown>; key: string; approvalId: string; expiresAt: number }
-const HEALTH_TONE: Record<HealthState, StatusTone> = { verified: 'success', stale: 'pending', failing: 'failed', unverified: 'neutral', unknown: 'neutral' };
-const cell = (v: unknown) => (typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v ?? ''));
-const resultColumns = (rows: Record<string, unknown>[]): Column<Record<string, unknown>>[] =>
-  Object.keys(rows[0] ?? {}).map(k => ({ key: k, header: k, render: (r: Record<string, unknown>) => cell(r[k]) }));
-export function HealthBadge({ entry }: { entry: HealthEntry | null }) {
-  if (!entry) return <StatusBadge tone="neutral" title="No probe or provider status is recorded for this provider">No health data</StatusBadge>;
-  return <StatusBadge tone={HEALTH_TONE[entry.state]} title={entry.detail || entry.label}>{entry.label}</StatusBadge>;
-}
+const healthTone = (t: AiTool) => (t.healthStatus === 'ok' ? 'success' : t.healthStatus === 'degraded' ? 'failed' : 'neutral');
+const HEALTH_TEXT = { ok: 'Healthy', degraded: 'Last run failed', unknown: 'No run yet' } as const;
+/** Per-tool health comes from the registry's own run counters, not from a probe. It says nothing until the tool has run. */
+const HealthBadge = ({ tool }: { tool: AiTool }) => <StatusBadge tone={healthTone(tool)} title={healthLabel(tool)}>{HEALTH_TEXT[tool.healthStatus ?? 'unknown']}</StatusBadge>;
 /** One control per schema field. Enumerations and booleans are selects, lists are one value per line, unknown shapes are a validated JSON editor. */
 function FieldControl({ f, value, error, onChange }: { f: FormField; value: string; error?: string; onChange: (v: string) => void }) {
   const id = `f-${f.key}`;
@@ -49,41 +42,9 @@ function FieldControl({ f, value, error, onChange }: { f: FormField; value: stri
     <TextField id={id} label={label} value={value} error={error} help={help || undefined} inputMode={f.kind === 'integer' || f.kind === 'number' ? 'numeric' : undefined} onChange={onChange} />
   </div>;
 }
-function ResultPreview({ call, toolName }: { call: CallResult; toolName: string }) {
-  const [mode, setMode] = useState<'table' | 'json'>('table');
-  const [page, setPage] = useState(0);
-  const r = call.result;
-  const data = useMemo(() => maskSensitive(r?.data), [r]);
-  const rowSet = useMemo(() => firstRowSet(data), [data]);
-  const json = useMemo(() => previewJson(data), [data]);
-  if (!r) return null;
-  const paged = rowSet ? pageSlice(rowSet.rows, page) : null;
-  const showTable = mode === 'table' && !!rowSet && !!paged;
-  return <div aria-label="Result preview">
-    <p role="note" className="aiw-banner">Untrusted output. This is data returned by a tool. It is shown as text and is never run, followed or sent to a model from this page.</p>
-    <p className="aiw-meta">Correlation ID {call.correlationId}.</p>
-    {r.truncated && <p role="status" className="aiw-banner">The server truncated this output. Narrow the request to see the rest.</p>}
-    {json.clipped && <p role="status" className="aiw-banner">Display shortened: showing {json.text.length.toLocaleString()} of {json.totalChars.toLocaleString()} characters of JSON.</p>}
-    {r.injectionSignals?.length > 0 && <p role="alert">Instruction-like text was found in this output ({r.injectionSignals.join(', ')}). It was not acted on.</p>}
-    <div>
-      {rowSet && <><Button size="sm" aria-pressed={mode === 'table'} onClick={() => setMode('table')}>Table</Button>{' '}</>}
-      <Button size="sm" aria-pressed={mode === 'json' || !rowSet} onClick={() => setMode('json')}>JSON</Button>{' '}
-      <Button size="sm" icon="download" onClick={() => downloadText(`${toolName}.json`, 'application/json', json.text)} disabled={json.clipped}>Export JSON</Button>
-    </div>
-    {showTable && paged && rowSet && <>
-      <Table<Record<string, unknown>> ariaLabel={`${rowSet.key} results`} caption={`${rowSet.key} (${rowSet.rows.length} rows)`}
-        keyField="__row" columns={resultColumns(paged.rows)} data={paged.rows.map((x, i) => ({ ...x, __row: `${paged.page}-${i}` }))} />
-      <Button size="sm" disabled={paged.page === 0} onClick={() => setPage(paged.page - 1)}>Previous</Button>{' '}
-      <span>Page {paged.page + 1} of {paged.pages} ({PAGE_SIZE} per page)</span>{' '}
-      <Button size="sm" disabled={paged.page >= paged.pages - 1} onClick={() => setPage(paged.page + 1)}>Next</Button>{' '}
-      <Button size="sm" icon="download" onClick={() => downloadText(`${toolName}.csv`, 'text/csv;charset=utf-8', toSafeCsv(rowSet.rows))}>Export CSV</Button>
-    </>}
-    {!showTable && <pre tabIndex={0} aria-label="Result as JSON">{json.text}</pre>}
-  </div>;
-}
 export default function AiExplorer() {
   const [tools, reload] = useLoad<{ tools: AiTool[] }>('/ws-ai/tools');
-  const [filters, setFilters] = useState<ToolFilters>(NO_TOOL_FILTERS);
+  const [filters, setFilters] = useState<ToolFilter>(NO_TOOL_FILTER);
   const [selected, setSelected] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -94,11 +55,6 @@ export default function AiExplorer() {
   const [pending, setPending] = useState<Pending | null>(null);
   const ctl = useRef<AbortController | null>(null);
   const list = useMemo(() => (tools.state === 'ready' ? tools.data.tools : []), [tools]);
-  const canProbe = list.some(t => t.name === 'ws.provider_probes');
-  const [providers] = useLoad<{ result: { data: { providers: ProviderLike[] } } }>('/ws-ai/providers');
-  const [probes] = useToolData<{ probes: ProbeRow[] }>(canProbe ? 'ws.provider_probes' : null);
-  const health = useMemo(() => buildHealthIndex(
-    providers.state === 'ready' ? providers.data.result?.data?.providers ?? [] : [], probes.state === 'ready' ? probes.data.probes ?? [] : []), [providers, probes]);
   const shown = useMemo(() => filterTools(list, filters), [list, filters]);
   const tool = list.find(t => t.name === selected) ?? null;
   const fields = useMemo(() => buildFormFields(tool?.inputSchema), [tool]);
@@ -124,14 +80,14 @@ export default function AiExplorer() {
   }, []);
   const run = useCallback(async () => {
     if (!tool) return;
-    const { args, errors: errs } = buildFormArguments(tool.inputSchema, form);
+    const { args, errors: errs } = buildToolArguments(tool.inputSchema, form);
     setErrors(errs); setFailure(null); setCall(null);
     if (Object.keys(errs).length) return;
     const same = pending && pending.tool === tool.name && JSON.stringify(pending.args) === JSON.stringify(args);
-    await exec(tool, args, same ? pending.key : newIdempotencyKey(), same ? pending.approvalId : undefined);
+    await exec(tool, args, same ? pending.key : newId(), same ? pending.approvalId : undefined);
   }, [tool, form, pending, exec]);
   const open = (name: string) => { setSelected(name); setForm({}); setErrors({}); setCall(null); setFailure(null); setPending(null); };
-  const set = <K extends keyof ToolFilters>(k: K, v: ToolFilters[K]) => setFilters(f => ({ ...f, [k]: v }));
+  const set = <K extends keyof ToolFilter>(k: K, v: ToolFilter[K]) => setFilters(f => ({ ...f, [k]: v }));
   const columns: Column<AiTool>[] = [
     { key: 'name', header: 'Tool', rowHeader: true, render: t => <Button size="sm" variant="secondary" glyph={false} aria-pressed={t.name === selected} onClick={() => open(t.name)}>{t.name}</Button> },
     { key: 'provider', header: 'Provider', render: t => t.provider ?? 'wecare' },
@@ -140,19 +96,19 @@ export default function AiExplorer() {
     { key: 'roles', header: 'Roles', render: t => t.roles.join(', ') },
     { key: 'needsApproval', header: 'Approval / MFA', render: t => [t.needsApproval ? 'Approval' : '', t.needsMfa ? 'MFA' : ''].filter(Boolean).join(' + ') || 'None' },
     { key: 'ratePerMinute', header: 'Rate limit', render: t => `${t.ratePerMinute ?? 30}/min` },
-    { key: 'health', header: 'Health', render: t => <HealthBadge entry={toolHealth(t, health)} /> },
+    { key: 'health', header: 'Health', render: t => <HealthBadge tool={t} /> },
   ];
   return <Status load={tools} retry={reload}>
     <section aria-label="Tool catalog">
-      <p>{shown.length} of {list.length} tools. Health comes from recorded provider probes only; a tool without a probe shows no health data.</p>
+      <p role="status">{shown.length} of {list.length} tools shown. Health is each tool’s own last-run record; a tool that has never run shows no health.</p>
       <div className="aiw-filters">
         <TextField label="Search tools" value={filters.query} onChange={v => set('query', v)} />
         <Select label="Provider" value={filters.provider} options={[{ value: '', label: 'All providers' }, ...distinct(list.map(t => t.provider ?? 'wecare')).map(v => ({ value: v, label: v }))]} onChange={v => set('provider', v)} />
         <Select label="Risk" value={filters.risk} options={[{ value: '', label: 'All risks' }, ...distinct(list.map(t => t.risk)).map(v => ({ value: v, label: v }))]} onChange={v => set('risk', v)} />
-        <Select label="Access" value={filters.access} options={[{ value: 'all', label: 'Read and write' }, { value: 'read', label: 'Read only' }, { value: 'write', label: 'Writes data' }]} onChange={v => set('access', v as ToolFilters['access'])} />
-        <label className="aiw-check"><Checkbox checked={filters.approval} onChange={e => set('approval', e.target.checked)} /> Needs approval</label>
-        <label className="aiw-check"><Checkbox checked={filters.mfa} onChange={e => set('mfa', e.target.checked)} /> Needs MFA</label>
-        <Button size="sm" onClick={() => setFilters(NO_TOOL_FILTERS)}>Clear filters</Button>
+        <Select label="Access" value={filters.classification} options={[{ value: '', label: 'Read and write' }, { value: 'read', label: 'Read only' }, { value: 'write', label: 'Writes data' }]} onChange={v => set('classification', v)} />
+        <label className="aiw-check"><Checkbox checked={!!filters.approval} onChange={e => set('approval', e.target.checked)} /> Needs approval</label>
+        <label className="aiw-check"><Checkbox checked={!!filters.mfa} onChange={e => set('mfa', e.target.checked)} /> Needs MFA</label>
+        <Button size="sm" onClick={() => setFilters(NO_TOOL_FILTER)}>Clear filters</Button>
       </div>
       {list.length === 0 && <p role="status">No tools are available to your role.</p>}
       <Table<AiTool> ariaLabel="Tool catalog" caption="Tool catalog" keyField="name" columns={columns} data={shown} emptyMessage={list.length ? 'No tools match these filters.' : 'No tools are available to your role.'} />
@@ -164,7 +120,12 @@ export default function AiExplorer() {
         <p>{tool.permission}</p>
         <p className="aiw-meta">Roles: {tool.roles.join(', ')} · Risk: {tool.risk} · {tool.readOnly === false ? 'Changes data' : 'Read only'} · {tool.needsApproval ? 'Needs approval by another administrator' : 'No approval needed'} · {tool.needsMfa ? 'Needs MFA sign-in' : 'No MFA needed'} · {tool.aiSelectable ? 'A model may select this tool' : 'Not available to AI models'}</p>
         <p className="aiw-meta">Provider {tool.provider ?? 'wecare'} v{tool.version ?? '1.0.0'} · Data: {tool.sensitivity ?? 'internal'} · Cost: {tool.costClass ?? 'free'} · Limit {tool.ratePerMinute ?? 30}/min · Timeout {tool.timeoutSeconds ?? 10}s{tool.needsApproval ? ' · Each run needs its own approval' : ''}</p>
-        <p className="aiw-meta">Health: <HealthBadge entry={toolHealth(tool, health)} /></p>
+        <p className="aiw-meta">Health: <HealthBadge tool={tool} />{tool.credentialLocator ? ` · Credential: ${tool.credentialLocator} (name only)` : ''}{tool.classification ? ` · ${tool.classification === 'read' ? 'Read' : 'Write'}` : ''}{tool.tenantScoped ? ' · Tenant scoped' : ''}</p>
+        {tool.requiredPermissions && tool.requiredPermissions.length > 0 && <p className="aiw-meta">Required: {tool.requiredPermissions.join(' · ')}</p>}
+        <details><summary>Schemas</summary>
+          <pre tabIndex={0} aria-label="Input schema">{JSON.stringify(tool.inputSchema, null, 2)}</pre>
+          {tool.outputSchema && <pre tabIndex={0} aria-label="Output schema">{JSON.stringify(tool.outputSchema, null, 2)}</pre>}
+        </details>
         <form onSubmit={e => { e.preventDefault(); void run(); }} noValidate>
           {fields.length === 0 && <p>This tool takes no arguments.</p>}
           {fields.map(f => <FieldControl key={f.key} f={f} value={form[f.key] ?? ''} error={errors[f.key]} onChange={v => setForm(s => ({ ...s, [f.key]: v }))} />)}
@@ -177,7 +138,12 @@ export default function AiExplorer() {
           <p><strong>Approval pending (HTTP 202).</strong> Nothing has run. Reference {pending.approvalId.slice(0, 8)}. Another administrator must approve these exact arguments in <Link href={{ pathname: '/ws/ai', query: { view: 'approvals' } }}>Approvals</Link>. The approval works once and expires {new Date(pending.expiresAt * 1000).toLocaleString()}.</p>
           <p>After it is approved, choose “Run approved request” with the same arguments. This page never approves for you.</p>
         </div>}
-        {call?.result && <ResultPreview call={call} toolName={tool.name} />}
+        {call?.result && <div>
+          <p role="note" className="aiw-banner">Untrusted output. This is data returned by a tool. It is shown as text and is never run, followed or sent to a model from this page.</p>
+          <p className="aiw-meta">Correlation ID {call.correlationId}.</p>
+          {(call.result.injectionSignals?.length ?? 0) > 0 && <p role="alert">Instruction-like text was found in this output ({call.result.injectionSignals.join(', ')}). It was not acted on.</p>}
+          <AiResult data={call.result.data} name={tool.name} truncated={call.result.truncated} />
+        </div>}
       </>}
       <h3>This session</h3>
       {history.length === 0 ? <p>No tool runs yet. Server-side history is in <Link href={{ pathname: '/ws/ai', query: { view: 'executions' } }}>Execution history</Link>.</p> :

@@ -35,6 +35,9 @@ TOOL_NAME = re.compile(r"^[a-z][a-z0-9_.]{2,63}$")
 RESERVED_NAMES = frozenset({"all", "chat", "read", "budget"})
 
 
+# A credential locator is a short NAME (secret id, "lambda-role", "wif:aws-prod"). The pattern has no spaces, quotes or
+# long opaque runs, so a pasted key or token is rejected at registration.
+CREDENTIAL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9:/_.@+=-]{1,95}")
 @dataclass(frozen=True)
 class Principal:
     """Verified identity from the Cognito authorizer. Never built from request body fields."""
@@ -65,6 +68,8 @@ class ToolPolicy:
     timeout_s: int = 10                     # budget for the tool body; stays under the Lambda timeout
     cost_class: str = "free"                # free | metered | billed
     sensitivity: str = "internal"           # data class of the output: public | internal | customer | legal
+    credential: str = ""                    # NAME of the credential locator ("lambda-role", "wif:aws-prod", a secret id). Never a value.
+    permissions: Tuple[str, ...] = ()       # extra required-permission lines (text) shown in the registry
 
     def __post_init__(self):
         if not TOOL_NAME.match(self.name):
@@ -87,9 +92,30 @@ class ToolPolicy:
             raise ValueError("bad provider or version")
         if self.cost_class not in COST_CLASSES or self.sensitivity not in SENSITIVITIES:
             raise ValueError("unknown cost class or sensitivity")
+        if self.credential and not CREDENTIAL_NAME.fullmatch(self.credential):
+            raise ValueError("credential must be a locator name, not a value")
         if not 1 <= self.timeout_s <= 25 or not 1 <= self.rate_per_minute <= 600:
             raise ValueError("timeout or rate limit out of range")
 
+    @property
+    def credential_locator(self) -> str:
+        """Where the credential comes from, by name. Default: Google-family providers use the WIF provider, all others the Lambda role."""
+        if self.credential:
+            return self.credential
+        return "wif:aws-prod" if self.provider.startswith("google") else "lambda-role"
+    @property
+    def required_permissions(self) -> list:
+        out = ["role:" + "|".join(sorted(self.roles))]
+        if self.mfa_needed:
+            out.append("mfa")
+        if self.approval_needed:
+            out.append("approval:second-person")
+        if self.tenant_scoped:
+            out.append("tenant-scope")
+        out.extend(self.permissions)
+        if self.permission or self.description:
+            out.append(self.permission or self.description)
+        return out
     @property
     def mfa_needed(self) -> bool:
         return self.risk != READ if self.requires_mfa is None else self.requires_mfa
@@ -156,4 +182,6 @@ def explain(policy: ToolPolicy) -> Dict[str, Any]:
         "provider": policy.provider, "version": policy.version, "readOnly": policy.read_only,
         "timeoutSeconds": policy.timeout_s, "ratePerMinute": policy.rate_per_minute, "costClass": policy.cost_class,
         "idempotencyRequired": policy.idempotency_required, "sensitivity": policy.sensitivity, "audited": True,
+        "id": policy.name, "classification": "read" if policy.read_only else "write", "credentialLocator": policy.credential_locator,
+        "requiredPermissions": policy.required_permissions,
     }

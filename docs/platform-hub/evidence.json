@@ -1,15 +1,5 @@
 [
  {
-  "at": 1798057210,
-  "detail": "API key accepted",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "amadeus",
-  "stage": "authenticated"
- },
- {
   "at": 1798057038,
   "detail": "ok",
   "kind": "live",
@@ -256,46 +246,6 @@
   "ok": true,
   "path": "operator",
   "probe": "",
-  "service": "meta-ads",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "permissions",
-  "service": "meta-ads",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "system-user token accepted",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "meta-ads",
-  "stage": "authenticated"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "ad_accounts",
-  "service": "meta-ads",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
   "service": "google-maps",
   "stage": "configured"
  },
@@ -506,76 +456,6 @@
   "ok": true,
   "path": "operator",
   "probe": "",
-  "service": "meta-devtools",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "permissions",
-  "service": "meta-devtools",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "SYSTEM_USER, expires=never, 33 scopes",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "meta-devtools",
-  "stage": "authenticated"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "whatsapp-business",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "phone_numbers",
-  "service": "whatsapp-business",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "2 WABA, numbers CONNECTED/GREEN,CONNECTED/GREEN",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "whatsapp-business",
-  "stage": "authenticated"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "templates_read",
-  "service": "whatsapp-business",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
   "service": "sinch",
   "stage": "configured"
  },
@@ -751,6 +631,16 @@
  },
  {
   "at": 1798057210,
+  "detail": "API key accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "amadeus",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057210,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -767,6 +657,416 @@
   "path": "operator",
   "probe": "reference_airlines",
   "service": "amadeus",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058402,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-ads",
+  "stage": "configured"
+ },
+ {
+  "at": 1798058402,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "permissions",
+  "service": "meta-ads",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058402,
+  "detail": "system-user token accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-ads",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058402,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "ad_accounts",
+  "service": "meta-ads",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058402,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "business_assets",
+  "service": "meta-ads",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058402,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "campaigns_read",
+  "service": "meta-ads",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058402,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "insights_read",
+  "service": "meta-ads",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058402,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "ctwa_read",
+  "service": "meta-ads",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058417,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-devtools",
+  "stage": "configured"
+ },
+ {
+  "at": 1798058417,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "permissions",
+  "service": "meta-devtools",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058417,
+  "detail": "SYSTEM_USER, expires=never, 33 scopes",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-devtools",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058417,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "businesses",
+  "service": "meta-devtools",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058417,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "business_assets",
+  "service": "meta-devtools",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058441,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "whatsapp-business",
+  "stage": "configured"
+ },
+ {
+  "at": 1798058441,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "phone_numbers",
+  "service": "whatsapp-business",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058441,
+  "detail": "2 WABA, numbers CONNECTED/GREEN,CONNECTED/GREEN",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "whatsapp-business",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058441,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "templates_read",
+  "service": "whatsapp-business",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058441,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "flows_read",
+  "service": "whatsapp-business",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058441,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "waba_health",
+  "service": "whatsapp-business",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058441,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "calling_settings",
+  "service": "whatsapp-business",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058460,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "facebook-pages",
+  "stage": "configured"
+ },
+ {
+  "at": 1798058460,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "pages_listed",
+  "service": "facebook-pages",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058460,
+  "detail": "1 owned_pages listed",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "facebook-pages",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058460,
+  "detail": "Meta denied or failed the request (HTTP 400, code 10): (#10) This endpoint requires the 'pages_read_engagement' permission or the 'Page Public Content Access' f",
+  "kind": "live",
+  "ok": false,
+  "path": "operator",
+  "probe": "page_info",
+  "service": "facebook-pages",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058460,
+  "detail": "Meta denied or failed the request (HTTP 400, code 10): (#10) This endpoint requires the 'pages_read_engagement' permission or the 'Page Public Content Access' f",
+  "kind": "live",
+  "ok": false,
+  "path": "operator",
+  "probe": "page_posts",
+  "service": "facebook-pages",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058468,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "instagram",
+  "stage": "configured"
+ },
+ {
+  "at": 1798058468,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "accounts_listed",
+  "service": "instagram",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058468,
+  "detail": "1 owned_instagram_accounts listed",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "instagram",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058468,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "account_read",
+  "service": "instagram",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058468,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "media_read",
+  "service": "instagram",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058468,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "insights_read",
+  "service": "instagram",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058478,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-catalogs",
+  "stage": "configured"
+ },
+ {
+  "at": 1798058478,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "catalogs_listed",
+  "service": "meta-catalogs",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058478,
+  "detail": "1 owned_product_catalogs listed",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-catalogs",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058478,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "feeds_read",
+  "service": "meta-catalogs",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058478,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "diagnostics_read",
+  "service": "meta-catalogs",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058488,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-pixel-capi",
+  "stage": "configured"
+ },
+ {
+  "at": 1798058488,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "pixels_listed",
+  "service": "meta-pixel-capi",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058488,
+  "detail": "7 owned_pixels listed",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-pixel-capi",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058488,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "pixel_stats",
+  "service": "meta-pixel-capi",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058488,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "pixel_diagnostics",
+  "service": "meta-pixel-capi",
   "stage": "tested"
  }
 ]

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import {
   buildToolArguments, canOpenAiWorkspace, canUseAiChat, providerStatusLabel, formatMicroUsd, approvalStatusLabel, firstSelectable, REQUEST_ID, WS_AI_VIEWS, apiErrorMessage, firstRowSet, pageSlice, resolveWsAiView, safeCsvCell, toSafeCsv, apiUnavailableMessage, nextPollDelay, applyChatStatus, CHAT_POLL_MIN_MS, CHAT_POLL_MAX_MS,
+  filterTools, NO_TOOL_FILTER, healthLabel, filterExecutions, toJsonExport, treeEntries, probeLabel, approvalRoute, isPrimitiveArray, TREE_MAX_CHILDREN,
 } from '../src/lib/wsAiAccess.ts';
 
 // Views fall back to the Explorer; unknown values never select a hidden view.
@@ -56,14 +57,46 @@ assert.equal(applyChatStatus('He', { done: false, status: 'running', delta: 'llo
 assert.equal(applyChatStatus('Hel', { done: true, status: 'completed', delta: '', text: 'Hello' }), 'Hello');
 assert.equal(applyChatStatus('Hel', { done: true, status: 'failed', delta: 'lo' }), 'Hello');
 assert.equal(applyChatStatus('Hel', { done: true, status: 'cancelled', delta: '', text: 'Hel' }), 'Hel');
+// Registry metadata: filters, health text, arrays of primitives, exports, bounded tree.
+const T = (name, provider, risk, extra = {}) => ({ name, provider, risk, roles: [], permission: `perm ${name}`, needsApproval: risk !== 'read', needsMfa: false, aiSelectable: false, tenantScoped: false, inputSchema: { type: 'object', properties: {} }, ...extra });
+const cat = [T('a.read', 'aws', 'read'), T('g.read', 'google', 'read'), T('g.write', 'google', 'write', { classification: 'write' }), T('old.tool', undefined, 'read')];
+assert.deepEqual(filterTools(cat, { ...NO_TOOL_FILTER, provider: 'google' }).map(t => t.name), ['g.read', 'g.write']);
+assert.deepEqual(filterTools(cat, { ...NO_TOOL_FILTER, classification: 'write' }).map(t => t.name), ['g.write']);
+assert.deepEqual(filterTools(cat, { ...NO_TOOL_FILTER, risk: 'read', provider: 'wecare' }).map(t => t.name), ['old.tool']);
+assert.deepEqual(filterTools(cat, { ...NO_TOOL_FILTER, query: ' PERM G.' }).map(t => t.name), ['g.read', 'g.write']);
+assert.match(healthLabel({ healthStatus: 'unknown', lastSuccessAt: null }), /No recorded run/);
+assert.match(healthLabel({ healthStatus: 'degraded', lastSuccessAt: null }), /never succeeded/);
+assert.match(healthLabel({ healthStatus: 'ok', lastSuccessAt: 1800000000 }), /succeeded/);
+assert.deepEqual(approvalRoute({ needsApproval: true }), { view: 'approvals' });
+assert.equal(approvalRoute({ needsApproval: false }), null);
+const arr = { type: 'object', properties: { ids: { type: 'array', items: { type: 'integer', minimum: 1 }, maxItems: 3 }, tags: { type: 'array', items: { type: 'string', enum: ['x', 'y'] } }, o: { type: 'array', items: { type: 'object' } } } };
+assert.ok(isPrimitiveArray(arr.properties.ids) && !isPrimitiveArray(arr.properties.o));
+assert.deepEqual(buildToolArguments(arr, { ids: '1, 2\n3' }), { args: { ids: [1, 2, 3] }, errors: {} });
+assert.equal(buildToolArguments(arr, { ids: '1,2,3,4' }).errors.ids, 'At most 3 values');
+assert.equal(buildToolArguments(arr, { ids: '1,0' }).errors.ids, 'At least 1');
+assert.equal(buildToolArguments(arr, { tags: 'x,z' }).errors.tags, 'Choose an allowed value');
+assert.ok(buildToolArguments(arr, { o: 'a' }).errors.o);
+assert.equal(buildToolArguments({ type: 'object', properties: { s: { type: 'string', maxLength: 3 } } }, { s: 'abcd' }).errors.s, 'At most 3 characters');
+const ex = [{ tool: 'a.read', outcome: 'ok', decision: 'allowed', risk: 'read', correlationId: 'c1' }, { tool: 'g.write', outcome: 'not_run', decision: 'denied', risk: 'write', correlationId: 'c2' }];
+assert.equal(filterExecutions(ex, { query: '', outcome: 'ok', decision: '', risk: '' }).length, 1);
+assert.equal(filterExecutions(ex, { query: 'C2', outcome: '', decision: 'denied', risk: 'write' }).length, 1);
+assert.equal(filterExecutions(ex, { query: 'zz', outcome: '', decision: '', risk: '' }).length, 0);
+assert.deepEqual(JSON.parse(toJsonExport({ a: [1] })), { a: [1] });
+assert.ok(toJsonExport({ s: 'x'.repeat(100) }, 20).length === 20);
+assert.equal(treeEntries(Array.from({ length: 500 }, (_, i) => i)).length, TREE_MAX_CHILDREN);
+assert.deepEqual(treeEntries(5), []);
+assert.equal(probeLabel({ provider: 'p', ok: true, fresh: false, at: 1, ageSeconds: 9 }), 'Passed, but stale');
+assert.equal(probeLabel({ provider: 'p', ok: false, fresh: true, at: 1, ageSeconds: 9 }), 'Failed');
+assert.ok(WS_AI_VIEWS.some(v => v.id === 'health'));
 // Contracts on the shell and page.
 const ws = readFileSync('src/components/ws/WsShell.tsx', 'utf8');
 assert.ok(ws.includes("id: 'ai', label: 'AI', href: '/ws/ai'"));
 assert.equal((ws.match(/\{ id: '/g) || []).length >= 8, true);
 const page = readFileSync('src/pages/ws/ai.tsx', 'utf8');
 assert.ok(page.includes('noindex') && page.includes('canOpenAiWorkspace'));
-const ui = ['AiWorkspace', 'AiExplorer', 'AiOps'].map(n => readFileSync(`src/components/ws/ai/${n}.tsx`, 'utf8')).join('\n');
-const ui2 = ['AiChat', 'AiApprovals', 'aiApi'].map(n => readFileSync(`src/components/ws/ai/${n}.tsx`, 'utf8')).join('\n') + ui + readFileSync('src/components/ws/ai/download.ts', 'utf8');
+const UI_FILES = ['AiWorkspace', 'AiExplorer', 'AiUsage', 'AiResult', 'AiExecutions', 'AiHealth'];
+const ui = UI_FILES.map(n => readFileSync(`src/components/ws/ai/${n}.tsx`, 'utf8')).join('\n');
+const ui2 = ['AiChat', 'AiApprovals', 'aiApi'].map(n => readFileSync(`src/components/ws/ai/${n}.tsx`, 'utf8')).join('\n') + ui;
 assert.ok(!/localStorage|sessionStorage|caches\.|indexedDB/.test(ui2), 'chat text and tool results are never persisted client-side');
 assert.ok(/cache: 'no-store'/.test(readFileSync('src/components/ws/ai/aiApi.tsx', 'utf8')), 'API reads and writes opt out of HTTP caching');
 assert.ok(!/dangerouslySetInnerHTML|innerHTML/.test(ui2), 'model output is rendered as text only');
@@ -76,8 +109,8 @@ assert.ok(/role="alert"/.test(ui) && /role="status"/.test(ui) && /AbortControlle
 const chatSrc = readFileSync('src/components/ws/ai/AiChat.tsx', 'utf8');
 assert.ok(/\/ws-ai\/chat\/status\?requestId=/.test(chatSrc) && /nextPollDelay/.test(chatSrc) && /CHAT_POLL_GIVE_UP_MS/.test(chatSrc), 'chat polls the status route with back-off and a give-up limit');
 assert.ok(/\/ws-ai\/chat\/cancel/.test(chatSrc) && !/ctl\.abort\(\);\s*await postJson\('\/ws-ai\/chat\/cancel/.test(chatSrc), 'cancel asks the server and keeps polling for the settled result');
-// ---- MCP Explorer: schema-driven form, filters, health, errors, exports (src/lib/wsAiExplorer.ts) ----
-const X = await import('../src/lib/wsAiExplorer.ts');
+// ---- MCP Explorer: schema-driven form, filters, error states, masking, exports, usage (all in src/lib/wsAiAccess.ts) ----
+const X = await import('../src/lib/wsAiAccess.ts');
 const kinds = Object.fromEntries(X.buildFormFields({ type: 'object', required: ['a'], properties: {
   a: { type: 'string' }, b: { type: 'string', enum: ['x', 'y'] }, c: { type: 'integer' }, d: { type: 'number' }, e: { type: 'boolean' },
   f: { type: 'array', items: { type: 'string' } }, g: { type: 'object' }, h: { type: 'array', items: { type: 'object' } }, i: {}, j: { type: ['string', 'null'] }, k: { type: 'integer', enum: [1, 2] } } }).map(f => [f.key, f.kind]));
@@ -89,41 +122,25 @@ const S = { type: 'object', required: ['name'], properties: {
   on: { type: 'boolean' }, mode: { type: 'string', enum: ['a', 'b'] }, lvl: { type: 'integer', enum: [1, 2] },
   ids: { type: 'array', minItems: 1, maxItems: 3, uniqueItems: true, items: { type: 'integer', minimum: 1 } }, tags: { type: 'array', items: { type: 'string', maxLength: 3 } },
   obj: { type: 'object' }, list: { type: 'array' }, any: {} } };
-const ok = X.buildFormArguments(S, { name: 'abc', n: '3', r: '0.5', on: 'false', mode: 'b', lvl: '2', ids: '1\n2\r\n', tags: 'a\n\nb', obj: '{"k":1}', list: '[1,2]', any: '"s"' });
+const ok = X.buildToolArguments(S, { name: 'abc', n: '3', r: '0.5', on: 'false', mode: 'b', lvl: '2', ids: '1\n2\r\n', tags: 'a\n\nb', obj: '{"k":1}', list: '[1,2]', any: '"s"' });
 assert.deepEqual(ok, { args: { name: 'abc', n: 3, r: 0.5, on: false, mode: 'b', lvl: 2, ids: [1, 2], tags: ['a', 'b'], obj: { k: 1 }, list: [1, 2], any: 's' }, errors: {} });
-assert.deepEqual(X.buildFormArguments(S, { name: 'abc' }).args, { name: 'abc' }, 'empty optional fields are omitted');
-assert.equal(X.buildFormArguments(S, {}).errors.name, 'Required');
-const bad = (raw) => X.buildFormArguments(S, { name: 'abc', ...raw }).errors;
+assert.deepEqual(X.buildToolArguments(S, { name: 'abc' }).args, { name: 'abc' }, 'empty optional fields are omitted');
+assert.equal(X.buildToolArguments(S, {}).errors.name, 'Required');
+const bad = (raw) => X.buildToolArguments(S, { name: 'abc', ...raw }).errors;
 for (const [raw, key] of [[{ name: 'A' }, 'name'], [{ name: 'abcdef' }, 'name'], [{ name: 'ab1' }, 'name'], [{ n: '1.5' }, 'n'], [{ n: '0' }, 'n'], [{ n: '10' }, 'n'], [{ r: '-1' }, 'r'], [{ on: 'yes' }, 'on'],
   [{ mode: 'z' }, 'mode'], [{ lvl: '3' }, 'lvl'], [{ ids: '1\n2\n3\n4' }, 'ids'], [{ ids: '1\nx' }, 'ids'], [{ ids: '0' }, 'ids'], [{ ids: '1\n1' }, 'ids'], [{ tags: 'long1' }, 'tags'],
   [{ obj: '[1]' }, 'obj'], [{ obj: '{bad' }, 'obj'], [{ list: '{}' }, 'list'], [{ any: '{' }, 'any'], [{ any: '"' + 'x'.repeat(X.MAX_JSON_FIELD_CHARS) + '"' }, 'any']]) assert.ok(bad(raw)[key], JSON.stringify(raw).slice(0, 60));
-assert.match(bad({ ids: '1\nx' }).ids, /^Line 2/);
-assert.deepEqual(X.buildFormArguments({ type: 'object', properties: { p: { type: 'string', pattern: '(' } } }, { p: 'z' }).args, { p: 'z' }, 'an unusable pattern is left to the server');
-const k1 = X.newIdempotencyKey(), k2 = X.newIdempotencyKey();
-assert.ok(REQUEST_ID.test(k1) && k1 !== k2, 'Idempotency-Key is unique and passes the API key format');
-const T = (name, o = {}) => ({ name, risk: 'read', roles: ['Admin'], permission: 'does ' + name, needsApproval: false, needsMfa: false, ...o });
-const tl = [T('ws.a', { provider: 'aws', readOnly: true }), T('ws.b', { provider: 'aws-secrets', needsMfa: true, risk: 'high' }), T('ws.c', { readOnly: false, needsApproval: true, risk: 'high' })];
-const nf = X.NO_TOOL_FILTERS;
-assert.equal(X.filterTools(tl, nf).length, 3);
-assert.deepEqual(X.filterTools(tl, { ...nf, query: 'WS.B' }).map(t => t.name), ['ws.b']);
-assert.deepEqual(X.filterTools(tl, { ...nf, provider: 'aws' }).map(t => t.name), ['ws.a']);
-assert.deepEqual(X.filterTools(tl, { ...nf, provider: 'wecare' }).map(t => t.name), ['ws.c']);
-assert.deepEqual(X.filterTools(tl, { ...nf, risk: 'high' }).map(t => t.name), ['ws.b', 'ws.c']);
-assert.deepEqual(X.filterTools(tl, { ...nf, access: 'write' }).map(t => t.name), ['ws.c']);
-assert.deepEqual(X.filterTools(tl, { ...nf, access: 'read' }).map(t => t.name), ['ws.a', 'ws.b']);
-assert.deepEqual(X.filterTools(tl, { ...nf, approval: true }).map(t => t.name), ['ws.c']);
-assert.deepEqual(X.filterTools(tl, { ...nf, mfa: true, risk: 'high' }).map(t => t.name), ['ws.b']);
-assert.deepEqual(X.distinct(['b', 'a', 'b', '', undefined, null]), ['a', 'b']);
-// Health: only a recorded passing probe reads as healthy; a credential or stale probe never does.
-const hx = X.buildHealthIndex([{ id: 'p1', status: 'connected' }, { id: 'p2', status: 'configured' }, { id: 'p3', status: 'failing' }, { id: 'p4', status: 'weird' }],
-  [{ provider: 'p5', ok: true, at: 5, fresh: true, latencyMs: 90 }, { provider: 'p1', ok: true, at: 1, fresh: false }, { provider: 'p6', ok: false, at: 1, fresh: true }]);
-assert.deepEqual(['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map(i => hx[i].state), ['stale', 'unverified', 'failing', 'unverified', 'verified', 'failing']);
-assert.equal(X.toolHealth({ provider: 'p5' }, hx).latencyMs, 90);
-assert.equal(X.toolHealth({ provider: 'nope' }, hx), null);
-assert.equal(X.toolHealth({}, hx), null);
-// Error states: 401 / 403 / 429 / 503 read differently and never claim a change happened.
+assert.deepEqual(X.buildToolArguments({ type: 'object', properties: { p: { type: 'string', pattern: '(' } } }, { p: 'z' }).args, { p: 'z' }, 'an unusable pattern is left to the server');
+const T2 = (name, o = {}) => ({ name, risk: 'read', roles: ['Admin'], permission: 'does ' + name, needsApproval: false, needsMfa: false, ...o });
+const tl = [T2('ws.a', { provider: 'aws', readOnly: true }), T2('ws.b', { provider: 'aws-secrets', needsMfa: true, risk: 'high' }), T2('ws.c', { readOnly: false, needsApproval: true, risk: 'high' })];
+const nf = NO_TOOL_FILTER;
+assert.deepEqual(filterTools(tl, { ...nf, approval: true }).map(t => t.name), ['ws.c']);
+assert.deepEqual(filterTools(tl, { ...nf, mfa: true, risk: 'high' }).map(t => t.name), ['ws.b']);
+assert.deepEqual(filterTools(tl, { ...nf, classification: 'read' }).map(t => t.name), ['ws.a']);
+assert.deepEqual(X.distinct(['b', 'a', 'b', '', undefined]), ['a', 'b']);
+// Error states: 401 / 403 / 429 / 503 read differently, reuse apiUnavailableMessage, and never claim a change happened.
 const ce = (s, c, m) => X.classifyHttpError(s, c, m);
-assert.equal(ce(401).kind, 'session_expired'); assert.equal(ce(401, 'step_up_required').kind, 'step_up');
+assert.equal(ce(401).kind, 'session_expired'); assert.equal(ce(401).text, apiUnavailableMessage(401)); assert.equal(ce(401, 'step_up_required').kind, 'step_up');
 assert.equal(ce(403).kind, 'forbidden'); assert.equal(ce(403, 'mfa_required').kind, 'mfa');
 assert.equal(ce(429, 'rate_limited').kind, 'rate_limited'); assert.equal(ce(429).retryable, true);
 const e503 = ce(503, 'store_unavailable', 'Workspace storage could not be read (AccessDeniedException).');
@@ -136,27 +153,18 @@ const masked = X.maskSensitive({ id: 1, apiKey: 'k', nested: { password: 'p', to
 assert.equal(masked.apiKey, X.HIDDEN); assert.equal(masked.nested.password, X.HIDDEN); assert.equal(masked.nested.token, ''); assert.equal(masked.nested.list[0].client_secret, X.HIDDEN);
 assert.ok(!/abcdefghijklmnop|AKIAABCDEFGHIJKLMNOP/.test(masked.note) && masked.id === 1);
 assert.equal(X.scrubText('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sig'), X.HIDDEN);
-const pv = X.previewJson({ a: 'x'.repeat(50) }, 20);
-assert.equal(pv.clipped, true); assert.equal(pv.text.length, 20); assert.ok(pv.totalChars > 20);
-assert.equal(X.previewJson({ a: 1 }).clipped, false); assert.equal(X.previewJson(undefined).text, 'null');
-// History filters and export: allow-listed columns only, formula-safe, built from rows already in memory.
-const ex = [
+// Execution export: allow-listed columns only, secret-looking values scrubbed, formula-safe.
+const exr = [
   { at: '2026-12-24T10:00:00Z', tool: 'ws.a', mode: 'direct', decision: 'allowed', outcome: 'ok', risk: 'read', correlationId: 'c-1', costMicroUsd: 5, argsSha256: 'h', token: 'AKIAABCDEFGHIJKLMNOP', secret: 's' },
   { at: '2026-12-24T11:00:00Z', tool: '=cmd()', mode: 'chat', decision: 'denied', outcome: 'error', risk: 'high', correlationId: 'c-2' },
   { at: '2026-12-24T12:00:00Z', tool: 'ws.c', mode: 'direct', decision: 'allowed', outcome: 'ok', risk: 'high', correlationId: 'c-3', detail: 'Bearer abcdefghijklmnop' }];
-const xf = X.NO_EXEC_FILTERS;
-assert.equal(X.filterExecutions(ex, xf).length, 3);
-assert.deepEqual(X.filterExecutions(ex, { ...xf, outcome: 'ok' }).map(r => r.correlationId), ['c-1', 'c-3']);
-assert.deepEqual(X.filterExecutions(ex, { ...xf, decision: 'denied' }).map(r => r.correlationId), ['c-2']);
-assert.deepEqual(X.filterExecutions(ex, { ...xf, risk: 'high', mode: 'direct' }).map(r => r.correlationId), ['c-3']);
-assert.deepEqual(X.filterExecutions(ex, { ...xf, query: 'C-2' }).map(r => r.correlationId), ['c-2']);
-const json = JSON.parse(X.executionsToJson(ex));
-assert.equal(json.length, 3); assert.deepEqual(Object.keys(json[0]), [...X.EXPORT_COLUMNS]);
-const blob = X.executionsToJson(ex) + X.executionsToCsv(ex);
+const clean = X.cleanExecutionRows(exr);
+assert.equal(clean.length, 3); assert.deepEqual(Object.keys(clean[0]), [...X.EXPORT_COLUMNS]);
+const blob = toJsonExport(clean) + toSafeCsv(clean);
 assert.ok(!/argsSha256|AKIA|secret|abcdefghijklmnop|detail/.test(blob), 'no extra fields or secret-looking values reach an export');
-const csv = X.executionsToCsv(ex).split('\r\n');
+const csv = toSafeCsv(clean).split('\r\n');
 assert.equal(csv.length, 4); assert.equal(csv[0], '"at","tool","mode","decision","outcome","risk","costMicroUsd","correlationId"');
-assert.ok(csv[2].includes(`"'=cmd()"`), 'formula guard in CSV'); assert.equal(X.executionsToCsv([]).split('\r\n').length, 1);
+assert.ok(csv[2].includes(`"'=cmd()"`), 'formula guard in CSV');
 // Usage and budget panels.
 const un = X.normalizeUsage({ sampled: 3, scope: 'all', byModel: { m1: { calls: 2, costMicroUsd: 10 }, m2: { calls: 1, costMicroUsd: 90 } } });
 assert.deepEqual([un.rows.map(r => r.model), un.sampled, un.scope, un.totalCostMicroUsd], [['m2', 'm1'], 3, 'all users', 100]);
@@ -166,10 +174,14 @@ assert.equal(X.budgetState(150, 100).percent, 150);
 const bn = X.normalizeBudget({ own: { spentToday: 5, dailyLimit: 10 }, global: { spentToday: 1, dailyLimit: null, spentThisMonth: 9, monthlyLimit: 9 } });
 assert.deepEqual(bn.map(b => [b.id, b.state]), [['own-day', 'ok'], ['global-day', 'no_limit'], ['global-month', 'over']]);
 assert.deepEqual(X.normalizeBudget({ available: false }), []);
-// Explorer contracts: shared UI primitives only, one Idempotency-Key per run, 202 never auto-approved, results never persisted.
+// One implementation per feature, and the Explorer contracts: shared UI primitives, 202 never auto-approved, results masked and never persisted.
 const expl = readFileSync('src/components/ws/ai/AiExplorer.tsx', 'utf8');
+const res = readFileSync('src/components/ws/ai/AiResult.tsx', 'utf8');
 assert.ok(!/<table|<button/.test(ui2), 'shared Table and Button only');
 assert.ok(/status === 202/.test(expl) && /view: 'approvals'/.test(expl) && !/approvals\/decide/.test(expl), '202 shows the pending state and links to Approvals; the Explorer never decides');
-assert.ok(/'Idempotency-Key'/.test(expl) && /newIdempotencyKey/.test(expl));
-assert.ok(/Untrusted output/.test(expl) && /server truncated/.test(expl) && /Display shortened/.test(expl), 'untrusted banner and both truncation indicators');
+assert.ok(/'Idempotency-Key'/.test(expl) && /newId\(\)/.test(expl) && /buildToolArguments/.test(expl) && /buildFormFields/.test(expl));
+assert.ok(/Untrusted output/.test(expl) && /server truncated/.test(res) && /Export JSON is turned off/.test(res) && /maskSensitive/.test(res) && /aria-pressed/.test(res), 'untrusted banner, truncation notices, masking and table/JSON toggle live in the one result component');
+assert.ok(/AiResult/.test(expl) && !/ResultPreview/.test(expl), 'the Explorer renders the shared AiResult');
+for (const gone of ['AiOps', 'download']) assert.ok(!existsSync(`src/components/ws/ai/${gone}.${gone === 'download' ? 'ts' : 'tsx'}`), `${gone} was folded into the shared components`);
+assert.ok(!existsSync('src/lib/wsAiExplorer.ts'), 'helpers live only in wsAiAccess.ts');
 console.log('WS AI Workspace: view routing, role gate, schema forms, pagination, safe CSV and shell contracts passed.');

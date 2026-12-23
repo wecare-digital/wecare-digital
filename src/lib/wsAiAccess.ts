@@ -1,5 +1,5 @@
 /** Pure helpers for the /ws/ai workspace. No network, no React, so they run in the Node contract checks. */
-export type WsAiView = 'chat' | 'tools' | 'executions' | 'approvals' | 'providers' | 'usage';
+export type WsAiView = 'chat' | 'tools' | 'executions' | 'approvals' | 'providers' | 'usage' | 'health';
 export const WS_AI_VIEWS: ReadonlyArray<{ id: WsAiView; label: string }> = [
   { id: 'chat', label: 'Chat' },
   { id: 'tools', label: 'MCP Explorer' },
@@ -7,6 +7,7 @@ export const WS_AI_VIEWS: ReadonlyArray<{ id: WsAiView; label: string }> = [
   { id: 'approvals', label: 'Approvals' },
   { id: 'providers', label: 'Model providers' },
   { id: 'usage', label: 'Usage and audit' },
+  { id: 'health', label: 'Integration health' },
 ];
 export function resolveWsAiView(raw: string | string[] | undefined): WsAiView {
   const v = Array.isArray(raw) ? raw[0] : raw;
@@ -65,13 +66,88 @@ export function canOpenAiWorkspace(role: string, loading: boolean): boolean {
   return !loading && (role === 'Admin' || role === 'Operator' || role === 'Viewer');
 }
 
-export interface JsonSchemaProp { type?: string; enum?: unknown[]; description?: string; minimum?: number; maximum?: number; maxLength?: number }
+export interface JsonSchemaProp {
+  type?: string | string[]; enum?: unknown[]; description?: string; minimum?: number; maximum?: number;
+  minLength?: number; maxLength?: number; pattern?: string; minItems?: number; maxItems?: number; uniqueItems?: boolean; items?: JsonSchemaProp;
+}
 export interface ToolSchema { type: 'object'; properties: Record<string, JsonSchemaProp>; required?: string[] }
 export interface AiTool {
   name: string; risk: string; roles: string[]; permission: string;
   needsApproval: boolean; needsMfa: boolean; aiSelectable: boolean; tenantScoped: boolean; inputSchema: ToolSchema;
   provider?: string; version?: string; readOnly?: boolean; timeoutSeconds?: number; ratePerMinute?: number; costClass?: string;
   idempotencyRequired?: boolean; sensitivity?: string; audited?: boolean;
+  // Unified registry metadata (older API versions omit these; every reader below has a fallback).
+  id?: string; classification?: 'read' | 'write'; outputSchema?: Record<string, unknown>; credentialLocator?: string;
+  requiredPermissions?: string[]; healthStatus?: 'ok' | 'degraded' | 'unknown'; lastSuccessAt?: number | null; lastErrorAt?: number | null;
+  correlation?: { resultField: string; requestHeader: string };
+}
+export const ARRAY_DEFAULT_MAX_ITEMS = 50;
+export const MAX_JSON_FIELD_CHARS = 20_000;
+/** `["string","null"]` reads as string. Several real types read as unknown (undefined), which gets the JSON editor. */
+function primaryType(t: string | string[] | undefined): string | undefined {
+  if (Array.isArray(t)) { const rest = t.filter(x => x !== 'null'); return rest.length === 1 ? rest[0] : undefined; }
+  return t;
+}
+const SCALAR_TYPES = ['string', 'integer', 'number', 'boolean'];
+/** Typed value for one primitive schema type, or an error text. Shared by scalar and array items. */
+function parsePrimitive(spec: JsonSchemaProp, text: string): { value?: unknown; error?: string } {
+  const t = primaryType(spec.type);
+  if (Array.isArray(spec.enum) && spec.enum.length) {
+    const hit = spec.enum.find(e => String(e) === text);
+    return hit === undefined ? { error: 'Choose an allowed value' } : { value: hit };
+  }
+  if (t === 'integer' || t === 'number') {
+    const n = Number(text);
+    if (!Number.isFinite(n) || (t === 'integer' && !Number.isInteger(n))) return { error: 'Enter a number' };
+    if (spec.minimum !== undefined && n < spec.minimum) return { error: `At least ${spec.minimum}` };
+    if (spec.maximum !== undefined && n > spec.maximum) return { error: `At most ${spec.maximum}` };
+    return { value: n };
+  }
+  if (t === 'boolean') return text === 'true' || text === 'false' ? { value: text === 'true' } : { error: 'Choose true or false' };
+  if (spec.minLength !== undefined && text.length < spec.minLength) return { error: `At least ${spec.minLength} characters` };
+  if (spec.maxLength !== undefined && text.length > spec.maxLength) return { error: `At most ${spec.maxLength} characters` };
+  if (spec.pattern) {
+    let re: RegExp | null = null;
+    try { re = new RegExp(spec.pattern); } catch { re = null; }   // an unusable pattern is left to the server, which always validates
+    if (re && !re.test(text)) return { error: 'Does not match the required format' };
+  }
+  return { value: text };
+}
+/** True when the field is an array of primitives (entered one value per line or comma separated). */
+export const isPrimitiveArray = (p: JsonSchemaProp): boolean => primaryType(p.type) === 'array' && !!p.items && SCALAR_TYPES.includes(primaryType(p.items.type) ?? '');
+export type FieldKind = 'string' | 'enum' | 'integer' | 'number' | 'boolean' | 'array' | 'json';
+export interface FormField { key: string; kind: FieldKind; required: boolean; description: string; options: string[]; hint: string; multiline: boolean }
+/** Which control a property gets. Anything the form cannot express safely falls back to a validated JSON editor. */
+export function fieldKind(prop: JsonSchemaProp): FieldKind {
+  if (Array.isArray(prop.enum) && prop.enum.length && prop.enum.every(e => ['string', 'number', 'boolean'].includes(typeof e))) return 'enum';
+  const t = primaryType(prop.type);
+  if (t === 'string' || t === 'integer' || t === 'number' || t === 'boolean') return t;
+  return t === 'array' && isPrimitiveArray(prop) ? 'array' : 'json';
+}
+function hintFor(prop: JsonSchemaProp, kind: FieldKind): string {
+  const p: string[] = [];
+  if (kind === 'integer' || kind === 'number') { if (prop.minimum !== undefined) p.push(`min ${prop.minimum}`); if (prop.maximum !== undefined) p.push(`max ${prop.maximum}`); }
+  if (kind === 'string') {
+    if (prop.minLength !== undefined) p.push(`at least ${prop.minLength} characters`);
+    if (prop.maxLength !== undefined) p.push(`at most ${prop.maxLength} characters`);
+    if (prop.pattern) p.push(`pattern ${prop.pattern.slice(0, 80)}`);
+  }
+  if (kind === 'array') {
+    p.push('one value per line');
+    if (prop.minItems !== undefined) p.push(`at least ${prop.minItems} values`);
+    p.push(`at most ${prop.maxItems ?? ARRAY_DEFAULT_MAX_ITEMS} values`);
+  }
+  if (kind === 'json') p.push('JSON');
+  return p.join(', ');
+}
+/** One descriptor per schema property, in schema order. The form renders these; nothing is hard-coded per tool. */
+export function buildFormFields(schema: Pick<ToolSchema, 'properties' | 'required'> | undefined): FormField[] {
+  const required = new Set(schema?.required ?? []);
+  return Object.entries(schema?.properties ?? {}).map(([key, prop]) => {
+    const kind = fieldKind(prop);
+    const options = kind === 'enum' ? (prop.enum ?? []).map(String) : kind === 'boolean' ? ['true', 'false'] : [];
+    return { key, kind, required: required.has(key), description: prop.description ?? '', options, hint: hintFor(prop, kind), multiline: kind === 'array' || kind === 'json' };
+  });
 }
 /** The decision API answers 401 `step_up_required` when the sign-in is too old (default 15 minutes). */
 export function isStepUpRequired(error: string | undefined): boolean { return error === 'step_up_required'; }
@@ -82,32 +158,40 @@ export interface ApprovalRow {
   argsView?: string;
 }
 
-/** Turn text-field values into typed arguments. Empty optional fields are omitted. Returns errors instead of guessing. */
-export function buildToolArguments(schema: ToolSchema, raw: Record<string, string>): { args: Record<string, unknown>; errors: Record<string, string> } {
+/** Turn text-field values into typed arguments. Empty optional fields are omitted. Returns errors instead of guessing. The server validates again. */
+export function buildToolArguments(schema: Pick<ToolSchema, 'properties' | 'required'> | undefined, raw: Record<string, string>): { args: Record<string, unknown>; errors: Record<string, string> } {
   const args: Record<string, unknown> = {};
   const errors: Record<string, string> = {};
-  const required = new Set(schema.required ?? []);
-  for (const [key, prop] of Object.entries(schema.properties ?? {})) {
+  const required = new Set(schema?.required ?? []);
+  for (const [key, prop] of Object.entries(schema?.properties ?? {})) {
+    const kind = fieldKind(prop);
     const text = (raw[key] ?? '').trim();
     if (!text) { if (required.has(key)) errors[key] = 'Required'; continue; }
-    if (prop.type === 'integer' || prop.type === 'number') {
-      const n = Number(text);
-      if (!Number.isFinite(n) || (prop.type === 'integer' && !Number.isInteger(n))) { errors[key] = 'Enter a number'; continue; }
-      if (prop.minimum !== undefined && n < prop.minimum) { errors[key] = `At least ${prop.minimum}`; continue; }
-      if (prop.maximum !== undefined && n > prop.maximum) { errors[key] = `At most ${prop.maximum}`; continue; }
-      args[key] = n;
-    } else if (prop.type === 'boolean') {
-      if (text !== 'true' && text !== 'false') { errors[key] = 'Choose true or false'; continue; }
-      args[key] = text === 'true';
+    if (kind === 'json') {
+      if (text.length > MAX_JSON_FIELD_CHARS) { errors[key] = `At most ${MAX_JSON_FIELD_CHARS} characters`; continue; }
+      let v: unknown;
+      try { v = JSON.parse(text); } catch (e) { errors[key] = `Not valid JSON: ${(e as Error).message.slice(0, 80)}`; continue; }
+      const t = primaryType(prop.type);
+      if (t === 'object' && (v === null || typeof v !== 'object' || Array.isArray(v))) { errors[key] = 'Must be a JSON object'; continue; }
+      if (t === 'array' && !Array.isArray(v)) { errors[key] = 'Must be a JSON array'; continue; }
+      args[key] = v;
+    } else if (kind === 'array') {
+      const parts = text.split(/[\n,]/).map(x => x.trim()).filter(Boolean);
+      const max = prop.maxItems ?? ARRAY_DEFAULT_MAX_ITEMS;
+      if (prop.minItems !== undefined && parts.length < prop.minItems) { errors[key] = `At least ${prop.minItems} values`; continue; }
+      if (parts.length > max) { errors[key] = `At most ${max} values`; continue; }
+      const out: unknown[] = [];
+      let bad = '';
+      for (const part of parts) { const r = parsePrimitive(prop.items!, part); if (r.error) { bad = r.error; break; } out.push(r.value); }
+      if (!bad && prop.uniqueItems && new Set(out.map(String)).size !== out.length) bad = 'Values must be unique';
+      if (bad) errors[key] = bad; else args[key] = out;
     } else {
-      if (prop.enum && !prop.enum.includes(text)) { errors[key] = 'Choose an allowed value'; continue; }
-      if (prop.maxLength !== undefined && text.length > prop.maxLength) { errors[key] = `At most ${prop.maxLength} characters`; continue; }
-      args[key] = text;
+      const r = parsePrimitive(prop, text);
+      if (r.error) errors[key] = r.error; else args[key] = r.value;
     }
   }
   return { args, errors };
 }
-
 export const PAGE_SIZE = 25;
 export function pageSlice<T>(rows: readonly T[], page: number, size = PAGE_SIZE): { rows: T[]; pages: number; page: number } {
   const pages = Math.max(1, Math.ceil(rows.length / size));
@@ -148,4 +232,130 @@ export function apiUnavailableMessage(status: number): string {
   if (status === 429) return 'Rate limit reached. Try again shortly.';
   if (status === 503) return 'The workspace storage or a required service is unavailable. Nothing was changed. Try again in a moment.';
   return `The request failed (HTTP ${status}).`;
+}
+
+export interface ToolFilter { query: string; provider: string; risk: string; classification: string; approval?: boolean; mfa?: boolean }
+export const NO_TOOL_FILTER: ToolFilter = { query: '', provider: '', risk: '', classification: '', approval: false, mfa: false };
+const classOf = (t: AiTool): 'read' | 'write' => t.classification ?? (t.readOnly === false || t.risk !== 'read' ? 'write' : 'read');
+/** Search plus exact-match filters. Search covers name, provider and permission text; empty filter fields match everything. */
+export function filterTools(tools: readonly AiTool[], f: ToolFilter): AiTool[] {
+  const q = f.query.trim().toLowerCase();
+  return tools.filter(t => (!f.provider || (t.provider ?? 'wecare') === f.provider) && (!f.risk || t.risk === f.risk) && (!f.classification || classOf(t) === f.classification)
+    && (!f.approval || t.needsApproval) && (!f.mfa || t.needsMfa)
+    && (!q || `${t.name} ${t.provider ?? ''} ${t.permission}`.toLowerCase().includes(q)));
+}
+export const distinct = (vals: ReadonlyArray<string | undefined>): string[] => Array.from(new Set(vals.filter((v): v is string => !!v))).sort();
+/** Health text never claims "healthy" without a recorded success. */
+export function healthLabel(t: Pick<AiTool, 'healthStatus' | 'lastSuccessAt'>, now = Date.now()): string {
+  const at = typeof t.lastSuccessAt === 'number' ? new Date(t.lastSuccessAt * 1000).toLocaleString() : null;
+  if (t.healthStatus === 'ok') return at ? `Last run succeeded (${at})` : 'Last run succeeded';
+  if (t.healthStatus === 'degraded') return at ? `Last run failed; last success ${at}` : 'Last run failed; never succeeded';
+  void now;
+  return 'No recorded run yet';
+}
+/** A tool that needs approval never runs from the form directly: the UI routes to the existing approvals flow. */
+export const approvalRoute = (t: Pick<AiTool, 'needsApproval'>): { view: string } | null => (t.needsApproval ? { view: 'approvals' } : null);
+export interface ExecFilter { query: string; outcome: string; decision: string; risk: string }
+export const NO_EXEC_FILTER: ExecFilter = { query: '', outcome: '', decision: '', risk: '' };
+export function filterExecutions<T extends { tool?: string; correlationId?: string; outcome?: string; decision?: string; risk?: string }>(rows: readonly T[], f: ExecFilter): T[] {
+  const q = f.query.trim().toLowerCase();
+  return rows.filter(r => (!f.outcome || r.outcome === f.outcome) && (!f.decision || r.decision === f.decision) && (!f.risk || r.risk === f.risk)
+    && (!q || `${r.tool ?? ''} ${r.correlationId ?? ''}`.toLowerCase().includes(q)));
+}
+/** JSON text for download. Capped so a huge result cannot freeze the tab. */
+export function toJsonExport(value: unknown, maxChars = 2_000_000): string {
+  const text = JSON.stringify(value, null, 2) ?? 'null';
+  return text.length > maxChars ? text.slice(0, maxChars) : text;
+}
+/** Bounded view of a JSON value for the tree: depth and children are capped, never the whole payload. */
+export const TREE_MAX_DEPTH = 6;
+export const TREE_MAX_CHILDREN = 100;
+export function treeEntries(value: unknown): Array<[string, unknown]> {
+  if (Array.isArray(value)) return value.slice(0, TREE_MAX_CHILDREN).map((v, i) => [String(i), v]);
+  if (value && typeof value === 'object') return Object.entries(value as Record<string, unknown>).slice(0, TREE_MAX_CHILDREN);
+  return [];
+}
+/** Provider probe row as returned by ws.provider_probes (result.data.probes). */
+export interface ProbeRow { provider: string; ok: boolean; at: number | null; ageSeconds: number | null; fresh: boolean; model?: string | null; latencyMs?: number | null; detail?: string }
+/** A probe reads as passing only when it succeeded AND is fresh. */
+export function probeLabel(p: ProbeRow): string { return p.ok && p.fresh ? 'Passed (fresh)' : p.ok ? 'Passed, but stale' : 'Failed'; }
+
+// ---- HTTP error states ---------------------------------------------------------------------------------
+export type ErrorKind = 'session_expired' | 'step_up' | 'mfa' | 'forbidden' | 'rate_limited' | 'unavailable' | 'not_found' | 'invalid' | 'other';
+export interface ClassifiedError { kind: ErrorKind; status: number; code: string; title: string; text: string; retryable: boolean }
+/** One distinct, readable state per HTTP status. Base wording comes from apiUnavailableMessage; the server's short code and capped message are appended for support. */
+export function classifyHttpError(status: number, code?: string, message?: string): ClassifiedError {
+  const c = typeof code === 'string' ? code.slice(0, 64) : '';
+  const m = typeof message === 'string' ? message.slice(0, 200) : '';
+  const mk = (kind: ErrorKind, title: string, text: string, retryable: boolean): ClassifiedError =>
+    ({ kind, status, code: c, title, text: m && kind !== 'session_expired' ? `${text} (${m})` : text, retryable });
+  const base = apiUnavailableMessage(status);
+  if (status === 401) return isStepUpRequired(c)
+    ? mk('step_up', 'Sign in again with your second factor', 'Your sign-in is too old for this action. Sign out, sign in again with your second factor, then retry.', false)
+    : mk('session_expired', 'Session expired', base, false);
+  if (status === 403) return c === 'mfa_required'
+    ? mk('mfa', 'Second factor required', 'This tool needs a sign-in that used a second factor (MFA). Sign in again with MFA.', false)
+    : mk('forbidden', 'Not allowed', 'Your role or the tool policy does not allow this.', false);
+  if (status === 429) return mk('rate_limited', 'Rate limit reached', c.includes('budget') ? 'The AI spend limit is reached. Try again after it resets.' : 'Too many requests. Wait a minute, then retry.', true);
+  if (status === 503) return mk('unavailable', c === 'store_unavailable' ? 'Workspace storage unavailable' : 'Service unavailable', base, true);
+  if (status === 404) return mk('not_found', 'Not deployed', base, false);
+  if (status === 400 || status === 422) return mk('invalid', 'Request rejected', 'The server rejected the arguments.', false);
+  return mk('other', `Request failed (HTTP ${status})`, 'The request failed.', status >= 500);
+}
+// ---- output hygiene ------------------------------------------------------------------------------------
+const SENSITIVE_KEY = /(secret|password|passwd|token|authorization|api[_-]?key|private[_-]?key|credential|cookie|session)/i;
+const SECRET_TEXT: RegExp[] = [
+  /AKIA[0-9A-Z]{16}/g, /\bBearer\s+[A-Za-z0-9._~+/=-]{10,}/gi, /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*/g,
+  /\bsk-[A-Za-z0-9_-]{16,}/g, /-----BEGIN [A-Z ]*PRIVATE KEY-----/g,
+];
+export const HIDDEN = '[hidden]';
+export function scrubText(s: string): string { return SECRET_TEXT.reduce((acc, re) => acc.replace(re, HIDDEN), s); }
+/** Defence in depth: the API already redacts. Anything that still looks like a secret is hidden before it is shown or exported. */
+export function maskSensitive(value: unknown, depth = 0): unknown {
+  if (typeof value === 'string') return scrubText(value);
+  if (value === null || typeof value !== 'object') return value;
+  if (depth > 12) return HIDDEN;
+  if (Array.isArray(value)) return value.map(v => maskSensitive(v, depth + 1));
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, SENSITIVE_KEY.test(k) && v !== null && v !== undefined && v !== '' ? HIDDEN : maskSensitive(v, depth + 1)]));
+}
+// ---- execution export ----------------------------------------------------------------------------------
+/** Export columns are a fixed allow-list. Arguments, prompts, tokens and unknown fields can never reach a file. */
+export const EXPORT_COLUMNS = ['at', 'tool', 'mode', 'decision', 'outcome', 'risk', 'costMicroUsd', 'correlationId'] as const;
+export function cleanExecutionRows(rows: ReadonlyArray<object>): Record<string, string | number>[] {
+  return rows.map(r => {
+    const o: Record<string, string | number> = {};
+    for (const c of EXPORT_COLUMNS) {
+      const v = (r as Record<string, unknown>)[c];
+      o[c] = v === undefined || v === null ? '' : typeof v === 'number' ? v : scrubText(String(v));
+    }
+    return o;
+  });
+}
+// ---- usage and budget ----------------------------------------------------------------------------------
+export interface UsageModelRow { model: string; calls: number; costMicroUsd: number }
+export function normalizeUsage(data: unknown): { rows: UsageModelRow[]; sampled: number; scope: string; totalCostMicroUsd: number } {
+  const d = (data && typeof data === 'object' ? data : {}) as { byModel?: Record<string, { calls?: number; costMicroUsd?: number }>; sampled?: number; scope?: string };
+  const rows = Object.entries(d.byModel ?? {}).map(([model, v]) => ({ model, calls: Number(v?.calls) || 0, costMicroUsd: Number(v?.costMicroUsd) || 0 }))
+    .sort((a, b) => b.costMicroUsd - a.costMicroUsd || a.model.localeCompare(b.model));
+  return { rows, sampled: Number(d.sampled) || 0, scope: d.scope === 'all' ? 'all users' : 'your own calls', totalCostMicroUsd: rows.reduce((t, r) => t + r.costMicroUsd, 0) };
+}
+export interface BudgetRow { id: string; label: string; spentMicroUsd: number; limitMicroUsd: number | null; percent: number | null; state: 'ok' | 'near' | 'over' | 'no_limit' }
+export function budgetState(spent: number, limit: number | null | undefined): Pick<BudgetRow, 'percent' | 'state'> {
+  if (typeof limit !== 'number' || !Number.isFinite(limit) || limit <= 0) return { percent: null, state: 'no_limit' };
+  const percent = Math.max(0, Math.round((spent / limit) * 100));
+  return { percent, state: spent >= limit ? 'over' : percent >= 80 ? 'near' : 'ok' };
+}
+export function normalizeBudget(data: unknown): BudgetRow[] {
+  const d = (data && typeof data === 'object' ? data : {}) as Record<string, { spentToday?: number; dailyLimit?: number | null; spentThisMonth?: number; monthlyLimit?: number | null } | undefined>;
+  const rows: BudgetRow[] = [];
+  const add = (id: string, label: string, spent: unknown, limit: unknown) => {
+    const sp = Number(spent) || 0; const l = typeof limit === 'number' ? limit : null;
+    rows.push({ id, label, spentMicroUsd: sp, limitMicroUsd: l, ...budgetState(sp, l) });
+  };
+  if (d.own) add('own-day', 'Your spend today', d.own.spentToday, d.own.dailyLimit);
+  if (d.global) {
+    add('global-day', 'All users today', d.global.spentToday, d.global.dailyLimit);
+    add('global-month', 'All users this month', d.global.spentThisMonth, d.global.monthlyLimit);
+  }
+  return rows;
 }

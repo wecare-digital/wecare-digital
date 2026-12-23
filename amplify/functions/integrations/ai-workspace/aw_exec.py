@@ -30,6 +30,7 @@ import re  # noqa: E402
 CORRELATION = re.compile(r"[A-Za-z0-9._-]{8,64}")
 
 
+GENERIC_OUTPUT = {"type": "object", "description": "Tool result data (no tool-specific schema registered)."}
 class ExecError(Exception):
     def __init__(self, code: str, message: str, status: int = 403):
         super().__init__(message)
@@ -41,6 +42,7 @@ class Tool:
     policy: policy.ToolPolicy
     schema: Dict[str, Any]
     handler: Callable[[policy.Principal, Dict[str, Any]], Any]
+    output_schema: Optional[Dict[str, Any]] = None   # JSON Schema of result.data; None = generic object (safe default for new tools)
 
 
 @dataclass
@@ -50,6 +52,9 @@ class Deps:
     claim_idempotency: Callable[[str], bool]           # True when this key is new
     approvals: Optional[Any] = None                    # aw_approvals.ApprovalService; None => no write can run
     env: str = "prod"
+    # Per-tool health (best effort, never blocks a call): record(tool, ok) after a run; read(tool) -> {"lastSuccessAt","lastErrorAt",...} or None.
+    health_record: Optional[Callable[[str, bool], None]] = None
+    health_read: Optional[Callable[[str], Optional[Dict[str, Any]]]] = None
     now: Callable[[], int] = lambda: int(time.time())
 
 
@@ -68,9 +73,31 @@ class Pipeline:
             if policy.decide(mfa_ok, t.policy, mode, self._probe_args(principal, t)).allow:
                 d = policy.explain(t.policy)
                 d["inputSchema"] = t.schema
+                d["outputSchema"] = t.output_schema or GENERIC_OUTPUT
+                d["correlation"] = {"resultField": "correlationId", "requestHeader": "X-Correlation-Id"}
+                d.update(self._health(t.policy.name))
                 out.append(d)
         return out
 
+    def _health(self, name: str) -> Dict[str, Any]:
+        """healthStatus: ok (last run succeeded), degraded (last run failed), unknown (no recorded run or store unreadable)."""
+        row = None
+        if self.deps.health_read:
+            try:
+                row = self.deps.health_read(name)
+            except Exception:  # noqa: BLE001 - health is advisory; the catalog must still load
+                row = None
+        ok, bad = (row or {}).get("lastSuccessAt"), (row or {}).get("lastErrorAt")
+        ok = ok if isinstance(ok, int) and not isinstance(ok, bool) else None
+        bad = bad if isinstance(bad, int) and not isinstance(bad, bool) else None
+        status = "unknown" if ok is None and bad is None else ("degraded" if bad is not None and (ok is None or bad > ok) else "ok")
+        return {"healthStatus": status, "lastSuccessAt": ok, "lastErrorAt": bad}
+    def _record(self, name: str, ok: bool) -> None:
+        if self.deps.health_record:
+            try:
+                self.deps.health_record(name, ok)
+            except Exception:  # noqa: BLE001 - never turns a finished call into a failure
+                pass
     @staticmethod
     def _probe_args(principal, tool):
         return {"tenantId": principal.tenant} if tool.policy.tenant_scoped and principal.tenant else {}
@@ -146,6 +173,7 @@ class Pipeline:
             raise
         except core.HubError as e:
             log("allowed", "error", str(e), approver)
+            self._record(name, False)
             raise ExecError("tool_error", safety.redact_text(str(e))[:200], 502)
         except _store.StoreUnavailable as e:
             # A table the tool reads is unreachable or denied: say so (503, with the sanitised AWS error code) so operators
@@ -154,8 +182,10 @@ class Pipeline:
             raise ExecError("store_unavailable", "Workspace storage could not be read (%s). Nothing was changed; try again." % (str(e)[:64] or "unknown"), 503)
         except Exception as e:  # noqa: BLE001
             log("allowed", "error", type(e).__name__, approver)
+            self._record(name, False)
             raise ExecError("tool_error", "tool failed", 502)
         wrapped, signals = safety.envelope(raw)
+        self._record(name, True)
         log("allowed", "ok", ("injection signals: " + ",".join(signals)) if signals else "", approver)
         return {"correlationId": cid, "tool": name, "mode": mode, "result": wrapped}
 
