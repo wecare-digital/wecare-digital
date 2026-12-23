@@ -15,6 +15,7 @@ from ph_core import HubError, ToolSpec, object_schema
 
 API = "https://api.razorpay.com/v1/"
 MAX_PAGE = 100
+SUMMARY_MAX_PAGES = 5
 
 
 def verify_webhook_signature(raw_body: bytes, signature: str, secret: str) -> bool:
@@ -77,6 +78,33 @@ class RazorpayAdapter:
         keep = ("id", "entity", "amount", "status", "fees", "tax", "utr", "created_at")
         return {"count": len(body.get("items", [])), "items": [{k: s.get(k) for k in keep} for s in body.get("items", [])]}
 
+    def summary(self, args):
+        """Counts by status, verified (captured, net of refunds) revenue and a settlement total for a window.
+        Paginates at most SUMMARY_MAX_PAGES x MAX_PAGE records per entity and says when it stopped early."""
+        extra = set(args) - {"from_ts", "to_ts"}
+        if extra:
+            raise HubError("unexpected argument: " + sorted(extra)[0])
+        base = {k: v for k, v in self._window(dict(args, count=MAX_PAGE)).items() if k in ("from", "to")}
+        def pages(path):
+            rows, truncated = [], True
+            for i in range(SUMMARY_MAX_PAGES):
+                items = self._get(path, dict(base, count=MAX_PAGE, skip=i * MAX_PAGE)).get("items", [])
+                rows += items
+                if len(items) < MAX_PAGE:
+                    truncated = False
+                    break
+            return rows, truncated
+        pay, pay_cut = pages("payments")
+        sett, sett_cut = pages("settlements")
+        by_status: Dict[str, int] = {}
+        for p in pay:
+            by_status[str(p.get("status"))] = by_status.get(str(p.get("status")), 0) + 1
+        settled: Dict[str, int] = {}
+        for s in sett:
+            settled[str(s.get("status"))] = settled.get(str(s.get("status")), 0) + int(s.get("amount") or 0)
+        return {"payments": {"count": len(pay), "truncated": pay_cut, "by_status": by_status,
+                             "verified_revenue_minor_units": verified_revenue(pay)},
+                "settlements": {"count": len(sett), "truncated": sett_cut, "amount_minor_units_by_status": settled}}
     def tools(self):
         win = {"from_ts": {"type": "integer"}, "to_ts": {"type": "integer"},
                "count": {"type": "integer", "minimum": 1, "maximum": MAX_PAGE}, "skip": {"type": "integer", "minimum": 0}}
@@ -85,6 +113,9 @@ class RazorpayAdapter:
                      core.READ, object_schema(win), self.list_payments),
             ToolSpec("razorpay_list_settlements", "razorpay", "List settlements (read-only).", core.READ,
                      object_schema(win), self.list_settlements),
+            ToolSpec("razorpay_summary", "razorpay", "Payment counts by status, captured net revenue and settlement totals for a window (read-only; capped at %d records per entity)."
+                     % (MAX_PAGE * SUMMARY_MAX_PAGES), core.READ,
+                     object_schema({"from_ts": {"type": "integer"}, "to_ts": {"type": "integer"}}), self.summary),
         ]
 
 

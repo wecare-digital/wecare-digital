@@ -50,15 +50,28 @@ def test_meta_devtools_invalid_token_fails():
 
 
 def test_plivo_and_amadeus_use_get_only_and_hide_keys():
-    http = FakeHttp({("GET", "https://api.plivo.com/v1/Account/AID/"): (200, {"account_type": "x"}),
-                     ("GET", "https://api.amadeus.com/v1/reference-data/airlines"): (200, {"data": [{"iataCode": "AI"}]})})
+    http = FakeHttp({("GET", "https://api.plivo.com/v1/Account/AID/Number/"): (200, {"objects": [{"number": "1"}], "meta": {}}),
+                     ("GET", "https://api.plivo.com/v1/Account/AID/Call/"): (200, {"objects": [], "meta": {}}),
+                     ("GET", "https://api.plivo.com/v1/Account/AID/Message/"): (200, {"objects": [], "meta": {}}),
+                     ("GET", "https://api.plivo.com/v1/Account/AID/"): (200, {"account_type": "x"}),
+                     ("GET", "https://api.amadeus.com/v1/reference-data/airlines"): (200, {"data": [{"iataCode": "AI"}]}),
+                     ("GET", "https://api.amadeus.com/v1/reference-data/locations"): (200, {"data": [{"iataCode": "DEL"}]})})
     c = ctx({"wecare/plivo/api": {"auth_id": "AID", "auth_token": "PLIVOSECRET"}, "wecare/amadeus-travel-builder": {"_raw": "AMAKEY"}}, http=http)
     ev = pp.probe_plivo(c) + pp.probe_amadeus(c)
     assert sum(e.ok and e.stage == "authenticated" for e in ev) == 2
-    assert http.calls[1]["headers"]["X-API-Key"] == "AMAKEY"
+    assert {e.probe for e in ev if e.ok and e.stage == "tested"} == {"account_get", "numbers_list", "activity_counts", "reference_airlines", "place_search"}
+    assert {c_["method"] for c_ in http.calls} == {"GET"}
+    assert [c_ for c_ in http.calls if "amadeus" in c_["url"]][0]["headers"]["X-API-Key"] == "AMAKEY"
     assert _no_secret(ev, "PLIVOSECRET", "AMAKEY")
-
-
+def test_ecourts_probe_uses_only_free_endpoints():
+    from ph_business import ECOURTS_API
+    http = FakeHttp({("GET", ECOURTS_API + "causelist/available-dates"): (200, {"data": ["2026-12-23"]}),
+                     ("GET", ECOURTS_API + "v2/facets/search"): (200, {"groups": [{"n": 1}]})})
+    ev = pp.probe_ecourts(ctx({"ecourts-india": {"_raw": "eci_live_KEYSECRET"}}, http=http))
+    assert {e.probe for e in ev if e.ok and e.stage == "tested"} == {"available_dates", "facet_search"}
+    assert any(e.stage == "authenticated" and e.ok for e in ev) and _no_secret(ev, "KEYSECRET")
+    assert all(c["url"].startswith(ECOURTS_API + ("causelist/" if "causelist" in c["url"] else "v2/facets/")) for c in http.calls)
+    assert not any(e.ok for e in pp.probe_ecourts(ctx({}, http=http)))
 def test_google_probe_failure_records_http_status():
     http = FakeHttp({("GET", "https://merchantapi.googleapis.com/accounts/v1beta/accounts"): (404, None)})
     ev = pp.probe_merchant(ctx({}, tokens=ga.StaticTokenProvider("t"), http=http))

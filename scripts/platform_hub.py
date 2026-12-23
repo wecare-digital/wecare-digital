@@ -29,6 +29,8 @@ import ph_google_auth as ga  # noqa: E402
 import ph_probes as probes  # noqa: E402
 import ph_provider_probes  # noqa: E402
 probes.PROBES.update(ph_provider_probes.PROBES)
+import platform_hub_sinch  # noqa: E402  (operator-only: Sinch transport is confined to scripts/ by the provider allow-list)
+probes.PROBES.update(platform_hub_sinch.PROBES)
 import ph_registry as reg  # noqa: E402
 
 

@@ -120,6 +120,7 @@ def probe_razorpay(ctx: ProbeContext) -> List[Evidence]:
     if _run(ctx, "razorpay", "list_payments", lambda: adapter.list_payments({"count": 1}), out):
         out.append(_ev(ctx, "razorpay", "authenticated", True, "", "API key pair accepted"))
     _run(ctx, "razorpay", "list_settlements", lambda: adapter.list_settlements({"count": 1}), out)
+    _run(ctx, "razorpay", "payments_summary", lambda: adapter.summary({"from_ts": ctx.now - 7 * 86400, "to_ts": ctx.now}), out)
     return out
 
 

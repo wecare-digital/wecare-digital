@@ -37,7 +37,12 @@ class SecretCache:
             self._client = boto3.client("secretsmanager")
         try:
             raw = self._client.get_secret_value(SecretId=name).get("SecretString") or "{}"
-            data = json.loads(raw)
+            try:
+                data = json.loads(raw)
+            except ValueError:
+                data = {"_raw": raw.strip()}  # bare-string secrets (Amadeus key, eCourtsIndia key)
+            if not isinstance(data, dict):
+                data = {"_raw": raw.strip()}
         except Exception as e:  # noqa: BLE001
             if type(e).__name__ == "ResourceNotFoundException":
                 return None
@@ -110,6 +115,9 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
                 continue
             gw.register(t)
         for t in ph_razorpay.RazorpayAdapter(lambda: secrets.get("wecare/razorpay/api") or {}, http).tools():
+            gw.register(t)
+        import ph_business
+        for t in ph_business.all_tools(secrets.get, http):
             gw.register(t)
     return gw
 

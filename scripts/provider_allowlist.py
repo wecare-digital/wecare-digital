@@ -205,6 +205,31 @@ PROVIDERS: tuple = (
         ui_labels=("Plivo",),
     ),
     Provider(
+        key="amadeus",
+        name="Amadeus Travel Builder",
+        purpose=("Flight, airport and activity reference data for the public travel pages "
+                 "(wecare-travel-flights, wecare-travel-activities) and the read-only platform-hub "
+                 "reference tools. Search only; no booking."),
+        transport_domains=("amadeus.com",),
+        transport_scope=r"(core/travel-(flights|activities)/handler\.py|integrations/platform-hub/ph_(business|registry)\.py)",
+        vault_prefixes=("wecare/amadeus-travel-builder",),
+        provider_ids=("amadeus",),
+        env_namespaces=("AMADEUS",),
+        ui_labels=("Amadeus", "Amadeus Travel Builder"),
+    ),
+    Provider(
+        key="ecourtsindia",
+        name="eCourtsIndia (commercial partner API)",
+        purpose=("Court cause-list dates and filter lookups for the Dastavez/Mattercount legal tools, "
+                 "through the read-only platform-hub tools. Not the government eCourts portal. Only "
+                 "vendor-documented free endpoints are called."),
+        transport_domains=("ecourtsindia.com",),
+        transport_scope=r"integrations/platform-hub/ph_business\.py",
+        vault_prefixes=("ecourts-india",),
+        provider_ids=("ecourtsindia",),
+        ui_labels=("eCourtsIndia",),
+    ),
+    Provider(
         key="sinch",
         name="Sinch India",
         purpose=("RCS for Indian destinations, plus India DLT text SMS for the customer-alert "

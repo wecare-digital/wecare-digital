@@ -14,9 +14,9 @@
   "group": "Cross-platform",
   "id": "openai-ads",
   "implemented": true,
-  "last_live_evidence": 1798057169,
+  "last_live_evidence": 1798059074,
   "name": "OpenAI Ads conversion tracking (CAPI + pixel)",
-  "next_step": "Create secret wecare/openai-conversions-api {api_key} from Ads Manager > Conversions; server-side purchases are not being sent until it exists.",
+  "next_step": "Create secret wecare/openai-conversions-api {api_key} from Ads Manager > Settings (Ads API key). The existing wecare/ai/openai platform key is accepted by api.ads.openai.com but returns 403 'Unauthorized to read ads data' on GET /v1/ad_account, so no Ads Manager read tool is built; server-side purchases are not being sent until the key exists.",
   "passing_probes": [
    "audit_tracking"
   ],
@@ -223,9 +223,9 @@
   "group": "GitHub",
   "id": "github",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798059074,
   "name": "GitHub (repos, PRs, Actions, OIDC deploys)",
-  "next_step": "Create the AWS OIDC deploy role (infra/platform-hub.yml) and a GCP WIF provider for Actions.",
+  "next_step": "Operator gh login works. wecare/github/actions-read holds a blank token (revoked 2026-12-23), so no Lambda-side GitHub read tool is built; store a new read-only fine-grained PAT to enable one. Create the AWS OIDC deploy role (infra/platform-hub.yml) and a GCP WIF provider for Actions.",
   "passing_probes": [
    "get_repo",
    "get_user",
@@ -408,12 +408,13 @@
   "group": "Razorpay",
   "id": "razorpay",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798059074,
   "name": "Razorpay payments, settlements, attribution truth",
   "next_step": "Refund wrapper intentionally not in hub: use existing razorpay_refund (FINANCIAL, approval).",
   "passing_probes": [
    "list_payments",
-   "list_settlements"
+   "list_settlements",
+   "payments_summary"
   ],
   "priority": 2,
   "reuse": "wecare/razorpay/api, razorpay_verify.py, razorpay_refund.py",
@@ -671,32 +672,32 @@
   "unit_tests": "none"
  },
  {
-  "auth_mode": "Secrets Manager credentials",
-  "blockers": [
-   "authentication not proven",
-   "no functional probes defined"
-  ],
+  "auth_mode": "Bearer API key (eci_live_...) from Secrets Manager",
+  "blockers": [],
   "flags": {
-   "authenticated": false,
+   "authenticated": true,
    "configured": true,
-   "operational": false,
+   "operational": true,
    "registered": true,
-   "tested": false
+   "tested": true
   },
   "group": "Legal",
   "id": "ecourts",
-  "implemented": false,
-  "last_live_evidence": 1798057038,
-  "name": "eCourts India",
-  "next_step": "eCourts API contract is not in the repo (bare key string only), so no safe read probe exists. Dastavez is verified: live index.py is byte-identical to scripts/dastavez_pilot/stack.py output; customer auth enforced.",
-  "passing_probes": [],
+  "implemented": true,
+  "last_live_evidence": 1798059074,
+  "name": "eCourtsIndia partner API",
+  "next_step": "The key belongs to the commercial eCourtsIndia partner API (webapi.ecourtsindia.com), not a government API; the government eCourts/NJDG portals have no public API. Only vendor-documented FREE endpoints are used. Case detail/search spend paid credits and are not exposed until the owner sets a budget. No repo code consumed this secret before the hub.",
+  "passing_probes": [
+   "available_dates",
+   "facet_search"
+  ],
   "priority": 3,
-  "reuse": "ecourts-india (secret) and Dastavez/Mattercount",
-  "stage": "configured",
+  "reuse": "ecourts-india (secret, bare string)",
+  "stage": "operational",
   "unit_tests": "none"
  },
  {
-  "auth_mode": "Secrets Manager credentials",
+  "auth_mode": "Basic auth (auth_id/auth_token) from Secrets Manager",
   "blockers": [],
   "flags": {
    "authenticated": true,
@@ -708,11 +709,13 @@
   "group": "Messaging",
   "id": "plivo",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798059074,
   "name": "Plivo voice and PSTN",
-  "next_step": "Call-history read tools only.",
+  "next_step": "Read tools only: plivo_account, plivo_numbers, plivo_recent_activity. No calls or messages are made.",
   "passing_probes": [
-   "account_get"
+   "account_get",
+   "activity_counts",
+   "numbers_list"
   ],
   "priority": 3,
   "reuse": "wecare/plivo/api, wecare/plivo-answer",
@@ -720,28 +723,27 @@
   "unit_tests": "none"
  },
  {
-  "auth_mode": "Secrets Manager credentials",
-  "blockers": [
-   "authentication not proven",
-   "no functional probes defined"
-  ],
+  "auth_mode": "RCS: Keycloak password grant (username/password); SMS: appid/userId/pass",
+  "blockers": [],
   "flags": {
-   "authenticated": false,
+   "authenticated": true,
    "configured": true,
-   "operational": false,
+   "operational": true,
    "registered": true,
-   "tested": false
+   "tested": true
   },
   "group": "Messaging",
   "id": "sinch",
   "implemented": true,
-  "last_live_evidence": 1798057038,
-  "name": "Sinch SMS and RCS",
-  "next_step": "Sinch SMS has no read-only endpoint (auth is proven only by a send). Sinch RCS Conversation API returns 401 with the stored username/password (security gap register G-15); the owner must confirm the credential type. Live use: wecare-rcs-send 257 and rcs-dlr 261 invocations, 0 errors in 7 days.",
-  "passing_probes": [],
+  "last_live_evidence": 1798059074,
+  "name": "Sinch India SMS and RCS",
+  "next_step": "RCS is the Sinch India (aclwhatsapp.com) platform, not api.sinch.com: the earlier 401 was a test error (G-15). Token grant, apps and templates reads are proven by sinch_rcs_status. Sinch India SMS (aclgateway.com, appid/userId/pass) documents no read-only endpoint, so its credential can only be proven by a send; none is made.",
+  "passing_probes": [
+   "rcs_token_and_apps"
+  ],
   "priority": 3,
   "reuse": "wecare-rcs-send, wecare/sinch/sms, wecare/sinch/rcs",
-  "stage": "configured",
+  "stage": "operational",
   "unit_tests": "none"
  },
  {
@@ -920,7 +922,7 @@
   "implemented": false,
   "last_live_evidence": 0,
   "name": "Microsoft Advertising (Bing Ads) + UET",
-  "next_step": "Not built. See docs/platform-hub/SETUP-MICROSOFT.md.",
+  "next_step": "Not built. No Secrets Manager secret matches microsoft/bing-ads/uet/entra (checked 24 Dec: 24 secrets, only wecare/bing/api for Webmaster). Owner steps 1-4 in docs/platform-hub/SETUP-MICROSOFT.md, then store wecare/microsoft/ads.",
   "passing_probes": [],
   "priority": 3,
   "reuse": "",
@@ -976,7 +978,7 @@
   "unit_tests": "none"
  },
  {
-  "auth_mode": "API key from Secrets Manager",
+  "auth_mode": "X-API-Key (bare key string) from Secrets Manager",
   "blockers": [],
   "flags": {
    "authenticated": true,
@@ -988,10 +990,11 @@
   "group": "Travel",
   "id": "amadeus",
   "implemented": true,
-  "last_live_evidence": 1798057210,
+  "last_live_evidence": 1798059074,
   "name": "Amadeus Travel Builder",
-  "next_step": "Search tools only; no booking.",
+  "next_step": "Reference-data read tools only (amadeus_airline_lookup, amadeus_place_search). Flight search stays in wecare-travel-flights; no booking.",
   "passing_probes": [
+   "place_search",
    "reference_airlines"
   ],
   "priority": 3,

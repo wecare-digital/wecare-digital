@@ -64,6 +64,9 @@ async with streamablehttp_client("https://wecare.digital/api/integrations/google
 
 Only the owner Google account can complete sign-in (`OWNER_EMAILS`). Every other account is refused at the callback.
 
+## AI Workspace is not an MCP endpoint
+`/api/ws-ai/*` (AI Workspace) accepts staff Cognito tokens only (401 without one, 24 Dec 2026). Do not register it in Kiro, Claude Code or ChatGPT. MCP discovery for the Google MCP was re-checked the same day: protected-resource metadata 200 at `/.well-known/oauth-protected-resource/api/integrations/google/mcp`, authorization-server metadata 200 at `/.well-known/oauth-authorization-server/api/integrations/google` (S256, dynamic registration). Kiro and Claude Code end-to-end sign-in is still not run.
+
 ## Re-test
 ```bash
 python scripts/google_mcp_acceptance.py          # 17/17 on 24 Dec 2026

@@ -10,6 +10,7 @@ import hmac
 import re
 import urllib.parse
 from typing import List
+import ph_business
 import ph_core as core
 import ph_meta
 from ph_capability import Evidence
@@ -140,30 +141,34 @@ def probe_pixel_capi(ctx):
 # ---- messaging, travel --------------------------------------------------------
 def probe_plivo(ctx: ProbeContext) -> List[Evidence]:
     out: List[Evidence] = []
-    p = ctx.secret("wecare/plivo/api") or {}
-    if not p.get("auth_id") or not p.get("auth_token"):
-        return [_ev(ctx, "plivo", "tested", False, "account_get", "auth_id/auth_token missing")]
-    basic = base64.b64encode(("%s:%s" % (p["auth_id"], p["auth_token"])).encode()).decode()
-    if _run(ctx, "plivo", "account_get", lambda: _get(ctx, "https://api.plivo.com/v1/Account/%s/" % p["auth_id"],
-                                                       {"Authorization": "Basic " + basic}, "Plivo account"), out):
-        out.append(_ev(ctx, "plivo", "authenticated", True, "", "auth id/token accepted"))
+    ad = ph_business.PlivoAdapter(lambda: ctx.secret("wecare/plivo/api") or {}, ctx.http)
+    acct = _run(ctx, "plivo", "account_get", lambda: _need(ad.account({}).get("account_type"), "no account type"), out)
+    if acct:
+        out.append(_ev(ctx, "plivo", "authenticated", True, "", "auth id/token accepted; account type %s" % acct))
+        _run(ctx, "plivo", "numbers_list", lambda: _need(ad.numbers({"limit": 5})["numbers"], "no numbers"), out)
+        _run(ctx, "plivo", "activity_counts", lambda: ad.activity({"days": 1}), out)
     return out
-
-
 def probe_amadeus(ctx: ProbeContext) -> List[Evidence]:
-    """The secret is a bare API key string (X-API-Key). Airline reference lookup is free and read-only."""
+    """The secret is a bare API key string (X-API-Key). Reference-data lookups are free and read-only."""
     out: List[Evidence] = []
     sec = ctx.secret("wecare/amadeus-travel-builder") or {}
     key = sec.get("_raw") or sec.get("api_key", "")   # stored as a bare key string
     if not key:
         return [_ev(ctx, "amadeus", "tested", False, "reference_airlines", "no key")]
-    if _run(ctx, "amadeus", "reference_airlines",
-            lambda: _need(_get(ctx, "https://api.amadeus.com/v1/reference-data/airlines?airlineCodes=AI",
-                               {"X-API-Key": key.strip()}, "Amadeus").get("data"), "no airline returned"), out):
+    ad = ph_business.AmadeusAdapter(lambda: {"_raw": key}, ctx.http)
+    if _run(ctx, "amadeus", "reference_airlines", lambda: _need(ad.airlines({"codes": ["AI"]})["airlines"], "no airline returned"), out):
         out.append(_ev(ctx, "amadeus", "authenticated", True, "", "API key accepted"))
+        _run(ctx, "amadeus", "place_search", lambda: _need(ad.places({"keyword": "Delhi"})["places"], "no place returned"), out)
     return out
-
-
+def probe_ecourts(ctx: ProbeContext) -> List[Evidence]:
+    """eCourtsIndia partner API. Only the vendor-documented FREE endpoints are called (no credits spent)."""
+    out: List[Evidence] = []
+    ad = ph_business.EcourtsAdapter(lambda: {"_raw": (ctx.secret("ecourts-india") or {}).get("_raw", "")}, ctx.http)
+    dates = _run(ctx, "ecourts", "available_dates", lambda: _need(ad.available_dates({"state": "DL"})["count"], "no dates"), out)
+    if dates:
+        out.append(_ev(ctx, "ecourts", "authenticated", True, "", "partner API key accepted (causelist/available-dates, free)"))
+        _run(ctx, "ecourts", "facet_search", lambda: _need(ad.facet_search({"q": "delhi", "limit": 2})["groups"], "no facets"), out)
+    return out
 # ---- Google, operator identity -------------------------------------------------
 def _gtoken(ctx):
     if ctx.tokens is None:
@@ -285,7 +290,7 @@ def probe_bedrock(ctx: ProbeContext) -> List[Evidence]:
 
 PROBES = {
     "meta-devtools": probe_meta_devtools, "whatsapp-business": probe_whatsapp, "plivo": probe_plivo,
-    "amadeus": probe_amadeus, "google-search-console": probe_search_console, "google-ga4": probe_ga4,
+    "amadeus": probe_amadeus, "ecourts": probe_ecourts, "google-search-console": probe_search_console, "google-ga4": probe_ga4,
     "google-bigquery": probe_bigquery, "google-vertex": probe_vertex, "google-merchant": probe_merchant,
     "google-business-profile": probe_business_profile, "google-pagespeed": probe_pagespeed,
     "amazon-bedrock": probe_bedrock, "facebook-pages": probe_facebook_pages, "instagram": probe_instagram,
