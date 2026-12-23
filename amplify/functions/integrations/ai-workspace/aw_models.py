@@ -38,6 +38,7 @@ HOSTS = {"openai": "https://api.openai.com/v1/chat/completions",
 SUPPORTED = ("bedrock", "openai", "anthropic", "vertex", "gemini")
 REQUIRES_VERIFICATION = ("vertex", "gemini")   # refused until a live probe has succeeded
 _VERTEX_HOST = re.compile(r"https://(?:[a-z0-9-]{3,30}-)?aiplatform\.googleapis\.com/v1/projects/[a-z][a-z0-9-]{4,60}/locations/[a-z0-9-]{3,30}/publishers/google/models/[A-Za-z0-9._-]{1,80}:generateContent")
+_GEMINI_HOST = re.compile(r"https://generativelanguage\.googleapis\.com/v1beta/models/[A-Za-z0-9._-]{1,80}:generateContent")
 _PROJECT = re.compile(r"[a-z][a-z0-9-]{4,60}")
 _LOCATION = re.compile(r"[a-z0-9-]{3,30}")
 _MODEL_ID = re.compile(r"[A-Za-z0-9._-]{1,80}")
@@ -154,7 +155,7 @@ _OPENER = urllib.request.build_opener(_NoRedirect)
 
 
 def _http_post(url: str, headers: Dict[str, str], body: Dict[str, Any]) -> Dict[str, Any]:
-    if url not in HOSTS.values() and not _VERTEX_HOST.fullmatch(url):
+    if url not in HOSTS.values() and not _VERTEX_HOST.fullmatch(url) and not _GEMINI_HOST.fullmatch(url):
         raise GatewayError("host_not_allowed", "provider host is not allow-listed", 500)
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
     try:
@@ -172,7 +173,9 @@ def _key(get_key: Callable[[], str]) -> str:
     try:
         k = get_key()
     except Exception as e:  # noqa: BLE001 - never surface secret ids or ARNs
-        raise GatewayError("provider_unconfigured", "provider credential is unavailable (%s)" % type(e).__name__, 503)
+        # LookupError text is written by this codebase (never a secret value); any other exception shows its type only
+        detail = scrub(str(e))[:160] if isinstance(e, LookupError) and str(e) else type(e).__name__
+        raise GatewayError("provider_unconfigured", "provider credential is unavailable (%s)" % detail, 503)
     if not isinstance(k, str) or not k:
         raise GatewayError("provider_unconfigured", "provider credential is empty", 503)
     return k
@@ -210,6 +213,23 @@ def anthropic_adapter(get_key: Callable[[], str], post: Callable = _http_post):
     return call
 
 
+def _gemini_body(system, messages, max_tokens):
+    body = {"contents": [{"role": "user" if m["role"] == "user" else "model", "parts": [{"text": m["content"]}]} for m in messages],
+            "generationConfig": {"maxOutputTokens": max_tokens}}
+    if system:
+        body["systemInstruction"] = {"parts": [{"text": system}]}
+    return body
+def _gemini_reply(r):
+    """generateContent response -> (text, input_tokens, output_tokens); shared by Vertex AI and the Gemini Developer API."""
+    try:
+        cand = r["candidates"][0]
+        if cand.get("finishReason") in ("SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "RECITATION") or r.get("promptFeedback", {}).get("blockReason"):
+            raise GatewayError("blocked", "the provider blocked this request", 422)
+        text = "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", [])).strip()
+        u = r["usageMetadata"]
+        return text, int(u["promptTokenCount"]), int(u.get("candidatesTokenCount", 0))
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+        raise GatewayError("bad_provider_response", "provider response was malformed", 502)
 def vertex_adapter(get_token: Callable[[], str], project: str, location: str, post: Callable = _http_post):
     """Gemini models served through Vertex AI. get_token returns a short-lived Google access token obtained by
     Workload Identity Federation; this adapter never creates or stores credentials."""
@@ -219,20 +239,18 @@ def vertex_adapter(get_token: Callable[[], str], project: str, location: str, po
         host = "aiplatform.googleapis.com" if location == "global" else "%s-aiplatform.googleapis.com" % location  # global has no region prefix
         url = ("https://%s/v1/projects/%s/locations/%s/publishers/google/models/%s:generateContent"
                % (host, project, location, model))
-        body = {"contents": [{"role": "user" if m["role"] == "user" else "model", "parts": [{"text": m["content"]}]} for m in messages],
-                "generationConfig": {"maxOutputTokens": max_tokens}}
-        if system:
-            body["systemInstruction"] = {"parts": [{"text": system}]}
-        r = post(url, {"Authorization": "Bearer " + _key(get_token), "Content-Type": "application/json"}, body)
-        try:
-            cand = r["candidates"][0]
-            if cand.get("finishReason") in ("SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "RECITATION") or r.get("promptFeedback", {}).get("blockReason"):
-                raise GatewayError("blocked", "the provider blocked this request", 422)
-            text = "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", [])).strip()
-            u = r["usageMetadata"]
-            return text, int(u["promptTokenCount"]), int(u.get("candidatesTokenCount", 0))
-        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
-            raise GatewayError("bad_provider_response", "provider response was malformed", 502)
+        return _gemini_reply(post(url, {"Authorization": "Bearer " + _key(get_token), "Content-Type": "application/json"},
+                                  _gemini_body(system, messages, max_tokens)))
+    return call
+def gemini_adapter(get_key: Callable[[], str], post: Callable = _http_post):
+    """Gemini Developer API (generativelanguage.googleapis.com) with an API key from Secrets Manager. This is a different
+    service, credential and quota from Vertex AI; the two are never mixed."""
+    def call(model, system, messages, max_tokens):
+        if not _MODEL_ID.fullmatch(model or ""):
+            raise GatewayError("provider_unconfigured", "Gemini model id is invalid", 503)
+        url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model
+        return _gemini_reply(post(url, {"x-goog-api-key": _key(get_key), "Content-Type": "application/json"},
+                                  _gemini_body(system, messages, max_tokens)))
     return call
 # ---- streaming adapters: (model, system, messages, max_tokens, on_delta) -> (in_tokens|None, out_tokens|None) ----
 # on_delta(text) -> False asks the adapter to stop reading and close the connection. Usage is None when the provider
@@ -243,7 +261,7 @@ def _stream_deadline_check(started: float, clock: Callable[[], float] = time.mon
 def _http_stream(url: str, headers: Dict[str, str], body: Dict[str, Any]):
     """POST and yield decoded response lines (server-sent events). Same host allow-list and no-redirect rule as
     _http_post. Closing the generator closes the connection. Total size and elapsed time are bounded."""
-    if url not in HOSTS.values() and not _VERTEX_HOST.fullmatch(url):
+    if url not in HOSTS.values() and not _VERTEX_HOST.fullmatch(url) and not _GEMINI_HOST.fullmatch(url):
         raise GatewayError("host_not_allowed", "provider host is not allow-listed", 500)
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
     started, total = time.monotonic(), 0

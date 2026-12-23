@@ -36,9 +36,9 @@ def test_role_template_is_least_privilege():
     for guarded in ("aiappr#*", "aiidem#*", "aiws:*", "aiws#*", "ai.*"):
         assert guarded in text
     assert "ainonce#" not in text                                    # signed-token approvals are gone
-def test_secret_values_are_readable_only_for_the_two_named_provider_keys():
+def test_secret_values_are_readable_only_for_the_three_named_provider_keys():
     block = _statement("ProviderApiKeysForTheGatewayOnly")
-    assert block.count("secret:wecare/ai/") == 2 and "GetSecretValue" in block
+    assert block.count("secret:wecare/ai/") == 3 and "GetSecretValue" in block
     assert "GetSecretValue" not in text_without(block)
 def test_bedrock_is_invoke_only():
     block = _statement("BedrockConverse")
@@ -64,3 +64,22 @@ def test_routes_are_exact_and_staff_scoped():
     assert mod.ROUTE_THROTTLES["POST /ws-ai/chat"][0] <= 1.0                         # the billable route is the tightest
     src = (ROOT / "scripts" / "provision_ai_workspace.py").read_text()
     assert "ADMIN_MFA_REQUIRED" in src and "AI_APPROVAL_SECRET_ID" not in src.split("def static_env")[1].split("def route_source_arn")[0].replace("AI_APPROVAL_SECRET_ID unset", "")
+# ---- dynamodb:Attributes allow-lists (AWS: every table and index key attribute must be listed, otherwise DynamoDB cannot
+# run the request and the Lambda sees AccessDeniedException). Missing `id` on the audit Scan was the cause of the
+# GET /ws-ai/executions 503s. ------------------------------------------------------------------------------------------
+KEYS = {"AuditLogsTable": {"id", "userId", "timestamp"}, "AgentApprovalsTable": {"planHash", "kind", "createdAt"},
+        "AIInteractionsTable": {"id", "userId", "updatedAt"}}
+def _allow(sid):
+    m = re.search(r"dynamodb:Attributes:\s*\[([^\]]*)\]", _statement(sid))
+    return {a.strip() for a in m.group(1).split(",")}
+def test_every_attribute_allow_list_names_the_table_and_index_keys():
+    sids = {"AuditProjectedRead": "AuditLogsTable", "AuditOwnRowsIndexQuery": "AuditLogsTable",
+            "ApprovalInboxProjectedScan": "AgentApprovalsTable", "ApprovalIndexQuery": "AgentApprovalsTable",
+            "AiUsageAndHistoryScan": "AIInteractionsTable", "AiConversationIndexQuery": "AIInteractionsTable"}
+    for sid, table in sids.items():
+        missing = KEYS[table] - _allow(sid)
+        assert not missing, "%s omits key attributes %s" % (sid, sorted(missing))
+def test_executions_projection_filter_and_key_are_inside_both_audit_allow_lists():
+    used = {"timestamp", "details", "resourceId", "userId", "resourceType"}   # handler._executions: projection + filter + key condition
+    for sid in ("AuditProjectedRead", "AuditOwnRowsIndexQuery"):
+        assert used <= _allow(sid), sid

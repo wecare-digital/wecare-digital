@@ -77,3 +77,24 @@ def test_only_integer_prices_and_limits_are_accepted_and_unknown_data_classes_dr
                                  {"dailyMicro": True}, {"a": "yes"}, None)
     assert cfg.prices == {"n": {"inPerMTok": 1, "outPerMTok": 2}} and cfg.daily_limit_micro is None
     assert cfg.data_classes == {"a": ["public"]} and cfg.enabled == {"a": False}
+def test_gemini_developer_api_uses_api_key_header_and_its_own_host_never_a_bearer_token():
+    seen = {}
+    def post(url, headers, body):
+        seen.update(url=url, headers=headers)
+        return {"candidates": [{"content": {"parts": [{"text": "ok"}]}, "finishReason": "STOP"}],
+                "usageMetadata": {"promptTokenCount": 4, "candidatesTokenCount": 1}}
+    assert m.gemini_adapter(lambda: "key-1", post)("gem-test", None, GOOD, 8) == ("ok", 4, 1)
+    assert seen["url"] == "https://generativelanguage.googleapis.com/v1beta/models/gem-test:generateContent"
+    assert seen["headers"]["x-goog-api-key"] == "key-1" and "Authorization" not in seen["headers"]
+def test_gemini_developer_api_rejects_model_ids_that_could_alter_the_url_and_missing_keys():
+    called = []
+    assert err(lambda: m.gemini_adapter(lambda: "k", lambda *a: called.append(a))("../x", None, GOOD, 5)) == "provider_unconfigured"
+    def nokey():
+        raise LookupError("no credential registered")
+    e = pytest.raises(m.GatewayError, m.gemini_adapter(nokey, lambda *a: called.append(a)), "gem-test", None, GOOD, 5).value
+    assert e.code == "provider_unconfigured" and e.status == 503 and "no credential registered" in e.message and called == []
+def test_http_allowlist_admits_only_the_two_google_endpoints():
+    for bad in ("https://generativelanguage.googleapis.com.evil.test/v1beta/models/x:generateContent",
+                "https://generativelanguage.googleapis.com/v1beta/models/x:streamGenerateContent",
+                "http://generativelanguage.googleapis.com/v1beta/models/x:generateContent"):
+        assert err(lambda: m._http_post(bad, {}, {})) == "host_not_allowed"

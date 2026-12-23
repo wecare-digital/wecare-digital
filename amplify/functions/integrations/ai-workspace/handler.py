@@ -166,14 +166,24 @@ def _pipeline():
     return ex.Pipeline(tools, deps)
 # ---- model gateway wiring ----------------------------------------------------------------------------------
 def _verified():
+    """Provider id -> True when a successful live probe under PROBE_MAX_AGE is recorded. Depends on the probe record alone: the
+    credential's existence is checked separately (status), and the key-based Gemini Developer API must be verifiable too."""
     probes = _config("ai.providerProbes", {})
-    rows = aw_providers.provider_status(lambda _s: None, probes if isinstance(probes, dict) else {}, {}, None, {})
-    return {r["id"]: r["status"] == "connected" for r in rows}
+    probes = probes if isinstance(probes, dict) else {}
+    now = time.time()
+    out = {}
+    for p in aw_providers.PROVIDERS:
+        pr = probes.get(p["id"])
+        at = pr.get("at") if isinstance(pr, dict) else None
+        out[p["id"]] = bool(isinstance(pr, dict) and pr.get("ok") is True and isinstance(at, (int, float)) and not isinstance(at, bool)
+                            and 0 <= now - at <= aw_providers.PROBE_MAX_AGE)
+    return out
 def _gateway_config():
     return models.config_from_settings(_config("ai.models", {}), _config("ai.prices", {}), _config_strict("ai.budget", {}),
                                        _config("ai.providersEnabled", {}), _verified())
 # Field names the platform hub already reads from these secrets (ph_registry.py), so one secret serves both.
-_SECRET_FIELDS = {"openai": ("OPENAI_API_KEY", "api_key"), "anthropic": ("ANTHROPIC_API_KEY", "api_key")}
+_SECRET_FIELDS = {"openai": ("OPENAI_API_KEY", "api_key"), "anthropic": ("ANTHROPIC_API_KEY", "api_key"),
+                  "gemini": ("GEMINI_API_KEY", "GOOGLE_API_KEY", "api_key")}
 def _secret_key(provider, raw):
     """The API key from a secret string: plain text, or the JSON object the hub uses ({"OPENAI_API_KEY": ...}). Errors never
     include the secret text."""
@@ -198,10 +208,21 @@ def _api_key(provider):
             raise LookupError("no credential registered")
         return _secret_key(provider, _sm.get_secret_value(SecretId=sid)["SecretString"])
     return get
+_WIF = {}
 def _google_token():
-    # Workload Identity Federation from the Lambda role has not been proven. Until a live probe is recorded and
-    # this is implemented, Vertex/Gemini stay refused by the gateway ('provider_unverified').
-    raise LookupError("google workload identity token source is not configured")
+    """Vertex AI only: a short-lived token through the existing WIF pool (ph_google_auth, shared with the Google MCP; no stored
+    key). Needs SystemConfig `ai.google` = {project, location, audience, serviceAccount}. The Gemini Developer API does not use this."""
+    cfg = _config("ai.google", {}) or {}
+    audience, sa = cfg.get("audience"), cfg.get("serviceAccount")
+    if not isinstance(audience, str) or not isinstance(sa, str):
+        raise LookupError("ai.google audience/serviceAccount not configured")
+    if _WIF.get("key") != (audience, sa):
+        import ph_google_auth
+        _WIF.update(key=(audience, sa), provider=ph_google_auth.WifTokenProvider(audience, sa, REGION))
+    try:
+        return _WIF["provider"].token(("https://www.googleapis.com/auth/cloud-platform",))
+    except Exception as e:  # noqa: BLE001 - the message names the failing step and never carries a token
+        raise LookupError(str(e)[:160])
 def _invoke_turn(turn_key):
     """Fire-and-forget the worker for a queued turn on this same function (alias included). Raises on failure."""
     arn = _self["arn"] or os.environ.get("AWS_LAMBDA_FUNCTION_NAME", "")
@@ -217,12 +238,13 @@ def _gateway(per_user_limit, monthly_limit=None):
         "anthropic": models.anthropic_adapter(_api_key("anthropic")),
     }
     vertex = models.vertex_adapter(_google_token, str(google.get("project", "")), str(google.get("location", "")))
-    adapters["vertex"] = adapters["gemini"] = vertex
+    adapters["vertex"] = vertex
+    adapters["gemini"] = models.gemini_adapter(_api_key("gemini"))
     streams = {
         "bedrock": models.bedrock_stream_adapter(lambda: bedrock.setdefault("c", boto3.client("bedrock-runtime", region_name=REGION))),
         "openai": models.openai_stream_adapter(_api_key("openai")),
         "anthropic": models.anthropic_stream_adapter(_api_key("anthropic")),
-    }   # Vertex/Gemini has no streaming adapter: the gateway delivers its whole reply as one chunk
+    }   # Vertex and Gemini have no streaming adapter: the gateway delivers its whole reply as one chunk
     return models.Gateway(adapters, _gateway_config, store.Ledger(_ddb.Table(RATE), per_user_limit, monthly_limit_micro=monthly_limit), streams)
 def _chat_service(pipe):
     chat_cfg = _config_strict("ai.chat", {}) or {}

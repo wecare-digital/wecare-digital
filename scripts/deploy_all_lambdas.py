@@ -460,7 +460,8 @@ SPECS: List[Spec] = [
     Spec("wecare-ai-workspace", "integrations/ai-workspace",
          extra_files=["aw_approvals.py", "aw_budget.py", "aw_chat.py", "aw_exec.py", "aw_models.py", "aw_policy.py", "aw_providers.py",
                        "aw_safety.py", "aw_store.py", "aw_tools.py"],
-         external_files=(("integrations/platform-hub/ph_core.py", "ph_core.py"),),
+         external_files=(("integrations/platform-hub/ph_core.py", "ph_core.py"),
+                         ("integrations/platform-hub/ph_google_auth.py", "ph_google_auth.py")),
          provisioned_by="python scripts/provision_ai_workspace.py --apply"),
     # --- operations ---
     Spec("wecare-billing", "operations/billing"),
