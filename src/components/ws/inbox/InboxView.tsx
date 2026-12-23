@@ -120,7 +120,7 @@ const GatedMedia: React.FC<{ messageId: string; url: string; kind: MediaKind; fi
   const [ src, setSrc ] = React.useState( url );
   const [ dead, setDead ] = React.useState( false );
   const retried = React.useRef( false );
-  React.useEffect( () => { setSrc( url ); setDead( false ); retried.current = false; }, [ url ] );
+  // Callers key this by URL, so a new URL remounts with fresh state (no reset effect).
   const refresh = React.useCallback( async () => {
     if ( retried.current || !messageId ) { setDead( true ); return; }
     retried.current = true;
@@ -131,6 +131,7 @@ const GatedMedia: React.FC<{ messageId: string; url: string; kind: MediaKind; fi
   }, [ messageId ] );
   const box: React.CSSProperties = { display: 'block', maxWidth: '100%', maxHeight: 320, borderRadius: 8 };
   if ( dead ) return <span style={ { fontSize: 13, opacity: 0.8 } }>Media unavailable</span>;
+  // eslint-disable-next-line @next/next/no-img-element -- short-lived presigned S3 URL; static export has no image optimizer
   if ( kind === 'image' ) return <a href={ src } target="_blank" rel="noopener noreferrer"><img src={ src } alt="Received image" style={ box } onError={ refresh } /></a>;
   if ( kind === 'video' ) return <video src={ src } controls style={ box } onError={ refresh } />;
   if ( kind === 'audio' ) return <audio src={ src } controls style={ { maxWidth: '100%' } } onError={ refresh } />;
@@ -489,7 +490,7 @@ const InboxView: React.FC = () => {
                         <>
                           { ( () => {
                             const kind = mediaKindOf( m );
-                            return kind ? <GatedMedia messageId={ m.id || m.messageId } url={ m.mediaUrl as string } kind={ kind } /> : null;
+                            return kind ? <GatedMedia key={ m.mediaUrl } messageId={ m.id || m.messageId } url={ m.mediaUrl as string } kind={ kind } /> : null;
                           } )() }
                           { m.content && !( mediaKindOf( m ) && PLACEHOLDER_BODY.test( m.content.trim() ) ) ? (
                             <span className="ib-body">{ m.content }</span>
