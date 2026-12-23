@@ -1,7 +1,7 @@
 /** Distinguish immutable PR exports from a deliberately live observation. */
 export const canonicalOrigin = new URL('https://wecare.digital/');
 export const snapshotOrigin = new URL('https://127.0.0.1:4173/');
-/** A pre-cut-over front-door hostname, e.g. https://gen3.wecare.digital/ (docs/runbooks/gen3-cutover.md).
+/** A pre-cut-over front-door hostname, e.g. https://<label>.wecare.digital/ (docs/runbooks/gen3-cutover.md).
  * Opt-in through PUBLIC_QA_FRONT_DOOR_ORIGIN, exact https://<label>.wecare.digital/ only, never with a snapshot. */
 const frontDoorOrigin = /^https:\/\/[a-z0-9-]+\.wecare\.digital\/$/.test(process.env.PUBLIC_QA_FRONT_DOOR_ORIGIN || '')
   ? new URL(process.env.PUBLIC_QA_FRONT_DOOR_ORIGIN) : null;
