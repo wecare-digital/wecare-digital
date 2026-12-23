@@ -92,7 +92,8 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
         import ph_bing
         import ph_meta
         for t in ph_bing.BingAdapter(lambda: (secrets.get("wecare/bing/api") or {}).get("api_key", ""),
-                                     lambda: (secrets.get("wecare/indexnow") or {}).get("key", ""), http).tools():
+                                     lambda: (secrets.get("wecare/indexnow") or {}).get("key", ""), http,
+                                     lambda: (secrets.get("wecare/bing/api") or {}).get("site_url", "")).tools():
             gw.register(t)
         for t in ph_meta.MetaAdsAdapter(lambda: secrets.get("wecare/meta-system-user-token") or {}, http).tools():
             gw.register(t)

@@ -116,7 +116,7 @@ assert.ok(has(terminalSource, '@media(max-width:279px) and (max-height:480px){\n
 assert.ok(has(contactSource, '.cl-map{aspect-ratio:auto;height:clamp(360px,92vw,400px);box-sizing:border-box}') && has(contactSource, '.cl-map{aspect-ratio:16/9}') && has(contactSource, 'aspect-ratio:4/3;'),'Taller phone map preserves tablet and desktop ratios');
 assert.ok(has(contactSource, "const [ mapRequested, setMapRequested ] = useState( false )"),'Contact map remains deferred in static markup');
 assert.ok(has(contactSource, 'new IntersectionObserver(') && has(contactSource, 'entry.isIntersecting') && has(contactSource, 'observer.observe( frame )'),'Contact map loads automatically on viewport entry');
-assert.ok(has(contactSource, 'window.requestAnimationFrame( () => setMapRequested( true ) )'),'Older WebViews also load automatically');
+assert.ok(has(contactSource, "const EVENTS = [ 'pointerdown', 'pointermove', 'touchstart', 'keydown', 'scroll', 'wheel' ]") && has(contactSource, 'className="cl-facade"') && has(contactSource, 'if ( done || !visible || !touched ) return;'),'Contact map is a facade: the iframe/SDK loads only when in view AND after first interaction (or a click on the facade), keeping Google tiles off the mobile LCP path');
 assert.ok(has(contactSource, "if ( mapAttempt > 0 ) mapFrame.current?.focus( { preventScroll: true } )"),'Automatic map load does not move focus');
 assert.ok(!contactSource.includes('>Show map<') && !contactSource.includes('>Open in Google Maps<') && !contactSource.includes('const PLACE_URL'),'Remove the redundant contact map actions');
 assert.ok(has(contactSource, "mapScriptAction( Boolean( w.google?.maps )"),'Contact shares SDK recovery decision');
