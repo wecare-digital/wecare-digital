@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Sign-in wiring check for a front-door hostname. Synthetic only: no real account, no OTP, no message.
- *   QA_BASE=https://gen3.wecare.digital/ node tools/gen3-front-door/verify_signin_wiring.mjs
+ *   QA_BASE=https://wecare.digital/ node tools/gen3-front-door/verify_signin_wiring.mjs
  *
  * Customer: /auth/ must load, GET /auth/state must be 200 and set the __Host-wecare-connect cookie for this host.
  * Staff:    /ws/ must render the Amplify sign-in form, and a made-up username/password must reach Cognito
@@ -20,7 +20,7 @@ function isApexMedia(message) {
   } catch { return false; }
 }
 
-const base = new URL(process.env.QA_BASE || 'https://gen3.wecare.digital/');
+const base = new URL(process.env.QA_BASE || 'https://wecare.digital/');
 const browser = await chromium.launch();
 const out = { base: base.href, customer: {}, staff: {} };
 try {

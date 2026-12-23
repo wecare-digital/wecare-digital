@@ -169,8 +169,8 @@ class FrontDoor(unittest.TestCase):
 
     def test_api_prefix_strip_and_origin_presentation(self):
         proxy = "ProxyRequestFunction"
-        test = code(proxy, Hostname="gen3.wecare.digital", ViewerOriginRewrite="https://wecare.digital")
-        hdrs = {"origin": {"value": "https://gen3.wecare.digital"}, "referer": {"value": "https://gen3.wecare.digital/auth/?x=1"}}
+        test = code(proxy, Hostname="test.wecare.digital", ViewerOriginRewrite="https://wecare.digital")
+        hdrs = {"origin": {"value": "https://test.wecare.digital"}, "referer": {"value": "https://test.wecare.digital/auth/?x=1"}}
         r = run_js(test, request("/api/seo-tools/blog-public", headers=hdrs))
         self.assertEqual(r["uri"], "/seo-tools/blog-public")
         self.assertEqual(r["headers"]["origin"]["value"], "https://wecare.digital")
