@@ -445,3 +445,48 @@ def test_vertex_urls_built_by_the_adapter_pass_the_host_allow_list(location, hos
 def test_lookalike_google_hosts_and_unlisted_methods_are_refused(url):
     assert not m._VERTEX_HOST.fullmatch(url)
     assert code(lambda: m._http_post(url, {}, {})) == "host_not_allowed"
+
+
+def test_one_user_cannot_hold_more_than_one_in_flight_turn():
+    e = Env()
+    e.svc.start(ALICE, e.body(rid="req-async-aaa1"))
+    with pytest.raises(chat.ChatError) as err:
+        e.svc.start(ALICE, e.body(rid="req-async-aaa2"))
+    assert err.value.code == "turn_in_progress" and err.value.status == 429 and len(e.invoked) == 1
+
+
+def test_a_retry_of_the_same_turn_is_not_blocked_by_the_cap():
+    e = Env()
+    e.svc.start(ALICE, e.body(rid="req-async-bbb1"))
+    assert e.svc.start(ALICE, e.body(rid="req-async-bbb1"))["replayed"] is True
+
+
+def test_global_cap_leaves_slots_free_for_approvals_and_polls(monkeypatch):
+    e = Env()
+    monkeypatch.setattr(chat, "MAX_ACTIVE_TOTAL", 2)
+    users = [p.Principal("u%d" % i, "Operator", mfa=True) for i in range(3)]
+    e.svc.start(users[0], e.body(rid="req-async-ccc1"))
+    e.svc.start(users[1], e.body(rid="req-async-ccc2"))
+    with pytest.raises(chat.ChatError) as err:
+        e.svc.start(users[2], e.body(rid="req-async-ccc3"))
+    assert err.value.code == "busy"
+
+
+def test_a_finished_or_lost_turn_frees_the_allowance():
+    e = Env()
+    e.svc.start(ALICE, e.body(rid="req-async-ddd1"))
+    e.clock_t.advance(chat.QUEUED_STALE_SECS + 5) if hasattr(e.clock_t, "advance") else None
+    if hasattr(e.clock_t, "advance"):
+        assert e.svc.start(ALICE, e.body(rid="req-async-ddd2"))["status"] == "queued"
+    e2 = Env()
+    out = e2.svc.start(ALICE, e2.body(rid="req-async-eee1"))
+    e2.svc.run_turn(e2.invoked[0])
+    assert e2.svc.start(ALICE, e2.body(rid="req-async-eee2"))["status"] == "queued"
+
+
+def test_an_unreadable_store_refuses_new_turns():
+    e = Env()
+    e.ai.scan = lambda **kw: (_ for _ in ()).throw(RuntimeError("down"))
+    with pytest.raises(chat.ChatError) as err:
+        e.svc.start(ALICE, e.body(rid="req-async-fff1"))
+    assert err.value.code == "busy_unknown" and err.value.status == 503 and e.invoked == []

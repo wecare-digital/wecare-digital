@@ -192,7 +192,13 @@ def ensure_async_settings(lam, plan: Plan) -> None:
         plan.add("skip", f"timeout already {TIMEOUT}s")
     plan.add("update" if plan.apply else "create", f"async invoke config on {FUNCTION_NAME}: 0 retries, 300 s max event age")
     if plan.apply:
+        # The worker is invoked through the `live` alias ARN, so the alias needs its own config as well as $LATEST.
         lam.put_function_event_invoke_config(FunctionName=FUNCTION_NAME, MaximumRetryAttempts=0, MaximumEventAgeInSeconds=300)
+        try:
+            lam.put_function_event_invoke_config(FunctionName=FUNCTION_NAME, Qualifier=ALIAS_NAME, MaximumRetryAttempts=0,
+                                                 MaximumEventAgeInSeconds=300)
+        except Exception as exc:  # the alias may not exist yet on a first run; ensure_alias runs next and a re-run applies it
+            plan.add("WARN", f"alias async config not applied yet ({type(exc).__name__}); re-run after the alias exists")
 
 
 def ensure_concurrency(lam, plan: Plan) -> None:
