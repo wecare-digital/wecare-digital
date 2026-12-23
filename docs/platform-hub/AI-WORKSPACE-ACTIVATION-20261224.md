@@ -45,7 +45,7 @@ Other keys:
 |---|---|
 | ai.budget | `{"dailyMicro":10000000,"perUserDailyMicro":3000000,"monthlyMicro":100000000}` ($10/day total, $3/day per user, $100/calendar month total) |
 | ai.models dataClasses | `public`, `internal` for all three providers. `customer` and `legal` data stay blocked from every provider. |
-| ai.providersEnabled | see section 4 for the current state; Gemini and Vertex are `false` and cannot run without a Workload Identity token source (not implemented) |
+| ai.providersEnabled | see section 4 for the current state; Gemini and Vertex are `false` and were enabled on 23 Dec 2026 after live probes passed (the Workload Identity token source is implemented; read the live value before relying on this) |
 | ai.approvers | `["wecare.digital"]`, the only member of Cognito group Admin in pool us-east-1_cSx0RHCIR (read only). Approvals are refused for the requester, so with one administrator that person cannot approve their own request; a second Admin must be added by the owner before any write tool can be approved. |
 
 ## 3. Defects found and fixed in this PR
