@@ -49,7 +49,7 @@ Runtime callers outside `src/pages/workspace` and `src/components/workspace` (co
 - `src/lib/recordIdentity.ts:21-26`: staff deep links for contact, message, order, invoice, service and link all emit `/workspace/...`.
 - WS pages that link back to legacy: `ws/customers/CustomerActionsSheet.tsx:126` (message customer goes to legacy inbox), `ws/collect/CollectLogPanel.tsx:250` and `ws/collect/VaultPanel.tsx:478` (order links go to legacy Commerce).
 - Backend text: `amplify/functions/auth/customer-profile/handler.py:50,395` and `core/messages-read/handler.py:112` mention `/workspace` in comments and staff-visible markers; confirm none emits a URL.
-- Native and association files: `public/.well-known/apple-app-site-association` lists `/workspace/*` and not `/ws`; `native/public/SceneDelegate.swift.in` and `MainActivity.java.in` block `/workspace` and `/admin` from the public shell but not `/ws`.
+- Native files: `native/public/SceneDelegate.swift.in` and `MainActivity.java.in` block `/workspace` and `/admin` from the public shell but not `/ws`. The Apple association file was removed on 23 Dec 2026 (Apple is not set up).
 - `public/manifest-workspace.json` and `_app.tsx:1081` (manifest link).
 - Guards and docs that mention the namespace: `scripts/check-retired-public-pages.cjs`, `scripts/check_public_design_reference.cjs`, `scripts/verify_workspace_controls.mjs`, `scripts/check_workspace_navigation.mjs`, `tools/audit/routegraph.js`, `docs/continuity/ROUTING-POLICY.md`.
 
@@ -65,7 +65,7 @@ Priority: P0 data exposure or auth bypass; P1 broken or unsafe user path; P2 con
 | WS-004 | P1 | `recordIdentity.ts` and three WS components emit legacy URLs, so staff are pushed out of `/ws` into a different shell. | Section 3. | A grep for `/workspace` in `src/lib`, `src/config` and `src/components/ws` returns only the compatibility map. | Open |
 | WS-005 | P1 | `/ws` loads the public stylesheet while embedding legacy components that were written against `workspace.css`. Any class they depend on may be missing. | `_app.tsx:1065`; `ws/commerce`, `ws/request`, `ws/design-reference` embed legacy components. | Pixel diff of each embedded surface in `/ws` against `/workspace` at 390, 768, 1280 px shows no layout loss. | UNVERIFIED, needs browser |
 | WS-006 | P1 | PWA `id` and `start_url` are `/workspace/`. Installed staff apps open the legacy shell. | `public/manifest-workspace.json`. | `start_url` becomes `/ws/`; `id` stays `/workspace/` so the installed identity is kept; a compatibility handoff exists at `/workspace/`. | Open (blocked on WS-003) |
-| WS-007 | P2 | AASA lists `/workspace/*` but not `/ws/*`; native debug public shells block `/workspace` but not `/ws`. | Files in section 3. | `/ws/*` is associated with the staff app only where `/workspace/*` is today and is blocked from the public shell. | Open |
+| WS-007 | P2 | Native debug public shells block `/workspace` but not `/ws`. (The AASA part is void: the file was removed.) | Files in section 3. | `/ws/*` is blocked from the public shell. | Open |
 | WS-008 | P2 | `safeReturnPath.ts` blocks `workspace` as a first segment but not `ws`. Defence in depth only, because returns are an exact allowlist. | `src/lib/safeReturnPath.ts:21-35`. | `ws` added to the block set in step with the backend list. | Open |
 | WS-009 | P2 | `/ws/design-reference` renders `DesignReference` from the legacy Platform folder (1,539 lines) plus `PublicDesignReference` (319). One shell now, but the gallery still lives under `components/workspace`. | `src/pages/ws/design-reference.tsx`. | Gallery moved under `components/ws` or a shared folder; each production component shown in every state with a test fixture. | Open |
 | WS-010 | P2 | Three style systems for staff UI: `workspace.css`, `WsNotionTheme.tsx` and per-page styled-jsx (settings page alone repeats each rule twice for `data-wcs`). | `src/pages/ws/settings/index.tsx`. | One token source (`tokens.css` generated TypeScript already exists, `check_design_token_source.mjs` passes) consumed by all staff surfaces; no per-page duplicated rule blocks. | Open |
@@ -84,7 +84,7 @@ Priority: P0 data exposure or auth bypass; P1 broken or unsafe user path; P2 con
 2. Rewrite `recordIdentity.ts` and the three WS links to emit `/ws` targets only once the target exists (WS-004), with a compatibility map.
 3. Add `/ws/manage`, `/ws/payments`, `/ws/publish`, `/ws/automate`, `/ws/platform`, `/ws/tasks`, each moving the existing component without cloning business logic, one PR per area, each with the matrix row and the role fixtures.
 4. Replace `/workspace/*` pages with handoff pages, one area at a time, keeping the old CSS until no consumer remains.
-5. Switch manifest `start_url`; update AASA and native allow-lists.
+5. Switch manifest `start_url`; update native allow-lists.
 6. Remove `WorkspaceShell`, `workspace.css`, `/workspace` pages after one release window with rollback by reverting the handoff PR.
 
 ## Scoped order-link candidate (19 December 2026)

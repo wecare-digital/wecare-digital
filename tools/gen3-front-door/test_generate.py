@@ -155,21 +155,16 @@ class FrontDoor(unittest.TestCase):
             self.assertEqual((r["statusCode"], r["headers"]["location"]["value"]), (301, src + "/"), src)
         for uri in ("/", "/shop/", "/x.js", "/_next/static/chunks/a.js", "/404.html"):
             self.assertEqual(run_js(fn, request(uri))["uri"], uri, uri)
-        # AASA: Apple does not follow redirects; the origin serves the extensionless file directly.
-        r = run_js(fn, request("/.well-known/apple-app-site-association"))
-        self.assertEqual(r.get("uri"), "/.well-known/apple-app-site-association")
-        self.assertNotIn("statusCode", r)
-        for uri in ("/.well-known/other", "/.well-known/apple-app-site-association-x"):
-            self.assertEqual(run_js(fn, request(uri))["statusCode"], 301, uri)
+        self.assertEqual(run_js(fn, request("/.well-known/other"))["statusCode"], 301)
         self.assertEqual(run_js(fn, request("/.well-known/assetlinks.json"))["uri"], "/.well-known/assetlinks.json")
     def test_well_known_json_content_type(self):
         site = code("SiteResponseFunction")
-        for uri in ("/.well-known/apple-app-site-association", "/.well-known/assetlinks.json"):
+        for uri in ("/.well-known/assetlinks.json",):
             got = run_js(site, response(uri, 200, {"content-type": {"value": "application/octet-stream"}}))["headers"]
             self.assertEqual(got["content-type"]["value"], "application/json", uri)
         got = run_js(site, response("/robots.txt", 200, {"content-type": {"value": "text/plain"}}))["headers"]
         self.assertEqual(got["content-type"]["value"], "text/plain")
-        got = run_js(site, response("/.well-known/apple-app-site-association", 404, {"content-type": {"value": "text/html"}}))["headers"]
+        got = run_js(site, response("/.well-known/assetlinks.json", 404, {"content-type": {"value": "text/html"}}))["headers"]
         self.assertEqual(got["content-type"]["value"], "text/html")
 
     def test_api_prefix_strip_and_origin_presentation(self):
