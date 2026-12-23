@@ -27,9 +27,9 @@ CONV = ["id", "kind", "userId", "title", "messages", "msgCount", "updatedAt", "s
 # (label, action, resource, context, expected)
 CASES = [
     ("executions: audit index Query as coded", "dynamodb:Query", T + "AuditLogsTable/index/userId-timestamp-index", ctx(AUDIT_Q), "allowed"),
-    ("executions: audit index Query + action  [negative control]", "dynamodb:Query", T + "AuditLogsTable/index/userId-timestamp-index", ctx(AUDIT_Q + ["action"]), "implicitDeny"),
+    ("executions: audit index Query + unlisted attr  [negative control]", "dynamodb:Query", T + "AuditLogsTable/index/userId-timestamp-index", ctx(AUDIT_Q + ["ipAddress"]), "implicitDeny"),
     ("executions: audit table Scan fallback as coded", "dynamodb:Scan", T + "AuditLogsTable", ctx(AUDIT_Q), "allowed"),
-    ("executions: audit table Scan + id  [negative control]", "dynamodb:Scan", T + "AuditLogsTable", ctx(AUDIT_Q + ["id"]), "implicitDeny"),
+    ("executions: audit table Scan + unlisted attr  [negative control]", "dynamodb:Scan", T + "AuditLogsTable", ctx(AUDIT_Q + ["ipAddress"]), "implicitDeny"),
     ("approvals: index Query, fields incl. argsView", "dynamodb:Query", T + "AgentApprovalsTable/index/kind-createdAt-index", ctx(APPR + ["kind", "argsView"]), "allowed"),
     ("approvals: Scan fallback, fields incl. argsView", "dynamodb:Scan", T + "AgentApprovalsTable", ctx(APPR + ["argsView"]), "allowed"),
     ("approvals: Scan without argsView (live code today)", "dynamodb:Scan", T + "AgentApprovalsTable", ctx(APPR), "allowed"),
