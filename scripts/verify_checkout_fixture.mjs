@@ -89,7 +89,6 @@ async function loadStatic(route) {
     await route.fulfill({response});
   } finally {await response.dispose();}
 }
-const bookingEndpoint = JSON.parse(await readFile(new URL('../src/content/arogyaBookingConfig.json',import.meta.url),'utf8')).endpoint;
 const apiPaths = new Set(['/api/ecommerce/customer-session','/api/ecommerce/prepare-checkout','/api/customer/profile','/api/ecommerce/verify-callback','/api/ecommerce/checkout/status','/api/ecommerce/my-orders','/api/ecommerce/my-invoice','/api/ecommerce/checkout']);
 const isFixtureApi = url => (url.origin===origin.origin||url.origin===canonicalOrigin.origin)&&apiPaths.has(url.pathname);
 async function scenario(width,mode) {
@@ -677,116 +676,27 @@ async function runScenario(browser,width,mode) {
     console.log(JSON.stringify({engine,width,mode,events,prepare,verify,native,syntheticOnly:true,invoiceVerified:true}));
   } finally {await context.close();}
 }
-// Separate synthetic appointment request scenario; no hospital, patient or
-// provider data is sent anywhere. Since #2531 the form is public and sign-in is
-// checked only at submission, so a signed-out submit must keep the form filled,
-// make no booking call and open the actual WhatsApp sign-in in a new tab.
+// The retired page must never collect patient details or contact a booking endpoint.
 async function verifyAppointmentGate(){
   return withIsolatedBrowser(runAppointmentGate);
 }
 async function runAppointmentGate(browser){
   const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block',ignoreHTTPSErrors:snapshot});
-  let bookingCalls=0;
+  const bookingCalls=[];
   try{
     if(typeof context.routeWebSocket==='function') await context.routeWebSocket('**/*',socket=>socket.close());
     await context.route('**/*',route=>{
       const req=route.request(),url=new URL(req.url()),method=req.method();
-      if(method==='OPTIONS'&&(url.href===bookingEndpoint||isFixtureApi(url))) return route.fulfill({status:204,headers:cors});
-      if(url.href===bookingEndpoint){bookingCalls++;return json(route,{error:'FIXTURE_REFUSED'},400);}
+      if(url.hostname.includes('.lambda-url.')) bookingCalls.push(url.hostname);
       if(method==='GET'&&allowedStatic(url)) return route.continue();
       return route.abort();
     });
     const page=await context.newPage();
     const path='/elsewhere/arogya-yatra/';
     await page.goto(new URL(path,origin).href,{waitUntil:'domcontentloaded'});
-    const patient=page.locator('input[name="patientName"]');
-    await patient.waitFor({state:'visible',timeout:20000});
-    assert.equal(new URL(page.url()).pathname,path,'signed-out visitors stay on the public form');
-    assert.equal(await page.locator('a[href*="apollohospitals.com/book-doctor-appointment"]').count(),0);
-    assert.equal(await page.getByText(/Apollo/).count(),0,'Apollo is no longer offered on Arogya Yatra');
-    const picker=page.locator('#ay-hospitalChoice');
-    // Integrated controls paint the shell once, around the label and editor.
-    const fields=page.locator('[data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="hidden"]),[data-public-field-group="appointment"] textarea');
-    assert.ok(await fields.count() >= 3);
-    for (const field of [picker,...await fields.all()]) {
-      const skin=await field.evaluate(el=>{
-        const shell=el.closest('[data-public-integrated-field],.public-form-select');
-        const read=node=>{
-          const s=getComputedStyle(node);
-          return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.backgroundColor];
-        };
-        return {id:el.id,control:read(el),shell:read(shell),font:getComputedStyle(el).fontSize};
-      });
-      assert.deepEqual(skin.control,['0px','0px','0px','0px','rgba(0, 0, 0, 0)'],skin.id);
-      assert.deepEqual(skin.shell,['0px','0px','0px','0px','rgb(243, 249, 224)'],skin.id);
-      assert.equal(skin.font,'18px',skin.id);
-    }
-    await picker.click();
-    const dropdown=page.locator('.ui-popover.public-checkout-select');
-    const search=dropdown.locator('input');
-    await search.waitFor({state:'visible'});
-    assert.equal(await dropdown.evaluate(el=>getComputedStyle(el).borderRadius),'13px','Shared picker shell radius');
-    assert.equal(await dropdown.evaluate(el=>getComputedStyle(el).borderTopWidth),'3px');
-    const shell=dropdown.locator('[data-public-picker-search]');
-    assert.equal(await shell.locator(':scope > svg').count(),0,'No leading search icon');
-    await search.focus();
-    // Measure the current connected search design, not the retired underline.
-    // Some engines report a nonzero computed width with outline-style:none;
-    // this is unpainted. Require real focus and no painted perimeter.
-    const searchSkin=()=>shell.evaluate(el=>{const s=getComputedStyle(el),input=el.querySelector('input'),i=getComputedStyle(input);return {radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,borderColor:s.borderTopColor,inputBg:i.backgroundColor,placeholder:getComputedStyle(input,'::placeholder').opacity};});
-    try {
-      await page.waitForFunction(el=>el===document.activeElement && el.parentElement.matches(':focus-within') && getComputedStyle(el.parentElement).borderTopColor==='rgb(209, 244, 112)',await search.elementHandle(),{timeout:5000});
-    } catch (error) {
-      const focusState=await shell.evaluate(el=>({focusWithin:el.matches(':focus-within'),inputFocused:el.querySelector('input')===document.activeElement,focusToken:getComputedStyle(el).getPropertyValue('--public-search-focus-underline').trim(),mutedToken:getComputedStyle(el).getPropertyValue('--text-muted').trim(),transition:getComputedStyle(el).transitionProperty}));
-      throw new Error('Unified checkout search did not settle: '+JSON.stringify({skin:await searchSkin(),focusState}),{cause:error});
-    }
-    const expectedSearchSkin={radius:'13px',bg:'rgb(235, 245, 210)',bottom:'2px',borderColor:'rgb(209, 244, 112)',inputBg:'rgba(0, 0, 0, 0)',placeholder:'1'};
-    assert.deepEqual(await searchSkin(),expectedSearchSkin,'Unified checkout search');
-
-    await search.fill('not-a-real-option');
-    assert.equal(await dropdown.getByRole('option').count(),0);
-    assert.equal(await dropdown.getByText('No matching items').count(),1);
-    await search.fill('Another');
-    assert.deepEqual(await searchSkin(),expectedSearchSkin,'Unified checkout search stays focused while typing');
-    assert.equal(await dropdown.getByRole('option').count(),1);
-    assert.match(await dropdown.locator('.public-select-count').innerText(),/^1 of /);
-    assert.match(await dropdown.getByRole('option').innerText(),/Another hospital/);
-    const row=await dropdown.getByRole('option').evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})));const s=getComputedStyle(el);return {height:el.getBoundingClientRect().height,bg:s.backgroundColor};});
-    assert.ok(row.height>=48,'Result remains a full-size touch target');
-    assert.equal(row.bg,'rgb(235, 245, 210)','Keyboard-highlighted match is tonal, not committed selection lime');
-    const highlighted=await dropdown.getByRole('option').evaluate(el=>({selected:el.getAttribute('aria-selected'),marker:getComputedStyle(el).backgroundImage,check:getComputedStyle(el.querySelector('[data-public-result-check]')).visibility}));
-    assert.equal(highlighted.selected,'false');
-    assert.match(highlighted.marker,/linear-gradient/);
-    assert.equal(highlighted.check,'hidden','A highlighted match has no false selection check');
-    await search.press('Enter');
-    assert.match(await picker.textContent(),/Another hospital/);
-    assert.equal(await page.locator('input[type="hidden"][name="hospitalChoice"]').inputValue(),'Another hospital');
-    await picker.click();
-    await search.fill('Help me choose');
-    await search.press('Escape');
-    assert.match(await picker.textContent(),/Another hospital/);
-    assert.equal(await dropdown.count(),0);
-    await picker.click();
-    await search.fill('Help me choose');
-    await search.press('Enter');
-    assert.match(await picker.textContent(),/Help me choose/);
-    assert.equal(bookingCalls,0,'selection and search must not submit an appointment');
-    await page.locator('input[name="city"]').fill('Pune');
-    await page.locator('input[name="preferredDate"]').fill(new Date(Date.now()+7*864e5).toISOString().slice(0,10));
-    await patient.fill('QA Synthetic');
-    await page.locator('input[name="mobile"]').fill('919999999999');
-    await page.locator('#ay-consent').check();
-    const opened=context.waitForEvent('page');
-    await page.getByRole('button',{name:'Submit request',exact:true}).click();
-    const signIn=await opened;
-    await signIn.waitForURL(url=>url.pathname.replace(/\/$/,'')==='/auth'&&url.searchParams.get('return')===path,{waitUntil:'domcontentloaded'});
-    assert.equal(await page.getByRole('heading',{name:'Sign in to submit your request',exact:true}).count(),0,'No intermediate sign-in prompt unless the browser blocks opening a tab');
-    assert.equal(await signIn.evaluate(()=>window.opener===null),true,'The sign-in tab must not have access to the patient form');
-    assert.equal(await patient.inputValue(),'QA Synthetic','the form stays filled while signing in');
-    assert.equal(new URL(page.url()).pathname,path);
-    assert.equal(bookingCalls,0);
-    await page.screenshot({path:join(out,engine+'-arogya-signin-at-submit.png')});
-    console.log(JSON.stringify({engine,appointmentGate:true,signInAtSubmit:true,syntheticOnly:true}));
+    await page.getByText(/Arogya Yatra booking has closed/).first().waitFor({state:'visible'});
+    assert.equal(await page.locator('.ay-layout input,.ay-layout form,.ay-layout textarea').count(),0);
+    assert.deepEqual(bookingCalls,[]);
   } finally {await context.close();}
 }
 async function verifyPaidRequestJourney(amendment = false) {

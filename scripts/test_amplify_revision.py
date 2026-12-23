@@ -25,10 +25,11 @@ class AmplifyRevisionTests(unittest.TestCase):
         release = (ROOT / "scripts/auto_release.py").read_text()
         self.assertIn("scripts/stage_backend_packages.py", release)
         stager = (ROOT / "scripts/stage_backend_packages.py").read_text()
-        for script in ("stage_shop_checkout_packages.py", "build_arogya_booking.py", "stage_customer_auth_package.py",
+        self.assertNotIn("build_arogya_booking", stager + release)
+        for script in ("stage_shop_checkout_packages.py", "stage_customer_auth_package.py",
                        "stage_nano_climate_package.py", "stage_security_runtime_packages.py"):
             self.assertIn(script, stager)
-        for prefix in ("shop-checkout-release", "arogya-booking-release", "customer-auth-release",
+        for prefix in ("shop-checkout-release", "customer-auth-release",
                        "nano-climate-release", "security-runtime-release"):
             self.assertIn(prefix, stager)
 

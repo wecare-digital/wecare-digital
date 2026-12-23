@@ -17,8 +17,7 @@ Routes:
   /faq/{id}                PUT, DELETE
   /appointments            GET (list), POST (create)
   /appointments/{id}       PUT
-  /sehat-appointments                GET (list), POST (create)
-  /sehat-appointments/{id}           PUT
+  /sehat-appointments                GET (historical records only)
   /enterprise-assist       GET (list), POST (create)
   /enterprise-assist/{id}  PUT
   /reviews                 GET (list), POST (create)
@@ -1718,17 +1717,6 @@ def _list_arogya_yatra_appointments(params: Dict) -> Dict:
     return _resp(200, {'slots': items, 'count': len(items)})
 
 
-def _create_arogya_yatra_appointment(body: Dict) -> Dict:
-    fields = flow_records.arogya_yatra_appointment_fields(body)
-    return _create_record(flow_records.AROGYA_YATRA_APPOINTMENT, body, fields, fields['customerPhone'],
-                          flow_records.arogya_yatra_appointment_view, status=body.get('status') or 'available')
-
-
-def _update_arogya_yatra_appointment(slot_id: str, body: Dict) -> Dict:
-    updates = {f: body[f] for f in flow_records.AROGYA_YATRA_APPOINTMENT_UPDATE_FIELDS if f in body}
-    return _update_record(flow_records.AROGYA_YATRA_APPOINTMENT, slot_id, updates)
-
-
 def _list_enterprise_cases(params: Dict) -> Dict:
     items = flow_records.list_enterprise_cases(_flow_table(), params)
     return _resp(200, {'cases': items, 'count': len(items)})
@@ -2008,16 +1996,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             elif method == 'POST':
                 return _create_appointment(body)
 
-        # ── RX SLOTS ──
-        elif '/sehat-appointments/' in path:
-            slot_id = _extract_path_param(path, 'sehat-appointments')
-            if method in ('PUT', 'PATCH'):
-                return _update_arogya_yatra_appointment(slot_id, body)
+        # Keep historical appointment records readable for authorized staff.
         elif '/sehat-appointments' in path:
-            if method == 'GET':
+            if method == 'GET' and path.rstrip('/').endswith('/sehat-appointments'):
                 return _list_arogya_yatra_appointments(params)
-            elif method == 'POST':
-                return _create_arogya_yatra_appointment(body)
+            return _resp(410, {'error': 'AROGYA_BOOKING_RETIRED'})
 
         # ── ENTERPRISE ASSIST ──
         elif '/enterprise-assist/' in path:

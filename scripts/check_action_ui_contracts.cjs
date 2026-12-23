@@ -548,7 +548,7 @@ assert.match(contact, /<ContextualFeedback kind="processing" title="Loading mapâ
 assert.match(contact, /<ContextualFeedback kind="info" title="Map could not load\. Trying the basic map\." \/>/, 'Map fallback uses shared feedback with the original message');
 const greenFields = read('src/components/mattercount/FormFields.tsx');
 assert.equal((greenFields.match(/<ActionDisclosure className="gl-help" summary="Why do we need this\?" size="sm">/g)||[]).length, 2, 'Green Ledger help uses compact shared disclosure');
-for (const path of ['src/components/mattercount/FormFields.tsx','src/components/public/AppointmentPlanner.tsx','src/components/orders/WebsiteNonpaymentJourney.tsx']) {
+for (const path of ['src/components/mattercount/FormFields.tsx','src/components/orders/WebsiteNonpaymentJourney.tsx']) {
   assert.match(read(path), /<(Checkbox|ConsentField)\b/, 'Shared native checkbox: '+path);
 }
 const actionTypeCss = read('src/styles/public-button-theme.css');

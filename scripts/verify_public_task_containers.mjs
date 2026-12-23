@@ -19,7 +19,6 @@ const routes = [
   ['/auth/', '.auth-card.public-auth-task-container', 'single-field'],
   ['/vault/?file=fixture-private-doc', '.sf-card.public-auth-task-container', 'vault'],
   ['/checkout/status/?a=qa-task-layout', '.pay-panel.public-auth-task-container', 'status'],
-  ['/elsewhere/arogya-yatra/', '.ay-form .public-auth-task-container', 'appointment'],
   ['/elsewhere/activities/', '.eta-shell.public-unboxed-layout', 'travel'],
   ...['energy-calculator','cbam-supplier-pack','permit-tracker','scope-1-2-inventory'].map(name =>
     ['/atmos/mattercount/?tool='+name, '.gl-form.public-unboxed-layout', 'wide']),
@@ -162,7 +161,6 @@ try {
         assert.deepEqual(result.borders,['0px','0px','0px','0px'],label+' outer borders');
         assert.deepEqual([result.background,result.radius,result.shadow],['rgba(0, 0, 0, 0)','0px','none'],label+' outer surface');
         assert.ok(Math.abs(result.width-result.expected)<2,label+' available width '+JSON.stringify(result));
-        if(role==='appointment'&&result.gridWidth>=1108) assert.ok(Math.abs(result.width-720)<2,label+' parent must permit full reading measure');
         assert.ok(result.left>=-2&&result.right<=result.documentWidth+2,label+' viewport containment');
         assert.ok(result.scroll<=result.documentWidth+2,label+' page reflow');
         if(path==='/auth/') {

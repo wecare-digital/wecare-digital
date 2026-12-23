@@ -36,14 +36,12 @@ test('all existing continuous shelves use the common controller and shared typog
   assert.ok(has(hook, 'observer?.disconnect()'));
 });
 
-test('calculator, appointment and Vault equivalent headings and controls use public roles', () => {
+test('calculator and Vault equivalent headings and controls use public roles', () => {
   const calculator = read('src/components/mattercount/MatterCountStyles.tsx');
-  const planner = read('src/components/public/AppointmentPlanner.module.css');
   const vault = read('src/components/get/GetPage.tsx');
   assert.ok(has(calculator, 'padding:calc(var(--public-hero-section-gap) - var(--public-page-bottom)) var(--public-responsive-gutter) var(--public-page-bottom)'));
   assert.ok(has(calculator, ':focus-visible:not([data-public-form-field])'));
   assert.ok(!calculator.includes('.gl-field.has-error .gl-input{outline:'));
-  assert.ok(has(planner, 'font-size:var(--public-mobile-form-font-size)'));
   assert.ok(has(vault, '.sf-card-title{margin:0;font-size:var(--public-feature-heading-size)'));
 });
 

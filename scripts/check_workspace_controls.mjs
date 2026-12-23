@@ -103,7 +103,6 @@ assert.ok(has(css, "/* V4 labelled staff forms:"),"Native staff labels share the
 assert.ok(has(read("src/styles/public-commerce-foundation.css"), "/* V4 shared picker foundation */"),"src/styles/public-commerce-foundation.css /* V4 shared picker foundation */");
 assert.ok(has(read("src/components/workspace/platform/DesignReference.tsx"), "<FieldFeedbackFrame"),"src/components/workspace/platform/DesignReference.tsx <FieldFeedbackFrame");
 
-assert.ok(has(read("src/components/public/AppointmentPlanner.tsx"), "preferredDateError"),"preferredDateError");
 assert.ok(has(read("src/components/workspace/whatsapp/subscribe-settings.tsx"), "messageFieldError"),"messageFieldError");
 assert.ok(has(read("src/components/workspace/platform/CorsSettings.tsx"), "originError"),"originError");
 assert.ok(has(read("src/components/public/PublicNotice.tsx"), "wc-notice-badge"),"wc-notice-badge");
