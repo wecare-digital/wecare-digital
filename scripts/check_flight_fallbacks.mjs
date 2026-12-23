@@ -24,3 +24,9 @@ test('geolocation, Intl and the prompt degrade without throwing', () => {
   assert.match(src, /We could not read that\. Use the form below/);
   assert.match(src, /finally \{ setAsking\( false \); \}/);
 });
+test('shared pricing hook feature-detects AbortController', () => {
+  const hook = readFileSync(new URL('../src/lib/productCataloguePrice.ts', import.meta.url), 'utf8');
+  assert.match(hook, /typeof AbortController==='function'\?new AbortController\(\)/);
+  assert.equal((hook.match(/new AbortController\(\)/g) || []).length, 1);
+  assert.doesNotMatch(hook, /run\.signal\.aborted/);
+});

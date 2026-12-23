@@ -10,15 +10,18 @@ export function useProductCataloguePrice (slug: string, variantId: string, contr
   const missing = !slug || !variantId;
   useEffect(()=>{
     if (missing) return;
-    let controller:AbortController | undefined;
+    // Older WebViews lack AbortController; fall back to a plain cancelled flag (no request signal).
+    type Run={signal?:AbortSignal;cancelled:boolean;abort:()=>void};
+    let controller:Run | undefined;
     const refresh=(announce=true)=>{
       controller?.abort();
-      const run=new AbortController();
+      const native=typeof AbortController==='function'?new AbortController():undefined;
+      const run:Run={signal:native?.signal,cancelled:false,abort:()=>{run.cancelled=true;native?.abort();}};
       controller=run;
       if(announce)setResult({key,value:{state:'loading'}});
       void fetchShopCataloguePrices(run.signal).then(data=>{
-        if(!run.signal.aborted) setResult({key,value:contribution ? matchProductPrice(data.requests.contribute,variantId,true) : matchShopProductPrice(data.shop,slug,variantId)});
-      }).catch(()=>{if(!run.signal.aborted)setResult({key,value:{state:'unavailable'}});});
+        if(!run.cancelled) setResult({key,value:contribution ? matchProductPrice(data.requests.contribute,variantId,true) : matchShopProductPrice(data.shop,slug,variantId)});
+      }).catch(()=>{if(!run.cancelled)setResult({key,value:{state:'unavailable'}});});
     };
     refresh(false);
     const onFocus=()=>{if(document.visibilityState==='visible')refresh();};
