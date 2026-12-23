@@ -67,7 +67,7 @@ A new `wecare-travel-share` Lambda behind `POST /travel/share`, with its own sco
 - Send: invoke the outbound Lambda internally with the registered template, the way `customer-whatsapp-auth` does. Send only after phone ownership is verified (see decision A).
 - CRM: call `crm_service.capture_lead` with a new public source value, `source_ref` = the idempotency key, `subject` = route, `detail` = summary plus consent version and timestamp. No fares.
 - Logging: structured events with outcome and error type only. Never the phone number, never the summary text. Hash the phone for any dedup or throttle key.
-- Flag: `TRAVEL_SHARE_ENABLED`, off by default, read in the handler and mirrored in the page (the page shows nothing when off). A second flag per channel is cheap and lets the owner enable WhatsApp without CRM.
+- Flag: `TRAVEL_SHARE_ENABLED`, on by default (explicit false is the kill switch), read in the handler and mirrored in the page (the page shows nothing when off). A second flag per channel is cheap and lets the owner enable WhatsApp without CRM.
 - Provisioning follows the existing `scripts/provision_*_api.py` pattern (route, per-route throttle, role, tables, authorization register entry). Not run in this PR.
 
 ### 4. Page

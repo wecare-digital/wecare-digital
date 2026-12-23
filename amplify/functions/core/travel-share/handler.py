@@ -4,7 +4,7 @@ Routes (API Gateway HTTP API, https://wecare.digital/api):
   GET  /travel/share/status   {"enabled": bool, "crm": false, "consentVersion": "..."}
   POST /travel/share          send one search summary to the visitor's own verified WhatsApp number
 
-Everything here is behind TRAVEL_SHARE_ENABLED (default OFF). While it is off the status route
+Everything here is behind TRAVEL_SHARE_ENABLED (default ON; an explicit false/0/no/off is the emergency kill switch). While it is off the status route
 says so, the page shows nothing, and POST answers 404 "disabled" before reading the body.
 
 Decisions the owner approved (design doc, A to F):
@@ -50,7 +50,10 @@ TRUE = {"1", "true", "yes", "on"}
 
 # ---- configuration read per call, so a flag change needs no code change ----------------
 def _flag_on() -> bool:
-    return os.environ.get("TRAVEL_SHARE_ENABLED", "").strip().lower() in TRUE
+    raw = os.environ.get("TRAVEL_SHARE_ENABLED")
+    if raw is None or not raw.strip():
+        return True  # live by default; only an explicit false switches it off
+    return raw.strip().lower() in TRUE
 
 
 def _template() -> str:
