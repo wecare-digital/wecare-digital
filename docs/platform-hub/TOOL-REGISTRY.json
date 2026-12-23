@@ -1,8 +1,760 @@
 {
- "count": 61,
+ "count": 73,
  "notFound": "Providers with no tool yet are listed in docs/platform-hub/MCP-COMPLETION-20261224.md (gap list).",
  "schemaVersion": 1,
  "tools": [
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "Routes of the wecare HTTP API: route key, target, authorization type",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798057038,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "aws.apigw_routes",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "contains": {
+      "maxLength": 80,
+      "pattern": "[A-Za-z0-9/_{}.:+ -]*",
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 500,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "API Gateway v2 GetRoutes and GetIntegrations on the wecare HTTP API.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "Run one read-only SELECT on the governed analytics workgroup (max 100 rows)",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798057038,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "aws.athena_query",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "maxRows": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "sql": {
+      "maxLength": 4000,
+      "minLength": 6,
+      "type": "string"
+     }
+    },
+    "required": [
+     "sql"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Athena on wecare-analytics-governed only, SELECT/WITH only, single statement, workgroup byte cut-off applies. Admin only.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 3,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "CloudWatch metric alarms: state, name, metric",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798057038,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "aws.cloudwatch_alarms",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 200,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "state": {
+      "enum": [
+       "OK",
+       "ALARM",
+       "INSUFFICIENT_DATA"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "CloudWatch DescribeAlarms (metadata only).",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "Error counts and up to 20 sanitised error lines from one wecare Lambda log group (last 1-24 h)",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798057038,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "aws.cloudwatch_log_errors",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "hours": {
+      "maximum": 24,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "logGroup": {
+      "maxLength": 140,
+      "pattern": "/aws/lambda/wecare-[A-Za-z0-9_-]{1,100}",
+      "type": "string"
+     }
+    },
+    "required": [
+     "logGroup"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "CloudWatch Logs FilterLogEvents on /aws/lambda/wecare-* only, fixed error filter, output redacted.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 10,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "Search the public AWS documentation (titles, links, short excerpts)",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798057038,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "aws.context_docs",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 10,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "query": {
+      "maxLength": 200,
+      "minLength": 3,
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "HTTPS POST to the fixed AWS documentation search host only; no AWS account data is sent besides the query text.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "DynamoDB tables: status, item count estimate, GSIs",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798057038,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "aws.dynamodb_tables",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 200,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "DynamoDB ListTables and DescribeTable only. Items are never read.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "EventBridge rules on the default bus: state, schedule, target ARNs",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798057038,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "aws.eventbridge_rules",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 200,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "EventBridge ListRules and ListTargetsByRule. Target input payloads are not returned.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "Glue catalog tables (wecare_analytics): location, columns, partitions",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798057038,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "aws.glue_tables",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "database": {
+      "enum": [
+       "wecare_analytics"
+      ],
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 200,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Glue GetDatabase and GetTables on wecare_analytics. Metadata only.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "One wecare Lambda: configuration summary, aliases, last 10 versions",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798057038,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "aws.lambda_function",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "maxLength": 110,
+      "pattern": "wecare-[A-Za-z0-9_-]{1,100}",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Lambda GetFunctionConfiguration, ListAliases, ListVersionsByFunction on one wecare-* function. Environment values are never returned.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "wecare Lambda functions: runtime, last modified, live alias version",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798057038,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "aws.lambda_functions",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 200,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "prefix": {
+      "maxLength": 70,
+      "pattern": "wecare-[A-Za-z0-9_-]{0,60}",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Lambda ListFunctions and GetAlias on wecare-* functions. No code, no environment.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "S3 buckets: region and public-access-block status",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798057038,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "aws.s3_buckets",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "S3 ListAllMyBuckets, GetBucketLocation, GetBucketPublicAccessBlock. Objects are never listed.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "EventBridge Scheduler schedules: state, expression, target ARN",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798057038,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "aws.scheduler_schedules",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 200,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Scheduler ListSchedules and GetSchedule. Target input payloads are not returned.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
   {
    "approval": {
     "kind": null,

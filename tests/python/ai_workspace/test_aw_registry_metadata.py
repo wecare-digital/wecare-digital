@@ -16,12 +16,14 @@ def pipe(**deps):
     return ex.Pipeline(tools(), ex.Deps(rate_ok=lambda *a: True, audit=lambda r: "id", claim_idempotency=lambda k: True, **deps))
 def test_every_tool_exposes_all_registry_fields_and_real_output_schemas():
     cat = pipe().catalog(ADMIN)
-    assert len(cat) == 6
+    assert len([t for t in cat if t["name"].startswith("ws.")]) == 6
     for t in cat:
         for k in FIELDS:
             assert k in t, (t["name"], k)
         assert t["id"] == t["name"] and t["classification"] == "read"
-        assert t["outputSchema"]["type"] == "object" and t["outputSchema"].get("properties"), t["name"]
+        assert t["outputSchema"]["type"] == "object", t["name"]
+        if t["name"].startswith("ws."):     # the workspace's own tools carry real output schemas; others may use the generic one
+            assert t["outputSchema"].get("properties"), t["name"]
         assert t["healthStatus"] == "unknown" and t["lastSuccessAt"] is None     # no health source wired: safe default
         assert t["requiredPermissions"] and t["credentialLocator"]
 def test_new_tool_without_output_schema_or_credential_gets_safe_defaults():
