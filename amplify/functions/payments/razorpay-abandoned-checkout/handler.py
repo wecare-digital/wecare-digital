@@ -11,10 +11,11 @@ Trust model
 -----------
 Razorpay's abandoned-checkout webhook schema is not documented on the public Magic Checkout
 web page, so the parser is deliberately tolerant and the handler stores only a small,
-PII-safe summary. If `X-Razorpay-Signature` is present it is checked (HMAC-SHA256 of the raw
-body with `wecare/razorpay-webhook:webhook_secret`) and the record is tagged `verified` or
-`unverified`; an absent signature is tagged `unsigned`. Nothing is rejected on signature,
-because this Dashboard subscription has no secret. Treat every record as unauthenticated input.
+PII-safe summary. Every request must carry a valid `X-Razorpay-Signature` (HMAC-SHA256 of the
+raw body with `wecare/razorpay-webhook:webhook_secret`, constant-time compare). A missing or
+wrong signature returns 401 and nothing is written. If the secret cannot be read or is empty
+the handler fails closed (503, logged as a config error) and writes nothing. The Razorpay
+Dashboard webhook for this URL must therefore be configured with that same secret.
 The subscription currently sends all 73 events, so payment and refund events also land here;
 they are summarised the same way and ignored for payment state. The repository records that this
 signing secret is in public git history, so a valid signature alone proves little.
@@ -136,19 +137,23 @@ def handler(event, context=None):
         return _response(400, {"error": "Invalid body size"})
 
     headers = {str(k).lower(): v for k, v in (event.get("headers") or {}).items()}
-    signature = str(headers.get("x-razorpay-signature") or "")
-    sig_state = "unsigned"
-    if signature:
-        try:
-            expected = hmac.new(_webhook_secret().encode("utf-8"), raw, hashlib.sha256).hexdigest()
-        except Exception as exc:  # secret unreadable: refuse rather than accept unverified
-            logger.error(json.dumps({"event": "abandoned_secret_unavailable", "type": type(exc).__name__}))
-            return _response(503, {"error": "Temporarily unavailable"})
-        # The Dashboard subscription for this URL has no secret (owner, 18 Dec 2026), so a
-        # mismatch is expected and must not 401: Razorpay would retry and disable the webhook.
-        # The record is informational and never changes payment state, so store it flagged.
-        sig_state = "verified" if hmac.compare_digest(expected, signature) else "unverified"
-
+    signature = str(headers.get("x-razorpay-signature") or "").strip()
+    if not signature:
+        logger.warning(json.dumps({"event": "abandoned_signature_missing"}))
+        return _response(401, {"error": "Invalid signature"})
+    try:
+        secret = _webhook_secret()
+    except Exception as exc:  # secret unreadable: fail closed
+        logger.error(json.dumps({"event": "abandoned_secret_unavailable", "type": type(exc).__name__}))
+        return _response(503, {"error": "Temporarily unavailable"})
+    if not secret:
+        logger.error(json.dumps({"event": "abandoned_secret_not_configured"}))
+        return _response(503, {"error": "Temporarily unavailable"})
+    expected = hmac.new(secret.encode("utf-8"), raw, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected.encode("utf-8"), signature.lower().encode("utf-8")):
+        logger.warning(json.dumps({"event": "abandoned_signature_invalid"}))
+        return _response(401, {"error": "Invalid signature"})
+    sig_state = "verified"
     try:
         payload = json.loads(raw.decode("utf-8"))
     except (ValueError, UnicodeDecodeError):
