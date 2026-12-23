@@ -346,7 +346,7 @@ def rule_for(fn: str, method: str, path: str, rk: str) -> dict:  # noqa: C901
         return staff("Viewer", [("payments/payments-read/handler.py", REQ + r"event, required_role='Viewer'\)")],
                      detail="Viewer; searching by payer contact needs Operator")
     if f == "wecare-plivo-answer":
-        if path in ("/plivo/hangup", "/plivo/events", "/plivo/dial-events"):
+        if path in ("/plivo/hangup", "/plivo/events", "/plivo/dial-events", "/plivo/recording"):
             return res(PROVIDER, ["Plivo X-Plivo-Signature-V3 (HMAC-SHA256 over URL+nonce) required; "
                                   "fails closed"],
                        [("messaging/plivo-answer/handler.py", r"'/plivo/hangup':\s+\(_route_hangup,\s+True\)"),

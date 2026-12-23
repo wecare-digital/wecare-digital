@@ -35,7 +35,7 @@ class RouteAuditContract(unittest.TestCase):
         plivo = ns["plivo_answer_policy"](base + "plivo-answer-AbCdEf", base + "plivo/api-AbCdEf",
                                          "arn:aws:kms:us-east-1:123456789012:key/fixture")
         for fn, policy, total, allowed in (("wecare-partner-token-refresh", partner, 17, 7),
-                                            ("wecare-plivo-answer", plivo, 21, 10)):
+                                            ("wecare-plivo-answer", plivo, 22, 11)):
             self.assertIn(f'"{fn}": {{"verify_only": True', source)
             cases = ns["callback_runtime_cases"](fn, policy)
             self.assertEqual(len(cases), total)

@@ -124,6 +124,19 @@ PSTN_DIAL_TIMEOUT = int(os.environ.get('PSTN_DIAL_TIMEOUT', '25'))
 PSTN_DIAL_CALLBACK_URL = os.environ.get(
     'PSTN_DIAL_CALLBACK_URL', 'https://wecare.digital/api/plivo/dial-events')
 
+# --- call recording ----------------------------------------------------------
+# Every connected <Dial> call is recorded (stereo mp3, both parties, started when the
+# far leg answers). Plivo posts the finished file to /plivo/recording; we copy it into
+# the private media bucket because Plivo deletes recordings after 30 days.
+# Set PLIVO_RECORD_CALLS=false to stop recording new calls without a deploy of code.
+PLIVO_RECORD_CALLS = os.environ.get('PLIVO_RECORD_CALLS', 'true').lower() == 'true'
+PLIVO_RECORDING_CALLBACK_URL = os.environ.get(
+    'PLIVO_RECORDING_CALLBACK_URL', 'https://wecare.digital/api/plivo/recording')
+# Spoken before the call connects. Recording both parties needs the notice.
+PLIVO_RECORDING_NOTICE = os.environ.get(
+    'PLIVO_RECORDING_NOTICE', 'This call may be recorded for quality and training purposes.')
+RECORDING_MAX_BYTES = int(os.environ.get('RECORDING_MAX_BYTES', str(100 * 1024 * 1024)))
+RECORDING_HOST_SUFFIXES = ('.plivo.com',)
 CDR_TABLE = os.environ.get('VOICE_CDR_TABLE', 'stack-wecare-digital-VoiceCDRTable')
 CDR_TTL_SECONDS = 90 * 24 * 60 * 60
 
@@ -212,6 +225,20 @@ def _ivr_xml(audio_url: str) -> str:
             '</Response>')
 
 
+def _record_xml() -> str:
+    """Notice plus background session recording, started when the far leg answers.
+    Empty when PLIVO_RECORD_CALLS is off. `recordSession` runs in the background and
+    ignores timeout/finishOnKey/playBeep, so it does not interrupt the conversation.
+    """
+    if not PLIVO_RECORD_CALLS:
+        return ''
+    notice = (f'    <Speak language="en-IN" voice="WOMAN">{escape(PLIVO_RECORDING_NOTICE)}</Speak>\n'
+              if PLIVO_RECORDING_NOTICE else '')
+    return (notice +
+            '    <Record recordSession="true" startOnDialAnswer="true" '
+            'fileFormat="mp3" recordChannelType="stereo" '
+            f'callbackUrl="{escape(PLIVO_RECORDING_CALLBACK_URL)}" '
+            'callbackMethod="POST"/>\n')
 def _dial_user_xml(endpoint_username: str) -> str:
     """Ring a browser agent endpoint, then fall back to the greeting.
 
@@ -229,6 +256,7 @@ def _dial_user_xml(endpoint_username: str) -> str:
     escaped = escape(endpoint_username)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<Response>\n'
+            f'{_record_xml()}'
             f'    <Dial timeout="{PSTN_DIAL_TIMEOUT}" '
             f'callbackUrl="{escape(PSTN_DIAL_CALLBACK_URL)}" '
             'callbackMethod="POST" redirect="false">\n'
@@ -906,6 +934,63 @@ def _route_dial_events(params: dict, request_id: str) -> dict:
 # claim cannot record what happened.
 
 
+def _safe_recording_url(url: str) -> bool:
+    """Only fetch https URLs on Plivo's own domain. The URL comes from a request body."""
+    try:
+        parsed = urllib.parse.urlparse(url)
+    except ValueError:
+        return False
+    host = (parsed.hostname or '').lower()
+    return parsed.scheme == 'https' and any(host.endswith(x) for x in RECORDING_HOST_SUFFIXES)
+def _route_recording(params: dict, request_id: str) -> dict:
+    """Recording-ready callback: copy the mp3 to private S3 and link it to the call.
+    Signature required. Returns 503 on a transient failure so Plivo retries.
+    """
+    import re
+    import urllib.request
+    call_uuid = params.get('CallUUID', '')
+    recording_id = params.get('RecordingID', '')
+    url = params.get('RecordUrl', '')
+    if not call_uuid or not url or not re.fullmatch(r'[A-Za-z0-9-]{1,64}', call_uuid) \
+            or not re.fullmatch(r'[A-Za-z0-9-]{0,64}', recording_id or ''):
+        return _ack({'error': 'bad request'}, status=400)
+    if not _safe_recording_url(url):
+        log_event(logger, 'plivo_recording_url_refused', level='warning',
+                  callUuid=call_uuid, requestId=request_id)
+        return _ack({'error': 'bad request'}, status=400)
+    key = media_paths.VOICE_RECORDINGS_PREFIX + \
+        f"{time.strftime('%Y/%m', time.gmtime())}/{call_uuid}-{recording_id or 'rec'}.mp3"
+    try:
+        import boto3
+        with urllib.request.urlopen(url, timeout=20) as resp:  # noqa: S310 - host checked above
+            data = resp.read(RECORDING_MAX_BYTES + 1)
+        if len(data) > RECORDING_MAX_BYTES:
+            log_event(logger, 'plivo_recording_too_large', level='error',
+                      callUuid=call_uuid, requestId=request_id)
+            return _ack({'error': 'too large'}, status=413)
+        boto3.client('s3', region_name=REGION).put_object(
+            Bucket=media_paths.BUCKET, Key=key, Body=data, ContentType='audio/mpeg',
+            ServerSideEncryption='AES256')
+        def _num(name):
+            try:
+                return Decimal(str(int(float(params.get(name) or 0))))
+            except (ValueError, TypeError):
+                return Decimal(0)
+        _table().update_item(
+            Key={'id': f'plivo#{call_uuid}'},
+            UpdateExpression=('SET recordingKey = :k, recordingId = :i, '
+                              'recordingDurationSec = :d, recordingBytes = :b'),
+            ExpressionAttributeValues={':k': key, ':i': recording_id or '-',
+                                       ':d': _num('RecordingDuration'),
+                                       ':b': Decimal(len(data))})
+    except Exception as exc:  # noqa: BLE001
+        log_event(logger, 'plivo_recording_store_failed', level='error',
+                  callUuid=call_uuid, error=f'{type(exc).__name__}: {str(exc)[:160]}',
+                  alert='PLIVO_RECORDING_STORE_FAILED', requestId=request_id)
+        return _ack({'error': 'retry'}, status=503)
+    log_event(logger, 'plivo_recording_stored', callUuid=call_uuid, key=key,
+              bytes=len(data), requestId=request_id)
+    return _ack({'ok': True, 'callUuid': call_uuid})
 _ROUTES = {
     '/plivo/answer':   (_route_answer,   False),
     '/plivo/fallback': (_route_fallback, False),
@@ -913,6 +998,8 @@ _ROUTES = {
     '/plivo/events':   (_route_events,   True),
     # Signature REQUIRED: this route decides whether a customer is messaged.
     '/plivo/dial-events': (_route_dial_events, True),
+    # Signature REQUIRED: the body names a URL we then fetch.
+    '/plivo/recording': (_route_recording, True),
 }
 
 

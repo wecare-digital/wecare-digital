@@ -38,6 +38,8 @@ interface CDRRecord {
   duration_seconds?: number | string;
   createdAt?: number;
   timestamp?: string;
+  recordingUrl?: string;
+  recordingDurationSec?: number;
 }
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
@@ -156,6 +158,9 @@ const CallHistoryPage: React.FC<PageProps> = ({ signOut, user, embedded = false 
           { key: 'duration', header: 'Duration', align: 'end', render: row => `${Math.round(Number(row.billableDurationSec ?? row.conversationDurationSec ?? row.durationSec ?? row.duration_seconds ?? 0))}s` },
           { key: 'status', header: 'Status', render: row => row.overallCallStatus || row.call_status || '-' },
           { key: 'hangup', header: 'Hangup', render: row => row.hangupCause || row.hangupStatus || '-' },
+          { key: 'recording', header: 'Recording', render: row => row.recordingUrl
+            ? <audio controls preload="none" src={row.recordingUrl} style={{ height: 32, maxWidth: 220 }} aria-label="Call recording" />
+            : '-' },
         ]}
       />
       {totalPages > 1 && <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} ariaLabel="Call history pagination" />}
