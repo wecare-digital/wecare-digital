@@ -31,6 +31,8 @@ FORBIDDEN_NAME = re.compile(
     r"(cleanup|clear_all|fresh_start|erase|erasure|purge|wipe|truncate|drop|delete_all|shell|exec|eval|"
     r"raw_http|fetch_url|proxy|secret_value|get_secret|put_secret)", re.I)
 TOOL_NAME = re.compile(r"^[a-z][a-z0-9_.]{2,63}$")
+# Rate-limit bucket names used by the pipeline itself; a tool with one of these names would share their counter.
+RESERVED_NAMES = frozenset({"all", "chat", "read", "budget"})
 
 
 @dataclass(frozen=True)
@@ -71,6 +73,8 @@ class ToolPolicy:
             raise ValueError("unknown risk")
         if not self.roles <= set(ROLES):
             raise ValueError("unknown role in policy")
+        if self.name in RESERVED_NAMES:
+            raise ValueError("tool name %r is reserved" % self.name)
         if FORBIDDEN_NAME.search(self.name):
             raise ValueError("tool name is on the forbidden list")
         if self.risk == DESTRUCTIVE:
