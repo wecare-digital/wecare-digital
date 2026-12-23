@@ -54,3 +54,4 @@ aws amplifygen3 env edit --app wecare-digital --env production --auto-promote en
 aws amplifygen3 env get --app wecare-digital --env production --output json            # ActiveDeployment is the id you expect
 ```
 While auto-promote is disabled, merges are built but not live and the release automation refuses to release (alias gate). Re-enable it as soon as the revert PR has deployed. A deployment shown as `EXPIRED` cannot be promoted: revert through a PR instead.
+
