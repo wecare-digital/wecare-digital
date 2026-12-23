@@ -60,7 +60,7 @@ dynamodb = boto3.resource('dynamodb', region_name=os.environ.get('AWS_REGION', '
 VOICE_CDR_TABLE = os.environ.get('VOICE_CDR_TABLE', 'stack-wecare-digital-VoiceCDRTable')
 
 #: The attributes plivo-answer._persist_cdr writes, grouped by the JSON type they are
-#: returned as. Together they are the whole response record: 31 attributes, which is
+#: returned as. Together they are the whole response record (31 call attributes plus 3 recording attributes), which is
 #: also every attribute present on the live table.
 CDR_STRING_FIELDS = (
     'id', 'source', 'route', 'callUuid',
@@ -69,13 +69,15 @@ CDR_STRING_FIELDS = (
     # snake_case copies plivo-answer still writes beside the camelCase fields
     'call_uuid', 'from_number', 'to_number', 'call_status', 'hangup_cause',
     'hangup_source', 'duration_seconds', 'end_time',
+    # call recording: key is stored; recordingUrl is a short-lived presigned link made on read
+    'recordingKey', 'recordingId',
 )
 CDR_INT_FIELDS = (
     'createdAt', 'received_at', 'expiresAt', 'cdrRank',
     'durationMs', 'conversationDurationMs', 'billableDurationMs',
 )
 CDR_FLOAT_FIELDS = (
-    'durationSec', 'conversationDurationSec', 'billableDurationSec',
+    'durationSec', 'conversationDurationSec', 'billableDurationSec', 'recordingDurationSec',
 )
 CDR_FIELDS = CDR_STRING_FIELDS + CDR_INT_FIELDS + CDR_FLOAT_FIELDS
 
@@ -268,6 +270,27 @@ def _direction(item: Dict) -> str:
     return ''
 
 
+RECORDING_BUCKET = os.environ.get('MEDIA_BUCKET', 'wecare-digital-get')
+RECORDING_PREFIX = 'secure/d/internal/voice-recordings/'
+RECORDING_URL_TTL = 3600
+_s3 = None
+
+
+def _recording_url(key: str) -> str:
+    """Presigned GET for a stored call recording, or '' when there is none."""
+    global _s3
+    if not key or not key.startswith(RECORDING_PREFIX):
+        return ''
+    try:
+        if _s3 is None:
+            _s3 = boto3.client('s3', region_name=os.environ.get('AWS_REGION', 'us-east-1'))
+        return _s3.generate_presigned_url(
+            'get_object', Params={'Bucket': RECORDING_BUCKET, 'Key': key},
+            ExpiresIn=RECORDING_URL_TTL)
+    except Exception:  # noqa: BLE001 - a missing link must not break the call list
+        return ''
+
+
 def _format_record(item: Dict) -> Dict:
     """One VoiceCDRTable item as the API returns it: exactly `CDR_FIELDS`.
 
@@ -283,6 +306,7 @@ def _format_record(item: Dict) -> Dict:
     for name in CDR_FLOAT_FIELDS:
         record[name] = _number(item.get(name), float)
     record['direction'] = _direction(item)
+    record['recordingUrl'] = _recording_url(record.get('recordingKey', ''))
     return record
 
 

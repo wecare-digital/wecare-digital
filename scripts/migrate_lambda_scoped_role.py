@@ -103,7 +103,10 @@ MANIFEST: dict[str, dict] = {
     # GET scans VoiceCDRTable; Admin-only DELETE clear-logs uses batch_writer (BatchWriteItem).
     # ADMIN_MFA_REQUIRED=true, so middleware also calls admin_get_user. No S3, secrets, SQS,
     # Lambda invoke, DLQ, async destination or event-source mapping.
+    # Added for call recordings: presign GET on the private recordings prefix only.
     "wecare-voice-cdr-read": {"statements": [
+        {"Sid": "VoiceRecordingRead", "Effect": "Allow", "Action": ["s3:GetObject"],
+         "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/internal/voice-recordings/*"},
         {"Sid": "VoiceCdrTable", "Effect": "Allow", "Action": ["dynamodb:Scan", "dynamodb:BatchWriteItem"],
          "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-VoiceCDRTable"},
         STAFF_AUTH, XRAY], "probe": api_probe("/voice-cdr-read")},
@@ -1572,6 +1575,8 @@ def plivo_answer_policy(answer_arn: str, api_arn: str, kms_arn: str) -> dict:
     table = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-"
     return {"Version": "2012-10-17", "Statement": [
         {"Sid": "VoiceLifecycle", "Effect": "Allow", "Action": ["dynamodb:UpdateItem"], "Resource": table + "VoiceCDRTable"},
+        {"Sid": "VoiceRecordingStore", "Effect": "Allow", "Action": ["s3:PutObject"],
+         "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/internal/voice-recordings/*"},
         {"Sid": "CallbackClaimAndSuppression", "Effect": "Allow", "Action": ["dynamodb:PutItem", "dynamodb:GetItem"], "Resource": table + "WebhookDedup"},
         {"Sid": "TimelineBreadcrumb", "Effect": "Allow", "Action": ["dynamodb:PutItem"], "Resource": table + "MessagesTable"},
         {"Sid": "ExistingProviderSecrets", "Effect": "Allow", "Action": ["secretsmanager:GetSecretValue"], "Resource": [answer_arn, api_arn]},

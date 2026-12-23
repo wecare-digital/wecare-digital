@@ -152,6 +152,8 @@ PRIVATE_DELIVERABLE_PREFIXES: tuple[str, ...] = (
 #: rest of `secure/`. Read through the S3 API only.
 WHATSAPP_ANALYTICS_EXPORT_PREFIX = SECURE_ROOT + "d/analytics/whatsapp/operational/"
 SCRAPED_DOCS_PREFIX = SECURE_ROOT + "d/docs-scraper/"
+#: Private call recordings (Plivo). Under d/internal/, which the bucket policy already denies to CloudFront; read via presigned URL.
+VOICE_RECORDINGS_PREFIX = SECURE_ROOT + "d/internal/voice-recordings/"
 
 BLOG_ROOT = PUBLIC_DELIVERABLE_ROOT + "blog/"
 BLOG_AUDITS_PREFIX = BLOG_ROOT + "audits/"
