@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import BrandLockup from './BrandLockup';
+import Button from './ui/Button';
+import { openConsentSettings } from '../lib/consent';
 
 /**
  * Global site footer, rendered by _app.tsx on every public page and around the
@@ -300,6 +302,8 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
               side is genuinely empty, and the collision cannot recur at any width because
               the two objects no longer share a column. */}
           <span className="ft-dash" ref={ dashRef } aria-hidden="true" />
+          {/* Reopens the consent banner (ConsentBanner listens for it). A real button, so it is keyboard operable. */}
+          <Button variant="ghost" size="sm" glyph={ false } className="ft-cookie" onClick={ openConsentSettings }>Cookie settings</Button>
         </div>
       </div>
     </div>
@@ -491,6 +495,8 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
          margin-top sits on top of .ft-brand's 14px gap, so the dash closes the block 18px
          under the tagline - far enough not to be mistaken for the tagline's own hover
          underline, which is lime too and only 2px tall. */
+      .ft-cookie{display:block;margin:12px 0 0;padding:8px 0;min-height:44px;background:none;border:0;font:inherit;font-size:14px;color:var(--public-muted);text-decoration:underline;cursor:pointer}
+      .ft-cookie:focus-visible{outline:2px solid currentColor;outline-offset:2px}
       .ft-dash{
         display:block;
         width:56px;height:3px;margin-top:4px;
