@@ -141,6 +141,35 @@ class FrontDoor(unittest.TestCase):
         self.assertEqual(csp("/atmos/nano-climate/"), default)
         self.assertEqual(csp("/shop/"), default)
 
+    def test_api_csp_comes_from_policy_not_function(self):
+        """CloudFront Functions do not run on origin 4xx/5xx; a response headers policy does. Exactly one CSP source per behaviour."""
+        default = generate.headers_of(generate.rules()[0])["Content-Security-Policy"]
+        self.assertLessEqual(len(default.encode()), 4000)  # quota L-E9944CCE
+        pol = RES["ApiSecurityHeaders"]["Properties"]["ResponseHeadersPolicyConfig"]["SecurityHeadersConfig"]
+        self.assertEqual(pol["ContentSecurityPolicy"], {"ContentSecurityPolicy": default, "Override": True})
+        site_pol = RES["SecurityHeaders"]["Properties"]["ResponseHeadersPolicyConfig"]
+        self.assertNotIn("ContentSecurityPolicy", site_pol["SecurityHeadersConfig"])
+        self.assertNotIn("ContentSecurityPolicyReportOnly", json.dumps(RES["ApiSecurityHeaders"]))
+        # same other security headers in both policies
+        api_cfg = RES["ApiSecurityHeaders"]["Properties"]["ResponseHeadersPolicyConfig"]
+        self.assertEqual({k: v for k, v in pol.items() if k != "ContentSecurityPolicy"}, site_pol["SecurityHeadersConfig"])
+        self.assertEqual(api_cfg["CustomHeadersConfig"], site_pol["CustomHeadersConfig"])
+        cfg = RES["Distribution"]["Properties"]["DistributionConfig"]
+        by_path = {b["PathPattern"]: b for b in cfg["CacheBehaviors"]}
+        for path in ("/api/*", "/r/*", "/auth/state", "/auth/step"):
+            self.assertEqual(by_path[path]["ResponseHeadersPolicyId"], {"Ref": "ApiSecurityHeaders"}, path)
+            for status in (200, 404, 500):
+                out = run_js(code("ApiResponseFunction"), response("/x", status))["headers"]
+                self.assertNotIn("content-security-policy", out)  # the policy sets it, never a second one
+        # origin CSP is overridden by the policy: Override True; a function-less response keeps other headers
+        out = run_js(code("ApiResponseFunction"), response("/x", 200))["headers"]
+        self.assertIn("x-frame-options", out)
+        self.assertIn("cache-control", out)
+        # site behaviours keep the function-set CSP (path variants) and the policy without CSP
+        self.assertEqual(by_path["/_next/static/*"]["ResponseHeadersPolicyId"], {"Ref": "SecurityHeaders"})
+        self.assertEqual(cfg["DefaultCacheBehavior"]["ResponseHeadersPolicyId"], {"Ref": "SecurityHeaders"})
+        self.assertEqual(by_path["/get/*"]["ResponseHeadersPolicyId"], {"Ref": "SecurityHeaders"})
+        self.assertIn("content-security-policy", run_js(code("GetResponseFunction"), response("/o/a.png", 200))["headers"])
     def test_slash_redirect_and_retired_dastavez_paths(self):
         fn = code("SiteRequestFunction")
         r = run_js(fn, request("/shop", {"a": {"value": "1"}, "b": {"value": "2"}}))
