@@ -490,3 +490,36 @@ def test_an_unreadable_store_refuses_new_turns():
     with pytest.raises(chat.ChatError) as err:
         e.svc.start(ALICE, e.body(rid="req-async-fff1"))
     assert err.value.code == "busy_unknown" and err.value.status == 503 and e.invoked == []
+def _as_dynamodb_returns_it(obj):
+    """boto3 hands every DynamoDB number back as Decimal, including ints we stored."""
+    import decimal
+    if isinstance(obj, bool):
+        return obj
+    if isinstance(obj, (int, float)):
+        return decimal.Decimal(str(obj))
+    if isinstance(obj, dict):
+        return {k: _as_dynamodb_returns_it(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_as_dynamodb_returns_it(v) for v in obj]
+    return obj
+def test_worker_accepts_numbers_read_back_from_dynamodb_as_decimal():
+    e = Env()
+    e.svc.start(ALICE, e.body(maxTokens=64, tools=[{"tool": "x.y", "arguments": {"limit": 5}}][:0]))
+    rkey = e.svc._req_key("alice", "req-async-001")  # noqa: SLF001
+    e.ai.rows[rkey]["params"] = _as_dynamodb_returns_it(e.ai.rows[rkey]["params"])
+    out = e.svc.run_turn(rkey)
+    assert out == {"ok": True, "status": "completed", "costMicroUsd": out["costMicroUsd"]}
+    assert e.provider_calls == 1 and e.svc.status(ALICE, "req-async-001", 0)["status"] == "completed"
+def test_plain_numbers_turns_decimals_into_ints_and_floats_recursively():
+    import decimal
+    D = decimal.Decimal
+    assert store.plain({"a": D("64"), "b": [D("1"), D("2.5"), True, "x"], "c": {"d": D("0")}}) == {"a": 64, "b": [1, 2.5, True, "x"], "c": {"d": 0}}
+    assert type(store.plain(D("64"))) is int
+def test_status_returns_numbers_not_strings_for_decimal_rows():
+    import decimal
+    e = Env()
+    e.svc.start(ALICE, e.body())
+    rkey = e.svc._req_key("alice", "req-async-001")  # noqa: SLF001
+    e.ai.rows[rkey].update(costMicroUsd=decimal.Decimal("1234"), inputTokens=decimal.Decimal("10"), createdAt=decimal.Decimal("1800000000"))
+    out = e.svc.status(ALICE, "req-async-001", 0)
+    assert out["costMicroUsd"] == 1234 and type(out["costMicroUsd"]) is int and type(out["createdAt"]) is int
