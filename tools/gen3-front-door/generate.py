@@ -8,7 +8,7 @@ Amplify Hosting app did with its customRules and customHttp.yml (the classic not
   * /r/*    -> API Gateway zllr9lrg7j stage prod, path kept              (classic: /r/<*>   -> /prod/r/<*>)
   * /auth/state and /auth/step -> API Gateway rcjr7v32bd ($default)      (classic: exact rewrites)
   * /get/*  -> CloudFront d1kf2rchz7yras, `/get` stripped                (classic: /get/<*> -> /<*>)
-  * slash-less path -> 301 to the slash form, unknown path -> HTML 404 page
+  * slash-less path -> 301 to the slash form (except /.well-known/apple-app-site-association: direct 200, JSON), unknown path -> HTML 404 page
   * the security headers of customHttp.yml, per path
 
 Usage: python3 tools/gen3-front-door/generate.py > amplify/infra/gen3-front-door.json
@@ -30,8 +30,11 @@ OUT = ROOT / "amplify/infra/gen3-front-door.json"
 REDIRECTS = {}
 SECURITY_KEYS = ("X-Frame-Options", "X-Content-Type-Options", "Referrer-Policy", "Permissions-Policy",
                  "Strict-Transport-Security", "Content-Security-Policy", "Content-Security-Policy-Report-Only")
-# Amplify answers this unextensioned file with a slash redirect and a JSON content type; keep that.
-JSON_REDIRECT = "/.well-known/apple-app-site-association"
+# Apple fetches this unextensioned file and does not follow redirects. The Gen 3 origin serves it directly with 200
+# (application/octet-stream), so the front door must not slash-redirect it and sets application/json (customHttp.yml
+# states the same Content-Type). assetlinks.json already is JSON at the origin; it is listed so it stays JSON.
+AASA_PATH = "/.well-known/apple-app-site-association"
+JSON_PATHS = [AASA_PATH, "/.well-known/assetlinks.json"]
 API_STAGE = "/prod"
 
 
@@ -155,8 +158,9 @@ function handler(event) {
   var uri = request.uri;
   var host = request.headers.host ? request.headers.host.value : '';
   if (REDIRECTS[uri]) { return redirect(REDIRECTS[uri] + qs(request), false, uri, host); }
+  if (uri === '%(aasa)s') { return request; }
   if (uri.charAt(uri.length - 1) !== '/' && uri.substring(uri.lastIndexOf('/') + 1).indexOf('.') === -1) {
-    return redirect(uri + '/' + qs(request), uri === '%(json)s', uri, host);
+    return redirect(uri + '/' + qs(request), false, uri, host);
   }
   return request;
 }
@@ -192,11 +196,13 @@ STRIP_FUNCTION = r"""function handler(event) {
 # Report-Only CSP goes on every response. Cache-Control exists only on 200 responses of existing files (404s and redirects carry none),
 # and the last matching rule wins, as with the Amplify customHeaders it replaces.
 RESPONSE_FUNCTION = r"""var RULES = %(rules)s;
+var JSON_PATHS = %(json_paths)s;
 function handler(event) {
   var response = event.response;
   setSecurity(response.headers, event.request.uri, event.request.headers.host ? event.request.headers.host.value : '');
   if (response.statusCode !== 200) { return response; }
   var uri = event.request.uri;
+  if (JSON_PATHS.indexOf(uri) !== -1) { response.headers['content-type'] = { value: 'application/json' }; }
   var value = null;
   for (var i = 0; i < RULES.length; i++) {
     if (new RegExp(RULES[i][0]).test(uri)) { value = RULES[i][1]; }
@@ -284,15 +290,15 @@ def build() -> dict:
                                      "CookiesConfig": {"CookieBehavior": "none"},
                                      "QueryStringsConfig": {"QueryStringBehavior": "none"}}}}},
         "SiteRequestFunction": fn("site-request", "Slash redirect",
-                                  prelude(variants) + REQUEST_FUNCTION % {"redirects": json.dumps(REDIRECTS), "json": JSON_REDIRECT}),
+                                  prelude(variants) + REQUEST_FUNCTION % {"redirects": json.dumps(REDIRECTS), "aasa": AASA_PATH}),
         "ProxyRequestFunction": {**fn("proxy-request", "Strip /api; test host presents the production Origin to the API", {"Fn::Sub": PROXY_FUNCTION})},
         "GetStripFunction": fn("get-strip", "/get/<*> -> /<*>", STRIP_FUNCTION % {"prefix": "get"}),
         "SiteResponseFunction": fn("site-response", "Per-path Cache-Control from customHttp.yml (200 only)",
-                                  prelude(variants) + RESPONSE_FUNCTION % {"rules": json.dumps(response_rules)}),
+                                  prelude(variants) + RESPONSE_FUNCTION % {"rules": json.dumps(response_rules), "json_paths": json.dumps(JSON_PATHS)}),
         "GetResponseFunction": fn("get-response", "Cache-Control for /get/* (200 only)",
-                                  prelude([]) + RESPONSE_FUNCTION % {"rules": json.dumps(get_rules)}),
+                                  prelude([]) + RESPONSE_FUNCTION % {"rules": json.dumps(get_rules), "json_paths": "[]"}),
         "ApiResponseFunction": fn("api-response", "CSP pair and default Cache-Control on proxied API responses",
-                                  prelude([]) + RESPONSE_FUNCTION % {"rules": json.dumps([[r"^.*$", default_cc]])}),
+                                  prelude([]) + RESPONSE_FUNCTION % {"rules": json.dumps([[r"^.*$", default_cc]]), "json_paths": "[]"}),
         "NotFoundLogs": {"Type": "AWS::Logs::LogGroup", "Properties": {
             "LogGroupName": {"Fn::Sub": "/aws/lambda/${AWS::StackName}-not-found"}, "RetentionInDays": 14}},
         "NotFoundRole": {"Type": "AWS::IAM::Role", "Properties": {
