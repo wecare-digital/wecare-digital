@@ -26,7 +26,7 @@ def names(g):
 
 def test_default_is_read_only_and_lists_no_write_tools():
     g = build({})
-    assert len(g.tools) == 11 and all(t.risk == core.READ for t in g.tools.values())
+    assert len(g.tools) == 12 and all(t.risk == core.READ for t in g.tools.values())
     assert g.writes_enabled is False
     res = ph_hub.mcp_call(g, "o", "gtm_delete_entity", {"workspace_path": WS, "kind": "tags", "id": "1", "dry_run": False})
     assert res["isError"] and "unknown tool" in res["content"][0]["text"]
