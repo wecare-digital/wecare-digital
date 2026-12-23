@@ -1,4 +1,6 @@
 """Offline regression tests for the Gen 3 release automation trigger and its retry ledger; no AWS calls."""
+import base64
+import gzip
 import importlib.util
 import json
 import os
@@ -412,6 +414,52 @@ class RetryTests(unittest.TestCase):
         self.aws.builds = []
         self.trigger.handler({"source": "aws.amplify", "detail": {"jobStatus": "SUCCEED", "jobId": "5"}}, None)
         self.assertEqual((self.aws.started, self.aws.claims, self.aws.alerts), ([], set(), []))
+    def _promote(self, stream="5", group="/aws/amplifygen3/wecare-digital/build", kind="DATA_MESSAGE"):
+        body = json.dumps({"messageType": kind, "logGroup": group, "logStream": stream,
+                           "logEvents": [{"message": "GEN3 GATES PASSED"}]}).encode()
+        return {"awslogs": {"data": base64.b64encode(gzip.compress(body)).decode()}}
+    def test_gen3_promote_log_event_starts_release_once_with_reconcile_after(self):
+        self.aws.builds = []
+        with patch.object(self.trigger.time, "sleep"):
+            self.trigger.handler(self._promote("5"), None)
+        self.assertEqual(len(self.aws.started), 1)
+        env = {e["name"]: e["value"] for e in self.aws.started[0]["environmentVariablesOverride"]}
+        self.assertEqual(env, {"RELEASE_REASON": "gen3-promote deployment 5", "RELEASE_SHA": COMMIT})
+        # The release the promote event started is running, so reconcile starts nothing more.
+        self.aws.builds = [{"id": "p:1", "buildStatus": "IN_PROGRESS"}]
+        self.trigger.handler({"source": "reconcile"}, None)
+        self.trigger.handler(self._promote("5"), None)
+        self.assertEqual(len(self.aws.started), 1)
+    def test_gen3_promote_waits_for_alias_then_gives_up_to_reconcile(self):
+        self.aws.builds = []
+        self.aws.done = {"jobId": "4", "commitId": COMMIT}  # alias still serves the older deployment
+        with patch.object(self.trigger.time, "sleep") as sleep, patch.object(self.trigger, "PROMOTE_WAIT_SECONDS", 0):
+            self.trigger.handler(self._promote("5"), None)
+        self.assertEqual(self.aws.started, [])
+        sleep.assert_not_called()
+    def test_gen3_promote_ignores_other_groups_unknown_deployments_and_control_messages(self):
+        self.aws.builds = []
+        with patch.object(self.trigger.time, "sleep"):
+            self.trigger.handler(self._promote("5", group="/aws/lambda/other"), None)
+            self.trigger.handler(self._promote("5", kind="CONTROL_MESSAGE"), None)
+            with patch.object(self.aws, "get_deployment", side_effect=FakeClientError("ResourceNotFoundException")):
+                self.trigger.handler(self._promote("preview1"), None)
+        self.assertEqual(self.aws.started, [])
+    def test_template_subscribes_trigger_to_gen3_build_log_marker(self):
+        template = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
+        res = template["Resources"]
+        sub = res["Gen3PromoteSubscription"]["Properties"]
+        self.assertEqual(sub["LogGroupName"], "/aws/amplifygen3/wecare-digital/build")
+        self.assertEqual(sub["FilterPattern"], '"GEN3 GATES PASSED"')
+        self.assertEqual(sub["DestinationArn"], {"Fn::GetAtt": ["TriggerFunction", "Arn"]})
+        self.assertEqual(res["Gen3PromoteSubscription"]["DependsOn"], "Gen3PromotePermission")
+        perm = res["Gen3PromotePermission"]["Properties"]
+        self.assertEqual(perm["Principal"], "logs.amazonaws.com")
+        self.assertTrue(perm["SourceArn"].startswith("arn:aws:logs:us-east-1:775261844268:log-group:" + sub["LogGroupName"]))
+        self.assertGreater(res["TriggerFunction"]["Properties"]["Timeout"], self.trigger.PROMOTE_WAIT_SECONDS + 30)
+        self.assertEqual(res["TriggerFunction"]["Properties"]["ReservedConcurrentExecutions"], 1)
+        marker = (ROOT / "scripts/gen3_build.sh").read_text().rstrip().splitlines()[-1]
+        self.assertIn("GEN3 GATES PASSED", marker)  # the last line of the Gen 3 build
     def test_embedded_source_matches(self):
         template = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
         self.assertEqual(template["Resources"]["TriggerFunction"]["Properties"]["Code"]["ZipFile"], SOURCE.read_text())

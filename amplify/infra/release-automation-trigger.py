@@ -9,15 +9,24 @@ verbatim as ZipFile code in release-automation.json; change both together.
 - Reconcile (every 15 minutes) -> start a release only when the newest SUCCEEDED Gen 3
   deployment commit has no successful backend build, nothing is running, and the
   circuit breaker is closed. This recovers events that were dropped or lost.
+- Gen 3 promote (CloudWatch Logs subscription on the Gen 3 build log, line "GEN3 GATES PASSED",
+  written by scripts/gen3_build.sh seconds before the service promotes the deployment) -> wait
+  briefly until the production alias serves that deployment, then run the same reconcile as
+  above. Gen 3 writes no CloudTrail event when it promotes, so this is the earliest signal.
+  Reconcile stays as the safety net; the reserved concurrency of 1 serializes both paths, so
+  the second sees the build the first started and starts nothing.
 - Reconcile budget: at most MAX_ATTEMPTS automatic starts per reconcile key, whatever the
   date. Clearing an exhausted one is a reviewed manual delete of its RetryLedger item
   (documented in the runbook).
 """
+import base64
 import datetime
+import gzip
 import hashlib
 import json
 import os
 import re
+import time
 
 import boto3
 from botocore.exceptions import ClientError
@@ -227,7 +236,7 @@ def current_build(build, commit, job_end):
             and started >= job_end - datetime.timedelta(seconds=60))
 
 
-def reconcile():
+def reconcile(label="reconcile"):
     done = latest_successful_job()
     commit = str(done.get("commitId") or "")
     if not SHA_RE.fullmatch(commit):
@@ -237,7 +246,7 @@ def reconcile():
     if any(b["buildStatus"] == "IN_PROGRESS" for b in builds):
         print("a release build is running; nothing to reconcile")
         return
-    if circuit_open(builds, "reconcile"):
+    if circuit_open(builds, label):
         return
     # A prior deployment of the same SHA must not cover a subsequent redeploy.
     job_end = done.get("endTime")
@@ -258,12 +267,37 @@ def reconcile():
     if not budget(f"reconcile-{key}", "start", done.get("commitId", "")):
         print("reconcile budget exhausted for", key, "(deployment", job_id + ")")
         return
-    if not start_release(f"reconcile deployment {job_id}", commit):
+    if not start_release(f"{label} deployment {job_id}", commit):
         refund(f"reconcile-{key}", "start")
 
 
+BUILD_LOG_GROUP = "/aws/amplifygen3/wecare-digital/build"
+PROMOTE_WAIT_SECONDS = 75
+def gen3_promote(event):
+    """Subscription event from the Gen 3 build log: the log stream is the deployment id.
+    Wait until the production alias serves that deployment, then reconcile."""
+    payload = json.loads(gzip.decompress(base64.b64decode(event["awslogs"]["data"])))
+    if payload.get("messageType") != "DATA_MESSAGE" or payload.get("logGroup") != BUILD_LOG_GROUP:
+        return
+    deployment_id = str(payload.get("logStream") or "")
+    try:
+        boto3.client("amplifygen3").get_deployment(**GEN3, DeploymentId=deployment_id)
+    except Exception as exc:
+        print("not a production deployment; ignored", type(exc).__name__)
+        return
+    deadline = time.monotonic() + PROMOTE_WAIT_SECONDS
+    while True:
+        if latest_successful_job().get("deploymentId") == deployment_id:
+            reconcile("gen3-promote")
+            return
+        if time.monotonic() >= deadline:
+            print("deployment", deployment_id, "not promoted in time; reconcile will cover")
+            return
+        time.sleep(5)
 def handler(event, _context):
-    if event.get("source") == "aws.codebuild":
+    if "awslogs" in event:
+        gen3_promote(event)
+    elif event.get("source") == "aws.codebuild":
         alert_build(event.get("detail", {}))
     elif event.get("source") == "schedule":
         start_release("daily", str(latest_successful_job().get("commitId") or ""))
