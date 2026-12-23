@@ -1,8 +1,297 @@
 {
- "count": 61,
+ "count": 141,
  "notFound": "Providers with no tool yet are listed in docs/platform-hub/MCP-COMPLETION-20261224.md (gap list).",
  "schemaVersion": 1,
  "tools": [
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/amadeus-travel-builder",
+   "description": "Resolve IATA/ICAO airline codes to names (Amadeus reference data).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "amadeus",
+    "stage": "operational"
+   },
+   "id": "amadeus_airlines",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "codes": {
+      "items": {
+       "pattern": "^[A-Z0-9]{2,3}$",
+       "type": "string"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "type": "array"
+     }
+    },
+    "required": [
+     "codes"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "amadeus",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/amadeus-travel-builder",
+   "description": "Search priced flight offers (up to 3 legs, 10 offers, 330 days ahead; read only, no booking; billed upstream, budgeted per hour).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "amadeus",
+    "stage": "operational"
+   },
+   "id": "amadeus_flight_search",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "adults": {
+      "maximum": 9,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "children": {
+      "maximum": 8,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+     },
+     "dates": {
+      "description": "YYYY-MM-DD, in order",
+      "items": {
+       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+       "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "type": "array"
+     },
+     "destinations": {
+      "description": "IATA codes",
+      "items": {
+       "pattern": "^[A-Za-z]{3}\\+?$",
+       "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "type": "array"
+     },
+     "infants": {
+      "maximum": 9,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "max_offers": {
+      "maximum": 10,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "nonstop": {
+      "type": "boolean"
+     },
+     "origins": {
+      "description": "IATA codes",
+      "items": {
+       "pattern": "^[A-Za-z]{3}\\+?$",
+       "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "type": "array"
+     },
+     "travel_class": {
+      "enum": [
+       "FIRST",
+       "BUSINESS",
+       "ECONOMY",
+       "PREMIUM_ECONOMY"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "origins",
+     "destinations",
+     "dates"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "amadeus",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/amadeus-travel-builder",
+   "description": "Search airports and cities by keyword (Amadeus reference data, 8 results).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "amadeus",
+    "stage": "operational"
+   },
+   "id": "amadeus_locations",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "country_code": {
+      "maxLength": 2,
+      "minLength": 2,
+      "type": "string"
+     },
+     "keyword": {
+      "maxLength": 30,
+      "type": "string"
+     },
+     "sub_type": {
+      "enum": [
+       "AIRPORT",
+       "CITY",
+       "AIRPORT,CITY"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "keyword"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "amadeus",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/amadeus-travel-builder",
+   "description": "Airports within 100 km of a coordinate (Amadeus reference data).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "amadeus",
+    "stage": "operational"
+   },
+   "id": "amadeus_nearest_airports",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "lat": {
+      "maximum": 90,
+      "minimum": -90,
+      "type": "number"
+     },
+     "lon": {
+      "maximum": 180,
+      "minimum": -180,
+      "type": "number"
+     }
+    },
+    "required": [
+     "lat",
+     "lon"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "amadeus",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
   {
    "approval": {
     "kind": null,
@@ -20,7 +309,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -68,12 +357,1415 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "API Gateway routes and stages",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.aws_apigw_describe",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "api": {
+      "enum": [
+       "wecare-customer-web-auth",
+       "wecare-digital-api"
+      ],
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "api"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Reads apigateway GET on an allow-listed API: routes, methods, stages. No keys or authorizer secrets.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "Governed Athena workgroup limits and named queries",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.aws_athena_describe",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Reads athena:GetWorkGroup on wecare-analytics-governed. No query is run.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "Run one named aggregate Athena query",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.aws_athena_run_named",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "days": {
+      "maximum": 90,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "query": {
+      "enum": [
+       "whatsapp_delivery_status_daily",
+       "whatsapp_flow_submissions_daily",
+       "whatsapp_orders_by_channel",
+       "whatsapp_orders_payment_daily",
+       "whatsapp_template_delivery",
+       "whatsapp_template_health"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Runs a fixed aggregate query on the governed workgroup (scan cutoff enforced). Counts and totals only; no free-form SQL.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 5,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "CloudWatch alarms and their state",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.aws_cw_alarms",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "state": {
+      "enum": [
+       "ALARM",
+       "INSUFFICIENT_DATA",
+       "OK"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Reads cloudwatch:DescribeAlarms for alarms with an allow-listed name prefix.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 30,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "CloudWatch metric statistics for an allow-listed resource",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.aws_cw_metric_stats",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "hours": {
+      "maximum": 72,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "metric": {
+      "enum": [
+       "4XXError",
+       "5XXError",
+       "ConcurrentExecutions",
+       "ConsumedReadCapacityUnits",
+       "ConsumedWriteCapacityUnits",
+       "Count",
+       "Duration",
+       "Errors",
+       "IntegrationLatency",
+       "Invocations",
+       "Latency",
+       "SystemErrors",
+       "ThrottledRequests",
+       "Throttles",
+       "UserErrors"
+      ],
+      "type": "string"
+     },
+     "namespace": {
+      "enum": [
+       "AWS/ApiGateway",
+       "AWS/DynamoDB",
+       "AWS/Lambda"
+      ],
+      "type": "string"
+     },
+     "periodSeconds": {
+      "enum": [
+       60,
+       300,
+       3600,
+       86400
+      ],
+      "type": "integer"
+     },
+     "resource": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "statistic": {
+      "enum": [
+       "Average",
+       "Maximum",
+       "Minimum",
+       "SampleCount",
+       "Sum"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "namespace",
+     "metric",
+     "resource"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Reads cloudwatch:GetMetricStatistics for enumerated namespaces, metrics and resources (max 1440 datapoints).",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 30,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "DynamoDB table metadata (keys, indexes, size)",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.aws_ddb_describe_table",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "table": {
+      "enum": [
+       "stack-wecare-digital-AIInteractionsTable",
+       "stack-wecare-digital-AIProviderPolicyTable",
+       "stack-wecare-digital-AgentApprovalsTable",
+       "stack-wecare-digital-AuditLogsTable",
+       "stack-wecare-digital-AutomationRulesTable",
+       "stack-wecare-digital-BulkJobsTable",
+       "stack-wecare-digital-BulkRecipientsTable",
+       "stack-wecare-digital-CartTable",
+       "stack-wecare-digital-CatalogCacheTable",
+       "stack-wecare-digital-CommerceKeys",
+       "stack-wecare-digital-ContactsTable",
+       "stack-wecare-digital-ConversationHistoryTable",
+       "stack-wecare-digital-ConversationMetaTable",
+       "stack-wecare-digital-CrmActivities",
+       "stack-wecare-digital-CrmLeads",
+       "stack-wecare-digital-CrmOpportunities",
+       "stack-wecare-digital-CrmPipelines",
+       "stack-wecare-digital-CrmStages",
+       "stack-wecare-digital-CustomerSessionsTable",
+       "stack-wecare-digital-DLQMessagesTable",
+       "stack-wecare-digital-DLTTemplates",
+       "stack-wecare-digital-DocumentHistoryTable",
+       "stack-wecare-digital-DocumentTable",
+       "stack-wecare-digital-DownloadGrantsTable",
+       "stack-wecare-digital-FaqTable",
+       "stack-wecare-digital-FlowDraftTable",
+       "stack-wecare-digital-FlowLogTable",
+       "stack-wecare-digital-FlowRegistryTable",
+       "stack-wecare-digital-FlowSubmissionTable",
+       "stack-wecare-digital-IdentityClaimsTable",
+       "stack-wecare-digital-InvoiceAssetsTable",
+       "stack-wecare-digital-InvoiceDeliveryLogTable",
+       "stack-wecare-digital-InvoiceItemsTable",
+       "stack-wecare-digital-InvoiceSequenceTable",
+       "stack-wecare-digital-InvoicesTable",
+       "stack-wecare-digital-LinkClicksTable",
+       "stack-wecare-digital-MediaFilesTable",
+       "stack-wecare-digital-MessagesTable",
+       "stack-wecare-digital-NotificationAttempts",
+       "stack-wecare-digital-NotificationDeliveries",
+       "stack-wecare-digital-NotificationEvents",
+       "stack-wecare-digital-NotificationOutbox",
+       "stack-wecare-digital-OrderTable",
+       "stack-wecare-digital-PartnerLedger",
+       "stack-wecare-digital-PartnerWallet",
+       "stack-wecare-digital-PaymentAttemptsTable",
+       "stack-wecare-digital-PaymentsTable",
+       "stack-wecare-digital-ProductsTable",
+       "stack-wecare-digital-PstnSoftphoneSessions",
+       "stack-wecare-digital-PushTokensTable",
+       "stack-wecare-digital-RateLimitTable",
+       "stack-wecare-digital-RazorpayWebhookLogTable",
+       "stack-wecare-digital-RequestStatusHistoryTable",
+       "stack-wecare-digital-ScheduledMessagesTable",
+       "stack-wecare-digital-SecureFilesTable",
+       "stack-wecare-digital-SeoToolsTable",
+       "stack-wecare-digital-ServiceRequestsTable",
+       "stack-wecare-digital-ShortLinksTable",
+       "stack-wecare-digital-SiteLanguageCache",
+       "stack-wecare-digital-StaffSessionsTable",
+       "stack-wecare-digital-SystemConfigTable",
+       "stack-wecare-digital-SystemEventTable",
+       "stack-wecare-digital-TemplateAnalyticsTable",
+       "stack-wecare-digital-TravelAlerts",
+       "stack-wecare-digital-TravelCommerce",
+       "stack-wecare-digital-VoiceAwsTable",
+       "stack-wecare-digital-VoiceCDRTable",
+       "stack-wecare-digital-WebhookDedup",
+       "stack-wecare-digital-WhatsAppCallingTable",
+       "stack-wecare-digital-WhatsAppGroupTable",
+       "stack-wecare-digital-WhatsAppInboundTable",
+       "stack-wecare-digital-WhatsAppOutboundTable",
+       "stack-wecare-digital-WhatsAppPhonesTable",
+       "stack-wecare-digital-WhatsAppTemplateFlowMappingTable",
+       "stack-wecare-digital-WhatsAppTemplateRegistryTable",
+       "stack-wecare-digital-WhatsAppVoiceTable",
+       "wecare-dastavez-sonnet-Usage-KOJSXOISK2NA",
+       "wecare-google-mcp",
+       "wecare-mattercount",
+       "wecare-release-automation-RetryLedger-19I50R3QS8D2N",
+       "wecare-travel-share-records",
+       "wecare-vayulok-rate-limit"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "table"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Reads dynamodb:DescribeTable. Never reads items.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "List allow-listed DynamoDB tables",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.aws_ddb_list_tables",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Reads dynamodb:ListTables. Names only.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "Allow-listed EventBridge buses",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.aws_events_buses",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Reads events:ListEventBuses, filtered to the allow-list.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "EventBridge rules (state and schedule)",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.aws_events_rules",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "bus": {
+      "enum": [
+       "default"
+      ],
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Reads events:ListRules. Event patterns and targets are not returned.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "Allow-listed Glue databases",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.aws_glue_databases",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Reads glue:GetDatabases, filtered to the allow-list.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "Glue tables, columns and partitions",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.aws_glue_tables",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "database": {
+      "enum": [
+       "wecare_analytics"
+      ],
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "database"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Reads glue:GetTables on an allow-listed database. Schema only.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "Describe one Lambda function's configuration",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.aws_lambda_get_config",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "function": {
+      "enum": [
+       "stack-wecare-url-shortener",
+       "wecare-ai-workspace",
+       "wecare-auth-middleware",
+       "wecare-automation-rules",
+       "wecare-billing",
+       "wecare-blog-public",
+       "wecare-bulk-job-control",
+       "wecare-bulk-job-create",
+       "wecare-bulk-worker",
+       "wecare-catalog-management",
+       "wecare-catalog-media",
+       "wecare-checkout",
+       "wecare-cognito-custom-message",
+       "wecare-commerce",
+       "wecare-contacts",
+       "wecare-conversation-meta",
+       "wecare-crm",
+       "wecare-customer-invoice",
+       "wecare-customer-orders",
+       "wecare-customer-profile",
+       "wecare-customer-registration",
+       "wecare-customer-session",
+       "wecare-customer-web-auth",
+       "wecare-customer-whatsapp-auth",
+       "wecare-dastavez-sonnet-Draft-updnGsllz0DD",
+       "wecare-dlq-replay",
+       "wecare-docs-scraper",
+       "wecare-email-verification",
+       "wecare-faq-handler",
+       "wecare-gen3-front-door-prod-not-found",
+       "wecare-get-miss-redirect",
+       "wecare-google-mcp",
+       "wecare-inbound-whatsapp",
+       "wecare-invoice-engine",
+       "wecare-log-retention-enforcer",
+       "wecare-marketing-ads",
+       "wecare-mattercount",
+       "wecare-media-cleanup",
+       "wecare-messages-delete",
+       "wecare-messages-read",
+       "wecare-native-catalog-admin",
+       "wecare-notification-worker",
+       "wecare-ops-alerts",
+       "wecare-outbound-email",
+       "wecare-outbound-sms",
+       "wecare-outbound-whatsapp",
+       "wecare-partner-onboarding",
+       "wecare-partner-token-refresh",
+       "wecare-payments-read",
+       "wecare-plivo-answer",
+       "wecare-product-image-gen",
+       "wecare-pstn-softphone",
+       "wecare-push-notifications",
+       "wecare-razorpay-abandoned-checkout",
+       "wecare-razorpay-shipping-info",
+       "wecare-razorpay-webhook",
+       "wecare-rcs-dlr",
+       "wecare-rcs-send",
+       "wecare-release-automation-trigger",
+       "wecare-scheduled-messages",
+       "wecare-secure-files",
+       "wecare-seo-tools",
+       "wecare-service-api",
+       "wecare-service-requests",
+       "wecare-site-language",
+       "wecare-sms-aws",
+       "wecare-system-cleanup",
+       "wecare-template-analytics",
+       "wecare-travel-activities",
+       "wecare-travel-alerts-unsubscribe",
+       "wecare-travel-flights",
+       "wecare-travel-share",
+       "wecare-vayulok-environment",
+       "wecare-voice-aws",
+       "wecare-voice-cdr-read",
+       "wecare-waba-management",
+       "wecare-whatsapp-analytics-export",
+       "wecare-whatsapp-business-api",
+       "wecare-whatsapp-calling",
+       "wecare-whatsapp-template-management",
+       "wecare-whatsapp-voice"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "function"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Reads lambda:GetFunctionConfiguration. Environment variable NAMES only; values, code and code location are never returned.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "List allow-listed Lambda functions",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.aws_lambda_list",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Reads lambda:ListFunctions. Names, runtime, memory, timeout only.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "Named Logs Insights query on an allow-listed log group",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.aws_logs_insights",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "hours": {
+      "maximum": 24,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "limit": {
+      "maximum": 50,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "logGroup": {
+      "enum": [
+       "/aws/amplifygen3/wecare-digital/build",
+       "/aws/amplifygen3/wecare-digital/production/access-logs",
+       "/aws/apigateway/wecare-digital-api-access",
+       "/aws/codebuild/wecare-cloud-qa",
+       "/aws/codebuild/wecare-docs-scraper-image-build",
+       "/aws/codebuild/wecare-release-automation",
+       "/aws/lambda/stack-wecare-url-shortener",
+       "/aws/lambda/us-east-1.wecare-get-miss-redirect",
+       "/aws/lambda/wecare-ai-workspace",
+       "/aws/lambda/wecare-auth-middleware",
+       "/aws/lambda/wecare-automation-rules",
+       "/aws/lambda/wecare-billing",
+       "/aws/lambda/wecare-blog-public",
+       "/aws/lambda/wecare-bulk-job-control",
+       "/aws/lambda/wecare-bulk-job-create",
+       "/aws/lambda/wecare-bulk-worker",
+       "/aws/lambda/wecare-catalog-management",
+       "/aws/lambda/wecare-catalog-media",
+       "/aws/lambda/wecare-checkout",
+       "/aws/lambda/wecare-cognito-custom-message",
+       "/aws/lambda/wecare-commerce",
+       "/aws/lambda/wecare-contacts",
+       "/aws/lambda/wecare-conversation-meta",
+       "/aws/lambda/wecare-crm",
+       "/aws/lambda/wecare-customer-invoice",
+       "/aws/lambda/wecare-customer-orders",
+       "/aws/lambda/wecare-customer-profile",
+       "/aws/lambda/wecare-customer-registration",
+       "/aws/lambda/wecare-customer-session",
+       "/aws/lambda/wecare-customer-whatsapp-auth",
+       "/aws/lambda/wecare-dastavez-sonnet-Draft-updnGsllz0DD",
+       "/aws/lambda/wecare-dlq-replay",
+       "/aws/lambda/wecare-docs-scraper",
+       "/aws/lambda/wecare-email-verification",
+       "/aws/lambda/wecare-faq-handler",
+       "/aws/lambda/wecare-gen3-front-door-prod-not-found",
+       "/aws/lambda/wecare-get-miss-redirect",
+       "/aws/lambda/wecare-google-mcp",
+       "/aws/lambda/wecare-inbound-whatsapp",
+       "/aws/lambda/wecare-invoice-engine",
+       "/aws/lambda/wecare-log-retention-enforcer",
+       "/aws/lambda/wecare-marketing-ads",
+       "/aws/lambda/wecare-mattercount",
+       "/aws/lambda/wecare-media-cleanup",
+       "/aws/lambda/wecare-messages-delete",
+       "/aws/lambda/wecare-messages-read",
+       "/aws/lambda/wecare-native-catalog-admin",
+       "/aws/lambda/wecare-notification-worker",
+       "/aws/lambda/wecare-ops-alerts",
+       "/aws/lambda/wecare-outbound-email",
+       "/aws/lambda/wecare-outbound-sms",
+       "/aws/lambda/wecare-outbound-whatsapp",
+       "/aws/lambda/wecare-partner-onboarding",
+       "/aws/lambda/wecare-partner-token-refresh",
+       "/aws/lambda/wecare-payments-read",
+       "/aws/lambda/wecare-plivo-answer",
+       "/aws/lambda/wecare-product-image-gen",
+       "/aws/lambda/wecare-pstn-softphone",
+       "/aws/lambda/wecare-push-notifications",
+       "/aws/lambda/wecare-razorpay-abandoned-checkout",
+       "/aws/lambda/wecare-razorpay-shipping-info",
+       "/aws/lambda/wecare-rcs-send",
+       "/aws/lambda/wecare-release-automation-trigger",
+       "/aws/lambda/wecare-scheduled-messages",
+       "/aws/lambda/wecare-secure-files",
+       "/aws/lambda/wecare-seo-tools",
+       "/aws/lambda/wecare-service-api",
+       "/aws/lambda/wecare-service-requests",
+       "/aws/lambda/wecare-site-language",
+       "/aws/lambda/wecare-sms-aws",
+       "/aws/lambda/wecare-system-cleanup",
+       "/aws/lambda/wecare-template-analytics",
+       "/aws/lambda/wecare-travel-activities",
+       "/aws/lambda/wecare-travel-alerts-unsubscribe",
+       "/aws/lambda/wecare-travel-flights",
+       "/aws/lambda/wecare-travel-share",
+       "/aws/lambda/wecare-vayulok-environment",
+       "/aws/lambda/wecare-voice-aws",
+       "/aws/lambda/wecare-voice-cdr-read",
+       "/aws/lambda/wecare-waba-management",
+       "/aws/lambda/wecare-whatsapp-analytics-export",
+       "/aws/lambda/wecare-whatsapp-business-api",
+       "/aws/lambda/wecare-whatsapp-calling",
+       "/aws/lambda/wecare-whatsapp-template-management",
+       "/aws/lambda/wecare-whatsapp-voice",
+       "/wecare/customer-web-auth/wecare-customer-web-auth/api",
+       "/wecare/customer-web-auth/wecare-customer-web-auth/lambda"
+      ],
+      "type": "string"
+     },
+     "query": {
+      "enum": [
+       "errors_per_hour",
+       "lambda_report_hourly",
+       "recent_errors"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "logGroup",
+     "query"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Reads logs:StartQuery/GetQueryResults with one of three fixed queries. Log lines can hold customer data, so MFA is required and the tool is not selectable by a model.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 5,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "Allow-listed S3 buckets and prefixes",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.aws_s3_list_buckets",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Reads s3:ListAllMyBuckets, filtered to the allow-list.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "List object metadata under an allow-listed prefix",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.aws_s3_list_objects",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "bucket": {
+      "enum": [
+       "wecare-digital-get"
+      ],
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 200,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "prefix": {
+      "maxLength": 200,
+      "minLength": 1,
+      "pattern": "[A-Za-z0-9._/=-]+",
+      "type": "string"
+     }
+    },
+    "required": [
+     "bucket",
+     "prefix"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Reads s3:ListBucket under an allow-listed prefix. Size, date and class only; object bodies are never read.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 10,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "description": "EventBridge Scheduler schedules",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.aws_scheduler_schedules",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "group": {
+      "enum": [
+       "default",
+       "wecare-cloud-qa"
+      ],
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 50,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "group"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Reads scheduler:ListSchedules and GetSchedule. Target payloads are never returned.",
+   "provider": "aws",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
    "description": "Approved platform integrations and where each is served",
    "health": {
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -127,7 +1819,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -180,7 +1872,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -232,11 +1924,11 @@
    "description": "Crawl statistics for the site.",
    "health": {
     "blockers": [
-     "functional probes not passed: url_submission_quota, sitemaps"
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "bing-webmaster",
-    "stage": "authenticated"
+    "stage": "tested"
    },
    "id": "bing_crawl_stats",
    "inputSchema": {
@@ -251,7 +1943,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -282,11 +1974,11 @@
    "description": "List Bing Webmaster sites and verification state.",
    "health": {
     "blockers": [
-     "functional probes not passed: url_submission_quota, sitemaps"
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "bing-webmaster",
-    "stage": "authenticated"
+    "stage": "tested"
    },
    "id": "bing_list_sites",
    "inputSchema": {
@@ -296,7 +1988,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -327,11 +2019,11 @@
    "description": "Submitted sitemaps/feeds and their status.",
    "health": {
     "blockers": [
-     "functional probes not passed: url_submission_quota, sitemaps"
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "bing-webmaster",
-    "stage": "authenticated"
+    "stage": "tested"
    },
    "id": "bing_sitemaps",
    "inputSchema": {
@@ -346,7 +2038,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -377,11 +2069,11 @@
    "description": "Remaining daily URL submission quota.",
    "health": {
     "blockers": [
-     "functional probes not passed: url_submission_quota, sitemaps"
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "bing-webmaster",
-    "stage": "authenticated"
+    "stage": "tested"
    },
    "id": "bing_url_submission_quota",
    "inputSchema": {
@@ -396,7 +2088,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -423,13 +2115,379 @@
    },
    "classification": "read",
    "costControl": null,
+   "credentialLocator": "Reuses the destination secrets (OpenAI, Meta, GA4, Google Ads, Microsoft); revenue truth from Razorpay captured payments",
+   "description": "Revenue and last-touch attribution from Razorpay payments with status captured only (net of refunds), with excluded failed/authorized/refunded payments listed.",
+   "health": {
+    "blockers": [
+     "no live evidence recorded"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "conversions",
+    "stage": "registered"
+   },
+   "id": "conversion_attribution_report",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "from_ts": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "join_key": {
+      "type": "string"
+     },
+     "to_ts": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "touchpoints": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "conversions",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Reuses the destination secrets (OpenAI, Meta, GA4, Google Ads, Microsoft); revenue truth from Razorpay captured payments",
+   "description": "Compare conversions platforms claim with captured Razorpay payments and list reconciliation gaps.",
+   "health": {
+    "blockers": [
+     "no live evidence recorded"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "conversions",
+    "stage": "registered"
+   },
+   "id": "conversion_reconcile_captured",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "claims": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "from_ts": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "join_key": {
+      "type": "string"
+     },
+     "to_ts": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "claims"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "conversions",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": "signed one-use token bound to tool + exact arguments (5 min)",
+    "required": true
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "write",
+   "costControl": null,
+   "credentialLocator": "Reuses the destination secrets (OpenAI, Meta, GA4, Google Ads, Microsoft); revenue truth from Razorpay captured payments",
+   "description": "Send one conversion to OpenAI, GA4 or Meta. Dry-run by default; consent per destination is required; purchases need a verified captured Razorpay payment; Google Ads and Microsoft are format-only. test_mode uses validate/debug/test_event_code.",
+   "health": {
+    "blockers": [
+     "no live evidence recorded"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "conversions",
+    "stage": "registered"
+   },
+   "id": "conversion_send",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "approval_token": {
+      "description": "Signed one-use approval minted by the owner for these exact arguments.",
+      "type": "string"
+     },
+     "destinations": {
+      "items": {
+       "enum": [
+        "openai",
+        "google_ads",
+        "ga4",
+        "meta",
+        "microsoft"
+       ],
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "dry_run": {
+      "type": "boolean"
+     },
+     "event": {
+      "description": "Canonical envelope (EVENT-REGISTRY.md): eventId, eventName, source, occurredAt, tenant, consent, dedupKey, value/currency/orderId/paymentId, attribution, user.",
+      "type": "object"
+     },
+     "google_conversion_action_id": {
+      "type": "string"
+     },
+     "google_customer_id": {
+      "type": "string"
+     },
+     "meta_pixel_id": {
+      "type": "string"
+     },
+     "meta_test_event_code": {
+      "type": "string"
+     },
+     "microsoft_conversion_name": {
+      "type": "string"
+     },
+     "openai_pixel_id": {
+      "type": "string"
+     },
+     "source_url": {
+      "type": "string"
+     },
+     "test_mode": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "event"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "conversions",
+   "rateLimit": null,
+   "risk": "write",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Reuses the destination secrets (OpenAI, Meta, GA4, Google Ads, Microsoft); revenue truth from Razorpay captured payments",
+   "description": "Validate a canonical event, evaluate consent and duplicate state, and preview each destination payload (hashes only). Optional server_validate uses OpenAI validate_only and the GA4 debug endpoint; nothing is stored.",
+   "health": {
+    "blockers": [
+     "no live evidence recorded"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "conversions",
+    "stage": "registered"
+   },
+   "id": "conversion_validate_event",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "destinations": {
+      "items": {
+       "enum": [
+        "openai",
+        "google_ads",
+        "ga4",
+        "meta",
+        "microsoft"
+       ],
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "event": {
+      "description": "Canonical envelope (EVENT-REGISTRY.md): eventId, eventName, source, occurredAt, tenant, consent, dedupKey, value/currency/orderId/paymentId, attribution, user.",
+      "type": "object"
+     },
+     "google_conversion_action_id": {
+      "type": "string"
+     },
+     "google_customer_id": {
+      "type": "string"
+     },
+     "meta_pixel_id": {
+      "type": "string"
+     },
+     "meta_test_event_code": {
+      "type": "string"
+     },
+     "microsoft_conversion_name": {
+      "type": "string"
+     },
+     "openai_pixel_id": {
+      "type": "string"
+     },
+     "server_validate": {
+      "type": "boolean"
+     },
+     "source_url": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "event"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "conversions",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: ecourts-india",
+   "description": "Look up a case by CNR (READ only). Refuses with 'contract unknown' until the provider API contract is supplied.",
+   "health": {
+    "blockers": [
+     "authentication not proven",
+     "no functional probes defined"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "ecourts",
+    "stage": "configured"
+   },
+   "id": "ecourts_case_status",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "cnr": {
+      "pattern": "^[A-Z]{4}[0-9A-Z]{12}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "cnr"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "ecourts",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
    "description": "Facebook Page profile and linked Instagram account. Needs the Page assigned to the system user.",
    "health": {
     "blockers": [
      "functional probes not passed: page_info, page_posts"
     ],
-    "lastLiveProbeOkAt": 1798058460,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "facebook-pages",
     "stage": "authenticated"
    },
@@ -448,7 +2506,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058460,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -481,7 +2539,7 @@
     "blockers": [
      "functional probes not passed: page_info, page_posts"
     ],
-    "lastLiveProbeOkAt": 1798058460,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "facebook-pages",
     "stage": "authenticated"
    },
@@ -505,7 +2563,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058460,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -517,6 +2575,859 @@
    },
    "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
    "provider": "facebook-pages",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": "signed one-use token bound to tool + exact arguments (5 min)",
+    "required": true
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "write",
+   "costControl": null,
+   "credentialLocator": "gh CLI keyring login (operator); Actions OIDC for pipelines",
+   "description": "Comment on an issue or pull request in an allow-listed repository. Dry-run by default.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "github",
+    "stage": "operational"
+   },
+   "id": "github_comment",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "approval_token": {
+      "description": "Signed one-use approval minted by the owner for these exact arguments.",
+      "type": "string"
+     },
+     "body": {
+      "maxLength": 10000,
+      "type": "string"
+     },
+     "dry_run": {
+      "description": "Default true.",
+      "type": "boolean"
+     },
+     "number": {
+      "minimum": 1,
+      "type": "integer"
+     },
+     "repo": {
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "repo",
+     "number",
+     "body"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "github",
+   "rateLimit": null,
+   "risk": "write",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": "signed one-use token bound to tool + exact arguments (5 min)",
+    "required": true
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "write",
+   "costControl": null,
+   "credentialLocator": "gh CLI keyring login (operator); Actions OIDC for pipelines",
+   "description": "Create an issue in an allow-listed repository. Dry-run by default.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "github",
+    "stage": "operational"
+   },
+   "id": "github_create_issue",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "approval_token": {
+      "description": "Signed one-use approval minted by the owner for these exact arguments.",
+      "type": "string"
+     },
+     "body": {
+      "maxLength": 10000,
+      "type": "string"
+     },
+     "dry_run": {
+      "description": "Default true.",
+      "type": "boolean"
+     },
+     "repo": {
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 256,
+      "type": "string"
+     }
+    },
+    "required": [
+     "repo",
+     "title",
+     "body"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "github",
+   "rateLimit": null,
+   "risk": "write",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "gh CLI keyring login (operator); Actions OIDC for pipelines",
+   "description": "One pull request (metadata only, no diff).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "github",
+    "stage": "operational"
+   },
+   "id": "github_get_pull",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "number": {
+      "minimum": 1,
+      "type": "integer"
+     },
+     "repo": {
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "repo",
+     "number"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "github",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "gh CLI keyring login (operator); Actions OIDC for pipelines",
+   "description": "Read one workflow file under .github/workflows (max 100 KB).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "github",
+    "stage": "operational"
+   },
+   "id": "github_get_workflow_file",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "ref": {
+      "maxLength": 100,
+      "type": "string"
+     },
+     "repo": {
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "repo",
+     "path"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "github",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "gh CLI keyring login (operator); Actions OIDC for pipelines",
+   "description": "Pull requests of an allow-listed repository.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "github",
+    "stage": "operational"
+   },
+   "id": "github_list_pulls",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 30,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "repo": {
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "open",
+       "closed",
+       "all"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "repo"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "github",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "gh CLI keyring login (operator); Actions OIDC for pipelines",
+   "description": "Repositories of an allow-listed GitHub owner, most recently pushed first.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "github",
+    "stage": "operational"
+   },
+   "id": "github_list_repos",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 30,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "owner": {
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "github",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "gh CLI keyring login (operator); Actions OIDC for pipelines",
+   "description": "Files in .github/workflows of an allow-listed repository.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "github",
+    "stage": "operational"
+   },
+   "id": "github_list_workflow_files",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "ref": {
+      "maxLength": 100,
+      "type": "string"
+     },
+     "repo": {
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "repo"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "github",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "gh CLI keyring login (operator); Actions OIDC for pipelines",
+   "description": "GitHub Actions runs of an allow-listed repository.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "github",
+    "stage": "operational"
+   },
+   "id": "github_list_workflow_runs",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "branch": {
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 30,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "repo": {
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "repo"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "github",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": "signed one-use token bound to tool + exact arguments (5 min)",
+    "required": true
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "write",
+   "costControl": null,
+   "credentialLocator": "Project/personal access token from Secrets Manager (name set by GITLAB_TOKEN_SECRET)",
+   "description": "Comment on an issue or merge request of an authorized project. Dry-run by default.",
+   "health": {
+    "blockers": [
+     "no live evidence recorded"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "gitlab",
+    "stage": "registered"
+   },
+   "id": "gitlab_comment",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "approval_token": {
+      "description": "Signed one-use approval minted by the owner for these exact arguments.",
+      "type": "string"
+     },
+     "body": {
+      "maxLength": 10000,
+      "type": "string"
+     },
+     "dry_run": {
+      "description": "Default true.",
+      "type": "boolean"
+     },
+     "iid": {
+      "minimum": 1,
+      "type": "integer"
+     },
+     "kind": {
+      "enum": [
+       "issues",
+       "merge_requests"
+      ],
+      "type": "string"
+     },
+     "project": {
+      "description": "Exact path of an authorized project (config GITLAB_ALLOWED_PROJECTS).",
+      "type": "string"
+     }
+    },
+    "required": [
+     "project",
+     "kind",
+     "iid",
+     "body"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "gitlab",
+   "rateLimit": null,
+   "risk": "write",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": "signed one-use token bound to tool + exact arguments (5 min)",
+    "required": true
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "write",
+   "costControl": null,
+   "credentialLocator": "Project/personal access token from Secrets Manager (name set by GITLAB_TOKEN_SECRET)",
+   "description": "Create an issue in an authorized project. Dry-run by default.",
+   "health": {
+    "blockers": [
+     "no live evidence recorded"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "gitlab",
+    "stage": "registered"
+   },
+   "id": "gitlab_create_issue",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "approval_token": {
+      "description": "Signed one-use approval minted by the owner for these exact arguments.",
+      "type": "string"
+     },
+     "description": {
+      "maxLength": 10000,
+      "type": "string"
+     },
+     "dry_run": {
+      "description": "Default true.",
+      "type": "boolean"
+     },
+     "project": {
+      "description": "Exact path of an authorized project (config GITLAB_ALLOWED_PROJECTS).",
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 256,
+      "type": "string"
+     }
+    },
+    "required": [
+     "project",
+     "title",
+     "description"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "gitlab",
+   "rateLimit": null,
+   "risk": "write",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Project/personal access token from Secrets Manager (name set by GITLAB_TOKEN_SECRET)",
+   "description": "Read the CI configuration file of an authorized project (max 100 KB).",
+   "health": {
+    "blockers": [
+     "no live evidence recorded"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "gitlab",
+    "stage": "registered"
+   },
+   "id": "gitlab_get_ci_file",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "project": {
+      "description": "Exact path of an authorized project (config GITLAB_ALLOWED_PROJECTS).",
+      "type": "string"
+     },
+     "ref": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "project"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "gitlab",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Project/personal access token from Secrets Manager (name set by GITLAB_TOKEN_SECRET)",
+   "description": "Merge requests of an authorized project.",
+   "health": {
+    "blockers": [
+     "no live evidence recorded"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "gitlab",
+    "stage": "registered"
+   },
+   "id": "gitlab_list_merge_requests",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 30,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "project": {
+      "description": "Exact path of an authorized project (config GITLAB_ALLOWED_PROJECTS).",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "project"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "gitlab",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Project/personal access token from Secrets Manager (name set by GITLAB_TOKEN_SECRET)",
+   "description": "CI pipelines of an authorized project.",
+   "health": {
+    "blockers": [
+     "no live evidence recorded"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "gitlab",
+    "stage": "registered"
+   },
+   "id": "gitlab_list_pipelines",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 30,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "project": {
+      "description": "Exact path of an authorized project (config GITLAB_ALLOWED_PROJECTS).",
+      "type": "string"
+     },
+     "ref": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "project"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "gitlab",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Project/personal access token from Secrets Manager (name set by GITLAB_TOKEN_SECRET)",
+   "description": "Authorized GitLab projects (fails closed while GitLab is not configured).",
+   "health": {
+    "blockers": [
+     "no live evidence recorded"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "gitlab",
+    "stage": "registered"
+   },
+   "id": "gitlab_list_projects",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "gitlab",
    "rateLimit": null,
    "risk": "read",
    "servedBy": "google-mcp (platform hub)"
@@ -632,6 +3543,470 @@
    },
    "audit": {
     "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "WIF -> SA (roles/bigquery.dataViewer + jobUser, read-only)",
+   "description": "List BigQuery datasets in project wecaredigitalbw.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060152,
+    "service": "google-bigquery",
+    "stage": "operational"
+   },
+   "id": "bigquery_list_datasets",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "page_size": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "page_token": {
+      "maxLength": 2048,
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060152,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-bigquery",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "WIF -> SA (roles/bigquery.dataViewer + jobUser, read-only)",
+   "description": "List tables in a BigQuery dataset.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060152,
+    "service": "google-bigquery",
+    "stage": "operational"
+   },
+   "id": "bigquery_list_tables",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "dataset_id": {
+      "pattern": "[A-Za-z0-9_]{1,1024}",
+      "type": "string"
+     },
+     "page_size": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "page_token": {
+      "maxLength": 2048,
+      "type": "string"
+     }
+    },
+    "required": [
+     "dataset_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060152,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-bigquery",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "WIF -> SA (roles/bigquery.dataViewer + jobUser, read-only)",
+   "description": "Run one parameterised SELECT in project wecaredigitalbw. Dry-runs first and refuses above max_bytes_billed (default 100 MB, max 1 GiB). Put literals in params, not in sql.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060152,
+    "service": "google-bigquery",
+    "stage": "operational"
+   },
+   "id": "bigquery_query",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "default_dataset": {
+      "pattern": "[A-Za-z0-9_]{1,1024}",
+      "type": "string"
+     },
+     "dry_run_only": {
+      "type": "boolean"
+     },
+     "location": {
+      "type": "string"
+     },
+     "max_bytes_billed": {
+      "maximum": 1073741824,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "max_rows": {
+      "maximum": 200,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "params": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "type": {
+         "enum": [
+          "STRING",
+          "INT64",
+          "FLOAT64",
+          "BOOL",
+          "DATE",
+          "TIMESTAMP"
+         ],
+         "type": "string"
+        },
+        "value": {
+         "type": [
+          "string",
+          "number",
+          "boolean"
+         ]
+        }
+       },
+       "required": [
+        "name",
+        "type",
+        "value"
+       ],
+       "type": "object"
+      },
+      "maxItems": 20,
+      "type": "array"
+     },
+     "sql": {
+      "maxLength": 10000,
+      "type": "string"
+     }
+    },
+    "required": [
+     "sql"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060152,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-bigquery",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "WIF -> SA (roles/bigquery.dataViewer + jobUser, read-only)",
+   "description": "Schema, row count and size of one table (no row data).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060152,
+    "service": "google-bigquery",
+    "stage": "operational"
+   },
+   "id": "bigquery_table_schema",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "dataset_id": {
+      "pattern": "[A-Za-z0-9_]{1,1024}",
+      "type": "string"
+     },
+     "table_id": {
+      "pattern": "[\\w\\-]{1,1024}",
+      "type": "string"
+     }
+    },
+    "required": [
+     "dataset_id",
+     "table_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060152,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-bigquery",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "WIF -> SA (scope business.manage) via ph_business_profile; owner OAuth via wecare-google-mcp is separate",
+   "description": "List Business Profile accounts.",
+   "health": {
+    "blockers": [
+     "latest probe failed: Business Profile list accounts (HTTP 429, RESOURCE_EXHAUSTED): Business Profile API quota is 0 for this project until Google approves the API access request (ow"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "google-business-profile",
+    "stage": "registered"
+   },
+   "id": "gbp_list_accounts",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "page_size": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "page_token": {
+      "maxLength": 2048,
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-business-profile",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "WIF -> SA (scope business.manage) via ph_business_profile; owner OAuth via wecare-google-mcp is separate",
+   "description": "List locations of a Business Profile account.",
+   "health": {
+    "blockers": [
+     "latest probe failed: Business Profile list accounts (HTTP 429, RESOURCE_EXHAUSTED): Business Profile API quota is 0 for this project until Google approves the API access request (ow"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "google-business-profile",
+    "stage": "registered"
+   },
+   "id": "gbp_list_locations",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "account_id": {
+      "pattern": "\\d{1,24}",
+      "type": "string"
+     },
+     "page_size": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "page_token": {
+      "maxLength": 2048,
+      "type": "string"
+     }
+    },
+    "required": [
+     "account_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-business-profile",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "WIF -> SA (scope business.manage) via ph_business_profile; owner OAuth via wecare-google-mcp is separate",
+   "description": "List reviews of a location (read only; replies are not exposed).",
+   "health": {
+    "blockers": [
+     "latest probe failed: Business Profile list accounts (HTTP 429, RESOURCE_EXHAUSTED): Business Profile API quota is 0 for this project until Google approves the API access request (ow"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "google-business-profile",
+    "stage": "registered"
+   },
+   "id": "gbp_list_reviews",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "account_id": {
+      "pattern": "\\d{1,24}",
+      "type": "string"
+     },
+     "location_id": {
+      "pattern": "\\d{1,24}",
+      "type": "string"
+     },
+     "order_by": {
+      "enum": [
+       "updateTime",
+       "updateTime desc",
+       "rating",
+       "rating desc"
+      ],
+      "type": "string"
+     },
+     "page_size": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "page_token": {
+      "maxLength": 2048,
+      "type": "string"
+     }
+    },
+    "required": [
+     "account_id",
+     "location_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-business-profile",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
     "sink": "Lambda log event per call"
    },
    "classification": "read",
@@ -642,7 +4017,7 @@
     "blockers": [
      "adapter not implemented"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060152,
     "service": "google-ga4",
     "stage": "tested"
    },
@@ -654,7 +4029,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060152,
     "scope": "service probe (operator service account), not this tool"
    },
    "modes": [
@@ -687,7 +4062,7 @@
     "blockers": [
      "adapter not implemented"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060152,
     "service": "google-ga4",
     "stage": "tested"
    },
@@ -736,7 +4111,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060152,
     "scope": "service probe (operator service account), not this tool"
    },
    "modes": [
@@ -759,6 +4134,868 @@
    },
    "audit": {
     "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "WIF -> SA (scope indexing; SA must own the property in Search Console)",
+   "description": "Latest Indexing API notification Google holds for a URL. Read only.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060171,
+    "service": "google-indexing",
+    "stage": "operational"
+   },
+   "id": "indexing_get_metadata",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "url": {
+      "description": "https URL on wecare.digital",
+      "maxLength": 500,
+      "type": "string"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060171,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-indexing",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": "signed one-use token bound to tool + exact arguments (5 min)",
+    "required": true
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "write",
+   "costControl": null,
+   "credentialLocator": "WIF -> SA (scope indexing; SA must own the property in Search Console)",
+   "description": "Tell Google a URL was updated (Indexing API URL_UPDATED). Public effect; dry-run by default. Google supports this for job-posting and livestream pages only.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060171,
+    "service": "google-indexing",
+    "stage": "operational"
+   },
+   "id": "indexing_publish_url_updated",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "approval_token": {
+      "description": "Signed one-use approval minted by the owner for these exact arguments.",
+      "type": "string"
+     },
+     "dry_run": {
+      "type": "boolean"
+     },
+     "url": {
+      "description": "https URL on wecare.digital",
+      "maxLength": 500,
+      "type": "string"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060171,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-indexing",
+   "rateLimit": null,
+   "risk": "write",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "description": "Current air quality index at coordinates (Air Quality API).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "google-maps",
+    "stage": "operational"
+   },
+   "id": "maps_air_quality",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "latitude": {
+      "maximum": 90,
+      "minimum": -90,
+      "type": "number"
+     },
+     "longitude": {
+      "maximum": 180,
+      "minimum": -180,
+      "type": "number"
+     }
+    },
+    "required": [
+     "latitude",
+     "longitude"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-maps",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "description": "Distance and duration between two points (Routes API, traffic-unaware).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "google-maps",
+    "stage": "operational"
+   },
+   "id": "maps_compute_route",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "destination": {
+      "description": "{address} or {latitude, longitude}",
+      "type": "object"
+     },
+     "origin": {
+      "description": "{address} or {latitude, longitude}",
+      "type": "object"
+     },
+     "travel_mode": {
+      "enum": [
+       "DRIVE",
+       "WALK",
+       "BICYCLE",
+       "TWO_WHEELER",
+       "TRANSIT"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "origin",
+     "destination"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-maps",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "description": "Geocode an address to coordinates (Geocoding API).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "google-maps",
+    "stage": "operational"
+   },
+   "id": "maps_geocode",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "address": {
+      "maxLength": 300,
+      "type": "string"
+     }
+    },
+    "required": [
+     "address"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-maps",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "description": "Details of one place by id (fixed basic field mask).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "google-maps",
+    "stage": "operational"
+   },
+   "id": "maps_place_details",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "place_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "place_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-maps",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "description": "Text search for places (Places API New; fixed basic field mask).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "google-maps",
+    "stage": "operational"
+   },
+   "id": "maps_places_search",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "max_results": {
+      "maximum": 20,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "query": {
+      "maxLength": 300,
+      "type": "string"
+     },
+     "region_code": {
+      "maxLength": 2,
+      "minLength": 2,
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-maps",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "description": "Pollen forecast at coordinates (1-5 days).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "google-maps",
+    "stage": "operational"
+   },
+   "id": "maps_pollen_forecast",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "days": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "latitude": {
+      "maximum": 90,
+      "minimum": -90,
+      "type": "number"
+     },
+     "longitude": {
+      "maximum": 180,
+      "minimum": -180,
+      "type": "number"
+     }
+    },
+    "required": [
+     "latitude",
+     "longitude"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-maps",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "description": "Reverse geocode coordinates to addresses.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "google-maps",
+    "stage": "operational"
+   },
+   "id": "maps_reverse_geocode",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "latitude": {
+      "maximum": 90,
+      "minimum": -90,
+      "type": "number"
+     },
+     "longitude": {
+      "maximum": 180,
+      "minimum": -180,
+      "type": "number"
+     }
+    },
+    "required": [
+     "latitude",
+     "longitude"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-maps",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "description": "Current weather conditions at coordinates (Weather API).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "google-maps",
+    "stage": "operational"
+   },
+   "id": "maps_weather_current",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "latitude": {
+      "maximum": 90,
+      "minimum": -90,
+      "type": "number"
+     },
+     "longitude": {
+      "maximum": 180,
+      "minimum": -180,
+      "type": "number"
+     }
+    },
+    "required": [
+     "latitude",
+     "longitude"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-maps",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "description": "Daily weather forecast at coordinates (1-10 days).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "google-maps",
+    "stage": "operational"
+   },
+   "id": "maps_weather_forecast",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "days": {
+      "maximum": 10,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "latitude": {
+      "maximum": 90,
+      "minimum": -90,
+      "type": "number"
+     },
+     "longitude": {
+      "maximum": 180,
+      "minimum": -180,
+      "type": "number"
+     }
+    },
+    "required": [
+     "latitude",
+     "longitude"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-maps",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "WIF -> SA (Merchant API v1; add the SA as a Merchant Center user)",
+   "description": "List account-level issues of a Merchant Center account.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060171,
+    "service": "google-merchant",
+    "stage": "operational"
+   },
+   "id": "merchant_list_account_issues",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "account_id": {
+      "pattern": "\\d{1,20}",
+      "type": "string"
+     },
+     "page_size": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "page_token": {
+      "maxLength": 2048,
+      "type": "string"
+     }
+    },
+    "required": [
+     "account_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060171,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-merchant",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "WIF -> SA (Merchant API v1; add the SA as a Merchant Center user)",
+   "description": "List Merchant Center accounts visible to the service account (Merchant API v1).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060171,
+    "service": "google-merchant",
+    "stage": "operational"
+   },
+   "id": "merchant_list_accounts",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "page_size": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "page_token": {
+      "maxLength": 2048,
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060171,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-merchant",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "WIF -> SA (Merchant API v1; add the SA as a Merchant Center user)",
+   "description": "List products of a Merchant Center account with item-level issues (Merchant API v1).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060171,
+    "service": "google-merchant",
+    "stage": "operational"
+   },
+   "id": "merchant_list_products",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "account_id": {
+      "pattern": "\\d{1,20}",
+      "type": "string"
+     },
+     "page_size": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "page_token": {
+      "maxLength": 2048,
+      "type": "string"
+     }
+    },
+    "required": [
+     "account_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060171,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-merchant",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "WIF -> SA (Merchant API v1; add the SA as a Merchant Center user)",
+   "description": "Aggregate product status counts and top issues by reporting context and country.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060171,
+    "service": "google-merchant",
+    "stage": "operational"
+   },
+   "id": "merchant_product_status",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "account_id": {
+      "pattern": "\\d{1,20}",
+      "type": "string"
+     },
+     "filter": {
+      "description": "e.g. reportingContext = \"SHOPPING_ADS\" AND country = \"IN\"",
+      "type": "string"
+     },
+     "page_size": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "page_token": {
+      "maxLength": 2048,
+      "type": "string"
+     }
+    },
+    "required": [
+     "account_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060171,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-merchant",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
     "sink": "Lambda log event per call"
    },
    "classification": "read",
@@ -769,7 +5006,7 @@
     "blockers": [
      "adapter not implemented"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-search-console",
     "stage": "tested"
    },
@@ -781,7 +5018,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (operator service account), not this tool"
    },
    "modes": [
@@ -814,7 +5051,7 @@
     "blockers": [
      "adapter not implemented"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-search-console",
     "stage": "tested"
    },
@@ -853,7 +5090,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (operator service account), not this tool"
    },
    "modes": [
@@ -886,7 +5123,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -908,7 +5145,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -941,7 +5178,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -981,7 +5218,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1014,7 +5251,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -1048,7 +5285,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1081,7 +5318,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -1121,7 +5358,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1154,7 +5391,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -1173,7 +5410,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1206,7 +5443,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -1243,7 +5480,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1276,7 +5513,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -1299,7 +5536,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1332,7 +5569,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -1344,7 +5581,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1377,7 +5614,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -1393,7 +5630,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1426,7 +5663,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -1460,7 +5697,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1493,7 +5730,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -1512,7 +5749,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1545,7 +5782,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -1564,7 +5801,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1597,7 +5834,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -1616,7 +5853,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1649,7 +5886,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -1675,7 +5912,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1708,7 +5945,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -1739,7 +5976,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1772,7 +6009,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -1802,7 +6039,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1835,7 +6072,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -1879,7 +6116,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1912,7 +6149,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060171,
     "service": "google-tag-manager",
     "stage": "tested"
    },
@@ -1931,7 +6168,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060171,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1943,6 +6180,178 @@
    },
    "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
    "provider": "google-tag-manager",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "WIF provider aws-prod -> wecare-ai-workspace@ (custom role wecareAiInference: aiplatform.endpoints.predict only)",
+   "description": "List Vertex AI endpoints of the project in a region. Read only.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060171,
+    "service": "google-vertex",
+    "stage": "operational"
+   },
+   "id": "vertex_list_endpoints",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "location": {
+      "description": "default us-central1",
+      "pattern": "[a-z]{2,20}-[a-z]{2,20}[0-9]{1,2}",
+      "type": "string"
+     },
+     "page_size": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "page_token": {
+      "maxLength": 2048,
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060171,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-vertex",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "WIF provider aws-prod -> wecare-ai-workspace@ (custom role wecareAiInference: aiplatform.endpoints.predict only)",
+   "description": "List models uploaded to the project in a region. Read only.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060171,
+    "service": "google-vertex",
+    "stage": "operational"
+   },
+   "id": "vertex_list_models",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "location": {
+      "description": "default us-central1",
+      "pattern": "[a-z]{2,20}-[a-z]{2,20}[0-9]{1,2}",
+      "type": "string"
+     },
+     "page_size": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "page_token": {
+      "maxLength": 2048,
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060171,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-vertex",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "WIF provider aws-prod -> wecare-ai-workspace@ (custom role wecareAiInference: aiplatform.endpoints.predict only)",
+   "description": "Discover Google publisher models (Gemini and others) available to Vertex AI. Read only.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060171,
+    "service": "google-vertex",
+    "stage": "operational"
+   },
+   "id": "vertex_list_publisher_models",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "page_size": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "page_token": {
+      "maxLength": 2048,
+      "type": "string"
+     },
+     "publisher": {
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060171,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-vertex",
    "rateLimit": null,
    "risk": "read",
    "servedBy": "google-mcp (platform hub)"
@@ -2021,13 +6430,58 @@
    },
    "classification": "read",
    "costControl": null,
+   "credentialLocator": "secret wecare/indexnow {key} + key file on the site",
+   "description": "Check that the IndexNow key file is hosted on the site and matches the stored key (never returns the key).",
+   "health": {
+    "blockers": [
+     "latest probe failed: missing: wecare/indexnow (absent)"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "indexnow",
+    "stage": "registered"
+   },
+   "id": "indexnow_verify_key",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "indexnow",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
    "description": "Linked Instagram business account profile counts.",
    "health": {
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798058468,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "instagram",
     "stage": "tested"
    },
@@ -2046,7 +6500,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058468,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2079,7 +6533,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798058468,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "instagram",
     "stage": "tested"
    },
@@ -2122,7 +6576,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058468,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2155,7 +6609,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798058468,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "instagram",
     "stage": "tested"
    },
@@ -2179,7 +6633,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058468,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2212,7 +6666,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798058402,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "meta-ads",
     "stage": "tested"
    },
@@ -2259,7 +6713,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058402,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2287,12 +6741,130 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "List the allow-listed ad account and WABA ids the Meta write and discovery tools accept (read-only).",
+   "health": {
+    "blockers": [
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "meta-ads",
+    "stage": "tested"
+   },
+   "id": "meta_allowed_assets",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "meta-ads",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": "signed one-use token bound to tool + exact arguments (5 min)",
+    "required": true
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "write",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "Pause or resume ONE campaign. Dry-run by default. Changes live delivery and spend.",
+   "health": {
+    "blockers": [
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "meta-ads",
+    "stage": "tested"
+   },
+   "id": "meta_campaign_set_status",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "ad_account_id": {
+      "description": "Allow-listed ad account, act_<digits>",
+      "type": "string"
+     },
+     "approval_token": {
+      "description": "Signed one-use approval minted by the owner for these exact arguments.",
+      "type": "string"
+     },
+     "campaign_id": {
+      "type": "string"
+     },
+     "dry_run": {
+      "default": true,
+      "description": "Default true: validate and show the plan, change nothing.",
+      "type": "boolean"
+     },
+     "status": {
+      "enum": [
+       "ACTIVE",
+       "PAUSED"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "ad_account_id",
+     "campaign_id",
+     "status"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "meta-ads",
+   "rateLimit": null,
+   "risk": "budget",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
    "description": "Click-to-WhatsApp ads (ad set destination WHATSAPP) with optional conversation-start insights for a date range of at most 90 days.",
    "health": {
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798058402,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "meta-ads",
     "stage": "tested"
    },
@@ -2319,7 +6891,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058402,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2352,7 +6924,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798058402,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "meta-ads",
     "stage": "tested"
    },
@@ -2414,7 +6986,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058402,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2447,7 +7019,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798058402,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "meta-ads",
     "stage": "tested"
    },
@@ -2459,7 +7031,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058402,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2492,7 +7064,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798058478,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "meta-catalogs",
     "stage": "tested"
    },
@@ -2511,7 +7083,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058478,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2544,7 +7116,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798058478,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "meta-catalogs",
     "stage": "tested"
    },
@@ -2563,7 +7135,66 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058478,
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "meta-catalogs",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "Products in a catalog of an allow-listed business (read-only).",
+   "health": {
+    "blockers": [
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "meta-catalogs",
+    "stage": "tested"
+   },
+   "id": "meta_catalog_products",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "after": {
+      "type": "string"
+     },
+     "catalog_id": {
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "catalog_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2594,7 +7225,7 @@
    "description": "Assets of one Business Portfolio: ad accounts, Pages, WABAs, catalogs, pixels, Instagram accounts (read-only).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798058417,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "meta-devtools",
     "stage": "operational"
    },
@@ -2631,7 +7262,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058417,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2662,7 +7293,7 @@
    "description": "Business Portfolios visible to the system user (via me/businesses and its ad accounts).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798058417,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "meta-devtools",
     "stage": "operational"
    },
@@ -2674,7 +7305,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058417,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2705,7 +7336,7 @@
    "description": "Token validity, type, expiry and granted scope names for the Meta system user (never the token).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798058417,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "meta-devtools",
     "stage": "operational"
    },
@@ -2717,7 +7348,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058417,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2731,6 +7362,125 @@
    "provider": "meta-devtools",
    "rateLimit": null,
    "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": "signed one-use token bound to tool + exact arguments (5 min)",
+    "required": true
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "write",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "Send ONE Conversions API event. Requires consent=true and a unique event_id; PII is SHA-256 hashed here. Dry-run by default; use test_event_code to land in Test Events only.",
+   "health": {
+    "blockers": [
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
+    ],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "meta-pixel-capi",
+    "stage": "tested"
+   },
+   "id": "meta_capi_send_event",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "action_source": {
+      "enum": [
+       "website",
+       "app",
+       "chat",
+       "email",
+       "phone_call",
+       "system_generated",
+       "business_messaging",
+       "physical_store",
+       "other"
+      ],
+      "type": "string"
+     },
+     "approval_token": {
+      "description": "Signed one-use approval minted by the owner for these exact arguments.",
+      "type": "string"
+     },
+     "consent": {
+      "type": "boolean"
+     },
+     "custom_data": {
+      "type": "object"
+     },
+     "dry_run": {
+      "default": true,
+      "description": "Default true: validate and show the plan, change nothing.",
+      "type": "boolean"
+     },
+     "event_id": {
+      "type": "string"
+     },
+     "event_name": {
+      "enum": [
+       "Purchase",
+       "Lead",
+       "CompleteRegistration",
+       "AddToCart",
+       "InitiateCheckout",
+       "ViewContent",
+       "Contact",
+       "Schedule",
+       "SubmitApplication",
+       "Subscribe",
+       "Search",
+       "AddPaymentInfo",
+       "StartTrial",
+       "PageView"
+      ],
+      "type": "string"
+     },
+     "event_source_url": {
+      "type": "string"
+     },
+     "event_time": {
+      "type": "integer"
+     },
+     "pixel_id": {
+      "type": "string"
+     },
+     "test_event_code": {
+      "type": "string"
+     },
+     "user_data": {
+      "type": "object"
+     }
+    },
+    "required": [
+     "pixel_id",
+     "event_name",
+     "event_id",
+     "event_time",
+     "consent",
+     "user_data"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "meta-pixel-capi",
+   "rateLimit": null,
+   "risk": "write",
    "servedBy": "google-mcp (platform hub)"
   },
   {
@@ -2750,7 +7500,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798058488,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "meta-pixel-capi",
     "stage": "tested"
    },
@@ -2769,7 +7519,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058488,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2802,7 +7552,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798058488,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "meta-pixel-capi",
     "stage": "tested"
    },
@@ -2841,7 +7591,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058488,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2874,7 +7624,7 @@
     "blockers": [
      "latest probe failed: secret wecare/openai-conversions-api is absent or has no api_key"
     ],
-    "lastLiveProbeOkAt": 1798057169,
+    "lastLiveProbeOkAt": null,
     "service": "openai-ads",
     "stage": "registered"
    },
@@ -2895,7 +7645,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057169,
+    "at": null,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2928,7 +7678,7 @@
     "blockers": [
      "latest probe failed: secret wecare/openai-conversions-api is absent or has no api_key"
     ],
-    "lastLiveProbeOkAt": 1798057169,
+    "lastLiveProbeOkAt": null,
     "service": "openai-ads",
     "stage": "registered"
    },
@@ -2963,7 +7713,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057169,
+    "at": null,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2996,7 +7746,7 @@
     "blockers": [
      "latest probe failed: secret wecare/openai-conversions-api is absent or has no api_key"
     ],
-    "lastLiveProbeOkAt": 1798057169,
+    "lastLiveProbeOkAt": null,
     "service": "openai-ads",
     "stage": "registered"
    },
@@ -3027,7 +7777,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057169,
+    "at": null,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -3054,13 +7804,179 @@
    },
    "classification": "read",
    "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/plivo/api",
+   "description": "Plivo account state and balance (cash credits).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "plivo",
+    "stage": "operational"
+   },
+   "id": "plivo_account",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "plivo",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/plivo/api",
+   "description": "Plivo call detail records, newest first, numbers masked.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "plivo",
+    "stage": "operational"
+   },
+   "id": "plivo_list_calls",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "call_direction": {
+      "enum": [
+       "inbound",
+       "outbound"
+      ],
+      "type": "string"
+     },
+     "end_time__gte": {
+      "description": "UTC 'YYYY-MM-DD HH:MM[:SS]'",
+      "type": "string"
+     },
+     "end_time__lte": {
+      "description": "UTC 'YYYY-MM-DD HH:MM[:SS]'",
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 20,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "offset": {
+      "maximum": 10000,
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "plivo",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/plivo/api",
+   "description": "Plivo numbers owned by the account (masked).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "plivo",
+    "stage": "operational"
+   },
+   "id": "plivo_list_numbers",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 20,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "offset": {
+      "maximum": 10000,
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "plivo",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/razorpay/api",
    "description": "List payments (read-only). Email is returned only as a SHA-256.",
    "health": {
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "razorpay",
     "stage": "tested"
    },
@@ -3088,7 +8004,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -3121,7 +8037,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "razorpay",
     "stage": "tested"
    },
@@ -3149,7 +8065,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -3222,6 +8138,386 @@
     "required": false
    },
    "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "none (public HTTP, host allow-list)",
+   "description": "Generate validated Organization, Product or BreadcrumbList JSON-LD from inputs (no network).",
+   "health": {
+    "blockers": [
+     "no live evidence recorded"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "schema-seo",
+    "stage": "registered"
+   },
+   "id": "schema_generate_jsonld",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "brand": {
+      "maxLength": 100,
+      "type": "string"
+     },
+     "contact_points": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "contact_type": {
+         "type": "string"
+        },
+        "email": {
+         "type": "string"
+        },
+        "telephone": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "contact_type"
+       ],
+       "type": "object"
+      },
+      "maxItems": 5,
+      "type": "array"
+     },
+     "description": {
+      "maxLength": 5000,
+      "type": "string"
+     },
+     "image": {
+      "items": {
+       "pattern": "^https://",
+       "type": "string"
+      },
+      "maxItems": 6,
+      "minItems": 1,
+      "type": "array"
+     },
+     "items": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "url": {
+         "pattern": "^https://",
+         "type": "string"
+        }
+       },
+       "required": [
+        "name",
+        "url"
+       ],
+       "type": "object"
+      },
+      "maxItems": 10,
+      "minItems": 1,
+      "type": "array"
+     },
+     "logo": {
+      "pattern": "^https://",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 150,
+      "type": "string"
+     },
+     "offer": {
+      "additionalProperties": false,
+      "properties": {
+       "availability": {
+        "enum": [
+         "InStock",
+         "OutOfStock",
+         "PreOrder",
+         "BackOrder",
+         "Discontinued",
+         "SoldOut",
+         "LimitedAvailability",
+         "OnlineOnly"
+        ],
+        "type": "string"
+       },
+       "price": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "price_currency": {
+        "type": "string"
+       },
+       "url": {
+        "pattern": "^https://",
+        "type": "string"
+       }
+      },
+      "required": [
+       "price",
+       "price_currency"
+      ],
+      "type": "object"
+     },
+     "same_as": {
+      "items": {
+       "pattern": "^https://",
+       "type": "string"
+      },
+      "maxItems": 10,
+      "minItems": 1,
+      "type": "array"
+     },
+     "sku": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "Organization",
+       "Product",
+       "BreadcrumbList"
+      ],
+      "type": "string"
+     },
+     "url": {
+      "pattern": "^https://",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "schema-seo",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "none (public HTTP, host allow-list)",
+   "description": "Audit robots.txt, the sitemap(s) and a sample of listed URLs for status, redirects, noindex and canonical (wecare.digital only, HTTPS, no redirects followed).",
+   "health": {
+    "blockers": [
+     "no live evidence recorded"
+    ],
+    "lastLiveProbeOkAt": null,
+    "service": "schema-seo",
+    "stage": "registered"
+   },
+   "id": "seo_audit_site",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "host": {
+      "enum": [
+       "wecare.digital",
+       "www.wecare.digital"
+      ],
+      "type": "string"
+     },
+     "sample": {
+      "maximum": 20,
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "schema-seo",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/sinch/sms, wecare/sinch/rcs",
+   "description": "Status of one Sinch RCS message by id (Conversation API; unverified live while gap G-15 is open).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: rcs_auth"
+    ],
+    "lastLiveProbeOkAt": 1798059143,
+    "service": "sinch",
+    "stage": "authenticated"
+   },
+   "id": "sinch_rcs_message_status",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "message_id": {
+      "maxLength": 128,
+      "type": "string"
+     }
+    },
+    "required": [
+     "message_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798059143,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "sinch",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": "signed one-use token bound to tool + exact arguments (5 min)",
+    "required": true
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "write",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/sinch/sms, wecare/sinch/rcs",
+   "description": "Send one plain-text RCS message through Sinch (RCS only, never SMS fallback). Dry-run by default; live sends only to allow-listed test recipients.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: rcs_auth"
+    ],
+    "lastLiveProbeOkAt": 1798059143,
+    "service": "sinch",
+    "stage": "authenticated"
+   },
+   "id": "sinch_rcs_send_text",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "approval_token": {
+      "description": "Signed one-use approval minted by the owner for these exact arguments.",
+      "type": "string"
+     },
+     "consent": {
+      "additionalProperties": false,
+      "properties": {
+       "basis": {
+        "enum": [
+         "opt_in",
+         "transactional",
+         "service_request",
+         "inbound_reply",
+         "internal_test"
+        ],
+        "type": "string"
+       },
+       "reference": {
+        "description": "Where the consent or request is recorded (contact id, ticket, note). Not a phone number.",
+        "maxLength": 120,
+        "minLength": 3,
+        "type": "string"
+       }
+      },
+      "required": [
+       "basis",
+       "reference"
+      ],
+      "type": "object"
+     },
+     "dry_run": {
+      "description": "Default true. Live sending also needs an allow-listed recipient.",
+      "type": "boolean"
+     },
+     "text": {
+      "maxLength": 2000,
+      "type": "string"
+     },
+     "to": {
+      "description": "E.164 +91 mobile",
+      "type": "string"
+     }
+    },
+    "required": [
+     "to",
+     "text",
+     "consent"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798059143,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "sinch",
+   "rateLimit": null,
+   "risk": "write",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
     "correlationId": true,
     "sink": "AuditLogsTable via record_audit, intent row first"
    },
@@ -3233,7 +8529,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -3294,7 +8590,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -3347,10 +8643,199 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta/payments, wecare/flow-private-key",
+   "description": "Preview link for a WhatsApp Flow of an allow-listed WABA (read-only; no flow JSON).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "whatsapp-business",
+    "stage": "operational"
+   },
+   "id": "meta_wa_flow_preview",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "flow_id": {
+      "type": "string"
+     },
+     "waba_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "waba_id",
+     "flow_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "whatsapp-business",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta/payments, wecare/flow-private-key",
+   "description": "Media metadata (type, size, hash) for a media id; bytes are never fetched (read-only).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "whatsapp-business",
+    "stage": "operational"
+   },
+   "id": "meta_wa_media_info",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "media_id": {
+      "type": "string"
+     },
+     "phone_number_id": {
+      "type": "string"
+     },
+     "waba_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "waba_id",
+     "phone_number_id",
+     "media_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "whatsapp-business",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": "signed one-use token bound to tool + exact arguments (5 min)",
+    "required": true
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "write",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta/payments, wecare/flow-private-key",
+   "description": "Submit a message template for Meta review. Dry-run by default. Never sends a message.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798060003,
+    "service": "whatsapp-business",
+    "stage": "operational"
+   },
+   "id": "meta_wa_template_create",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "approval_token": {
+      "description": "Signed one-use approval minted by the owner for these exact arguments.",
+      "type": "string"
+     },
+     "category": {
+      "enum": [
+       "MARKETING",
+       "UTILITY",
+       "AUTHENTICATION"
+      ],
+      "type": "string"
+     },
+     "components": {
+      "type": "array"
+     },
+     "dry_run": {
+      "default": true,
+      "description": "Default true: validate and show the plan, change nothing.",
+      "type": "boolean"
+     },
+     "language": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "waba_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "waba_id",
+     "name",
+     "language",
+     "category",
+     "components"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798060003,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "whatsapp-business",
+   "rateLimit": null,
+   "risk": "write",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta/payments, wecare/flow-private-key",
    "description": "WhatsApp Flows: ids, names, status, categories (no flow JSON).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798058441,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "whatsapp-business",
     "stage": "operational"
    },
@@ -3374,7 +8859,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058441,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -3405,7 +8890,7 @@
    "description": "WhatsApp Business Account review/verification/health status and Marketing Messages Lite onboarding status.",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798058441,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "whatsapp-business",
     "stage": "operational"
    },
@@ -3424,7 +8909,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058441,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -3455,7 +8940,7 @@
    "description": "WhatsApp phone numbers: status, quality, messaging tier, calling status flags.",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798058441,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "whatsapp-business",
     "stage": "operational"
    },
@@ -3474,7 +8959,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058441,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -3505,7 +8990,7 @@
    "description": "WhatsApp message template names, status, category, language, quality (no template bodies).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798058441,
+    "lastLiveProbeOkAt": 1798060003,
     "service": "whatsapp-business",
     "stage": "operational"
    },
@@ -3541,7 +9026,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798058441,
+    "at": 1798060003,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [

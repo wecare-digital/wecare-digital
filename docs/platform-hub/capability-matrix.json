@@ -14,12 +14,10 @@
   "group": "Cross-platform",
   "id": "openai-ads",
   "implemented": true,
-  "last_live_evidence": 1798057169,
+  "last_live_evidence": 1798060003,
   "name": "OpenAI Ads conversion tracking (CAPI + pixel)",
   "next_step": "Create secret wecare/openai-conversions-api {api_key} from Ads Manager > Conversions; server-side purchases are not being sent until it exists.",
-  "passing_probes": [
-   "audit_tracking"
-  ],
+  "passing_probes": [],
   "priority": 1,
   "reuse": "lambda_utils.openai_capi (same secret)",
   "stage": "registered",
@@ -40,7 +38,7 @@
   "group": "Google",
   "id": "google-tag-manager",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798060171,
   "name": "Google Tag Manager (web + server)",
   "next_step": "Create the WIF pool/provider (docs/platform-hub/SETUP-GOOGLE.md) then retire the stored SA key.",
   "passing_probes": [
@@ -66,7 +64,7 @@
   "group": "AI",
   "id": "amazon-bedrock",
   "implemented": true,
-  "last_live_evidence": 1798057246,
+  "last_live_evidence": 1798060003,
   "name": "Amazon Bedrock (Claude, Nova, OpenAI-on-Bedrock and others)",
   "next_step": "Catalog, entitlement and IAM are checked separately. A real invocation is a paid test and needs approval. Agents, Knowledge Bases, Flows and AgentCore are empty and not proposed (docs/platform-hub/AI-GATEWAY.md).",
   "passing_probes": [
@@ -93,7 +91,7 @@
   "group": "AI",
   "id": "anthropic-claude",
   "implemented": true,
-  "last_live_evidence": 1798057247,
+  "last_live_evidence": 1798060003,
   "name": "Anthropic Claude API",
   "next_step": "Key validated by GET /v1/models. Paid completion tests are approval-gated.",
   "passing_probes": [
@@ -118,7 +116,7 @@
   "group": "AI",
   "id": "openai-platform",
   "implemented": true,
-  "last_live_evidence": 1798057246,
+  "last_live_evidence": 1798060003,
   "name": "OpenAI Platform API",
   "next_step": "Key validated by GET /v1/models. Paid completion tests are approval-gated.",
   "passing_probes": [
@@ -169,7 +167,7 @@
   "group": "AWS",
   "id": "aws-core",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798060003,
   "name": "AWS Core (Lambda, API Gateway, DynamoDB, S3, CloudWatch)",
   "next_step": "Read-only is the default; deployments stay behind approval.",
   "passing_probes": [
@@ -197,7 +195,7 @@
   "group": "AWS",
   "id": "aws-data-analytics",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798060003,
   "name": "AWS Data Analytics (Glue + governed Athena)",
   "next_step": "Add the awslabs data-processing MCP entry to mcp.json only on owner request; until then use ph_analytics named queries.",
   "passing_probes": [
@@ -208,6 +206,30 @@
   "priority": 2,
   "reuse": "Glue db wecare_analytics, workgroup wecare-analytics-governed (1 GiB scan cutoff, enforced); ph_analytics allowlist",
   "stage": "operational",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "Reuses the destination secrets (OpenAI, Meta, GA4, Google Ads, Microsoft); revenue truth from Razorpay captured payments",
+  "blockers": [
+   "no live evidence recorded"
+  ],
+  "flags": {
+   "authenticated": false,
+   "configured": false,
+   "operational": false,
+   "registered": true,
+   "tested": false
+  },
+  "group": "Cross-platform",
+  "id": "conversions",
+  "implemented": true,
+  "last_live_evidence": 0,
+  "name": "Consent-aware conversion collection and verified-capture reporting",
+  "next_step": "Format and validate only until the owner creates wecare/openai-conversions-api and wecare/ga4/measurement-protocol (docs/platform-hub/CONVERSIONS.md).",
+  "passing_probes": [],
+  "priority": 2,
+  "reuse": "ph_conversions (dedupe, consent, hashing, attribution, captured-only reconciliation)",
+  "stage": "registered",
   "unit_tests": "none"
  },
  {
@@ -223,9 +245,9 @@
   "group": "GitHub",
   "id": "github",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798060003,
   "name": "GitHub (repos, PRs, Actions, OIDC deploys)",
-  "next_step": "Create the AWS OIDC deploy role (infra/platform-hub.yml) and a GCP WIF provider for Actions.",
+  "next_step": "Create the AWS OIDC deploy role (infra/platform-hub.yml) and a GCP WIF provider for Actions. Hub tools (ph_vcs.py: repos, PRs, runs, workflow files; issue/comment writes gated) need an owner-created token secret named by GITHUB_TOKEN_SECRET (suggested wecare/github-mcp-token {token}); without it they fail closed.",
   "passing_probes": [
    "get_repo",
    "get_user",
@@ -252,7 +274,7 @@
   "group": "Google",
   "id": "google-ads",
   "implemented": false,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798060003,
   "name": "Google Ads (all campaign types)",
   "next_step": "Owner OAuth sign-in pending; budget/campaign mutations need a BUDGET-risk tool and approval.",
   "passing_probes": [],
@@ -274,7 +296,7 @@
   "group": "Google",
   "id": "google-cloud",
   "implemented": true,
-  "last_live_evidence": 1798057290,
+  "last_live_evidence": 1798060003,
   "name": "Google Cloud (project wecaredigitalbw)",
   "next_step": "Federation proven from the deployed AI Workspace role. The Google MCP federation self-test is merged but not in live wecare-google-mcp v5.",
   "passing_probes": [
@@ -300,7 +322,7 @@
   "group": "Google",
   "id": "google-ga4",
   "implemented": false,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798060152,
   "name": "Google Analytics 4",
   "next_step": "Complete the one-time owner Google sign-in via ChatGPT/Claude, then run the authenticated tool calls.",
   "passing_probes": [
@@ -326,7 +348,7 @@
   "group": "Google",
   "id": "google-search-console",
   "implemented": false,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798060171,
   "name": "Google Search Console",
   "next_step": "Complete the one-time owner Google sign-in via ChatGPT/Claude, then run the authenticated tool calls.",
   "passing_probes": [
@@ -352,12 +374,13 @@
   "group": "Meta",
   "id": "meta-pixel-capi",
   "implemented": true,
-  "last_live_evidence": 1798058488,
+  "last_live_evidence": 1798060003,
   "name": "Meta Pixel and Conversions API diagnostics",
-  "next_step": "Read tools exist (stats by event_source separates browser from server events, health checks). Sending CAPI events is not built; the 7 pixels include stale ones (last fire 2026-10-09 for WECARE_DATASET_PX).",
+  "next_step": "Read tools exist (stats by event_source separates browser from server events, health checks). Sending: meta_capi_send_event (WRITE, approval, dry-run default, consent + event_id required, PII SHA-256 hashed, test_event_code supported). Probes never send events; the 7 pixels include stale ones (last fire 2026-10-09 for WECARE_DATASET_PX).",
   "passing_probes": [
    "pixel_diagnostics",
    "pixel_stats",
+   "pixels",
    "pixels_listed"
   ],
   "priority": 2,
@@ -378,9 +401,9 @@
   "group": "Meta",
   "id": "whatsapp-business",
   "implemented": true,
-  "last_live_evidence": 1798058441,
+  "last_live_evidence": 1798060003,
   "name": "WhatsApp Business (WABA, templates, Flows, catalogs)",
-  "next_step": "Read tools: WABA status/health, Marketing Messages Lite onboarding status, phone numbers with calling flags, template status, Flows. Media is never downloaded and sends stay in the existing authorized staff paths. Embedded Signup config has no read endpoint.",
+  "next_step": "Read tools: WABA status/health, Marketing Messages Lite onboarding status, phone numbers with calling flags, template status, Flows. Also meta_wa_flow_preview and meta_wa_media_info (metadata only), and meta_wa_template_create (WRITE, approval, dry-run default, submitted for Meta review). Media is never downloaded and sends stay in the existing authorized staff paths. Embedded Signup config has no read endpoint.",
   "passing_probes": [
    "calling_settings",
    "flows_read",
@@ -408,7 +431,7 @@
   "group": "Razorpay",
   "id": "razorpay",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798060003,
   "name": "Razorpay payments, settlements, attribution truth",
   "next_step": "Refund wrapper intentionally not in hub: use existing razorpay_refund (FINANCIAL, approval).",
   "passing_probes": [
@@ -437,7 +460,7 @@
   "implemented": true,
   "last_live_evidence": 0,
   "name": "Schema.org / JSON-LD audit",
-  "next_step": "Mounted in the owner MCP as schema_audit_url. Sitemap/canonical/indexing audit and JSON-LD generation not built.",
+  "next_step": "Mounted in the owner MCP as schema_audit_url. schema_generate_jsonld and seo_audit_site (sitemap, canonical, indexing) exist behind extra_services.",
   "passing_probes": [],
   "priority": 2,
   "reuse": "",
@@ -485,7 +508,7 @@
   "implemented": true,
   "last_live_evidence": 0,
   "name": "Kiro and Claude Code interoperability",
-  "next_step": "Register the same remote MCP URL in each client. No second server.",
+  "next_step": "Register the same remote MCP URL in each client. No second server. Exact snippets: docs/platform-hub/MCP-CLIENTS.md.",
   "passing_probes": [],
   "priority": 3,
   "reuse": "https://wecare.digital/api/integrations/google/mcp",
@@ -507,9 +530,9 @@
   "group": "Cross-platform",
   "id": "meta-ads",
   "implemented": true,
-  "last_live_evidence": 1798058402,
+  "last_live_evidence": 1798060003,
   "name": "Meta Ads + Conversions API",
-  "next_step": "Read tools: ad accounts, campaigns/ad sets/ads/creatives, insights, click-to-WhatsApp ads. All six ad accounts and the 2 portfolios are reachable, but the ad account currently has 0 campaigns, ad sets, ads and 0 insight rows (30 days), so ctwa_read proves access, not attribution data. Campaign/budget/creative writes are intentionally not built (BUDGET risk, approval).",
+  "next_step": "Read tools: ad accounts, campaigns/ad sets/ads/creatives, insights, click-to-WhatsApp ads. All six ad accounts and the 2 portfolios are reachable, but the ad account currently has 0 campaigns, ad sets, ads and 0 insight rows (30 days), so ctwa_read proves access, not attribution data. Only write: meta_campaign_set_status (BUDGET, approval, dry-run default, allow-listed ad accounts). Budget, creative and ad-set writes are not built.",
   "passing_probes": [
    "ad_accounts",
    "business_assets",
@@ -525,34 +548,33 @@
  },
  {
   "auth_mode": "WIF -> SA (roles/bigquery.dataViewer + jobUser, read-only)",
-  "blockers": [
-   "adapter not implemented"
-  ],
+  "blockers": [],
   "flags": {
    "authenticated": true,
    "configured": true,
-   "operational": false,
+   "operational": true,
    "registered": true,
    "tested": true
   },
   "group": "Google",
   "id": "google-bigquery",
-  "implemented": false,
-  "last_live_evidence": 1798057038,
+  "implemented": true,
+  "last_live_evidence": 1798060152,
   "name": "BigQuery",
-  "next_step": "Not built. Reuse the project, add a read-only WIF service account.",
+  "next_step": "Tools exist (list datasets/tables, schema, capped query). Mounted only with PLATFORM_HUB_GOOGLE_SERVICES=enabled; the service account needs bigquery.jobUser to run queries.",
   "passing_probes": [
+   "dry_run_select",
    "list_datasets"
   ],
   "priority": 3,
-  "reuse": "No connector exists in this repo; data lives in project wecaredigitalbw (VayuLok runs on Cloud Run)",
-  "stage": "tested",
+  "reuse": "Project wecaredigitalbw only (VayuLok runs on Cloud Run); ph_bigquery: dry-run-first parameterised SELECT with a maximumBytesBilled cap",
+  "stage": "operational",
   "unit_tests": "none"
  },
  {
-  "auth_mode": "Owner OAuth via wecare-google-mcp",
+  "auth_mode": "WIF -> SA (scope business.manage) via ph_business_profile; owner OAuth via wecare-google-mcp is separate",
   "blockers": [
-   "latest probe failed: google-business-profile HTTP 429"
+   "latest probe failed: Business Profile list accounts (HTTP 429, RESOURCE_EXHAUSTED): Business Profile API quota is 0 for this project until Google approves the API access request (ow"
   ],
   "flags": {
    "authenticated": false,
@@ -563,8 +585,8 @@
   },
   "group": "Google",
   "id": "google-business-profile",
-  "implemented": false,
-  "last_live_evidence": 1798057169,
+  "implemented": true,
+  "last_live_evidence": 1798060240,
   "name": "Google Business Profile",
   "next_step": "APIs are enabled but return 429 RESOURCE_EXHAUSTED: the project has zero Business Profile API quota until Google approves the access request (owner form).",
   "passing_probes": [],
@@ -598,52 +620,80 @@
   "unit_tests": "none"
  },
  {
-  "auth_mode": "API key (restricted)",
-  "blockers": [
-   "authentication not proven",
-   "functional probes not passed: geocode"
-  ],
+  "auth_mode": "WIF -> SA (scope indexing; SA must own the property in Search Console)",
+  "blockers": [],
   "flags": {
-   "authenticated": false,
+   "authenticated": true,
    "configured": true,
-   "operational": false,
+   "operational": true,
    "registered": true,
-   "tested": false
+   "tested": true
   },
   "group": "Google",
-  "id": "google-maps",
-  "implemented": false,
-  "last_live_evidence": 1798057038,
-  "name": "Google Maps Platform",
-  "next_step": "Probe only. Restrict the key to the Maps APIs and server IPs/referrers in Cloud Console.",
-  "passing_probes": [],
+  "id": "google-indexing",
+  "implemented": true,
+  "last_live_evidence": 1798060171,
+  "name": "Google Indexing API",
+  "next_step": "Publish is a WRITE tool (dry-run default, signed approval). Google supports the API for job-posting and livestream pages only.",
+  "passing_probes": [
+   "get_metadata"
+  ],
   "priority": 3,
   "reuse": "",
-  "stage": "configured",
+  "stage": "operational",
   "unit_tests": "none"
  },
  {
-  "auth_mode": "WIF -> SA (Merchant API; add the SA as a Merchant Center user)",
-  "blockers": [
-   "latest probe failed: google-merchant HTTP 404"
-  ],
+  "auth_mode": "API key (restricted) from Secrets Manager, sent in a header",
+  "blockers": [],
   "flags": {
-   "authenticated": false,
-   "configured": false,
-   "operational": false,
+   "authenticated": true,
+   "configured": true,
+   "operational": true,
    "registered": true,
-   "tested": false
+   "tested": true
+  },
+  "group": "Google",
+  "id": "google-maps",
+  "implemented": true,
+  "last_live_evidence": 1798060003,
+  "name": "Google Maps Platform",
+  "next_step": "Read tools exist (Geocoding, Places, Routes, Weather, Air Quality, Pollen). Each API must be enabled and allowed on the key; restrict the key to server IPs in Cloud Console.",
+  "passing_probes": [
+   "air_quality",
+   "compute_route",
+   "geocode",
+   "places_search",
+   "pollen",
+   "weather"
+  ],
+  "priority": 3,
+  "reuse": "",
+  "stage": "operational",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "WIF -> SA (Merchant API v1; add the SA as a Merchant Center user)",
+  "blockers": [],
+  "flags": {
+   "authenticated": true,
+   "configured": true,
+   "operational": true,
+   "registered": true,
+   "tested": true
   },
   "group": "Google",
   "id": "google-merchant",
-  "implemented": false,
-  "last_live_evidence": 1798057169,
+  "implemented": true,
+  "last_live_evidence": 1798060171,
   "name": "Google Merchant Center",
   "next_step": "Merchant API is enabled but no Merchant Center account lists this service account (HTTP 404). Owner: add wecare-google-mcp@ as a read user in Merchant Center.",
-  "passing_probes": [],
+  "passing_probes": [
+   "list_accounts"
+  ],
   "priority": 3,
   "reuse": "",
-  "stage": "registered",
+  "stage": "operational",
   "unit_tests": "none"
  },
  {
@@ -659,11 +709,13 @@
   "group": "Google",
   "id": "google-vertex",
   "implemented": true,
-  "last_live_evidence": 1798057248,
+  "last_live_evidence": 1798060171,
   "name": "Vertex AI",
-  "next_step": "Served by the AI Workspace chat gateway (generateContent, location global). The Google MCP identity stays read-only (aiplatform.viewer).",
+  "next_step": "Served by the AI Workspace chat gateway (generateContent, location global). The Google MCP identity stays read-only (aiplatform.viewer); read-only discovery tools (ph_vertex) exist behind PLATFORM_HUB_GOOGLE_SERVICES.",
   "passing_probes": [
-   "ai_workspace_inference"
+   "ai_workspace_inference",
+   "list_endpoints",
+   "list_publisher_models"
   ],
   "priority": 3,
   "reuse": "wecare-ai-workspace (aw_google.GoogleTokenSource)",
@@ -686,9 +738,9 @@
   "group": "Legal",
   "id": "ecourts",
   "implemented": false,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798060003,
   "name": "eCourts India",
-  "next_step": "eCourts API contract is not in the repo (bare key string only), so no safe read probe exists. Dastavez is verified: live index.py is byte-identical to scripts/dastavez_pilot/stack.py output; customer auth enforced.",
+  "next_step": "Skeleton tool ecourts_case_status refuses with 'contract unknown' (ph_ecourts.py). eCourts API contract is not in the repo (bare key string only), so no safe read probe exists; owner must supply the provider API documentation. Dastavez is verified: live index.py is byte-identical to scripts/dastavez_pilot/stack.py output; customer auth enforced.",
   "passing_probes": [],
   "priority": 3,
   "reuse": "ecourts-india (secret) and Dastavez/Mattercount",
@@ -708,11 +760,13 @@
   "group": "Messaging",
   "id": "plivo",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798060003,
   "name": "Plivo voice and PSTN",
-  "next_step": "Call-history read tools only.",
+  "next_step": "Hub tools: account/balance, numbers and call records (READ, numbers masked) always; plivo_list_messages and plivo_send_sms (WRITE: dry-run default, consent, recipient allow-list, signed approval) only with PLATFORM_HUB_DIRECT_SMS=enabled, because scripts/provider_allowlist.py keeps Plivo off the SMS path. Webhook signatures stay untrusted until the exposed auth token is rotated.",
   "passing_probes": [
-   "account_get"
+   "account_get",
+   "list_calls",
+   "list_numbers"
   ],
   "priority": 3,
   "reuse": "wecare/plivo/api, wecare/plivo-answer",
@@ -722,11 +776,10 @@
  {
   "auth_mode": "Secrets Manager credentials",
   "blockers": [
-   "authentication not proven",
-   "no functional probes defined"
+   "functional probes not passed: rcs_auth"
   ],
   "flags": {
-   "authenticated": false,
+   "authenticated": true,
    "configured": true,
    "operational": false,
    "registered": true,
@@ -735,13 +788,13 @@
   "group": "Messaging",
   "id": "sinch",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798060003,
   "name": "Sinch SMS and RCS",
-  "next_step": "Sinch SMS has no read-only endpoint (auth is proven only by a send). Sinch RCS Conversation API returns 401 with the stored username/password (security gap register G-15); the owner must confirm the credential type. Live use: wecare-rcs-send 257 and rcs-dlr 261 invocations, 0 errors in 7 days.",
+  "next_step": "Hub tools: sinch_rcs_message_status (READ), sinch_rcs_send_text (WRITE) and, only with PLATFORM_HUB_DIRECT_SMS=enabled, sinch_sms_send (policy limits Sinch SMS to the customer-alert workflow); sends are dry-run by default and need consent, a recipient allow-list and a signed approval. Endpoints and secret ids come from config (ph_sinch.py header). Sinch SMS has no read-only endpoint (auth is proven only by a send). Sinch RCS: live 24 Dec 2026 the token exchange returned HTTP 200 and a message-status GET returned 404 with the stored credential; the 401 in gap G-15 did not reproduce on those calls, so confirm the credential type on the failing path. Live use: wecare-rcs-send 257 and rcs-dlr 261 invocations, 0 errors in 7 days.",
   "passing_probes": [],
   "priority": 3,
   "reuse": "wecare-rcs-send, wecare/sinch/sms, wecare/sinch/rcs",
-  "stage": "configured",
+  "stage": "authenticated",
   "unit_tests": "none"
  },
  {
@@ -759,7 +812,7 @@
   "group": "Meta",
   "id": "facebook-pages",
   "implemented": true,
-  "last_live_evidence": 1798058460,
+  "last_live_evidence": 1798060003,
   "name": "Facebook Pages (info, public post metadata)",
   "next_step": "Page 1432612336599115 is owned by the portfolio but not assigned to the system user (granular pages_* scopes list 0 targets), so Graph returns code 10. Owner: Business Settings > System users > Add assets > Pages (read access). Inbox and conversations are never read.",
   "passing_probes": [
@@ -785,7 +838,7 @@
   "group": "Meta",
   "id": "instagram",
   "implemented": true,
-  "last_live_evidence": 1798058468,
+  "last_live_evidence": 1798060003,
   "name": "Instagram business account (profile, media, insights)",
   "next_step": "Read tools exist. DMs, comments and publishing are not exposed.",
   "passing_probes": [
@@ -814,10 +867,11 @@
   "group": "Meta",
   "id": "meta-catalogs",
   "implemented": true,
-  "last_live_evidence": 1798058478,
+  "last_live_evidence": 1798060003,
   "name": "Meta product catalogs and feeds",
-  "next_step": "Read tools exist. The one catalog has 1 product and no feeds; catalog writes need a WRITE-risk tool with approval (not built).",
+  "next_step": "Read tools exist. The one catalog has 1 product and no feeds; meta_catalog_products lists products (read-only); catalog writes need a WRITE-risk tool with approval (not built).",
   "passing_probes": [
+   "catalogs",
    "catalogs_listed",
    "diagnostics_read",
    "feeds_read"
@@ -840,7 +894,7 @@
   "group": "Meta",
   "id": "meta-devtools",
   "implemented": true,
-  "last_live_evidence": 1798058417,
+  "last_live_evidence": 1798060003,
   "name": "Meta DevTools (app, permissions, webhooks diagnostics)",
   "next_step": "System-user token valid, never expires, 33 scopes incl. ads_management and whatsapp_business_messaging. Over-broad for a read hub: owner should issue a read-scoped system user for MCP reads. me/businesses is empty for a system user, so portfolios are derived from its ad accounts. Embedded Signup configuration has no Graph read endpoint (App Dashboard only).",
   "passing_probes": [
@@ -856,27 +910,29 @@
  {
   "auth_mode": "API key from Secrets Manager",
   "blockers": [
-   "functional probes not passed: url_submission_quota, sitemaps"
+   "proven from an operator machine only; deployed hub (production path) not yet probed"
   ],
   "flags": {
    "authenticated": true,
    "configured": true,
    "operational": false,
    "registered": true,
-   "tested": false
+   "tested": true
   },
   "group": "Microsoft",
   "id": "bing-webmaster",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798060003,
   "name": "Bing Webmaster Tools API",
-  "next_step": "Read-only tools exist (sites, crawl stats, quota, sitemaps). Not mounted in the owner MCP: its role cannot read wecare/bing/api.",
+  "next_step": "Read-only tools exist (sites, crawl stats, quota, sitemaps); all three probes call GetUserSites, GetUrlSubmissionQuota and GetFeeds with the site URL Bing reports. Mounted behind extra_services only: the owner MCP role cannot read wecare/bing/api.",
   "passing_probes": [
-   "get_user_sites"
+   "get_user_sites",
+   "sitemaps",
+   "url_submission_quota"
   ],
   "priority": 3,
   "reuse": "",
-  "stage": "authenticated",
+  "stage": "tested",
   "unit_tests": "none"
  },
  {
@@ -894,9 +950,9 @@
   "group": "Microsoft",
   "id": "indexnow",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798060003,
   "name": "IndexNow",
-  "next_step": "Tool exists (WRITE, dry-run, approval). Create the key, host https://wecare.digital/<key>.txt, store secret wecare/indexnow {key}.",
+  "next_step": "Tools exist: indexnow_verify_key (READ) and indexnow_submit (WRITE, dry-run, approval; refuses unless the hosted key file matches). Owner: create the key, host https://wecare.digital/<key>.txt, store secret wecare/indexnow {key}.",
   "passing_probes": [],
   "priority": 3,
   "reuse": "",
@@ -964,7 +1020,7 @@
   "group": "SEO",
   "id": "google-pagespeed",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798060003,
   "name": "PageSpeed Insights / Core Web Vitals",
   "next_step": "Lab data works. CrUX field data returns NOT_FOUND for the origin (too little Chrome traffic), so field CWV are unavailable.",
   "passing_probes": [
@@ -988,9 +1044,9 @@
   "group": "Travel",
   "id": "amadeus",
   "implemented": true,
-  "last_live_evidence": 1798057210,
+  "last_live_evidence": 1798060003,
   "name": "Amadeus Travel Builder",
-  "next_step": "Search tools only; no booking.",
+  "next_step": "Hub tools (need AMADEUS_SECRET and AMADEUS_GATEWAY_URL config): amadeus_airlines, amadeus_locations, amadeus_nearest_airports, amadeus_flight_search (READ, bounded, hourly budget). No booking.",
   "passing_probes": [
    "reference_airlines"
   ],
@@ -1000,7 +1056,7 @@
   "unit_tests": "none"
  },
  {
-  "auth_mode": "Short-lived OIDC or project token",
+  "auth_mode": "Project/personal access token from Secrets Manager (name set by GITLAB_TOKEN_SECRET)",
   "blockers": [
    "no live evidence recorded"
   ],
@@ -1013,10 +1069,10 @@
   },
   "group": "GitHub",
   "id": "gitlab",
-  "implemented": false,
+  "implemented": true,
   "last_live_evidence": 0,
   "name": "GitLab (authorized projects only)",
-  "next_step": "No GitLab credential exists. Skipped until the owner names an authorized project.",
+  "next_step": "Tools exist (ph_vcs.py) and fail closed with 'GitLab is not configured' until the owner sets GITLAB_ALLOWED_PROJECTS, GITLAB_BASE_URL and GITLAB_TOKEN_SECRET and creates the token secret. No GitLab credential exists.",
   "passing_probes": [],
   "priority": 4,
   "reuse": "",

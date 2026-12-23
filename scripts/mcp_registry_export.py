@@ -65,7 +65,8 @@ def _stub_gateway():
             raise RuntimeError("registry export never calls a provider")
 
     return ph_hub.build_gateway(environ={"PLATFORM_HUB_WRITES": "enabled"}, secrets=Secrets(), http=object(),
-                                reader_tokens=Tokens(), writer_tokens=Tokens(), extra_services=True)
+                                reader_tokens=Tokens(), writer_tokens=Tokens(), extra_services=True,
+                                google_services=True)
 
 
 def _service_index():
@@ -141,7 +142,8 @@ def build_registry():
             "modes": ["direct"],
         })
     import aw_tools
-    ws = aw_tools.build_tools(lambda n: True, lambda: {}, lambda: {}, lambda: {}, lambda n: [], lambda n: [], budget_view=lambda s, a: {})
+    ws = aw_tools.build_tools(lambda n: True, lambda: {}, lambda: {}, lambda: {}, lambda n: [], lambda n: [], budget_view=lambda s, a: {},
+                              aws_clients=lambda svc: None)
     for name, tool in sorted(ws.items()):
         pol = tool.policy
         mfa = pol.requires_mfa if pol.requires_mfa is not None else pol.risk != "read"
