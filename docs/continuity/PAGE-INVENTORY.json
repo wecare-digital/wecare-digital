@@ -577,6 +577,11 @@
       "scope": "workspace"
     },
     {
+      "source": "src/pages/ws/ai.tsx",
+      "route": "/ws/ai",
+      "scope": "workspace"
+    },
+    {
       "source": "src/pages/ws/collect/index.tsx",
       "route": "/ws/collect",
       "scope": "workspace"
