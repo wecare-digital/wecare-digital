@@ -48,7 +48,7 @@ const CheckoutIdentityCard: React.FC<Props> = ( {
     <section className={`identity-card${compact ? ' identity-compact' : ''}`}  aria-label="Checkout details">
       { ( !compact || !locked ) && <div className="identity-head">
         { subscribeHref
-          ? <ActionLink variant="secondary" href={ subscribeHref } target="_blank" aria-label="Update details in WhatsApp with Subscribe">Update via Subscribe</ActionLink>
+          ? <ActionLink variant="secondary" href={ subscribeHref } target="_blank">Update via Subscribe</ActionLink>
           : <Button data-wcs="components-checkoutidentitycard" variant="secondary" className="public-auth-action" onClick={ onEditProfile } disabled={ locked }>{ compact ? 'Edit' : 'Edit profile' }</Button> }
       </div> }
 
