@@ -106,6 +106,7 @@ class RetryTests(unittest.TestCase):
         # The release train and the post-promote smoke are covered by test_release_train.py.
         self.trigger.train = lambda **kw: None
         self.trigger.gate_frontend = lambda deployment_id: True
+        self.trigger.github = MagicMock(side_effect=OSError("offline"))  # backend_unchanged fails closed: build
 
     def test_gen3_failed_delivery_retries_then_deduplicates(self):
         import datetime
