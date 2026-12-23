@@ -237,3 +237,6 @@ PROBES = {
     "google-business-profile": probe_business_profile, "google-pagespeed": probe_pagespeed,
     "amazon-bedrock": probe_bedrock,
 }
+
+import ph_meta_platform_probes  # noqa: E402
+PROBES.update(ph_meta_platform_probes.PROBES)

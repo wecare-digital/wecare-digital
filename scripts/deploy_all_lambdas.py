@@ -453,7 +453,7 @@ SPECS: List[Spec] = [
          extra_files=["gm_aws.py", "gm_common.py", "gm_google.py", "gm_hub.py", "gm_mcp.py", "gm_oauth.py", "gm_tools.py", "gm_wif.py"],
          # Platform hub modules (Google Tag Manager tools) ship flat in the same function: no second MCP server.
          external_files=tuple(("integrations/platform-hub/%s.py" % m, "%s.py" % m) for m in (
-             "ph_bing", "ph_core", "ph_google_auth", "ph_gtm", "ph_hub", "ph_meta", "ph_openai_ads", "ph_razorpay", "ph_schema",
+             "ph_bing", "ph_core", "ph_google_auth", "ph_gtm", "ph_hub", "ph_meta", "ph_meta_platform", "ph_openai_ads", "ph_razorpay", "ph_schema",
              "ph_tracking_audit")),
          provisioned_by="python scripts/provision_google_mcp.py --apply --owner-email <owner>"),
     # Staff-only AI Workspace API (/ws-ai/*). Reuses the platform-hub approval primitives (ph_core) flat in the zip.

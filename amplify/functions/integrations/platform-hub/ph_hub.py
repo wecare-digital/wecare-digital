@@ -103,6 +103,15 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
             gw.register(t)
         for t in ph_meta.MetaAdsAdapter(lambda: secrets.get("wecare/meta-system-user-token") or {}, http).tools():
             gw.register(t)
+        import ph_meta_platform
+        meta_platform = ph_meta_platform.MetaPlatformAdapter(
+            lambda: secrets.get("wecare/meta-system-user-token") or {}, http,
+            lambda: secrets.get("wecare/meta/payments") or {},
+            [a.strip() for a in env.get("META_ALLOWED_AD_ACCOUNTS", "").split(",") if a.strip()],
+            [w.strip() for w in env.get("META_ALLOWED_WABAS", "").split(",") if w.strip()])
+        for t in meta_platform.tools():
+            if t.risk == core.READ or writes_on:   # write tools are not even listed unless writes are enabled
+                gw.register(t)
         oai = ph_openai_ads.OpenAiAdsAdapter(
             lambda: (secrets.get("wecare/openai-conversions-api") or {}).get("api_key", ""), http, gtm)
         for t in oai.tools():
