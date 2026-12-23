@@ -12567,16 +12567,17 @@
    "minStaffRole": null,
    "roleDetail": null,
    "controls": [
-    "Sinch HMAC-SHA256 over body + nonce + timestamp with a bounded timestamp window"
+    "Sinch HMAC-SHA256 over body + nonce + timestamp with a bounded timestamp window, enforced ONLY when wecare/sinch/rcs has a webhook_secret (UNVERIFIED today: the key is absent)",
+    "without a secret: only MESSAGE_DELIVERY is processed, status update on an existing row only, no contact writes, other event types 503; RCS_DLR_REQUIRE_SIGNATURE=true makes it fail closed"
    ],
    "replayProtection": "timestamp window; no nonce store",
    "alsoServes": [],
-   "notes": "Owner-accepted (2026-12-15): the Sinch webhook secret is not set. In that state only MESSAGE_DELIVERY events are processed unverified; every other type returns 503 (_UNVERIFIED_ALLOWED_EVENTS).",
+   "notes": "WEAKENED: HMAC is NOT verifying anything today because the Sinch webhook secret is not set (owner-accepted 2026-12-15). Unverified mode processes MESSAGE_DELIVERY only (status on an existing row, no contact writes) and emits WECARE/RcsDlr UnverifiedCallback metrics; every other type returns 503 (_UNVERIFIED_ALLOWED_EVENTS). After the owner sets webhook_secret, set RCS_DLR_REQUIRE_SIGNATURE=true on wecare-rcs-dlr to fail closed.",
    "gap": false,
    "evidence": [
     {
      "file": "amplify/functions/messaging/rcs-dlr/handler.py",
-     "line": 126,
+     "line": 159,
      "marker": "sinch_signature\\.verify\\(event, secret\\)"
     },
     {

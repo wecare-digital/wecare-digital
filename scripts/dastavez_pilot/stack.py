@@ -1,7 +1,9 @@
 """Render CloudFormation with the shared customer authenticator in the inline package."""
 from pathlib import Path
+import hashlib
 import json
 import re
+import sys
 
 ROOT = Path(__file__).resolve().parent
 SHARED = ROOT.parents[1] / 'amplify/functions/shared/lambda_utils'
@@ -28,7 +30,7 @@ def arn(name):
     return {'Fn::GetAtt':[name,'Arn']}
 
 
-def template():
+def template(live_alias=False):
     resources = {}
 
     def add(name, kind, **props):
@@ -55,16 +57,29 @@ def template():
     add('Draft','Lambda::Function', Runtime='python3.15',Handler='index.handler',MemorySize=512,
         Timeout=28, Role=arn('Role'),Code={'ZipFile':code()},
         Environment={'Variables':{'USAGE_TABLE':{'Ref':'Usage'}}})
+    target = arn('Draft')
+    if live_alias:
+        # Opt-in (`stack.py --live-alias`): route through an immutable version behind a `live` alias, so an
+        # edit to $LATEST is no longer instantly live. The version's logical id embeds the code hash, so a
+        # code change publishes a new version and moves the alias in the same stack update.
+        digest = hashlib.sha256(code().encode()).hexdigest()[:12]
+        add('Version'+digest,'Lambda::Version', FunctionName={'Ref':'Draft'},
+            Description='dastavez pilot '+digest)
+        add('Live','Lambda::Alias', FunctionName={'Ref':'Draft'}, Name='live',
+            FunctionVersion={'Fn::GetAtt':['Version'+digest,'Version']})
+        target = {'Ref':'Live'}
     add('Integration','ApiGatewayV2::Integration',ApiId=API,IntegrationType='AWS_PROXY',
-        IntegrationUri=arn('Draft'),PayloadFormatVersion='2.0',TimeoutInMillis=29500)
-    add('Invoke','Lambda::Permission',Action='lambda:InvokeFunction',FunctionName=arn('Draft'),
+        IntegrationUri=target,PayloadFormatVersion='2.0',TimeoutInMillis=29500)
+    add('Invoke','Lambda::Permission',Action='lambda:InvokeFunction',FunctionName=target,
         Principal='apigateway.amazonaws.com',SourceAccount=ACCOUNT,
         SourceArn=f'arn:aws:execute-api:us-east-1:{ACCOUNT}:{API}/prod/POST{PATH}')
     add('Route','ApiGatewayV2::Route',ApiId=API,RouteKey='POST '+PATH,
         Target={'Fn::Join':['',['integrations/',{'Ref':'Integration'}]]})
     resources['Route']['DependsOn']='Invoke'
+    if live_alias:
+        resources['Integration']['DependsOn']='Invoke'
     return {'AWSTemplateFormatVersion':'2010-09-09','Resources':resources}
 
 
 if __name__=='__main__':
-    print(json.dumps(template()))
+    print(json.dumps(template('--live-alias' in sys.argv)))
