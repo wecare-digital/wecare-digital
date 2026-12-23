@@ -15,7 +15,7 @@ PROVIDERS = (
     {"id": "anthropic", "name": "Anthropic Claude", "needs_secret": True, "auth": "API key (Secrets Manager)"},
     {"id": "bedrock", "name": "Amazon Bedrock", "needs_secret": False, "auth": "Lambda execution role (IAM)"},
     {"id": "vertex", "name": "Google Vertex AI", "needs_secret": False, "auth": "Workload Identity Federation -> service account"},
-    {"id": "gemini", "name": "Google Gemini", "needs_secret": False, "auth": "Workload Identity Federation (Vertex endpoint)"},
+    {"id": "gemini", "name": "Google Gemini (on Vertex AI)", "needs_secret": False, "auth": "Workload Identity Federation (Vertex AI endpoint; not the Gemini Developer API)"},
 )
 
 

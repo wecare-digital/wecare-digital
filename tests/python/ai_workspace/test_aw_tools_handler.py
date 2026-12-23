@@ -20,9 +20,9 @@ def test_all_initial_tools_are_read_only():
 
 def test_role_visibility():
     cat = lambda role: {t["name"] for t in pipe().catalog(p.Principal("u", role, mfa=True, tenant="t" if role == "Partner" else None))}  # noqa: E731
-    assert cat("Admin") == {"ws.providers_status", "ws.ai_usage_summary", "ws.audit_recent"}
-    assert cat("Operator") == {"ws.providers_status", "ws.ai_usage_summary"}
-    assert cat("Viewer") == {"ws.ai_usage_summary"}
+    assert cat("Admin") == {"ws.providers_status", "ws.ai_usage_summary", "ws.audit_recent", "ws.provider_probes", "ws.integrations_catalog"}
+    assert cat("Operator") == {"ws.providers_status", "ws.ai_usage_summary", "ws.provider_probes", "ws.integrations_catalog"}
+    assert cat("Viewer") == {"ws.ai_usage_summary", "ws.integrations_catalog"}
     assert cat("Partner") == set()
 
 
@@ -172,5 +172,5 @@ def test_audit_scan_is_attribute_limited_in_the_role_template():
     import pathlib
     text = (pathlib.Path(__file__).resolve().parents[3] / "infra" / "ai-workspace.yml").read_text()
     block = text.split("Sid: AuditProjectedRead")[1].split("- Sid:")[0]
-    assert "dynamodb:Attributes: [timestamp, action, userId, resourceType, resourceId, details]" in block
+    assert "dynamodb:Attributes: [id, timestamp, action, userId, resourceType, resourceId, details]" in block
     assert "dynamodb:PutItem" not in block

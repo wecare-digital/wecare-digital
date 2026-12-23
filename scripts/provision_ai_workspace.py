@@ -17,7 +17,7 @@ refuses to run as the account root user or in another account. Each step is skip
      non-zero before changing anything.
   6. merge per-route throttling into the stage RouteSettings (existing keys are carried over unchanged).
 Only this function, its alias, its permissions, integration, route keys and their RouteSettings are touched.
-Rollback: delete the route keys (24: 12 paths x method + OPTIONS) (or point the alias at a previous version); no data is created.
+Rollback: delete the route keys (26: 13 paths x method + OPTIONS) (or point the alias at a previous version); no data is created.
 """
 from __future__ import annotations
 
@@ -46,16 +46,17 @@ ROLE_ARN = f"arn:aws:iam::{ACCOUNT}:role/{ROLE_NAME}"
 ALIAS_ARN = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:{FUNCTION_NAME}:{ALIAS_NAME}"
 # Authentication is enforced INSIDE the Lambda (Cognito staff pool via lambda_utils.middleware.require_auth),
 # the same model as every other staff route on this API. Exact routes only: no proxy, no wildcard.
-_ROUTE_PATHS = ("/ws-ai/tools", "/ws-ai/tools/call", "/ws-ai/providers", "/ws-ai/models", "/ws-ai/chat", "/ws-ai/chat/cancel",
+_ROUTE_PATHS = ("/ws-ai/tools", "/ws-ai/tools/call", "/ws-ai/providers", "/ws-ai/providers/test", "/ws-ai/models", "/ws-ai/chat", "/ws-ai/chat/cancel",
                 "/ws-ai/chat/status", "/ws-ai/conversations", "/ws-ai/conversation", "/ws-ai/approvals", "/ws-ai/approvals/decide",
                 "/ws-ai/executions")
-_POST = {"/ws-ai/tools/call", "/ws-ai/chat", "/ws-ai/chat/cancel", "/ws-ai/approvals/decide"}
+_POST = {"/ws-ai/providers/test", "/ws-ai/tools/call", "/ws-ai/chat", "/ws-ai/chat/cancel", "/ws-ai/approvals/decide"}
 ROUTES = tuple(["%s %s" % ("POST" if p in _POST else "GET", p) for p in _ROUTE_PATHS] + ["OPTIONS " + p for p in _ROUTE_PATHS])
 RESERVED_CONCURRENCY = 5
 ROUTE_THROTTLES = {
     "POST /ws-ai/chat": (1.0, 3),
     "POST /ws-ai/tools/call": (5.0, 10),
     "POST /ws-ai/approvals/decide": (2.0, 5),
+    "POST /ws-ai/providers/test": (0.1, 2),   # paid call: at most one every 10 s on average
     "POST /ws-ai/chat/cancel": (2.0, 5),
     "GET /ws-ai/chat/status": (10.0, 20),   # the UI polls about once a second while a reply streams
     **{"GET " + p: (5.0, 10) for p in _ROUTE_PATHS if p not in _POST},

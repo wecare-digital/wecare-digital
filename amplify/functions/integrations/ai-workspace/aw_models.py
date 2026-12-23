@@ -172,7 +172,9 @@ def _key(get_key: Callable[[], str]) -> str:
     try:
         k = get_key()
     except Exception as e:  # noqa: BLE001 - never surface secret ids or ARNs
-        raise GatewayError("provider_unconfigured", "provider credential is unavailable (%s)" % type(e).__name__, 503)
+        # LookupError text is written by this codebase (never a secret value); any other exception shows its type only
+        detail = scrub(str(e))[:160] if isinstance(e, LookupError) and str(e) else type(e).__name__
+        raise GatewayError("provider_unconfigured", "provider credential is unavailable (%s)" % detail, 503)
     if not isinstance(k, str) or not k:
         raise GatewayError("provider_unconfigured", "provider credential is empty", 503)
     return k
@@ -210,6 +212,23 @@ def anthropic_adapter(get_key: Callable[[], str], post: Callable = _http_post):
     return call
 
 
+def _gemini_body(system, messages, max_tokens):
+    body = {"contents": [{"role": "user" if m["role"] == "user" else "model", "parts": [{"text": m["content"]}]} for m in messages],
+            "generationConfig": {"maxOutputTokens": max_tokens}}
+    if system:
+        body["systemInstruction"] = {"parts": [{"text": system}]}
+    return body
+def _gemini_reply(r):
+    """generateContent response -> (text, input_tokens, output_tokens); Vertex AI only."""
+    try:
+        cand = r["candidates"][0]
+        if cand.get("finishReason") in ("SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "RECITATION") or r.get("promptFeedback", {}).get("blockReason"):
+            raise GatewayError("blocked", "the provider blocked this request", 422)
+        text = "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", [])).strip()
+        u = r["usageMetadata"]
+        return text, int(u["promptTokenCount"]), int(u.get("candidatesTokenCount", 0))
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+        raise GatewayError("bad_provider_response", "provider response was malformed", 502)
 def vertex_adapter(get_token: Callable[[], str], project: str, location: str, post: Callable = _http_post):
     """Gemini models served through Vertex AI. get_token returns a short-lived Google access token obtained by
     Workload Identity Federation; this adapter never creates or stores credentials."""
@@ -230,7 +249,8 @@ def vertex_adapter(get_token: Callable[[], str], project: str, location: str, po
                 raise GatewayError("blocked", "the provider blocked this request", 422)
             text = "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", [])).strip()
             u = r["usageMetadata"]
-            return text, int(u["promptTokenCount"]), int(u.get("candidatesTokenCount", 0))
+            # thoughtsTokenCount (Gemini thinking) is billed at the output rate, so it counts as output here
+            return text, int(u["promptTokenCount"]), int(u.get("candidatesTokenCount", 0)) + int(u.get("thoughtsTokenCount", 0))
         except (KeyError, IndexError, TypeError, ValueError, AttributeError):
             raise GatewayError("bad_provider_response", "provider response was malformed", 502)
     return call

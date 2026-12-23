@@ -4,7 +4,8 @@ Deliberately small: every tool here is READ, so nothing in this slice can change
 tools (campaign edits, budgets, refunds) are added one at a time, each with a policy, an approval
 flow and tests, and only after the owner approves the individual capability.
 """
-from typing import Any, Callable, Dict
+import time
+from typing import Any, Callable, Dict, Optional
 
 import aw_exec as ex
 import aw_policy as p
@@ -17,7 +18,7 @@ OBJ = {"type": "object", "properties": {}, "additionalProperties": False}
 
 def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Dict[str, str]], probes: Callable[[], Dict[str, Any]],
                 enabled: Callable[[], Dict[str, bool]], usage_rows: Callable[[int], list],
-                audit_rows: Callable[[int], list]) -> Dict[str, ex.Tool]:
+                audit_rows: Callable[[int], list], budget_view: Optional[Callable[[str, bool], Dict[str, Any]]] = None) -> Dict[str, ex.Tool]:
     def providers_status(principal, args):
         return {"providers": providers.provider_status(secret_exists, probes(), enabled(), None, secret_ids())}
 
@@ -39,6 +40,23 @@ def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Di
         return {"note": "Unordered sample of up to the requested number of audit rows, not the latest.", "events": [{k: r.get(k) for k in ("timestamp", "action", "userId", "resourceType", "resourceId")}
                            for r in rows]}
 
+    def provider_probes(principal, args):
+        out = []
+        now = int(time.time())
+        for pid, p_ in sorted((probes() or {}).items()):
+            if isinstance(p_, dict):
+                at = p_.get("at") if isinstance(p_.get("at"), int) else None
+                out.append({"provider": pid, "ok": bool(p_.get("ok")), "at": at, "ageSeconds": (now - at) if at else None,
+                            "fresh": bool(at and now - at <= providers.PROBE_MAX_AGE), "model": p_.get("model"),
+                            "latencyMs": p_.get("latencyMs"), "detail": str(p_.get("detail", ""))[:200]})
+        return {"probes": out, "freshnessSeconds": providers.PROBE_MAX_AGE,
+                "note": "Recorded results of real minimal inference calls; a provider with no row has never been probed."}
+    def budget_status(principal, args):
+        return budget_view(principal.subject, principal.role == "Admin") if budget_view else {"available": False}
+    def integrations_catalog(principal, args):
+        return {"integrations": [dict(i) for i in INTEGRATIONS],
+                "note": "Where each approved integration is served. Only tools listed in this catalog with servedBy=ai-workspace run here; "
+                        "the others run in the Google MCP (platform hub) under its own OAuth/WIF identity and approvals."}
     lim = lambda hi: {"type": "object", "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": hi}},  # noqa: E731
                       "additionalProperties": False}
     tools = [
@@ -51,8 +69,38 @@ def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Di
         (p.ToolPolicy("ws.audit_recent", p.READ, R({"Admin"}), requires_mfa=True, sensitivity="customer", rate_per_minute=10,
                       description="Most recent audit events",
                       permission="Administrators only. Reads action, actor, resource; details are not returned."), lim(200), audit_recent),
+        (p.ToolPolicy("ws.provider_probes", p.READ, R({"Admin", "Operator"}), requires_mfa=True, provider="aws", rate_per_minute=20,
+                      description="Live provider probe evidence (result, time, model, latency, sanitised detail)",
+                      permission="Reads the ai.providerProbes setting only. Running a new probe is POST /ws-ai/providers/test (Admin)."), OBJ, provider_probes),
+        (p.ToolPolicy("ws.integrations_catalog", p.READ, R({"Admin", "Operator", "Viewer"}), provider="aws", rate_per_minute=20,
+                      description="Approved platform integrations and where each is served",
+                      permission="Static metadata. No credential, account or customer data is read."), OBJ, integrations_catalog),
     ]
+    if budget_view is not None:
+        tools.append((p.ToolPolicy("ws.ai_budget_status", p.READ, R({"Admin", "Operator"}), provider="aws", rate_per_minute=20,
+                                   description="AI spend today and this month against the configured limits",
+                                   permission="Reads the aiws:budget:* counters (amounts only). Administrators see the global totals; everyone sees their own daily spend."),
+                      OBJ, budget_status))
     return {pol.name: ex.Tool(pol, schema, fn) for pol, schema, fn in tools}
+# Approved integration scope (platform hub, 23-24 Dec 2026). Excluded integrations and Cloudflare are deliberately absent, and the
+# retired Workspace MCP is not listed. servedBy says which component runs the tools; "planned" means no tool is implemented yet.
+INTEGRATIONS = (
+    {"id": "aws", "name": "AWS (this account)", "servedBy": "ai-workspace", "tools": ["ws.providers_status", "ws.ai_usage_summary", "ws.audit_recent", "ws.provider_probes", "ws.ai_budget_status"], "auth": "Lambda execution role"},
+    {"id": "bedrock", "name": "Amazon Bedrock", "servedBy": "ai-workspace", "tools": ["chat"], "auth": "Lambda execution role"},
+    {"id": "google-vertex", "name": "Google Vertex AI (Gemini on Vertex)", "servedBy": "ai-workspace", "tools": ["chat"], "auth": "AWS -> Google Workload Identity Federation"},
+    {"id": "ga4", "name": "Google Analytics 4", "servedBy": "google-mcp", "tools": ["ga4_list_properties", "ga4_run_report"], "auth": "owner Google OAuth"},
+    {"id": "search-console", "name": "Google Search Console", "servedBy": "google-mcp", "tools": ["gsc_list_sites", "gsc_search_analytics"], "auth": "owner Google OAuth"},
+    {"id": "google-ads", "name": "Google Ads", "servedBy": "google-mcp", "tools": ["ads_list_customers", "ads_search"], "auth": "owner Google OAuth + developer token"},
+    {"id": "gtm", "name": "Google Tag Manager", "servedBy": "google-mcp (platform hub)", "tools": ["gtm read tools; writes need PLATFORM_HUB_WRITES and a signed approval"], "auth": "Workload Identity Federation"},
+    {"id": "bigquery", "name": "BigQuery", "servedBy": "google-mcp (federation self-test only)", "tools": [], "auth": "Workload Identity Federation"},
+    {"id": "google-cloud", "name": "Google Cloud (project wecaredigitalbw)", "servedBy": "google-mcp (federation self-test only)", "tools": [], "auth": "Workload Identity Federation"},
+    {"id": "meta-ads", "name": "Meta Ads", "servedBy": "google-mcp (platform hub)", "tools": ["platform hub Meta read tools"], "auth": "stored Meta token"},
+    {"id": "razorpay", "name": "Razorpay", "servedBy": "google-mcp (platform hub)", "tools": ["platform hub Razorpay read tools"], "auth": "stored Razorpay key"},
+    {"id": "openai-ads", "name": "OpenAI Ads / conversions", "servedBy": "google-mcp (platform hub)", "tools": ["platform hub OpenAI Ads tools"], "auth": "stored key"},
+    {"id": "bing", "name": "Bing Webmaster", "servedBy": "google-mcp (platform hub)", "tools": ["platform hub Bing tools"], "auth": "stored key"},
+    {"id": "whatsapp-business", "name": "WhatsApp Business", "servedBy": "planned", "tools": [], "auth": "existing WABA integration (no MCP tool yet)"},
+    {"id": "github", "name": "GitHub", "servedBy": "planned", "tools": [], "auth": "GitHub Actions OIDC (no MCP tool yet)"},
+)
 
 
 __all__ = ["build_tools", "safety"]
