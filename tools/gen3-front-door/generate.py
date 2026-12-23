@@ -297,8 +297,8 @@ def build() -> dict:
         "GetStripFunction": fn("get-strip", "/get/<*> -> /<*>", STRIP_FUNCTION % {"prefix": "get"}),
         "SiteResponseFunction": fn("site-response", "Per-path Cache-Control from customHttp.yml (200 only)",
                                   prelude(variants) + RESPONSE_FUNCTION % {"rules": json.dumps(response_rules), "json_paths": json.dumps(JSON_PATHS)}),
-        "GetResponseFunction": fn("get-response", "Cache-Control for /get/* (200 only)",
-                                  prelude([]) + RESPONSE_FUNCTION % {"rules": json.dumps(get_rules), "json_paths": "[]"}),
+        "GetResponseFunction": fn("get-response", "Cache-Control for /get/* (200 only; CSP: ApiSecurityHeaders policy)",
+                                  prelude([], csp=False) + RESPONSE_FUNCTION % {"rules": json.dumps(get_rules), "json_paths": "[]"}),
         "ApiResponseFunction": fn("api-response", "Default Cache-Control on proxied API responses (CSP: ApiSecurityHeaders policy)",
                                   prelude([], csp=False) + RESPONSE_FUNCTION % {"rules": json.dumps([[r"^.*$", default_cc]]), "json_paths": "[]"}),
         "NotFoundLogs": {"Type": "AWS::Logs::LogGroup", "Properties": {
@@ -373,7 +373,7 @@ def build() -> dict:
         proxy("/r/*", "api", strip="ProxyRequestFunction", response="ApiResponseFunction", headers="ApiSecurityHeaders"),
         proxy("/auth/state", "auth", strip="ProxyRequestFunction", response="ApiResponseFunction", headers="ApiSecurityHeaders"),
         proxy("/auth/step", "auth", strip="ProxyRequestFunction", response="ApiResponseFunction", headers="ApiSecurityHeaders"),
-        proxy("/get/*", "get", strip="GetStripFunction", response="GetResponseFunction"),
+        proxy("/get/*", "get", strip="GetStripFunction", response="GetResponseFunction", headers="ApiSecurityHeaders"),
         site("/_next/static/*", "SecurityHeaders", "StaticCachePolicy"),
     ]
     api_origin = lambda oid, domain, path="": {  # noqa: E731

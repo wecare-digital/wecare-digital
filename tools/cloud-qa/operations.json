@@ -1,0 +1,358 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Weekly isolated QA and existing SNS operational alerts; no production pipeline changes",
+  "Resources": {
+    "QaScheduleGroup": {
+      "Type": "AWS::Scheduler::ScheduleGroup",
+      "Properties": {
+        "Name": "wecare-cloud-qa",
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "WECARE.DIGITAL"
+          }
+        ]
+      }
+    },
+    "QaScheduleRole": {
+      "Type": "AWS::IAM::Role",
+      "DependsOn": [
+        "QaScheduleGroup"
+      ],
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "scheduler.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                },
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::Sub": "arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule-group/wecare-cloud-qa"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "start-only-cloud-qa",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "codebuild:StartBuild",
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/wecare-cloud-qa"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "WeeklyQa": {
+      "Type": "AWS::Scheduler::Schedule",
+      "Properties": {
+        "Name": "wecare-cloud-qa-weekly",
+        "GroupName": {
+          "Ref": "QaScheduleGroup"
+        },
+        "Description": "One weekly bounded cloud QA build, Monday 09:00 IST",
+        "ScheduleExpression": "cron(0 9 ? * MON *)",
+        "ScheduleExpressionTimezone": "Asia/Kolkata",
+        "FlexibleTimeWindow": {
+          "Mode": "OFF"
+        },
+        "State": "ENABLED",
+        "Target": {
+          "Arn": {
+            "Fn::Sub": "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/wecare-cloud-qa"
+          },
+          "RoleArn": {
+            "Fn::GetAtt": [
+              "QaScheduleRole",
+              "Arn"
+            ]
+          },
+          "RetryPolicy": {
+            "MaximumRetryAttempts": 0,
+            "MaximumEventAgeInSeconds": 60
+          }
+        }
+      }
+    },
+    "QaSchedulerDeliveryFailed": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": "wecare-cloud-qa-scheduler-delivery-failed",
+        "AlarmDescription": "QA scheduler target delivery errors or dropped invocation; inspect scheduler group and role",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "EvaluationPeriods": 1,
+        "DatapointsToAlarm": 1,
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+        "ActionsEnabled": true,
+        "AlarmActions": [
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:wecare-alarm-notifications"
+          }
+        ],
+        "Metrics": [
+          {
+            "Id": "err",
+            "ReturnData": false,
+            "MetricStat": {
+              "Metric": {
+                "Namespace": "AWS/Scheduler",
+                "MetricName": "TargetErrorCount",
+                "Dimensions": [
+                  {
+                    "Name": "ScheduleGroup",
+                    "Value": "wecare-cloud-qa"
+                  }
+                ]
+              },
+              "Period": 300,
+              "Stat": "Sum"
+            }
+          },
+          {
+            "Id": "drop",
+            "ReturnData": false,
+            "MetricStat": {
+              "Metric": {
+                "Namespace": "AWS/Scheduler",
+                "MetricName": "InvocationDroppedCount",
+                "Dimensions": [
+                  {
+                    "Name": "ScheduleGroup",
+                    "Value": "wecare-cloud-qa"
+                  }
+                ]
+              },
+              "Period": 300,
+              "Stat": "Sum"
+            }
+          },
+          {
+            "Id": "total",
+            "Expression": "err+drop",
+            "Label": "Target errors or dropped invocations",
+            "ReturnData": true
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "WECARE.DIGITAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "operations"
+          }
+        ]
+      }
+    },
+    "PrimaryBackupFailed": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": "wecare-primary-backup-job-failed",
+        "AlarmDescription": "Primary backup jobs failed in the locked vault; inspect AWS Backup job history",
+        "Namespace": "AWS/Backup",
+        "MetricName": "NumberOfBackupJobsFailed",
+        "Dimensions": [
+          {
+            "Name": "BackupVaultName",
+            "Value": "wecare-backup-vault"
+          }
+        ],
+        "Statistic": "Sum",
+        "Period": 3600,
+        "EvaluationPeriods": 1,
+        "DatapointsToAlarm": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:wecare-alarm-notifications"
+          }
+        ],
+        "ActionsEnabled": true,
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "WECARE.DIGITAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "operations"
+          }
+        ]
+      }
+    },
+    "QaScheduledBuildFailed": {
+      "Type": "AWS::Events::Rule",
+      "Properties": {
+        "Name": "wecare-cloud-qa-scheduled-build-failed",
+        "Description": "Email only when the scheduled QA build fails; ad-hoc test builds are ignored",
+        "State": "ENABLED",
+        "EventPattern": {
+          "source": [
+            "aws.codebuild"
+          ],
+          "detail-type": [
+            "CodeBuild Build State Change"
+          ],
+          "detail": {
+            "project-name": [
+              "wecare-cloud-qa"
+            ],
+            "build-status": [
+              "FAILED",
+              "FAULT",
+              "TIMED_OUT",
+              "STOPPED"
+            ],
+            "additional-information": {
+              "initiator": [
+                {
+                  "prefix": {
+                    "Fn::Sub": "${QaScheduleRole}/"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "Targets": [
+          {
+            "Id": "sns",
+            "Arn": {
+              "Fn::Sub": "arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:wecare-alarm-notifications"
+            },
+            "InputTransformer": {
+              "InputPathsMap": {
+                "b": "$.detail.build-id",
+                "s": "$.detail.build-status"
+              },
+              "InputTemplate": "\"Scheduled cloud QA build <s>: <b>. Logs: CloudWatch log group /aws/codebuild/wecare-cloud-qa\""
+            },
+            "RoleArn": {
+              "Fn::GetAtt": [
+                "QaFailurePublishRole",
+                "Arn"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "QaFailurePublishRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "Description": "Publish scheduled QA failure notifications only",
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                },
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::Sub": "arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:rule/wecare-cloud-qa-scheduled-build-failed"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "publish-only-qa-failure-topic",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "sns:Publish",
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:wecare-alarm-notifications"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "WECARE.DIGITAL"
+          },
+          {
+            "Key": "Purpose",
+            "Value": "scheduled-qa-alert-delivery"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "ScheduleName": {
+      "Value": "wecare-cloud-qa-weekly"
+    },
+    "ScheduleGroup": {
+      "Value": {
+        "Ref": "QaScheduleGroup"
+      }
+    },
+    "ScheduleTime": {
+      "Value": "Monday 09:00 Asia/Kolkata"
+    },
+    "QaAlarm": {
+      "Value": {
+        "Ref": "QaScheduledBuildFailed"
+      }
+    },
+    "BackupAlarm": {
+      "Value": {
+        "Ref": "PrimaryBackupFailed"
+      }
+    },
+    "SchedulerAlarm": {
+      "Value": {
+        "Ref": "QaSchedulerDeliveryFailed"
+      }
+    },
+    "QaFailurePublishRoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "QaFailurePublishRole",
+          "Arn"
+        ]
+      }
+    }
+  }
+}
