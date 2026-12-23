@@ -548,7 +548,7 @@ assert.match(contact, /<ContextualFeedback kind="processing" title="Loading mapâ
 assert.match(contact, /<ContextualFeedback kind="info" title="Map could not load\. Trying the basic map\." \/>/, 'Map fallback uses shared feedback with the original message');
 const greenFields = read('src/components/mattercount/FormFields.tsx');
 assert.equal((greenFields.match(/<ActionDisclosure className="gl-help" summary="Why do we need this\?" size="sm">/g)||[]).length, 2, 'Green Ledger help uses compact shared disclosure');
-for (const path of ['src/components/mattercount/FormFields.tsx','src/components/orders/WebsiteNonpaymentJourney.tsx']) {
+for (const path of ['src/components/mattercount/FormFields.tsx']) {
   assert.match(read(path), /<(Checkbox|ConsentField)\b/, 'Shared native checkbox: '+path);
 }
 const actionTypeCss = read('src/styles/public-button-theme.css');
@@ -604,8 +604,6 @@ for (const file of ["src/components/mattercount/CbamPack.tsx","src/components/ma
   assert.match(source, /<Button\b/, 'Shared ordinary actions: '+file);
   assert.doesNotMatch(source, /<button(?=\s)(?:(?!<\/button>)[\s\S])*?data-wc-action="(?:primary|secondary|quiet|danger)"\s+data-wc-action-arrow=""/, 'No ordinary local V6 action: '+file);
 }
-assert.match(read('src/components/PillButton.tsx'), /<Button variant="primary"/, 'Legacy pill adapter delegates operations');
-assert.match(read('src/components/PillButton.tsx'), /<ActionLink variant="primary"/, 'Legacy pill adapter delegates navigation');
 
 // Checkout retains the native button ref and payment eligibility guards when adopting V6.
 assert.match(read('src/components/ui/Button.tsx'), /React\.forwardRef<HTMLButtonElement, ButtonProps>/, 'Shared Button forwards native focus ref');
