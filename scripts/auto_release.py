@@ -12,9 +12,9 @@ What it does, in order:
    fails, checkout/commerce differ, the watch is unavailable, or a runtime or
    integrity failure is reported, observed aliases roll back with revision preconditions.
 3. wecare-docs-scraper (container image): rebuilt with the existing
-   `wecare-docs-scraper-image-build` project when its source or lambda_utils
-   changed since the live image's commit, then the function is pointed at the
-   new digest.
+   `wecare-docs-scraper-image-build` project only when its source or a lambda_utils
+   module it imports (docs_image_paths) changed since the live image's commit, then
+   the function is pointed at the new digest.
 4. Backend package staging (scripts/stage_backend_packages.py): the reviewed
    shop-checkout, customer-auth, Nano Climate and security-runtime packages
    are built and staged under customer-commerce/<name>-release/<sha>/ in the CDK
@@ -58,6 +58,7 @@ DOCS_FUNCTION = "wecare-docs-scraper"
 DOCS_PROJECT = "wecare-docs-scraper-image-build"
 DOCS_REPO = "wecare-docs-scraper"
 DOCS_PATHS = ("amplify/functions/operations/docs-scraper", "amplify/functions/shared/lambda_utils")
+DOCS_UTILS = "amplify/functions/shared/lambda_utils"
 WATCH_SECONDS = 300  # runtime and integrity watch after a payment release
 PAYMENT_INTEGRITY_METRICS = (
     "PaymentPaidStateIncomplete", "PaymentOrderCompletedBlocked", "PaymentOrderStatusUncertain",
@@ -453,6 +454,71 @@ def docs_cache_buildspec(spec: str) -> str:
     return spec
 
 
+def docs_image_paths(root: Path = ROOT) -> tuple[str, ...]:
+    """Paths whose change can alter the docs-scraper image's behaviour, so only a change here rebuilds it.
+    The Dockerfile copies the whole lambda_utils package (about 100 commits touch it a month) but the
+    handler only runs the modules it imports, directly or transitively. So the inputs are the docs-scraper
+    directory plus that import closure, found with ast over every import statement (also those inside
+    functions). Fail closed: any module we cannot resolve, any importlib/__import__ use or a parse error
+    returns the whole package, which is what DOCS_PATHS did before."""
+    import ast
+    utils = root / DOCS_UTILS
+    whole = (DOCS_PATHS[0], DOCS_UTILS)
+
+    def module_files(parts: list[str]) -> list[Path] | None:
+        """Files that executing `lambda_utils.<parts>` loads: every package __init__ plus the module."""
+        files, current = [utils / "__init__.py"], utils
+        for part in parts:
+            if (current / part).is_dir():
+                current = current / part
+                files.append(current / "__init__.py")
+            elif (current / f"{part}.py").is_file():
+                files.append(current / f"{part}.py")
+                return files
+            else:
+                return None
+        return files
+
+    seen: set[Path] = set()
+    pending = [root / DOCS_PATHS[0] / "handler.py"]
+    while pending:
+        path = pending.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        try:
+            tree = ast.parse(path.read_text())
+        except (OSError, SyntaxError, ValueError):
+            return whole
+        package = path.parent.relative_to(utils).parts if path.is_relative_to(utils) else None
+        for node in ast.walk(tree):
+            names: list[list[str]] = []
+            if isinstance(node, ast.Import):
+                names = [a.name.split(".") for a in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                base = (node.module or "").split(".") if node.module else []
+                if node.level:
+                    if package is None or node.level - 1 > len(package):
+                        return whole
+                    base = list(package[:len(package) - (node.level - 1)]) + base
+                    base = ["lambda_utils", *base]
+                names = [base] + [[*base, a.name] for a in node.names if a.name != "*"]
+            elif isinstance(node, ast.Name) and node.id in ("importlib", "__import__"):
+                return whole
+            elif isinstance(node, ast.Attribute) and node.attr in ("import_module", "__import__"):
+                return whole
+            for dotted in names:
+                if not dotted or dotted[0] != "lambda_utils":
+                    continue
+                found = module_files(dotted[1:])
+                if found is None:
+                    # `from pkg import attribute`: the attribute is not a module, the package is enough.
+                    if len(dotted) > 1 and node.__class__ is ast.ImportFrom and module_files(dotted[1:-1]):
+                        continue
+                    return whole
+                pending += [f for f in found if f not in seen]
+    closure = sorted(str(f.relative_to(root)) for f in seen if f.is_relative_to(utils))
+    return (DOCS_PATHS[0], *closure) if closure else whole
 def release_docs_scraper(commit: str, dry_run: bool) -> None:
     ecr = session.client("ecr")
     # Baseline is what `live` serves, not $LATEST: after a run that updated code but failed to
@@ -471,7 +537,9 @@ def release_docs_scraper(commit: str, dry_run: bool) -> None:
     if live_commit == commit:
         return
     if live_commit and git("cat-file", "-e", f"{live_commit}^{{commit}}").returncode == 0:
-        if git("diff", "--quiet", live_commit, commit, "--", *DOCS_PATHS).returncode == 0:
+        # Rebuild only when an input changed: git diff exits 1 on a change and >1 on an error, and
+        # only a clean 0 skips. An unknown live commit (no sha tag, not in the clone) always rebuilds.
+        if git("diff", "--quiet", live_commit, commit, "--", *docs_image_paths()).returncode == 0:
             return
     report.append(f"docs-scraper: source changed since live image ({(live_commit or 'unknown')[:9]})")
     if dry_run:
