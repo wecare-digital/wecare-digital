@@ -109,7 +109,7 @@ Same pattern with separate record types: Methodology (id, publisher, version, ap
 
 ## Seeding policy
 
-Stage B may seed the registry only with entries a human fetched and licence-checked. SYNTHETIC test entries carry id prefix `SYN-` and status UNVERIFIED so they can never satisfy a use-time check in production (see 13-test-strategy-fixtures.md).
+Stage B may seed the registry only with entries a human fetched and licence-checked. SYNTHETIC test entries carry id prefix `SYN-` and status UNVERIFIED so they can never satisfy a use-time check in production.
 
 ## Grid factor note (2026-11-30)
 
