@@ -196,7 +196,8 @@ def _pipeline():
         _secret_exists, lambda: _config("ai.providerSecrets", {}), lambda: _config("ai.providerProbes", {}),
         lambda: _config("ai.providersEnabled", {}),
         lambda n: _scan(AI_TABLE, n, ("model", "costMicroUsd", "kind", "userId")),
-        lambda n: _scan(AUDIT, n, ("timestamp", "action", "userId", "resourceType", "resourceId")), budget_view=_budget_view)
+        lambda n: _scan(AUDIT, n, ("timestamp", "action", "userId", "resourceType", "resourceId")), budget_view=_budget_view,
+        aws_clients=lambda svc: boto3.client(svc, region_name=REGION))
     deps = ex.Deps(rate_ok=_rate_ok, audit=_audit, claim_idempotency=lambda k: _claim("aiidem#", k, 86400),
                    approvals=_approvals(), env=ENV, health_record=_health_record, health_read=_health_read)
     return ex.Pipeline(tools, deps)
