@@ -19,12 +19,14 @@ GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 GOOGLE_SCOPES = (
     "openid email https://www.googleapis.com/auth/analytics.readonly "
     "https://www.googleapis.com/auth/webmasters.readonly "
-    "https://www.googleapis.com/auth/adwords"
+    "https://www.googleapis.com/auth/adwords "
+    "https://www.googleapis.com/auth/tagmanager.readonly"
 )
 REQUIRED_DATA_SCOPES = (
     "https://www.googleapis.com/auth/analytics.readonly",
     "https://www.googleapis.com/auth/webmasters.readonly",
     "https://www.googleapis.com/auth/adwords",
+    "https://www.googleapis.com/auth/tagmanager.readonly",
 )
 # Entries are EXACT strings, except an entry ending in `{id}`, which matches that prefix plus
 # exactly one path segment of [A-Za-z0-9_-]{1,128} (full match, never a prefix match).

@@ -186,6 +186,26 @@ function handler(event) {
 }
 """
 
+# OAuth/MCP discovery for wecare-google-mcp. Clients that build the metadata URL by RFC 8414 / RFC 9728 path insertion
+# ask the site root for /.well-known/<doc>/api/integrations/google..., which the site would 301 to an HTML 404.
+# These exact paths go to the API origin instead, rewritten to the routes the Lambda already serves (no new routes).
+OAUTH_DISCOVERY = {
+    "/.well-known/oauth-authorization-server/api/integrations/google": "/integrations/google/.well-known/oauth-authorization-server",
+    "/.well-known/openid-configuration/api/integrations/google": "/integrations/google/.well-known/openid-configuration",
+    "/.well-known/oauth-protected-resource/api/integrations/google/mcp": "/integrations/google/.well-known/oauth-protected-resource",
+}
+DISCOVERY_FUNCTION = r"""var MAP = %(map)s;
+function handler(event) {
+  var request = event.request;
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return { statusCode: 405, statusDescription: 'Method Not Allowed', headers: { allow: { value: 'GET, HEAD' } } };
+  }
+  var target = Object.prototype.hasOwnProperty.call(MAP, request.uri) ? MAP[request.uri] : null;
+  if (!target) { return { statusCode: 404, statusDescription: 'Not Found' }; }
+  request.uri = target;
+  return request;
+}
+"""
 STRIP_FUNCTION = r"""function handler(event) {
   var request = event.request;
   request.uri = request.uri.replace(/^\/%(prefix)s(\/|$)/, '/') || '/';
@@ -294,6 +314,8 @@ def build() -> dict:
         "SiteRequestFunction": fn("site-request", "Slash redirect",
                                   prelude(variants) + REQUEST_FUNCTION % {"redirects": json.dumps(REDIRECTS)}),
         "ProxyRequestFunction": {**fn("proxy-request", "Strip /api; test host presents the production Origin to the API", {"Fn::Sub": PROXY_FUNCTION})},
+        "OauthDiscoveryFunction": fn("oauth-discovery", "Path-inserted OAuth/MCP discovery URLs -> wecare-google-mcp well-known routes",
+                                     DISCOVERY_FUNCTION % {"map": json.dumps(OAUTH_DISCOVERY)}),
         "GetStripFunction": fn("get-strip", "/get/<*> -> /<*>", STRIP_FUNCTION % {"prefix": "get"}),
         "SiteResponseFunction": fn("site-response", "Per-path Cache-Control from customHttp.yml (200 only)",
                                   prelude(variants) + RESPONSE_FUNCTION % {"rules": json.dumps(response_rules), "json_paths": json.dumps(JSON_PATHS)}),
@@ -369,6 +391,7 @@ def build() -> dict:
         return b
 
     behaviors = [
+        *[proxy(path, "api", strip="OauthDiscoveryFunction", response="ApiResponseFunction", headers="ApiSecurityHeaders") for path in OAUTH_DISCOVERY],
         proxy("/api/*", "api", strip="ProxyRequestFunction", response="ApiResponseFunction", headers="ApiSecurityHeaders"),
         proxy("/r/*", "api", strip="ProxyRequestFunction", response="ApiResponseFunction", headers="ApiSecurityHeaders"),
         proxy("/auth/state", "auth", strip="ProxyRequestFunction", response="ApiResponseFunction", headers="ApiSecurityHeaders"),

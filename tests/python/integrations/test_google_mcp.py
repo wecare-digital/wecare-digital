@@ -234,12 +234,15 @@ def test_cors_preflight(table):
     assert call("OPTIONS", P + "/mcp", headers={"origin": "https://evil.example"})["statusCode"] == 403
 
 
-def test_tools_list_six_readonly(net, table):
+def test_tools_list_readonly_google_and_gtm(net, table):
     _, t = full_flow(net)
     tools = body(rpc(t["access_token"], "tools/list"))["result"]["tools"]
     assert sorted(x["name"] for x in tools) == sorted([
         "ga4_list_properties", "ga4_run_report", "gsc_list_sites",
-        "gsc_search_analytics", "ads_list_customers", "ads_search"])
+        "gsc_search_analytics", "ads_list_customers", "ads_search",
+        "gtm_list_accounts", "gtm_list_containers", "gtm_get_container", "gtm_list_workspaces",
+        "gtm_workspace_status", "gtm_list_entities", "gtm_get_entity", "gtm_list_versions",
+        "gtm_get_version", "gtm_live_version", "gtm_audit_tracking"])
     assert all(x["annotations"]["readOnlyHint"] is True for x in tools)
 
 

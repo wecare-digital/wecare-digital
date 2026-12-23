@@ -1,0 +1,302 @@
+[
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-tag-manager",
+  "stage": "configured"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_containers",
+  "service": "google-tag-manager",
+  "stage": "tested"
+ },
+ {
+  "at": 1798034915,
+  "detail": "token accepted by tagmanager.googleapis.com",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-tag-manager",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "live_version",
+  "service": "google-tag-manager",
+  "stage": "tested"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "audit_tracking",
+  "service": "google-tag-manager",
+  "stage": "tested"
+ },
+ {
+  "at": 1798034915,
+  "detail": "missing: wecare/openai-conversions-api (absent)",
+  "kind": "live",
+  "ok": false,
+  "path": "operator",
+  "probe": "",
+  "service": "openai-ads",
+  "stage": "configured"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "audit_tracking",
+  "service": "openai-ads",
+  "stage": "tested"
+ },
+ {
+  "at": 1798034915,
+  "detail": "secret wecare/openai-conversions-api is absent or has no api_key",
+  "kind": "live",
+  "ok": false,
+  "path": "operator",
+  "probe": "capi_validate_only",
+  "service": "openai-ads",
+  "stage": "tested"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "razorpay",
+  "stage": "configured"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_payments",
+  "service": "razorpay",
+  "stage": "tested"
+ },
+ {
+  "at": 1798034915,
+  "detail": "API key pair accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "razorpay",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_settlements",
+  "service": "razorpay",
+  "stage": "tested"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "sts_identity",
+  "service": "aws-core",
+  "stage": "tested"
+ },
+ {
+  "at": 1798034915,
+  "detail": "STS identity resolved",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "aws-core",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "lambda_list",
+  "service": "aws-core",
+  "stage": "tested"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "dynamodb_list",
+  "service": "aws-core",
+  "stage": "tested"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "cloudwatch_alarms",
+  "service": "aws-core",
+  "stage": "tested"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "apigw_list",
+  "service": "aws-core",
+  "stage": "tested"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "get_user",
+  "service": "github",
+  "stage": "tested"
+ },
+ {
+  "at": 1798034915,
+  "detail": "token accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "github",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "get_repo",
+  "service": "github",
+  "stage": "tested"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_workflows",
+  "service": "github",
+  "stage": "tested"
+ },
+ {
+  "at": 1798034915,
+  "detail": "missing: wecare/google/mcp-oauth (absent)",
+  "kind": "live",
+  "ok": false,
+  "path": "operator",
+  "probe": "",
+  "service": "google-ga4",
+  "stage": "configured"
+ },
+ {
+  "at": 1798034915,
+  "detail": "missing: wecare/google/mcp-oauth (absent)",
+  "kind": "live",
+  "ok": false,
+  "path": "operator",
+  "probe": "",
+  "service": "google-search-console",
+  "stage": "configured"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-ads",
+  "stage": "configured"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "bing-webmaster",
+  "stage": "configured"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "get_user_sites",
+  "service": "bing-webmaster",
+  "stage": "tested"
+ },
+ {
+  "at": 1798034915,
+  "detail": "API key accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "bing-webmaster",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798034915,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-maps",
+  "stage": "configured"
+ },
+ {
+  "at": 1798034271,
+  "detail": "attested: aws-mcp run_script earlier this session (re-attested, not re-run)",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "aws_mcp_run_script",
+  "service": "aws-core",
+  "stage": "tested"
+ }
+]
