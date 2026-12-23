@@ -26,14 +26,15 @@ WATCH = {  # secret -> fields to test
 def main():
     p = parser(__doc__); p.add_argument("--repo", default=".")
     a = p.parse_args(); sm = client(session(a.profile), "secretsmanager")
-    needles = {}  # value -> (secret, field)
+    labels = [(n, f) for n, fs in WATCH.items() for f in fs]  # constants only, never derived from values
+    needles = {}  # value -> index into labels
     for name, fields in WATCH.items():
         try: d = json.loads(sm.get_secret_value(SecretId=name)["SecretString"])
         except Exception: continue
         for f in fields:
             v = d.get(f) if isinstance(d, dict) else None
             if isinstance(v, str) and len(v) >= 12:
-                needles[v] = (name, f)
+                needles[v] = labels.index((name, f))
     found = {}
     proc = subprocess.Popen(["git", "-C", a.repo, "log", "--all", "-p", "-U0", "--no-color", "--format=@@C %h"],
                             stdout=subprocess.PIPE, text=True, errors="ignore")
@@ -42,13 +43,13 @@ def main():
         if line.startswith("@@C "): commit = line[4:].strip(); continue
         if line.startswith("+++ "): path = line[6:].strip(); continue
         if not line.startswith("+"): continue
-        for v, key in needles.items():
-            if v in line and key not in found:
-                found[key] = {"commit": commit, "path": path}
+        for v, idx in needles.items():
+            if v in line and idx not in found:
+                found[idx] = {"commit": commit, "path": path}
     proc.wait()
-    rows = [{"secret": n, "field": f, "in_git_history": (n, f) in found, **found.get((n, f), {})} for n, f in sorted(needles.values())]
+    rows = [{"secret": n, "field": f, "in_git_history": i in found, **found.get(i, {})}
+            for i, (n, f) in enumerate(labels) if any(x == i for x in needles.values())]
     save(a.out, "git_exposure.json", {"date": today(), "checked": len(rows), "results": rows})
-    for r in rows:
-        print(r["secret"], r["field"], "EXPOSED in %s (%s)" % (r["commit"], r["path"]) if r["in_git_history"] else "not found in history")
-
+    # Console shows counts only; per-secret detail is in git_exposure.json.
+    print("checked:", len(rows), "| found in history:", sum(1 for r in rows if r["in_git_history"]))
 main()

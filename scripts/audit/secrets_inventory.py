@@ -33,8 +33,6 @@ def main():
     out = {"date": today(), "count": len(rows), "secrets": rows,
            "openai_conversions_api_exists": "wecare/openai-conversions-api" in names}
     save(a.out, "secrets.json", out)
+    # Console shows counts only; names, shapes and key names are in secrets.json.
     print("secrets:", len(rows), "| wecare/openai-conversions-api exists:", out["openai_conversions_api_exists"])
-    for r in rows:
-        print(" ", r["Name"], r["Shape"], "rot=%s" % r["RotationEnabled"], "keys=%s" % ",".join(r.get("Keys", [])))
-
 main()
