@@ -60,7 +60,7 @@ def test_plivo_and_amadeus_use_get_only_and_hide_keys():
 
 
 def test_google_probe_failure_records_http_status():
-    http = FakeHttp({("GET", "https://merchantapi.googleapis.com/accounts/v1beta/accounts"): (404, None)})
+    http = FakeHttp({("GET", "https://merchantapi.googleapis.com/accounts/v1/accounts"): (404, None)})
     ev = pp.probe_merchant(ctx({}, tokens=ga.StaticTokenProvider("t"), http=http))
     assert len(ev) == 1 and not ev[0].ok and "404" in ev[0].detail
 

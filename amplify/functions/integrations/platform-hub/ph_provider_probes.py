@@ -149,28 +149,66 @@ def probe_ga4(ctx):
                    {"dateRanges": [{"startDate": "7daysAgo", "endDate": "yesterday"}], "metrics": [{"name": "sessions"}]})
 
 
+def _adapter_probe(ctx, svc, build, checks, label="operator service account"):
+    """Run each (probe name, fn(adapter) -> detail) through the real adapter; one authenticated row if any passed."""
+    out: List[Evidence] = []
+    adapter = build()
+    details = [d for d in (_run(ctx, svc, name, lambda fn=fn: fn(adapter), out) for name, fn in checks) if d is not None]
+    if details:
+        out.append(_ev(ctx, svc, "authenticated", True, "", "%s: %s" % (label, "; ".join(map(str, details)))))
+    return out
+
+
 def probe_bigquery(ctx):
-    proj = (ctx.secret("wecare/google/cloud") or {}).get("project_id", "")
-    return _google(ctx, "google-bigquery", "list_datasets", "https://bigquery.googleapis.com/bigquery/v2/projects/%s/datasets" % proj,
-                   lambda d: "%d datasets" % len(d.get("datasets", [])))
+    import ph_bigquery as bq
+    return _adapter_probe(ctx, "google-bigquery", lambda: bq.BigQueryAdapter(ctx.tokens, ctx.http), (
+        ("list_datasets", lambda a: "%d datasets" % len(a.list_datasets({})["datasets"])),
+        ("dry_run_select", lambda a: "dry run %d bytes" % _need_int(a.query({"sql": "SELECT 1 AS one", "dry_run_only": True})["estimatedBytes"]))))
+
+
+def _need_int(v):
+    if not isinstance(v, int):
+        raise core.HubError("no byte estimate")
+    return v
 
 
 def probe_vertex(ctx):
-    proj = (ctx.secret("wecare/google/cloud") or {}).get("project_id", "")
-    return _google(ctx, "google-vertex", "list_endpoints",
-                   "https://us-central1-aiplatform.googleapis.com/v1/projects/%s/locations/us-central1/endpoints" % proj,
-                   lambda d: "%d endpoints (read permission only; no prediction made)" % len(d.get("endpoints", [])))
+    import ph_vertex as vx
+    return _adapter_probe(ctx, "google-vertex", lambda: vx.VertexAdapter(ctx.tokens, ctx.http), (
+        ("list_endpoints", lambda a: "%d endpoints (read permission only; no prediction made)" % len(a.endpoints({})["endpoints"])),
+        ("list_publisher_models", lambda a: "%d publisher models" % len(_need(a.publisher_models({"page_size": 5})["publisherModels"], "no publisher models")))))
 
 
 def probe_merchant(ctx):
-    return _google(ctx, "google-merchant", "list_accounts", "https://merchantapi.googleapis.com/accounts/v1beta/accounts",
-                   lambda d: "%d accounts" % len(_need(d.get("accounts"), "no Merchant Center account visible")))
+    import ph_merchant as mc
+    return _adapter_probe(ctx, "google-merchant", lambda: mc.MerchantAdapter(ctx.tokens, ctx.http), (
+        ("list_accounts", lambda a: "%d accounts" % len(_need(a.accounts({})["accounts"], "no Merchant Center account visible"))),))
 
 
 def probe_business_profile(ctx):
-    return _google(ctx, "google-business-profile", "list_accounts",
-                   "https://mybusinessaccountmanagement.googleapis.com/v1/accounts",
-                   lambda d: "%d accounts" % len(_need(d.get("accounts"), "no Business Profile account visible")))
+    import ph_business_profile as bp
+    return _adapter_probe(ctx, "google-business-profile", lambda: bp.BusinessProfileAdapter(ctx.tokens, ctx.http), (
+        ("list_accounts", lambda a: "%d accounts" % len(_need(a.accounts({})["accounts"], "no Business Profile account visible"))),))
+
+
+def probe_maps(ctx):
+    import ph_maps as mp
+    lat, lng = 28.6139, 77.2090  # New Delhi: a fixed public point, no customer data
+    pt = {"latitude": lat, "longitude": lng}
+    adapter_fn = lambda: mp.MapsAdapter(lambda: (ctx.secret("wecare/google-maps") or {}).get("api_key", ""), ctx.http)  # noqa: E731
+    return _adapter_probe(ctx, "google-maps", adapter_fn, (
+        ("geocode", lambda a: "%d results" % len(_need(a.geocode({"address": "Connaught Place, New Delhi"}).get("results"), "no result"))),
+        ("places_search", lambda a: "%d places" % len(_need(a.places_search({"query": "India Gate", "max_results": 1}).get("places"), "no place"))),
+        ("compute_route", lambda a: "%d routes" % len(_need(a.route({"origin": {"address": "India Gate, New Delhi"}, "destination": {"address": "Red Fort, Delhi"}}).get("routes"), "no route"))),
+        ("weather", lambda a: "ok" if _need(a.weather_current(pt), "no data") else ""),
+        ("air_quality", lambda a: "ok" if _need(a.air_quality(pt), "no data") else ""),
+        ("pollen", lambda a: "ok" if _need(a.pollen({"latitude": 51.5072, "longitude": -0.1276, "days": 1}), "no data") else "")), label="API key from Secrets Manager")
+
+
+def probe_indexing(ctx):
+    import ph_indexing as ix
+    return _adapter_probe(ctx, "google-indexing", lambda: ix.IndexingAdapter(ctx.tokens, ctx.http), (
+        ("get_metadata", lambda a: "metadata read ok" if _need(a.metadata({"url": SITE}), "no response") else ""),))
 
 
 def probe_pagespeed(ctx):
@@ -235,5 +273,6 @@ PROBES = {
     "amadeus": probe_amadeus, "google-search-console": probe_search_console, "google-ga4": probe_ga4,
     "google-bigquery": probe_bigquery, "google-vertex": probe_vertex, "google-merchant": probe_merchant,
     "google-business-profile": probe_business_profile, "google-pagespeed": probe_pagespeed,
+    "google-maps": probe_maps, "google-indexing": probe_indexing,
     "amazon-bedrock": probe_bedrock,
 }

@@ -1,15 +1,5 @@
 [
  {
-  "at": 1798057210,
-  "detail": "API key accepted",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "amadeus",
-  "stage": "authenticated"
- },
- {
   "at": 1798057038,
   "detail": "ok",
   "kind": "live",
@@ -295,16 +285,6 @@
   "kind": "live",
   "ok": true,
   "path": "operator",
-  "probe": "",
-  "service": "google-maps",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
   "probe": "athena_workgroup_governed",
   "service": "aws-data-analytics",
   "stage": "tested"
@@ -368,26 +348,6 @@
   "probe": "",
   "service": "indexnow",
   "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "list_datasets",
-  "service": "google-bigquery",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "operator service account: 2 datasets",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "google-bigquery",
-  "stage": "authenticated"
  },
  {
   "at": 1798057038,
@@ -720,34 +680,14 @@
   "stage": "tested"
  },
  {
-  "at": 1798057169,
-  "detail": "google-merchant HTTP 404",
+  "at": 1798057210,
+  "detail": "API key accepted",
   "kind": "live",
-  "ok": false,
+  "ok": true,
   "path": "operator",
-  "probe": "list_accounts",
-  "service": "google-merchant",
-  "stage": "tested"
- },
- {
-  "at": 1798057169,
-  "detail": "google-vertex HTTP 403",
-  "kind": "live",
-  "ok": false,
-  "path": "operator",
-  "probe": "list_endpoints",
-  "service": "google-vertex",
-  "stage": "tested"
- },
- {
-  "at": 1798057169,
-  "detail": "google-business-profile HTTP 429",
-  "kind": "live",
-  "ok": false,
-  "path": "operator",
-  "probe": "list_accounts",
-  "service": "google-business-profile",
-  "stage": "tested"
+  "probe": "",
+  "service": "amadeus",
+  "stage": "authenticated"
  },
  {
   "at": 1798057210,
@@ -768,5 +708,195 @@
   "probe": "reference_airlines",
   "service": "amadeus",
   "stage": "tested"
+ },
+ {
+  "at": 1798058499,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-maps",
+  "stage": "configured"
+ },
+ {
+  "at": 1798058499,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "geocode",
+  "service": "google-maps",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058499,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "places_search",
+  "service": "google-maps",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058499,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "compute_route",
+  "service": "google-maps",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058499,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "weather",
+  "service": "google-maps",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058499,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "air_quality",
+  "service": "google-maps",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058499,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "pollen",
+  "service": "google-maps",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058499,
+  "detail": "API key from Secrets Manager: 1 results; 1 places; 1 routes; ok; ok; ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-maps",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058439,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_datasets",
+  "service": "google-bigquery",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058439,
+  "detail": "operator service account: 2 datasets; dry run 0 bytes",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-bigquery",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058439,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "dry_run_select",
+  "service": "google-bigquery",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058448,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_accounts",
+  "service": "google-merchant",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058448,
+  "detail": "operator service account: 1 accounts",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-merchant",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058454,
+  "detail": "Business Profile list accounts (HTTP 429, RESOURCE_EXHAUSTED): Business Profile API quota is 0 for this project until Google approves the API access request (ow",
+  "kind": "live",
+  "ok": false,
+  "path": "operator",
+  "probe": "list_accounts",
+  "service": "google-business-profile",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058461,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_endpoints",
+  "service": "google-vertex",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058461,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_publisher_models",
+  "service": "google-vertex",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058461,
+  "detail": "operator service account: 0 endpoints (read permission only; no prediction made); 5 publisher models",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-vertex",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058471,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "get_metadata",
+  "service": "google-indexing",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058471,
+  "detail": "operator service account: metadata read ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-indexing",
+  "stage": "authenticated"
  }
 ]

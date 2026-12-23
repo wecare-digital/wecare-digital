@@ -49,7 +49,7 @@ class SecretCache:
 def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Optional[core.Http] = None,
                   reader_tokens: Optional[ga.TokenProvider] = None, writer_tokens: Optional[ga.TokenProvider] = None,
                   nonce_table=None, audit_sink=None, extra_services: bool = False, site_fetch=None,
-                  analytics=None) -> Gateway:
+                  analytics=None, google_services: bool = False) -> Gateway:
     """Assemble the tool set.
 
     reader_tokens : token source for READ tools. In the MCP server this is the owner's OAuth token
@@ -59,10 +59,16 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
                     are enabled AND an approval key exists AND a writer is configured.
     analytics     : an ph_analytics.AnalyticsAdapter. Left off in the MCP mount until the Lambda role is granted
                     Athena/Glue/S3 read access (owner approval).
+    google_services: also register the Google read tools (BigQuery, Merchant Center, Business Profile, Vertex AI model
+                    discovery, Maps Platform, Indexing). Off unless the argument or PLATFORM_HUB_GOOGLE_SERVICES=enabled
+                    is set, so the owner-only MCP mount is unchanged. The service-account tools use only the WIF
+                    token provider (`writer_tokens` / GOOGLE_WIF_*), never the owner OAuth token; if none is
+                    configured they are not registered. Maps reads its key from secret wecare/google-maps by name.
     extra_services: also register OpenAI Ads and Razorpay tools (they need secrets the owner-only MCP
                     role does not currently have, so the MCP mount leaves this off).
     """
     env = environ if environ is not None else os.environ
+    google_services = google_services or env.get("PLATFORM_HUB_GOOGLE_SERVICES", "disabled") == "enabled"
     secrets = secrets or SecretCache()
     http = http or core.Http()
     if writer_tokens is None and env.get("GOOGLE_WIF_AUDIENCE") and env.get("GOOGLE_WIF_SERVICE_ACCOUNT"):
@@ -94,6 +100,20 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
     if analytics is not None:
         for t in analytics.tools():
             gw.register(t)
+    if google_services:
+        import ph_bigquery
+        import ph_business_profile
+        import ph_indexing
+        import ph_maps
+        import ph_merchant
+        import ph_vertex
+        for t in ph_maps.MapsAdapter(lambda: (secrets.get("wecare/google-maps") or {}).get("api_key", ""), http).tools():
+            gw.register(t)
+        if wif is not None:
+            for adapter in (ph_bigquery.BigQueryAdapter, ph_merchant.MerchantAdapter, ph_business_profile.BusinessProfileAdapter,
+                            ph_vertex.VertexAdapter, ph_indexing.IndexingAdapter):
+                for t in adapter(wif, http).tools():
+                    gw.register(t)
     if extra_services:
         import ph_bing
         import ph_meta
