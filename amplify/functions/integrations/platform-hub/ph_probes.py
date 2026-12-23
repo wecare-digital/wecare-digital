@@ -178,7 +178,37 @@ def probe_bing(ctx: ProbeContext) -> List[Evidence]:
     return out
 
 
+def probe_meta(ctx: ProbeContext) -> List[Evidence]:
+    """Reuses wecare/meta-system-user-token. Meta requires appsecret_proof on server calls."""
+    import hashlib
+    import hmac
+    out: List[Evidence] = []
+    sec = ctx.secret("wecare/meta-system-user-token") or {}
+    token, app_secret = sec.get("access_token", ""), sec.get("app_secret", "")
+    if not token or not app_secret:
+        return [_ev(ctx, "meta-ads", "tested", False, "permissions", "token or app_secret missing")]
+    proof = hmac.new(app_secret.encode(), token.encode(), hashlib.sha256).hexdigest()
+
+    def get(path):
+        status, body = ctx.http.request("GET", "https://graph.facebook.com/v21.0/%s%sappsecret_proof=%s" % (path, "&" if "?" in path else "?", proof),
+                                        headers={"Authorization": "Bearer " + token})
+        if status != 200 or not isinstance(body, dict):
+            raise core.HubError("Meta Graph HTTP %s for %s" % (status, path.split("?")[0]))
+        return body
+
+    def perms():
+        granted = {p["permission"] for p in get("me/permissions").get("data", []) if p.get("status") == "granted"}
+        if "ads_read" not in granted:
+            raise core.HubError("ads_read not granted")
+        return granted
+
+    if _run(ctx, "meta-ads", "permissions", perms, out):
+        out.append(_ev(ctx, "meta-ads", "authenticated", True, "", "system-user token accepted"))
+    _run(ctx, "meta-ads", "ad_accounts", lambda: _need(get("me/adaccounts?limit=1").get("data"), "no ad account visible"), out)
+    return out
+
+
 PROBES: Dict[str, Callable[[ProbeContext], List[Evidence]]] = {
     "google-tag-manager": probe_gtm, "openai-ads": probe_openai, "razorpay": probe_razorpay,
-    "aws-core": probe_aws, "github": probe_github, "bing-webmaster": probe_bing,
+    "aws-core": probe_aws, "github": probe_github, "bing-webmaster": probe_bing, "meta-ads": probe_meta,
 }

@@ -1,0 +1,49 @@
+name: Google Cloud federation check
+# Manual, read-only. Proves GitHub Actions can reach Google Cloud through Workload Identity Federation with
+# NO stored key: the job's OIDC token is exchanged for a short-lived access token for a dedicated service
+# account. It deploys nothing and changes nothing. Setup commands: docs/platform-hub/SETUP-GOOGLE.md section 4.
+# Repository variables (not secrets, they are resource names): GCP_WIF_PROVIDER, GCP_CHECK_SERVICE_ACCOUNT.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: google-cloud-federation-check
+  cancel-in-progress: false
+jobs:
+  check:
+    name: Federate and read identity
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+      CHECK_SA: ${{ vars.GCP_CHECK_SERVICE_ACCOUNT }}
+    steps:
+      - name: Variables are set
+        run: |
+          [[ -n "$WIF_PROVIDER" && -n "$CHECK_SA" ]] || { echo "Set repository variables GCP_WIF_PROVIDER and GCP_CHECK_SERVICE_ACCOUNT first."; exit 1; }
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        id: auth
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_CHECK_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_lifetime: 300s
+          access_token_scopes: https://www.googleapis.com/auth/userinfo.email
+          create_credentials_file: false
+      - name: Confirm the token belongs to the check service account
+        env:
+          GOOGLE_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          echo "::add-mask::$GOOGLE_TOKEN"
+          curl -sS -X POST https://oauth2.googleapis.com/tokeninfo --data-urlencode "access_token=$GOOGLE_TOKEN" -o /tmp/tokeninfo.json
+          python3 - <<'PY'
+          import json, os
+          d = json.load(open("/tmp/tokeninfo.json"))
+          want = os.environ["CHECK_SA"]
+          assert d.get("email") == want, "token is for %r, expected %r" % (d.get("email"), want)
+          print("federated as", d["email"], "| scopes:", d.get("scope"), "| expires_in:", d.get("expires_in"))
+          PY
