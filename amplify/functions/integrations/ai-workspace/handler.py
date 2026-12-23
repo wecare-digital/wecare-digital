@@ -301,13 +301,21 @@ def run_probes(event, config=_config_strict):
     HTTP-shaped event can never take this path."""
     if event.get("source") != PROBE_SOURCE or "requestContext" in event or "headers" in event:
         return None
+    if event.get("action") == "identity":   # direct invoke only: does the runtime role session equal the exact subject Google trusts?
+        try:
+            return {"ok": True, **aw_google.runtime_identity(boto3.client("sts", region_name=REGION))}
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "error": type(e).__name__}
     try:
         wanted = aw_probes.scheduled_providers(config("ai.probes", {}))
+        if isinstance(event.get("providers"), list):   # operator-invoked one-off: an explicit subset, run now instead of waiting for freshness
+            wanted = [p for p in event["providers"] if p in models.SUPPORTED]
+        force = event.get("force") is True
         probes = config("ai.providerProbes", {})
         probes = probes if isinstance(probes, dict) else {}
         cfg, adapters, now, out = _gateway_config(), _adapters()[0], int(time.time()), {}
         for provider in wanted:
-            if not aw_probes.due(provider, probes, now):
+            if not force and not aw_probes.due(provider, probes, now):
                 out[provider] = "fresh"
                 continue
             try:

@@ -33,7 +33,7 @@ def source(cfg=GOOD, http=None, logs=None):
 def test_defaults_are_the_approved_provider_and_service_account():
     r = g.resolve({"project": "wecaredigitalbw", "location": "us-central1"})
     assert r["audience"] == "//iam.googleapis.com/projects/756034744787/locations/global/workloadIdentityPools/wecare-platform-pool/providers/aws-prod"
-    assert r["serviceAccount"] == "wecare-google-mcp@wecaredigitalbw.iam.gserviceaccount.com"
+    assert r["serviceAccount"] == "wecare-ai-workspace@wecaredigitalbw.iam.gserviceaccount.com"
 @pytest.mark.parametrize("patch", [
     {"project": "someone-elses-project"},
     {"audience": "//iam.googleapis.com/projects/111111111111/locations/global/workloadIdentityPools/wecare-platform-pool/providers/aws-prod"},
@@ -161,3 +161,17 @@ def test_error_text_never_contains_the_token_even_on_odd_provider_failures():
 def test_description_text_is_never_taken_from_google_errors():
     assert ga._error_code({"error": "x" * 100}) == "" and ga._error_code({"error": "Bad Value!"}) == ""
     assert ga._error_code({"error": {"status": "NOT_FOUND"}}) == "not_found" and ga._error_code(None) == ""
+
+# ---- runtime identity must be the exact federated subject ---------------------------------------------------
+class _Sts:
+    def __init__(self, arn):
+        self.arn = arn
+    def get_caller_identity(self):
+        return {"Arn": self.arn}
+def test_runtime_identity_matches_only_the_exact_subject():
+    ok = g.runtime_identity(_Sts("arn:aws:sts::775261844268:assumed-role/wecare-ai-workspace-role/wecare-ai-workspace"))
+    assert ok == {"matchesGoogleSubject": True, "role": "wecare-ai-workspace-role", "session": "wecare-ai-workspace"}
+    for arn in ("arn:aws:sts::775261844268:assumed-role/wecare-ai-workspace-role/other",
+                "arn:aws:sts::775261844268:assumed-role/wecare-google-mcp-role/wecare-ai-workspace",
+                "arn:aws:sts::111111111111:assumed-role/wecare-ai-workspace-role/wecare-ai-workspace", "arn:aws:iam::775261844268:user/x"):
+        assert g.runtime_identity(_Sts(arn))["matchesGoogleSubject"] is False

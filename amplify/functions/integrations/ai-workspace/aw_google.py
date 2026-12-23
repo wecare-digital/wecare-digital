@@ -19,7 +19,7 @@ PROJECT_ID = "wecaredigitalbw"
 PROJECT_NUMBER = "756034744787"
 POOL = "wecare-platform-pool"
 DEFAULT_PROVIDER = "aws-prod"
-DEFAULT_SERVICE_ACCOUNT = "wecare-google-mcp@%s.iam.gserviceaccount.com" % PROJECT_ID
+DEFAULT_SERVICE_ACCOUNT = "wecare-ai-workspace@%s.iam.gserviceaccount.com" % PROJECT_ID
 AUDIENCE_PREFIX = "//iam.googleapis.com/projects/%s/locations/global/workloadIdentityPools/%s/providers/" % (PROJECT_NUMBER, POOL)
 SCOPE = "https://www.googleapis.com/auth/cloud-platform"
 _PROVIDER = re.compile(r"[a-z][a-z0-9-]{3,31}")
@@ -41,6 +41,16 @@ def resolve(google_cfg: Any) -> Dict[str, str]:
     if not (isinstance(sa, str) and _SA.fullmatch(sa)):
         raise ValueError("ai.google.serviceAccount is not a service account in the approved project")
     return {"project": project, "location": str(cfg.get("location", "")), "audience": audience, "serviceAccount": sa}
+AWS_ACCOUNT = "775261844268"
+EXPECTED_ROLE = "wecare-ai-workspace-role"
+EXPECTED_SESSION = "wecare-ai-workspace"   # Lambda names the session after the function
+EXPECTED_SUBJECT = "arn:aws:sts::%s:assumed-role/%s/%s" % (AWS_ACCOUNT, EXPECTED_ROLE, EXPECTED_SESSION)
+def runtime_identity(sts: Any) -> Dict[str, Any]:
+    """Compare the caller identity the Lambda really runs as with the exact federated subject Google trusts. Returns booleans and
+    the role/session names only (no keys, no account-scoped ARN is needed by the caller)."""
+    arn = sts.get_caller_identity().get("Arn", "")
+    parts = arn.split(":assumed-role/")[-1].split("/") if ":assumed-role/" in arn else []
+    return {"matchesGoogleSubject": arn == EXPECTED_SUBJECT, "role": parts[0] if parts else "", "session": parts[1] if len(parts) > 1 else ""}
 def classify(message: str) -> Dict[str, Any]:
     """{stage, http, code} from a ph_google_auth error message. Nothing else from the message is kept."""
     stage = next((s for prefix, s in STAGES if message.startswith(prefix)), "unknown")
