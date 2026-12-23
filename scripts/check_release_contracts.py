@@ -142,6 +142,8 @@ def main() -> int:
     print("Release automation build-list pagination guard passed.", flush=True)
     print("== test_release_retry_budget.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_release_retry_budget.py")], cwd=ROOT, check=True)
+    print("== test_release_train.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "test_release_train.py")], cwd=ROOT, check=True)
     print("== test_release_gate_evidence.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_release_gate_evidence.py")], cwd=ROOT, check=True)
     print("== test_docs_release_concurrency.py ==", flush=True)

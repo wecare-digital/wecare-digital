@@ -283,13 +283,33 @@ class WorkflowShapeTest(unittest.TestCase):
         self.assertNotIn("update-branch", self.text)
         self.assertIn('test "$(git rev-parse HEAD^2)" = "$BASE"', self.text)
         self.assertNotIn("continue-on-error", ci)
-    def test_pr_activity_merges_without_waiting_for_ci(self):
-        self.assertIn("types: [requested]", self.merge_workflow)
+    def test_merges_only_after_exact_head_checks_pass(self):
+        self.assertIn("types: [completed]", self.merge_workflow)
         self.assertNotIn("actions/checkout", self.merge_workflow)
         self.assertIn(' --match-head-commit "$head"', self.merge_workflow)
-        self.assertNotIn("check-runs", self.merge_workflow)
+        self.assertIn('commits/$head/check-runs', self.merge_workflow)
+        self.assertNotIn("gh pr ready", self.merge_workflow)
+        self.assertNotIn("--admin", self.merge_workflow)
         self.assertNotIn("workflow_run:", self.repair_workflow)
         self.assertNotIn("needs.repair.outputs.head", self.merge_workflow)
+
+    def test_payment_and_sign_in_paths_are_owner_merges(self):
+        import re
+        m = re.findall(r"grep -Eq '([^']+)' /tmp/files\.txt", self.merge_workflow)
+        self.assertEqual(len(m), 2)
+        policy = re.compile(m[1])
+        for f in ("amplify/functions/payments/razorpay-webhook/handler.py",
+                  "amplify/functions/auth/customer-web-auth/handler.py",
+                  "amplify/functions/ecommerce/checkout/handler.py",
+                  "amplify/functions/shared/lambda_utils/ecommerce/express_policy.py",
+                  "amplify/functions/shared/lambda_utils/customer_session_store.py",
+                  "amplify/functions/shared/lambda_utils/otp_challenge.py",
+                  "src/pages/auth.tsx", "src/pages/checkout/index.tsx", "src/components/cart/CartPage.tsx",
+                  "src/lib/razorpayCheckout.ts", "src/lib/customerAuth.ts", "src/config/productCheckout.ts"):
+            self.assertTrue(policy.search(f), f)
+        for f in ("src/pages/shop.tsx", "src/components/public/HomeHero.tsx", "docs/notes.md",
+                  "amplify/functions/messaging/inbound-whatsapp/handler.py"):
+            self.assertFalse(policy.search(f), f)
 
 class RepairHarnessTest(unittest.TestCase):
     """End to end harness: a temporary bare repository as origin, real merge conflicts, the real guard CLI.

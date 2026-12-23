@@ -49,8 +49,17 @@ if (fs.existsSync(workflowDir)) {
   }
   assert.doesNotMatch(scoped, /continue-on-error:\s*true|pull_request_target|npm run build|playwright|chromium/i);
   const auto = read('.github/workflows/auto-merge.yml');
-  assert.match(auto, /workflow_run:\s*\n\s*workflows: \[CI\]\s*\n\s*types: \[requested\]/);
-  assert.doesNotMatch(auto, /actions\/checkout|REQUIRED_CHECK:|workflow_run\.conclusion/);
+  // Owner decision 23 Dec 2026: merge only after both required checks passed on the exact head,
+  // never touch drafts, and stop when the release switch is not on.
+  assert.match(auto, /workflow_run:\s*\n\s*workflows: \[CI\]\s*\n\s*types: \[completed\]/);
+  assert.doesNotMatch(auto, /actions\/checkout|gh pr ready|--admin|pull_request_target/);
+  assert.match(auto, /--match-head-commit "\$head"/);
+  assert.match(auto, /commits\/\$head\/check-runs/);
+  assert.match(auto, /"Public release regression checks", "Checkout browsers"/);
+  assert.match(auto, /draft; never auto-merged/);
+  assert.match(auto, /--name \/wecare\/release\/automatic/);
+  assert.match(auto, /if: steps\.switch\.outputs\.enabled == 'true'/);
+  assert.match(auto, /changes payments or sign-in; the owner merges it/);
 }
 const policy = read('scripts/check_pr_contracts.py');
 assert.match(policy, /run\(sys\.executable, "scripts\/check_release_contracts\.py"\)/);
