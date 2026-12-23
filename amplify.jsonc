@@ -1,10 +1,10 @@
 {
   // Amplify Gen 3 definition of the WECARE.DIGITAL static site (Next.js `output: 'export'`).
-  // Production runs on this Gen 3 app (amplify.yml is retained for rollback).
-  // Cut-over and rollback: docs/runbooks/gen3-cutover.md
+  // Production runs on this Gen 3 app; the classic Amplify app was deleted on 23 Dec 2026.
+  // Cut-over and rollback (`aws amplifygen3 deployment promote`): docs/runbooks/ONCALL-RELEASE-RUNBOOK.md, docs/runbooks/gen3-cutover.md
   //
   // Gen 3 builds run on Node.js 24 only (.nvmrc is ignored); package.json engines is >=24.
-  // deploy.build runs scripts/gen3_build.sh: the classic amplify.yml release gates around the unchanged `npm run build`.
+  // deploy.build runs scripts/gen3_build.sh: the release gates around the unchanged `npm run build`.
   // Backend Lambda package staging is NOT part of this build: it runs in the
   // wecare-release-automation CodeBuild flow (scripts/stage_backend_packages.py).
   "name": "wecare-digital",

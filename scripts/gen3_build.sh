@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Amplify Gen 3 build entry point (amplify.jsonc deploy.build).
 #
-# Runs the same safety gates the classic build (amplify.yml) runs, around the
+# Runs the release safety gates around the
 # unchanged `npm run build`. Any gate failure exits non-zero, which fails the
 # Gen 3 deployment, so nothing is published. Every gate is offline (no AWS calls):
 # one hash-pinned pip install (requirements-ci.txt) for boto3/pytest, imported but never called.
 #
-# Classic-only steps intentionally NOT ported (see docs/runbooks/gen3-cutover.md):
-#   - check_amplify_revision.py: needs AWS_COMMIT_ID, which Gen 3 does not set. Replaced
+# Steps of the retired classic build (deleted 23 Dec 2026) intentionally NOT ported (see docs/runbooks/gen3-cutover.md):
+#   - source revision check: needs AWS_COMMIT_ID, which Gen 3 does not set. Replaced
 #     by the Gen 3 source-revision gate below.
 #   - Google Maps key fetch from Secrets Manager: Gen 3 production holds the secret
 #     variable NEXT_PUBLIC_GOOGLE_BROWSER_KEY; the build only requires it to be set.

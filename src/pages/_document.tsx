@@ -269,10 +269,10 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
             measured on /, /hilos/, /atmos/nano-climate/ and /contact/, and it was the single
             known failing assertion in the browser harness - a real error permanently
             occupying the channel that exists to surface real errors.
-            The protection itself is not lost: amplify.yml sets the actual header
+            The protection itself is not lost: customHttp.yml sets the actual header
             (X-Frame-Options: SAMEORIGIN) under customHeaders for every path, and that is
             what ships, because the app is a static export and Next's own headers() never
-            runs. Do not re-add this as a meta tag; to change the policy, edit amplify.yml.
+            runs. Do not re-add this as a meta tag; to change the policy, edit customHttp.yml.
             Note for future comments here: a JSX comment cannot contain a glob like the
             one in that customHeaders pattern, because the slash-star sequence closes the
             comment and the build fails with "Unterminated string constant". */}

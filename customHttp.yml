@@ -1,5 +1,5 @@
 # Response headers for wecare.digital. tools/gen3-front-door/generate.py reads this file to build the Gen 3
-# front door (amplify/infra/gen3-front-door.json). Classic hosting retains the same headers for rollback.
+# front door (amplify/infra/gen3-front-door.json). The classic Amplify app was deleted on 23 Dec 2026.
 #
 # ── WHY THIS FILE EXISTS, AND WHY NOT amplify.yml ────────────────────────────────
 #

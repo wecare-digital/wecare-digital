@@ -23,7 +23,6 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 REPO = "wecare-digital/wecare-digital"
 BRANCH = "wecare.digital"
 REPO_API = f"https://api.github.com/repos/{REPO}"
-AMPLIFY_APP_ID = "d22dm4b0jn71jw"
 AMPLIFY_REGION = "us-east-1"
 
 

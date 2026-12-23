@@ -49,13 +49,13 @@ def response(uri: str, status: int, headers: dict | None = None) -> dict:
 
 
 class FrontDoor(unittest.TestCase):
-    def test_only_our_site_and_retained_rollback_origin(self):
+    def test_only_our_gen3_site_origin(self):
         pattern = TEMPLATE["Parameters"]["SiteOriginDomain"]["AllowedPattern"]
-        for host in ("wecare-digital.amplify.app", "preview-7dgj--wecare-digital.amplify.app",
-                     "wecare-digital.d22dm4b0jn71jw.amplifyapp.com"):
+        for host in ("wecare-digital.amplify.app", "preview-7dgj--wecare-digital.amplify.app"):
             self.assertIsNotNone(re.fullmatch(pattern, host))
         for host in ("other.amplify.app", "wecare-digital.amplify.app.example.com",
-                     "wecare-digital.different.amplifyapp.com"):
+                     "wecare-digital.different.amplifyapp.com",
+                     "wecare-digital.d22dm4b0jn71jw.amplifyapp.com"):
             self.assertIsNone(re.fullmatch(pattern, host))
 
 

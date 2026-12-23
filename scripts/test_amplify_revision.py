@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Provider-free regression tests for the Amplify revision and diagnostic gates."""
+"""Provider-free regression tests for the Gen 3 build wiring and the cloud QA runner."""
 import os
 import base64
 import gzip
@@ -11,50 +11,17 @@ import subprocess
 import sys
 import unittest
 
-from check_amplify_revision import is_pinned_revision
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class AmplifyRevisionTests(unittest.TestCase):
-    def test_exact_sha_only(self):
-        self.assertTrue(is_pinned_revision("0123456789abcdef" * 2 + "01234567"))
-        for bad in ("", "HEAD", "main", "a" * 39, "a" * 41, "g" * 40, "A" * 40, "a" * 40 + "\n"):
-            with self.subTest(value=bad):
-                self.assertFalse(is_pinned_revision(bad))
-
-    def test_cli_rejects_symbolic_or_absent_revision(self):
-        script = ROOT / "scripts/check_amplify_revision.py"
-        current = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
-                                 capture_output=True, text=True).stdout.strip() if (ROOT / ".git").exists() else "a" * 40
-        cases = [(None, 1), ("HEAD", 1), (current, 0)]
-        if (ROOT / ".git").exists():
-            cases.append(("b" * 40, 1))
-        for value, expected in cases:
-            with self.subTest(value=value):
-                env = os.environ.copy()
-                env.pop("AWS_COMMIT_ID", None)
-                if value is not None:
-                    env["AWS_COMMIT_ID"] = value
-                run = subprocess.run([sys.executable, str(script)], env=env, capture_output=True, text=True)
-                self.assertEqual(run.returncode, expected, run.stderr)
-
-    def test_amplify_checks_before_expensive_work(self):
-        spec = (ROOT / "amplify.yml").read_text()
-        check = spec.index("python3 scripts/check_amplify_revision.py")
-        for step in ("nvm install", "npm ci --cache", "npm run build"):
-            self.assertLess(check, spec.index(step))
-        self.assertIn('failures/${AWS_COMMIT_ID:-unknown}/${AWS_JOB_ID:-unknown}', spec)
-        for name in ("revision", "npm-ci", "release-contracts", "site-build"):
-            self.assertIn(f'$BUILD_FAILURE_DIAGNOSTICS/{name}-failure.log', spec)
-
-
     def test_site_build_does_not_stage_backend_packages(self):
-        spec = (ROOT / "amplify.yml").read_text()
+        spec = (ROOT / "scripts/gen3_build.sh").read_text()
         for gone in ("stage_shop_checkout_packages", "stage_customer_auth_package", "stage_nano_climate_package",
-                     "stage_security_runtime_packages", "build_arogya_booking", "SHOP_RELEASE_COMMIT",
-                     "pip install --disable-pip-version-check --no-input --quiet boto3"):
+                     "stage_security_runtime_packages", "build_arogya_booking", "SHOP_RELEASE_COMMIT"):
             self.assertNotIn(gone, spec)
+        self.assertFalse((ROOT / "amplify.yml").exists(), "classic amplify.yml was removed with the classic app")
         release = (ROOT / "scripts/auto_release.py").read_text()
         self.assertIn("scripts/stage_backend_packages.py", release)
         stager = (ROOT / "scripts/stage_backend_packages.py").read_text()
@@ -71,7 +38,7 @@ class AmplifyRevisionTests(unittest.TestCase):
         definitions = selector.split('if __name__ == "__main__":', 1)[0]
         fixtures = """
 import json
-A, B = "a" * 40, "b" * 40
+B = "b" * 40
 def state(statuses, commit=B, weight=100, dep="depl0002", repo="https://github.com/wecare-digital/wecare-digital", active_status="SUCCEEDED"):
     return {"deployments": [{"DeploymentId": f"depl000{i}", "Status": s} for i, s in enumerate(statuses)],
             "routes": [{"DeploymentId": dep, "Weight": weight}],
@@ -87,9 +54,6 @@ for bad in (state(["SUCCEEDED"], weight=50), state(["SUCCEEDED"], commit="HEAD")
     except AssertionError:
         continue
     raise SystemExit("accepted " + json.dumps(bad))
-jobs = [{"jobId": "1504", "status": "SUCCEED", "commitId": A}, {"jobId": "1505", "status": "SUCCEED", "commitId": B},
-        {"jobId": "1506", "status": "FAILED", "commitId": B}]
-assert classic_job_for(jobs, B) == "0000001505" and classic_job_for(jobs, "c" * 40) == ""
 page = lambda i: '<script id="__NEXT_DATA__" type="application/json">' + json.dumps({"buildId": i}) + '</script>'
 assert home_build_id(page("abc_-1")) == "abc_-1"
 for html in ("<html/>", page("a") + page("a"), page("bad id")):
@@ -104,15 +68,16 @@ for html in ("<html/>", page("a") + page("a"), page("bad id")):
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertLess(shell.index("qa_recheck=$(python3"), shell.index("unset AWS_ACCESS_KEY_ID"))
         self.assertIn("QA_NOT_CERTIFIED reason=REVISION_SUPERSEDED_BEFORE_PREFLIGHT", shell)
-        self.assertIn("QA_EVIDENCE_MISSING", shell)
-        self.assertIn("QA_EVIDENCE_NOTE", shell)
+        for gone in ("d22dm4b0jn71jw", "aws amplify ", "classic", "build-evidence.json", "qa_bucket"):
+            self.assertNotIn(gone, shell)
         self.assertLess(shell.index("deployment-build-id"), shell.index("PUBLIC_QA_EVIDENCE_JSON="))
-        self.assertNotIn("aws amplify list-jobs --region \"$qa_region\" --app-id d22dm4b0jn71jw --branch-name \"$qa_branch\" --max-results", shell)
         template = json.loads((ROOT / "tools/cloud-qa/cloudformation.json").read_text())
         policy = next(p for p in template["Resources"]["QaRole"]["Properties"]["Policies"] if p["PolicyName"] == "qa-private-build-evidence-read")
         gen3 = next(s for s in policy["PolicyDocument"]["Statement"] if s["Sid"] == "Gen3ProductionRead")
         self.assertEqual(sorted(gen3["Action"]), ["amplifygen3:GetAlias", "amplifygen3:GetDeployment", "amplifygen3:ListDeploymentsForEnvironment"])
         self.assertTrue(all("app/wecare-digital/environment/production" in r for r in gen3["Resource"]))
+        self.assertEqual([s["Sid"] for s in policy["PolicyDocument"]["Statement"]], ["Gen3ProductionRead"])
+        self.assertNotIn("d22dm4b0jn71jw", json.dumps(template))
 
     def test_cloud_qa_high_or_critical_findings_fail(self):
         shell = (ROOT / "tools/cloud-qa/run.sh").read_text()
