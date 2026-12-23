@@ -4,7 +4,7 @@
 
 | Check | Result |
 |---|---|
-| No network, storage, cookie, clock or random APIs in `src/lib/greenLedger`, `src/components/greenLedger`, the page | `scripts/check_green_ledger_ui.mjs` (comments stripped first); passes. `new Date(text)` parsing in the registry date check is allowed, `new Date()` and `Date.now` are not |
+| No network, storage, cookie, clock or random APIs in `src/lib/mattercount`, `src/components/mattercount`, the page | `scripts/check_green_ledger_ui.mjs` (comments stripped first); passes. `new Date(text)` parsing in the registry date check is allowed, `new Date()` and `Date.now` are not |
 | No `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `new Function` | Same script; passes. All user text is rendered by React |
 | Browser run | 0 requests caused by form use, calculation, export or import; storage unchanged |
 | Import hardening | 262,144 character limit, JSON parse in try, strict schema check, text length caps, choices checked against allowed lists, only known keys copied (no prototype pollution, tested), hash check, full recompute |
