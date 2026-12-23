@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   buildToolArguments, canOpenAiWorkspace, canUseAiChat, providerStatusLabel, formatMicroUsd, approvalStatusLabel, firstSelectable, REQUEST_ID, WS_AI_VIEWS, apiErrorMessage, firstRowSet, pageSlice, resolveWsAiView, safeCsvCell, toSafeCsv, apiUnavailableMessage, nextPollDelay, applyChatStatus, CHAT_POLL_MIN_MS, CHAT_POLL_MAX_MS,
+  filterTools, NO_TOOL_FILTER, healthLabel, filterExecutions, toJsonExport, treeEntries, probeLabel, approvalRoute, isPrimitiveArray, TREE_MAX_CHILDREN,
 } from '../src/lib/wsAiAccess.ts';
 
 // Views fall back to the Explorer; unknown values never select a hidden view.
@@ -56,6 +57,37 @@ assert.equal(applyChatStatus('He', { done: false, status: 'running', delta: 'llo
 assert.equal(applyChatStatus('Hel', { done: true, status: 'completed', delta: '', text: 'Hello' }), 'Hello');
 assert.equal(applyChatStatus('Hel', { done: true, status: 'failed', delta: 'lo' }), 'Hello');
 assert.equal(applyChatStatus('Hel', { done: true, status: 'cancelled', delta: '', text: 'Hel' }), 'Hel');
+// Registry metadata: filters, health text, arrays of primitives, exports, bounded tree.
+const T = (name, provider, risk, extra = {}) => ({ name, provider, risk, roles: [], permission: `perm ${name}`, needsApproval: risk !== 'read', needsMfa: false, aiSelectable: false, tenantScoped: false, inputSchema: { type: 'object', properties: {} }, ...extra });
+const cat = [T('a.read', 'aws', 'read'), T('g.read', 'google', 'read'), T('g.write', 'google', 'write', { classification: 'write' }), T('old.tool', undefined, 'read')];
+assert.deepEqual(filterTools(cat, { ...NO_TOOL_FILTER, provider: 'google' }).map(t => t.name), ['g.read', 'g.write']);
+assert.deepEqual(filterTools(cat, { ...NO_TOOL_FILTER, classification: 'write' }).map(t => t.name), ['g.write']);
+assert.deepEqual(filterTools(cat, { ...NO_TOOL_FILTER, risk: 'read', provider: 'wecare' }).map(t => t.name), ['old.tool']);
+assert.deepEqual(filterTools(cat, { ...NO_TOOL_FILTER, query: ' PERM G.' }).map(t => t.name), ['g.read', 'g.write']);
+assert.match(healthLabel({ healthStatus: 'unknown', lastSuccessAt: null }), /No recorded run/);
+assert.match(healthLabel({ healthStatus: 'degraded', lastSuccessAt: null }), /never succeeded/);
+assert.match(healthLabel({ healthStatus: 'ok', lastSuccessAt: 1800000000 }), /succeeded/);
+assert.deepEqual(approvalRoute({ needsApproval: true }), { view: 'approvals' });
+assert.equal(approvalRoute({ needsApproval: false }), null);
+const arr = { type: 'object', properties: { ids: { type: 'array', items: { type: 'integer', minimum: 1 }, maxItems: 3 }, tags: { type: 'array', items: { type: 'string', enum: ['x', 'y'] } }, o: { type: 'array', items: { type: 'object' } } } };
+assert.ok(isPrimitiveArray(arr.properties.ids) && !isPrimitiveArray(arr.properties.o));
+assert.deepEqual(buildToolArguments(arr, { ids: '1, 2\n3' }), { args: { ids: [1, 2, 3] }, errors: {} });
+assert.equal(buildToolArguments(arr, { ids: '1,2,3,4' }).errors.ids, 'At most 3 values');
+assert.equal(buildToolArguments(arr, { ids: '1,0' }).errors.ids, 'At least 1');
+assert.equal(buildToolArguments(arr, { tags: 'x,z' }).errors.tags, 'Choose an allowed value');
+assert.ok(buildToolArguments(arr, { o: 'a' }).errors.o);
+assert.equal(buildToolArguments({ type: 'object', properties: { s: { type: 'string', maxLength: 3 } } }, { s: 'abcd' }).errors.s, 'At most 3 characters');
+const ex = [{ tool: 'a.read', outcome: 'ok', decision: 'allowed', risk: 'read', correlationId: 'c1' }, { tool: 'g.write', outcome: 'not_run', decision: 'denied', risk: 'write', correlationId: 'c2' }];
+assert.equal(filterExecutions(ex, { query: '', outcome: 'ok', decision: '', risk: '' }).length, 1);
+assert.equal(filterExecutions(ex, { query: 'C2', outcome: '', decision: 'denied', risk: 'write' }).length, 1);
+assert.equal(filterExecutions(ex, { query: 'zz', outcome: '', decision: '', risk: '' }).length, 0);
+assert.deepEqual(JSON.parse(toJsonExport({ a: [1] })), { a: [1] });
+assert.ok(toJsonExport({ s: 'x'.repeat(100) }, 20).length === 20);
+assert.equal(treeEntries(Array.from({ length: 500 }, (_, i) => i)).length, TREE_MAX_CHILDREN);
+assert.deepEqual(treeEntries(5), []);
+assert.equal(probeLabel({ provider: 'p', ok: true, fresh: false, at: 1, ageSeconds: 9 }), 'Passed, but stale');
+assert.equal(probeLabel({ provider: 'p', ok: false, fresh: true, at: 1, ageSeconds: 9 }), 'Failed');
+assert.ok(WS_AI_VIEWS.some(v => v.id === 'health'));
 // Contracts on the shell and page.
 const ws = readFileSync('src/components/ws/WsShell.tsx', 'utf8');
 assert.ok(ws.includes("id: 'ai', label: 'AI', href: '/ws/ai'"));
@@ -63,7 +95,7 @@ assert.equal((ws.match(/\{ id: '/g) || []).length >= 8, true);
 const page = readFileSync('src/pages/ws/ai.tsx', 'utf8');
 assert.ok(page.includes('noindex') && page.includes('canOpenAiWorkspace'));
 const ui = readFileSync('src/components/ws/ai/AiWorkspace.tsx', 'utf8');
-const ui2 = ['AiChat', 'AiApprovals', 'aiApi'].map(n => readFileSync(`src/components/ws/ai/${n}.tsx`, 'utf8')).join('\n') + ui;
+const ui2 = ['AiChat', 'AiApprovals', 'aiApi', 'AiResult', 'AiExecutions', 'AiHealth'].map(n => readFileSync(`src/components/ws/ai/${n}.tsx`, 'utf8')).join('\n') + ui;
 assert.ok(!/localStorage|sessionStorage|caches\.|indexedDB/.test(ui2), 'chat text and tool results are never persisted client-side');
 assert.ok(/cache: 'no-store'/.test(readFileSync('src/components/ws/ai/aiApi.tsx', 'utf8')), 'API reads and writes opt out of HTTP caching');
 assert.ok(!/dangerouslySetInnerHTML|innerHTML/.test(ui2), 'model output is rendered as text only');

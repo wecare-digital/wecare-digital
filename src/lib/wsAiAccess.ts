@@ -1,5 +1,5 @@
 /** Pure helpers for the /ws/ai workspace. No network, no React, so they run in the Node contract checks. */
-export type WsAiView = 'chat' | 'tools' | 'executions' | 'approvals' | 'providers' | 'usage';
+export type WsAiView = 'chat' | 'tools' | 'executions' | 'approvals' | 'providers' | 'usage' | 'health';
 export const WS_AI_VIEWS: ReadonlyArray<{ id: WsAiView; label: string }> = [
   { id: 'chat', label: 'Chat' },
   { id: 'tools', label: 'MCP Explorer' },
@@ -7,6 +7,7 @@ export const WS_AI_VIEWS: ReadonlyArray<{ id: WsAiView; label: string }> = [
   { id: 'approvals', label: 'Approvals' },
   { id: 'providers', label: 'Model providers' },
   { id: 'usage', label: 'Usage and audit' },
+  { id: 'health', label: 'Integration health' },
 ];
 export function resolveWsAiView(raw: string | string[] | undefined): WsAiView {
   const v = Array.isArray(raw) ? raw[0] : raw;
@@ -65,14 +66,38 @@ export function canOpenAiWorkspace(role: string, loading: boolean): boolean {
   return !loading && (role === 'Admin' || role === 'Operator' || role === 'Viewer');
 }
 
-export interface JsonSchemaProp { type?: string; enum?: unknown[]; description?: string; minimum?: number; maximum?: number; maxLength?: number }
+export interface JsonSchemaProp {
+  type?: string; enum?: unknown[]; description?: string; minimum?: number; maximum?: number; maxLength?: number;
+  items?: { type?: string; enum?: unknown[]; minimum?: number; maximum?: number; maxLength?: number }; maxItems?: number;
+}
 export interface ToolSchema { type: 'object'; properties: Record<string, JsonSchemaProp>; required?: string[] }
 export interface AiTool {
   name: string; risk: string; roles: string[]; permission: string;
   needsApproval: boolean; needsMfa: boolean; aiSelectable: boolean; tenantScoped: boolean; inputSchema: ToolSchema;
   provider?: string; version?: string; readOnly?: boolean; timeoutSeconds?: number; ratePerMinute?: number; costClass?: string;
   idempotencyRequired?: boolean; sensitivity?: string; audited?: boolean;
+  // Unified registry metadata (older API versions omit these; every reader below has a fallback).
+  id?: string; classification?: 'read' | 'write'; outputSchema?: Record<string, unknown>; credentialLocator?: string;
+  requiredPermissions?: string[]; healthStatus?: 'ok' | 'degraded' | 'unknown'; lastSuccessAt?: number | null; lastErrorAt?: number | null;
+  correlation?: { resultField: string; requestHeader: string };
 }
+export const ARRAY_DEFAULT_MAX_ITEMS = 50;
+/** Typed value for one primitive schema type, or an error text. Shared by scalar and array items. */
+function parsePrimitive(spec: { type?: string; enum?: unknown[]; minimum?: number; maximum?: number; maxLength?: number }, text: string): { value?: unknown; error?: string } {
+  if (spec.type === 'integer' || spec.type === 'number') {
+    const n = Number(text);
+    if (!Number.isFinite(n) || (spec.type === 'integer' && !Number.isInteger(n))) return { error: 'Enter a number' };
+    if (spec.minimum !== undefined && n < spec.minimum) return { error: `At least ${spec.minimum}` };
+    if (spec.maximum !== undefined && n > spec.maximum) return { error: `At most ${spec.maximum}` };
+    return { value: n };
+  }
+  if (spec.type === 'boolean') return text === 'true' || text === 'false' ? { value: text === 'true' } : { error: 'Choose true or false' };
+  if (spec.enum && !spec.enum.includes(text)) return { error: 'Choose an allowed value' };
+  if (spec.maxLength !== undefined && text.length > spec.maxLength) return { error: `At most ${spec.maxLength} characters` };
+  return { value: text };
+}
+/** True when the field is an array of primitives (entered one value per line or comma separated). */
+export const isPrimitiveArray = (p: JsonSchemaProp): boolean => p.type === 'array' && !!p.items && ['string', 'integer', 'number', 'boolean'].includes(p.items.type ?? '');
 /** The decision API answers 401 `step_up_required` when the sign-in is too old (default 15 minutes). */
 export function isStepUpRequired(error: string | undefined): boolean { return error === 'step_up_required'; }
 export interface ApprovalRow {
@@ -90,20 +115,19 @@ export function buildToolArguments(schema: ToolSchema, raw: Record<string, strin
   for (const [key, prop] of Object.entries(schema.properties ?? {})) {
     const text = (raw[key] ?? '').trim();
     if (!text) { if (required.has(key)) errors[key] = 'Required'; continue; }
-    if (prop.type === 'integer' || prop.type === 'number') {
-      const n = Number(text);
-      if (!Number.isFinite(n) || (prop.type === 'integer' && !Number.isInteger(n))) { errors[key] = 'Enter a number'; continue; }
-      if (prop.minimum !== undefined && n < prop.minimum) { errors[key] = `At least ${prop.minimum}`; continue; }
-      if (prop.maximum !== undefined && n > prop.maximum) { errors[key] = `At most ${prop.maximum}`; continue; }
-      args[key] = n;
-    } else if (prop.type === 'boolean') {
-      if (text !== 'true' && text !== 'false') { errors[key] = 'Choose true or false'; continue; }
-      args[key] = text === 'true';
-    } else {
-      if (prop.enum && !prop.enum.includes(text)) { errors[key] = 'Choose an allowed value'; continue; }
-      if (prop.maxLength !== undefined && text.length > prop.maxLength) { errors[key] = `At most ${prop.maxLength} characters`; continue; }
-      args[key] = text;
+    if (prop.type === 'array') {
+      if (!isPrimitiveArray(prop)) { errors[key] = 'This field type is not supported in the form'; continue; }
+      const parts = text.split(/[\n,]/).map(x => x.trim()).filter(Boolean);
+      if (parts.length > (prop.maxItems ?? ARRAY_DEFAULT_MAX_ITEMS)) { errors[key] = `At most ${prop.maxItems ?? ARRAY_DEFAULT_MAX_ITEMS} values`; continue; }
+      const out: unknown[] = [];
+      let bad = '';
+      for (const part of parts) { const r = parsePrimitive(prop.items!, part); if (r.error) { bad = r.error; break; } out.push(r.value); }
+      if (bad) errors[key] = bad; else args[key] = out;
+      continue;
     }
+    if (prop.type !== 'integer' && prop.type !== 'number' && prop.type !== 'boolean' && prop.type !== 'string' && prop.type !== undefined) { errors[key] = 'This field type is not supported in the form'; continue; }
+    const r = parsePrimitive(prop, text);
+    if (r.error) errors[key] = r.error; else args[key] = r.value;
   }
   return { args, errors };
 }
@@ -148,3 +172,48 @@ export function apiUnavailableMessage(status: number): string {
   if (status === 429) return 'Rate limit reached. Try again shortly.';
   return `The request failed (HTTP ${status}).`;
 }
+
+export interface ToolFilter { query: string; provider: string; risk: string; classification: string }
+export const NO_TOOL_FILTER: ToolFilter = { query: '', provider: '', risk: '', classification: '' };
+const classOf = (t: AiTool): 'read' | 'write' => t.classification ?? (t.readOnly === false || t.risk !== 'read' ? 'write' : 'read');
+/** Search plus exact-match filters. Search covers name, provider and permission text; empty filter fields match everything. */
+export function filterTools(tools: readonly AiTool[], f: ToolFilter): AiTool[] {
+  const q = f.query.trim().toLowerCase();
+  return tools.filter(t => (!f.provider || (t.provider ?? 'wecare') === f.provider) && (!f.risk || t.risk === f.risk) && (!f.classification || classOf(t) === f.classification)
+    && (!q || `${t.name} ${t.provider ?? ''} ${t.permission}`.toLowerCase().includes(q)));
+}
+export const distinct = (vals: ReadonlyArray<string | undefined>): string[] => Array.from(new Set(vals.filter((v): v is string => !!v))).sort();
+/** Health text never claims "healthy" without a recorded success. */
+export function healthLabel(t: Pick<AiTool, 'healthStatus' | 'lastSuccessAt'>, now = Date.now()): string {
+  const at = typeof t.lastSuccessAt === 'number' ? new Date(t.lastSuccessAt * 1000).toLocaleString() : null;
+  if (t.healthStatus === 'ok') return at ? `Last run succeeded (${at})` : 'Last run succeeded';
+  if (t.healthStatus === 'degraded') return at ? `Last run failed; last success ${at}` : 'Last run failed; never succeeded';
+  void now;
+  return 'No recorded run yet';
+}
+/** A tool that needs approval never runs from the form directly: the UI routes to the existing approvals flow. */
+export const approvalRoute = (t: Pick<AiTool, 'needsApproval'>): { view: string } | null => (t.needsApproval ? { view: 'approvals' } : null);
+export interface ExecFilter { query: string; outcome: string; decision: string; risk: string }
+export const NO_EXEC_FILTER: ExecFilter = { query: '', outcome: '', decision: '', risk: '' };
+export function filterExecutions<T extends { tool?: string; correlationId?: string; outcome?: string; decision?: string; risk?: string }>(rows: readonly T[], f: ExecFilter): T[] {
+  const q = f.query.trim().toLowerCase();
+  return rows.filter(r => (!f.outcome || r.outcome === f.outcome) && (!f.decision || r.decision === f.decision) && (!f.risk || r.risk === f.risk)
+    && (!q || `${r.tool ?? ''} ${r.correlationId ?? ''}`.toLowerCase().includes(q)));
+}
+/** JSON text for download. Capped so a huge result cannot freeze the tab. */
+export function toJsonExport(value: unknown, maxChars = 2_000_000): string {
+  const text = JSON.stringify(value, null, 2) ?? 'null';
+  return text.length > maxChars ? text.slice(0, maxChars) : text;
+}
+/** Bounded view of a JSON value for the tree: depth and children are capped, never the whole payload. */
+export const TREE_MAX_DEPTH = 6;
+export const TREE_MAX_CHILDREN = 100;
+export function treeEntries(value: unknown): Array<[string, unknown]> {
+  if (Array.isArray(value)) return value.slice(0, TREE_MAX_CHILDREN).map((v, i) => [String(i), v]);
+  if (value && typeof value === 'object') return Object.entries(value as Record<string, unknown>).slice(0, TREE_MAX_CHILDREN);
+  return [];
+}
+/** Provider probe row as returned by ws.provider_probes (result.data.probes). */
+export interface ProbeRow { provider: string; ok: boolean; at: number | null; ageSeconds: number | null; fresh: boolean; model?: string | null; latencyMs?: number | null; detail?: string }
+/** A probe reads as passing only when it succeeded AND is fresh. */
+export function probeLabel(p: ProbeRow): string { return p.ok && p.fresh ? 'Passed (fresh)' : p.ok ? 'Passed, but stale' : 'Failed'; }
