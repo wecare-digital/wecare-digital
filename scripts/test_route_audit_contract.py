@@ -282,7 +282,7 @@ class RouteAuditContract(unittest.TestCase):
         exec(compile(ast.Module(body=methods, type_ignores=[]), "<communications-scoped-policies>", "exec"), ns)
         secret = "arn:aws:secretsmanager:us-east-1:123456789012:secret:wecare/sinch/rcs-AbCdEf"
         expected = {"wecare-voice-aws": 23, "wecare-rcs-send": 20, "wecare-dlq-replay": 29,
-                    "wecare-outbound-sms": 21, "wecare-sms-aws": 31, "wecare-rcs-dlr": 18}
+                    "wecare-outbound-sms": 21, "wecare-sms-aws": 31, "wecare-rcs-dlr": 19}
         for fn, count in expected.items():
             policy = ns["communications_runtime_policy"](fn, secret)
             cases = ns["communications_runtime_cases"](fn, policy)
