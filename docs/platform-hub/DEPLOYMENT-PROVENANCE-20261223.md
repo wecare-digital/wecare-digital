@@ -77,10 +77,10 @@ Soft rollback with no deletion: leave `ai.providersEnabled` unset; every `/ws-ai
 | Unsigned `POST /api/razorpay-abandoned-checkout` | 401 `Invalid signature` |
 | POST with a bogus `X-Razorpay-Signature` | 401 `Invalid signature` |
 | Alias | `live` -> v4, deployed 17:05:19 UTC |
-| Log events, last 24 h (event names only, no payloads) | 8 invocations. Before the fix (14:56 to 16:35 UTC): 3 `abandoned_checkout_received` with `signature` `unsigned` or `unverified`, accepted. After the fix: 5 rejections (4 `abandoned_signature_missing`, 1 `abandoned_signature_invalid`). Three of these 5 are this audit's own probes (17:33 to 17:35 UTC); the remaining 2 (17:05 and 17:16 UTC) came from unknown senders. Source IPs are not logged, so Razorpay deliveries cannot be told apart from other callers. |
+| Log events, last 24 h (event names only, no payloads) | 8 invocations. Before the fix (14:56 to 16:35 UTC): 3 `abandoned_checkout_received` with `signature` `unsigned` or `unverified`, accepted. After the fix: 5 rejections (4 `abandoned_signature_missing`, 1 `abandoned_signature_invalid`). Two of these 5 are this audit's own probes (17:35 UTC); the other 3 (17:05, 17:16 and 17:33 UTC, all `abandoned_signature_missing`) came from unknown senders. Source IPs are not logged, so Razorpay deliveries cannot be told apart from other callers. |
 | Errors in 24 h | 0 |
 
-If Razorpay is configured to deliver to this URL, check that the webhook secret in Razorpay matches the one the function reads; 2 unsigned rejections since 17:05 UTC is consistent with Razorpay not signing, or with other scanners.
+If Razorpay is configured to deliver to this URL, check that the webhook secret in Razorpay matches the one the function reads; 3 unsigned rejections from other callers since 17:05 UTC is consistent with Razorpay not signing, or with other scanners.
 
 ## 6. Left for the owner
 
