@@ -48,7 +48,8 @@ class SecretCache:
 
 def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Optional[core.Http] = None,
                   reader_tokens: Optional[ga.TokenProvider] = None, writer_tokens: Optional[ga.TokenProvider] = None,
-                  nonce_table=None, audit_sink=None, extra_services: bool = False, site_fetch=None) -> Gateway:
+                  nonce_table=None, audit_sink=None, extra_services: bool = False, site_fetch=None,
+                  analytics=None) -> Gateway:
     """Assemble the tool set.
 
     reader_tokens : token source for READ tools. In the MCP server this is the owner's OAuth token
@@ -56,6 +57,8 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
     writer_tokens : token source for WRITE tools. Only ever a service account via Workload Identity
                     Federation, never the owner token. Write tools are not even listed unless writes
                     are enabled AND an approval key exists AND a writer is configured.
+    analytics     : an ph_analytics.AnalyticsAdapter. Left off in the MCP mount until the Lambda role is granted
+                    Athena/Glue/S3 read access (owner approval).
     extra_services: also register OpenAI Ads and Razorpay tools (they need secrets the owner-only MCP
                     role does not currently have, so the MCP mount leaves this off).
     """
@@ -88,6 +91,9 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
             gw.register(t)
     for t in ph_schema.SchemaAdapter(site_fetch).tools():  # read-only, no credentials
         gw.register(t)
+    if analytics is not None:
+        for t in analytics.tools():
+            gw.register(t)
     if extra_services:
         import ph_bing
         import ph_meta

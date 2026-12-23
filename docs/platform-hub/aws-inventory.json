@@ -1,0 +1,450 @@
+{
+ "account": "775261844268",
+ "mode": "read-only",
+ "region": "us-east-1",
+ "services": {
+  "apigateway": {
+   "http": [
+    "wecare-customer-web-auth",
+    "wecare-digital-api"
+   ],
+   "rest": [],
+   "status": "operational"
+  },
+  "athena_glue": {
+   "databases": {
+    "wecare_analytics": [
+     "whatsapp_delivery_lifecycle",
+     "whatsapp_flow_submissions",
+     "whatsapp_orders",
+     "whatsapp_template_lifecycle"
+    ]
+   },
+   "status": "operational",
+   "workgroups": {
+    "primary": {
+     "bytes_scanned_cutoff": null,
+     "encryption": "SSE_S3",
+     "enforced": false,
+     "managed_results": false
+    },
+    "wecare-analytics-governed": {
+     "bytes_scanned_cutoff": 1073741824,
+     "encryption": null,
+     "enforced": true,
+     "managed_results": true
+    }
+   }
+  },
+  "backup": {
+   "plans": [
+    "wecare-backup-plan"
+   ],
+   "status": "configured",
+   "vaults": [
+    "wecare-backup-vault"
+   ]
+  },
+  "bedrock": {
+   "inference_profiles": 110,
+   "invocation_verified": false,
+   "models": 131,
+   "note": "catalog only; see ai_gateway_audit.py for permissions",
+   "status": "existing"
+  },
+  "bedrock_agentcore": {
+   "gateways": 0,
+   "runtimes": 0,
+   "status": "unnecessary"
+  },
+  "bedrock_agents": {
+   "agents": 0,
+   "flows": 0,
+   "knowledge_bases": 0,
+   "status": "unnecessary"
+  },
+  "budgets": {
+   "budgets": [
+    "wecare-all-services-before-credits",
+    "wecare-monthly-gross"
+   ],
+   "status": "configured"
+  },
+  "cloudformation": {
+   "stacks": [
+    "CDKToolkit",
+    "wecare-async-failure-destinations",
+    "wecare-catalog-media",
+    "wecare-cloud-qa",
+    "wecare-cloud-qa-operations",
+    "wecare-cloudwatch-retention-enforcer",
+    "wecare-commerce-history-reconciliation",
+    "wecare-customer-sessions",
+    "wecare-customer-web-auth",
+    "wecare-dastavez-sonnet",
+    "wecare-docs-scraper-image-builder",
+    "wecare-f003-drop-docs-malware",
+    "wecare-gen3-env-roles",
+    "wecare-gen3-front-door-prod",
+    "wecare-google-mcp",
+    "wecare-inbound-whatsapp-role",
+    "wecare-invoice-engine-role",
+    "wecare-mattercount",
+    "wecare-notification-alerts-iam",
+    "wecare-razorpay-webhook-role",
+    "wecare-release-automation",
+    "wecare-staff-sessions",
+    "wecare-whatsapp-business-api-role",
+    "wecare-whatsapp-inbound-routing",
+    "wecare-whatsapp-inbound-sns-live"
+   ],
+   "status": "operational"
+  },
+  "cloudfront": {
+   "distributions": [
+    {
+     "aliases": [
+      "mta-sts.wecare.digital"
+     ],
+     "id": "E1SZBXLQ4XNLJ7",
+     "waf": false
+    },
+    {
+     "aliases": [],
+     "id": "E2GP22R4BIFGQ3",
+     "waf": false
+    },
+    {
+     "aliases": [
+      "wecare.digital"
+     ],
+     "id": "E3S985W8REDBY8",
+     "waf": false
+    }
+   ],
+   "status": "operational"
+  },
+  "cloudtrail": {
+   "status": "operational",
+   "trails": [
+    {
+     "log_validation": true,
+     "multi_region": true,
+     "name": "wecare-management-events"
+    }
+   ]
+  },
+  "cloudwatch_alarms": {
+   "action_topics": [
+    "wecare-alarm-notifications"
+   ],
+   "count": 85,
+   "states": {
+    "OK": 85
+   },
+   "status": "operational"
+  },
+  "cloudwatch_logs": {
+   "log_groups": 88,
+   "status": "operational"
+  },
+  "codebuild": {
+   "projects": [
+    "wecare-cloud-qa",
+    "wecare-docs-scraper-image-build",
+    "wecare-release-automation"
+   ],
+   "status": "operational"
+  },
+  "codepipeline": {
+   "pipelines": [],
+   "status": "unnecessary"
+  },
+  "cognito": {
+   "pools": [
+    "WECARE.DIGITAL",
+    "WECARE.DIGITAL-CUSTOMERS"
+   ],
+   "status": "operational"
+  },
+  "connect": {
+   "instances": 0,
+   "status": "unnecessary"
+  },
+  "cost_explorer": {
+   "period": "2026-11-01..2026-12-01",
+   "status": "operational",
+   "top_services_usd": {
+    "AWS Amplify": -0.0,
+    "AWS Backup": 0.0,
+    "AWS Business Support+": 0.0,
+    "AWS CloudFormation": 0.0,
+    "AWS CloudShell": 0.0,
+    "AWS CloudTrail": 0.0,
+    "AWS Cost Explorer": 0.0,
+    "AWS Data Transfer": -0.0,
+    "AWS End User Messaging": -0.0,
+    "AWS Glue": 0.0,
+    "AWS Key Management Service": -0.0,
+    "AWS Lambda": 0.0
+   }
+  },
+  "dynamodb": {
+   "count": 82,
+   "status": "operational",
+   "tables": [
+    "stack-wecare-digital-AIInteractionsTable",
+    "stack-wecare-digital-AIProviderPolicyTable",
+    "stack-wecare-digital-AgentApprovalsTable",
+    "stack-wecare-digital-AuditLogsTable",
+    "stack-wecare-digital-AutomationRulesTable",
+    "stack-wecare-digital-BulkJobsTable",
+    "stack-wecare-digital-BulkRecipientsTable",
+    "stack-wecare-digital-CartTable",
+    "stack-wecare-digital-CatalogCacheTable",
+    "stack-wecare-digital-CommerceKeys",
+    "stack-wecare-digital-ContactsTable",
+    "stack-wecare-digital-ConversationHistoryTable",
+    "stack-wecare-digital-ConversationMetaTable",
+    "stack-wecare-digital-CrmActivities",
+    "stack-wecare-digital-CrmLeads",
+    "stack-wecare-digital-CrmOpportunities",
+    "stack-wecare-digital-CrmPipelines",
+    "stack-wecare-digital-CrmStages",
+    "stack-wecare-digital-CustomerSessionsTable",
+    "stack-wecare-digital-DLQMessagesTable",
+    "stack-wecare-digital-DLTTemplates",
+    "stack-wecare-digital-DocumentHistoryTable",
+    "stack-wecare-digital-DocumentTable",
+    "stack-wecare-digital-DownloadGrantsTable",
+    "stack-wecare-digital-FaqTable",
+    "stack-wecare-digital-FlowDraftTable",
+    "stack-wecare-digital-FlowLogTable",
+    "stack-wecare-digital-FlowRegistryTable",
+    "stack-wecare-digital-FlowSubmissionTable",
+    "stack-wecare-digital-IdentityClaimsTable",
+    "stack-wecare-digital-InvoiceAssetsTable",
+    "stack-wecare-digital-InvoiceDeliveryLogTable",
+    "stack-wecare-digital-InvoiceItemsTable",
+    "stack-wecare-digital-InvoiceSequenceTable",
+    "stack-wecare-digital-InvoicesTable",
+    "stack-wecare-digital-LinkClicksTable",
+    "stack-wecare-digital-MediaFilesTable",
+    "stack-wecare-digital-MessagesTable",
+    "stack-wecare-digital-NotificationAttempts",
+    "stack-wecare-digital-NotificationDeliveries",
+    "stack-wecare-digital-NotificationEvents",
+    "stack-wecare-digital-NotificationOutbox",
+    "stack-wecare-digital-OrderTable",
+    "stack-wecare-digital-PartnerLedger",
+    "stack-wecare-digital-PartnerWallet",
+    "stack-wecare-digital-PaymentAttemptsTable",
+    "stack-wecare-digital-PaymentsTable",
+    "stack-wecare-digital-ProductsTable",
+    "stack-wecare-digital-PstnSoftphoneSessions",
+    "stack-wecare-digital-PushTokensTable",
+    "stack-wecare-digital-RateLimitTable",
+    "stack-wecare-digital-RazorpayWebhookLogTable",
+    "stack-wecare-digital-RequestStatusHistoryTable",
+    "stack-wecare-digital-ScheduledMessagesTable",
+    "stack-wecare-digital-SecureFilesTable",
+    "stack-wecare-digital-SeoToolsTable",
+    "stack-wecare-digital-ServiceRequestsTable",
+    "stack-wecare-digital-ShortLinksTable",
+    "stack-wecare-digital-SiteLanguageCache",
+    "stack-wecare-digital-StaffSessionsTable",
+    "stack-wecare-digital-SystemConfigTable",
+    "stack-wecare-digital-SystemEventTable",
+    "stack-wecare-digital-TemplateAnalyticsTable",
+    "stack-wecare-digital-TravelAlerts",
+    "stack-wecare-digital-TravelCommerce",
+    "stack-wecare-digital-VoiceAwsTable",
+    "stack-wecare-digital-VoiceCDRTable",
+    "stack-wecare-digital-WebhookDedup",
+    "stack-wecare-digital-WhatsAppCallingTable",
+    "stack-wecare-digital-WhatsAppGroupTable",
+    "stack-wecare-digital-WhatsAppInboundTable",
+    "stack-wecare-digital-WhatsAppOutboundTable",
+    "stack-wecare-digital-WhatsAppPhonesTable",
+    "stack-wecare-digital-WhatsAppTemplateFlowMappingTable",
+    "stack-wecare-digital-WhatsAppTemplateRegistryTable",
+    "stack-wecare-digital-WhatsAppVoiceTable",
+    "wecare-dastavez-sonnet-Usage-KOJSXOISK2NA",
+    "wecare-google-mcp",
+    "wecare-mattercount",
+    "wecare-release-automation-RetryLedger-19I50R3QS8D2N",
+    "wecare-travel-share-records",
+    "wecare-vayulok-rate-limit"
+   ]
+  },
+  "end_user_messaging": {
+   "numbers": [
+    {
+     "status": "ACTIVE",
+     "type": "TOLL_FREE"
+    }
+   ],
+   "status": "operational"
+  },
+  "eventbridge": {
+   "enabled": 20,
+   "rules": 20,
+   "status": "operational"
+  },
+  "guardduty": {
+   "detectors": 1,
+   "status": "operational"
+  },
+  "iam": {
+   "policies": 15,
+   "roles": 159,
+   "root_access_keys": 1,
+   "root_mfa": true,
+   "status": "operational",
+   "users": 4
+  },
+  "iam_identity_center": {
+   "instances": 1,
+   "status": "operational"
+  },
+  "inspector": {
+   "scan_state": [
+    "DISABLED"
+   ],
+   "status": "missing"
+  },
+  "kms": {
+   "customer_aliases": [
+    "alias/wecare-google-mcp",
+    "alias/wecare-secrets-manager",
+    "alias/wecare-staff-session",
+    "alias/wecaredigital"
+   ],
+   "status": "operational"
+  },
+  "lambda": {
+   "count": 80,
+   "runtimes": {
+    "image": 1,
+    "nodejs26.x": 1,
+    "python3.14": 1,
+    "python3.15": 77
+   },
+   "status": "operational",
+   "wecare_google_mcp": [
+    "wecare-google-mcp"
+   ]
+  },
+  "opensearch": {
+   "domains": 0,
+   "serverless": 0,
+   "status": "unnecessary"
+  },
+  "quicksight": {
+   "error": "ResourceNotFoundException",
+   "status": "missing"
+  },
+  "rds_aurora": {
+   "clusters": [],
+   "instances": [],
+   "status": "unnecessary"
+  },
+  "redshift": {
+   "clusters": 0,
+   "serverless": 0,
+   "status": "unnecessary"
+  },
+  "s3": {
+   "buckets": [
+    "cdk-hnb659fds-assets-775261844268-us-east-1",
+    "wecare-digital-get",
+    "wecare-digital-mta-sts"
+   ],
+   "count": 3,
+   "status": "operational"
+  },
+  "scheduler": {
+   "schedules": [
+    "wecare-cloud-qa-weekly",
+    "wecare-seo-freshness-daily"
+   ],
+   "status": "operational"
+  },
+  "secrets_manager": {
+   "count": 24,
+   "names": [
+    "ecourts-india",
+    "wecare/agent-connector-token",
+    "wecare/ai/anthropic",
+    "wecare/ai/openai",
+    "wecare/amadeus-travel-builder",
+    "wecare/backup/recovery-passphrase",
+    "wecare/bing/api",
+    "wecare/flow-private-key",
+    "wecare/github/actions-read",
+    "wecare/google-maps",
+    "wecare/google/ads",
+    "wecare/google/cloud",
+    "wecare/google/mcp-oauth",
+    "wecare/meta-system-user-token",
+    "wecare/meta/payments",
+    "wecare/otp/pepper",
+    "wecare/plivo-answer",
+    "wecare/plivo/api",
+    "wecare/razorpay-webhook",
+    "wecare/razorpay/api",
+    "wecare/seo/google-oauth",
+    "wecare/sinch/rcs",
+    "wecare/sinch/sms",
+    "wecare/travel-alerts-pepper"
+   ],
+   "rotation_enabled": [],
+   "status": "operational",
+   "values_read": false
+  },
+  "security_hub": {
+   "error": "InvalidAccessException",
+   "status": "missing"
+  },
+  "ses": {
+   "production_access": true,
+   "sending": true,
+   "status": "operational"
+  },
+  "sns": {
+   "status": "operational",
+   "topics": [
+    "stack-wecare-digital",
+    "wecare-alarm-notifications",
+    "wecare-security-findings"
+   ]
+  },
+  "sqs": {
+   "count": 10,
+   "dlqs": [
+    "stack-wecare-digital-bulk-dlq",
+    "stack-wecare-digital-inbound-dlq",
+    "stack-wecare-digital-notification-dlq",
+    "stack-wecare-digital-outbound-dlq",
+    "wecare-async-failure-destinations-dlq",
+    "wecare-eventbridge-dlq",
+    "wecare-lambda-async-dlq",
+    "wecare-whatsapp-inbound-sns-live-dlq"
+   ],
+   "status": "operational"
+  },
+  "step_functions": {
+   "state_machines": [],
+   "status": "unnecessary"
+  },
+  "waf": {
+   "cloudfront": 0,
+   "regional": 0,
+   "status": "missing"
+  },
+  "xray": {
+   "sampling_rules": 1,
+   "status": "configured"
+  }
+ }
+}
