@@ -72,8 +72,10 @@ def _ads_headers():
     if not s.get("developer_token"):
         raise ToolError("Google Ads developer token is not configured.")
     h = {"developer-token": s["developer_token"]}
-    if s.get("login_customer_id"):
-        h["login-customer-id"] = re.sub(r"\D", "", str(s["login_customer_id"]))
+    # The stored secret names the manager account `manager_customer_id`; accept both spellings.
+    login = s.get("login_customer_id") or s.get("manager_customer_id")
+    if login:
+        h["login-customer-id"] = re.sub(r"\D", "", str(login))
     return h
 
 

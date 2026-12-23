@@ -48,6 +48,32 @@ def response(uri: str, status: int, headers: dict | None = None) -> dict:
     return {"request": {"uri": uri, "headers": {}}, "response": {"statusCode": status, "headers": headers or {}}}
 
 
+class OauthDiscovery(unittest.TestCase):
+    """Path-inserted OAuth/MCP discovery URLs reach the wecare-google-mcp well-known routes (no new API routes)."""
+    def behaviors(self):
+        return {b.get("PathPattern"): b for b in RES["Distribution"]["Properties"]["DistributionConfig"]["CacheBehaviors"]}
+    def test_each_discovery_path_is_an_api_origin_behavior_before_the_site(self):
+        for path in generate.OAUTH_DISCOVERY:
+            b = self.behaviors()[path]
+            self.assertEqual(b["TargetOriginId"], "api")
+            self.assertEqual(b["FunctionAssociations"][0]["FunctionARN"], {"Fn::GetAtt": ["OauthDiscoveryFunction", "FunctionARN"]})
+    def test_rewrites_to_the_lambda_routes(self):
+        src = code("OauthDiscoveryFunction")
+        for path, target in generate.OAUTH_DISCOVERY.items():
+            self.assertEqual(run_js(src, request(path))["uri"], target)
+    def test_only_get_and_head_and_only_exact_paths(self):
+        src = code("OauthDiscoveryFunction")
+        post = request("/.well-known/oauth-authorization-server/api/integrations/google")
+        post["request"]["method"] = "POST"
+        self.assertEqual(run_js(src, post)["statusCode"], 405)
+        for bad in ("/.well-known/oauth-authorization-server/api/integrations/google/x", "/.well-known/oauth-authorization-server", "/.well-known/constructor"):
+            self.assertEqual(run_js(src, request(bad))["statusCode"], 404)
+    def test_targets_are_routes_the_lambda_actually_serves(self):
+        handler = (HERE.parents[1] / "amplify/functions/integrations/google-mcp/handler.py").read_text()
+        for target in generate.OAUTH_DISCOVERY.values():
+            self.assertIn(target.replace("/integrations/google", ""), handler)
+    def test_behavior_count_within_cloudfront_default_limit(self):
+        self.assertLessEqual(len(self.behaviors()), 25)
 class FrontDoor(unittest.TestCase):
     def test_only_our_gen3_site_origin(self):
         pattern = TEMPLATE["Parameters"]["SiteOriginDomain"]["AllowedPattern"]

@@ -2,6 +2,7 @@
 import json
 
 import gm_common as c
+import gm_hub as hub
 import gm_oauth as oauth
 import gm_tools as tools
 
@@ -53,12 +54,14 @@ def handle_post(event):
     if method == "ping":
         return ok({})
     if method == "tools/list":
-        return ok({"tools": tools.TOOLS})
+        return ok({"tools": tools.TOOLS + hub.tool_definitions()})
     if method == "tools/call":
         name = params.get("name")
         if not isinstance(name, str):
             return _rpc_error(rid, -32602, "Invalid params", cors)
         result = tools.call_tool(owner, name, params.get("arguments"))
+        if result is None and name in hub.tool_names(owner):
+            result = hub.call(owner, name, params.get("arguments"))
         if result is None:
             return _rpc_error(rid, -32602, "Unknown tool", cors)
         c.log_event("tool_call", tool=name, owner=c.owner_hash(owner), is_error=result["isError"])
