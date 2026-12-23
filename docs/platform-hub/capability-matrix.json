@@ -336,6 +336,34 @@
   "unit_tests": "none"
  },
  {
+  "auth_mode": "System-user token + appsecret_proof",
+  "blockers": [
+   "proven from an operator machine only; deployed hub (production path) not yet probed"
+  ],
+  "flags": {
+   "authenticated": true,
+   "configured": true,
+   "operational": false,
+   "registered": true,
+   "tested": true
+  },
+  "group": "Meta",
+  "id": "meta-pixel-capi",
+  "implemented": true,
+  "last_live_evidence": 1798058488,
+  "name": "Meta Pixel and Conversions API diagnostics",
+  "next_step": "Read tools exist (stats by event_source separates browser from server events, health checks). Sending CAPI events is not built; the 7 pixels include stale ones (last fire 2026-10-09 for WECARE_DATASET_PX).",
+  "passing_probes": [
+   "pixel_diagnostics",
+   "pixel_stats",
+   "pixels_listed"
+  ],
+  "priority": 2,
+  "reuse": "wecare/meta-system-user-token via ph_meta",
+  "stage": "tested",
+  "unit_tests": "none"
+ },
+ {
   "auth_mode": "Existing deployed Lambdas; Graph API via stored tokens",
   "blockers": [],
   "flags": {
@@ -348,12 +376,15 @@
   "group": "Meta",
   "id": "whatsapp-business",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798058441,
   "name": "WhatsApp Business (WABA, templates, Flows, catalogs)",
-  "next_step": "Expose read-only status/template-audit tools only. Sends stay in the existing authorized staff paths.",
+  "next_step": "Read tools: WABA status/health, Marketing Messages Lite onboarding status, phone numbers with calling flags, template status, Flows. Media is never downloaded and sends stay in the existing authorized staff paths. Embedded Signup config has no read endpoint.",
   "passing_probes": [
+   "calling_settings",
+   "flows_read",
    "phone_numbers",
-   "templates_read"
+   "templates_read",
+   "waba_health"
   ],
   "priority": 2,
   "reuse": "wecare-outbound-whatsapp, wecare-inbound-whatsapp, partner-token-refresh",
@@ -475,11 +506,15 @@
   "group": "Cross-platform",
   "id": "meta-ads",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798058402,
   "name": "Meta Ads + Conversions API",
-  "next_step": "Read-only insights tools exist. CAPI reconciliation and any budget tool (BUDGET risk, approval) not built.",
+  "next_step": "Read tools: ad accounts, campaigns/ad sets/ads/creatives, insights, click-to-WhatsApp ads. All six ad accounts and the 2 portfolios are reachable, but the ad account currently has 0 campaigns, ad sets, ads and 0 insight rows (30 days), so ctwa_read proves access, not attribution data. Campaign/budget/creative writes are intentionally not built (BUDGET risk, approval).",
   "passing_probes": [
    "ad_accounts",
+   "business_assets",
+   "campaigns_read",
+   "ctwa_read",
+   "insights_read",
    "permissions"
   ],
   "priority": 3,
@@ -710,6 +745,89 @@
  },
  {
   "auth_mode": "System-user token + appsecret_proof",
+  "blockers": [
+   "functional probes not passed: page_info, page_posts"
+  ],
+  "flags": {
+   "authenticated": true,
+   "configured": true,
+   "operational": false,
+   "registered": true,
+   "tested": false
+  },
+  "group": "Meta",
+  "id": "facebook-pages",
+  "implemented": true,
+  "last_live_evidence": 1798058460,
+  "name": "Facebook Pages (info, public post metadata)",
+  "next_step": "Page 1432612336599115 is owned by the portfolio but not assigned to the system user (granular pages_* scopes list 0 targets), so Graph returns code 10. Owner: Business Settings > System users > Add assets > Pages (read access). Inbox and conversations are never read.",
+  "passing_probes": [
+   "pages_listed"
+  ],
+  "priority": 3,
+  "reuse": "wecare/meta-system-user-token via ph_meta",
+  "stage": "authenticated",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "System-user token + appsecret_proof",
+  "blockers": [
+   "proven from an operator machine only; deployed hub (production path) not yet probed"
+  ],
+  "flags": {
+   "authenticated": true,
+   "configured": true,
+   "operational": false,
+   "registered": true,
+   "tested": true
+  },
+  "group": "Meta",
+  "id": "instagram",
+  "implemented": true,
+  "last_live_evidence": 1798058468,
+  "name": "Instagram business account (profile, media, insights)",
+  "next_step": "Read tools exist. DMs, comments and publishing are not exposed.",
+  "passing_probes": [
+   "account_read",
+   "accounts_listed",
+   "insights_read",
+   "media_read"
+  ],
+  "priority": 3,
+  "reuse": "wecare/meta-system-user-token via ph_meta",
+  "stage": "tested",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "System-user token + appsecret_proof",
+  "blockers": [
+   "proven from an operator machine only; deployed hub (production path) not yet probed"
+  ],
+  "flags": {
+   "authenticated": true,
+   "configured": true,
+   "operational": false,
+   "registered": true,
+   "tested": true
+  },
+  "group": "Meta",
+  "id": "meta-catalogs",
+  "implemented": true,
+  "last_live_evidence": 1798058478,
+  "name": "Meta product catalogs and feeds",
+  "next_step": "Read tools exist. The one catalog has 1 product and no feeds; catalog writes need a WRITE-risk tool with approval (not built).",
+  "passing_probes": [
+   "catalogs_listed",
+   "diagnostics_read",
+   "feeds_read"
+  ],
+  "priority": 3,
+  "reuse": "wecare/meta-system-user-token via ph_meta",
+  "stage": "tested",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "System-user token + appsecret_proof",
   "blockers": [],
   "flags": {
    "authenticated": true,
@@ -721,10 +839,12 @@
   "group": "Meta",
   "id": "meta-devtools",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798058417,
   "name": "Meta DevTools (app, permissions, webhooks diagnostics)",
-  "next_step": "System-user token valid, never expires, 33 scopes incl. ads_management and whatsapp_business_messaging. Over-broad for a read hub: owner should issue a read-scoped system user for MCP reads.",
+  "next_step": "System-user token valid, never expires, 33 scopes incl. ads_management and whatsapp_business_messaging. Over-broad for a read hub: owner should issue a read-scoped system user for MCP reads. me/businesses is empty for a system user, so portfolios are derived from its ad accounts. Embedded Signup configuration has no Graph read endpoint (App Dashboard only).",
   "passing_probes": [
+   "business_assets",
+   "businesses",
    "permissions"
   ],
   "priority": 3,

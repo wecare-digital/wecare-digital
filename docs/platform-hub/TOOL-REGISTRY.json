@@ -1,5 +1,5 @@
 {
- "count": 43,
+ "count": 61,
  "notFound": "Providers with no tool yet are listed in docs/platform-hub/MCP-COMPLETION-20261224.md (gap list).",
  "schemaVersion": 1,
  "tools": [
@@ -408,6 +408,115 @@
    },
    "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
    "provider": "bing-webmaster",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "Facebook Page profile and linked Instagram account. Needs the Page assigned to the system user.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: page_info, page_posts"
+    ],
+    "lastLiveProbeOkAt": 1798058460,
+    "service": "facebook-pages",
+    "stage": "authenticated"
+   },
+   "id": "meta_page_info",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "page_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "page_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058460,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "facebook-pages",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "Recent public Page post metadata (no inbox, conversations or comments). Needs the Page assigned to the system user.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: page_info, page_posts"
+    ],
+    "lastLiveProbeOkAt": 1798058460,
+    "service": "facebook-pages",
+    "stage": "authenticated"
+   },
+   "id": "meta_page_posts",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 50,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "page_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "page_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058460,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "facebook-pages",
    "rateLimit": null,
    "risk": "read",
    "servedBy": "google-mcp (platform hub)"
@@ -1913,12 +2022,337 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
-   "description": "Spend, clicks, conversions and ROAS by level for a date range (read-only).",
+   "description": "Linked Instagram business account profile counts.",
    "health": {
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798058468,
+    "service": "instagram",
+    "stage": "tested"
+   },
+   "id": "meta_instagram_account",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "instagram_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "instagram_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058468,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "instagram",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "One Instagram account insight metric as a total (optional range of at most 30 days).",
+   "health": {
+    "blockers": [
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
+    ],
+    "lastLiveProbeOkAt": 1798058468,
+    "service": "instagram",
+    "stage": "tested"
+   },
+   "id": "meta_instagram_insights",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "instagram_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     },
+     "metric": {
+      "enum": [
+       "reach",
+       "profile_views",
+       "accounts_engaged",
+       "total_interactions",
+       "likes",
+       "comments",
+       "shares",
+       "saves",
+       "views",
+       "website_clicks"
+      ],
+      "type": "string"
+     },
+     "since": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+     },
+     "until": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "instagram_id",
+     "metric"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058468,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "instagram",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "Recent Instagram media metadata (type, time, permalink, counts, caption). No DMs or comments.",
+   "health": {
+    "blockers": [
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
+    ],
+    "lastLiveProbeOkAt": 1798058468,
+    "service": "instagram",
+    "stage": "tested"
+   },
+   "id": "meta_instagram_media",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "instagram_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 50,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "instagram_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058468,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "instagram",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "List campaigns, ad sets, ads or creatives (ids, names, status, thumbnail URLs only) for an ad account.",
+   "health": {
+    "blockers": [
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
+    ],
+    "lastLiveProbeOkAt": 1798058402,
+    "service": "meta-ads",
+    "stage": "tested"
+   },
+   "id": "meta_ads_list",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "ad_account_id": {
+      "pattern": "^act_\\d{5,20}$",
+      "type": "string"
+     },
+     "effective_status": {
+      "enum": [
+       "ACTIVE",
+       "PAUSED",
+       "ARCHIVED",
+       "DELETED",
+       "PENDING_REVIEW",
+       "DISAPPROVED",
+       "WITH_ISSUES",
+       "CAMPAIGN_PAUSED",
+       "ADSET_PAUSED"
+      ],
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "campaigns",
+       "adsets",
+       "ads",
+       "creatives"
+      ],
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 50,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "ad_account_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058402,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "meta-ads",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "Click-to-WhatsApp ads (ad set destination WHATSAPP) with optional conversation-start insights for a date range of at most 90 days.",
+   "health": {
+    "blockers": [
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
+    ],
+    "lastLiveProbeOkAt": 1798058402,
+    "service": "meta-ads",
+    "stage": "tested"
+   },
+   "id": "meta_ctwa_ads",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "ad_account_id": {
+      "pattern": "^act_\\d{5,20}$",
+      "type": "string"
+     },
+     "since": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+     },
+     "until": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ad_account_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058402,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "meta-ads",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "Spend, clicks, conversions and ROAS by level for a date range of at most 90 days (read-only).",
+   "health": {
+    "blockers": [
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
+    ],
+    "lastLiveProbeOkAt": 1798058402,
     "service": "meta-ads",
     "stage": "tested"
    },
@@ -1927,7 +2361,32 @@
     "additionalProperties": false,
     "properties": {
      "ad_account_id": {
+      "pattern": "^act_\\d{5,20}$",
       "type": "string"
+     },
+     "fields": {
+      "items": {
+       "enum": [
+        "spend",
+        "impressions",
+        "clicks",
+        "reach",
+        "ctr",
+        "cpc",
+        "actions",
+        "action_values",
+        "purchase_roas",
+        "frequency",
+        "cpm",
+        "cost_per_action_type",
+        "inline_link_clicks",
+        "unique_clicks",
+        "conversions"
+       ],
+       "type": "string"
+      },
+      "maxItems": 12,
+      "type": "array"
      },
      "level": {
       "enum": [
@@ -1939,9 +2398,11 @@
       "type": "string"
      },
      "since": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
       "type": "string"
      },
      "until": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
       "type": "string"
      }
     },
@@ -1953,7 +2414,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798058402,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -1986,7 +2447,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798057038,
+    "lastLiveProbeOkAt": 1798058402,
     "service": "meta-ads",
     "stage": "tested"
    },
@@ -1998,7 +2459,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798057038,
+    "at": 1798058402,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2010,6 +2471,388 @@
    },
    "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
    "provider": "meta-ads",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "Catalog diagnostics (issues Meta found in the catalog).",
+   "health": {
+    "blockers": [
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
+    ],
+    "lastLiveProbeOkAt": 1798058478,
+    "service": "meta-catalogs",
+    "stage": "tested"
+   },
+   "id": "meta_catalog_diagnostics",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "catalog_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "catalog_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058478,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "meta-catalogs",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "Product catalog summary (product and feed counts) and product feed upload status.",
+   "health": {
+    "blockers": [
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
+    ],
+    "lastLiveProbeOkAt": 1798058478,
+    "service": "meta-catalogs",
+    "stage": "tested"
+   },
+   "id": "meta_catalog_feeds",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "catalog_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "catalog_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058478,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "meta-catalogs",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "Assets of one Business Portfolio: ad accounts, Pages, WABAs, catalogs, pixels, Instagram accounts (read-only).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798058417,
+    "service": "meta-devtools",
+    "stage": "operational"
+   },
+   "id": "meta_business_assets",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "asset": {
+      "enum": [
+       "owned_ad_accounts",
+       "client_ad_accounts",
+       "owned_pages",
+       "owned_whatsapp_business_accounts",
+       "client_whatsapp_business_accounts",
+       "owned_product_catalogs",
+       "owned_pixels",
+       "owned_instagram_accounts"
+      ],
+      "type": "string"
+     },
+     "business_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 50,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "business_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058417,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "meta-devtools",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "Business Portfolios visible to the system user (via me/businesses and its ad accounts).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798058417,
+    "service": "meta-devtools",
+    "stage": "operational"
+   },
+   "id": "meta_businesses",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058417,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "meta-devtools",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "Token validity, type, expiry and granted scope names for the Meta system user (never the token).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798058417,
+    "service": "meta-devtools",
+    "stage": "operational"
+   },
+   "id": "meta_permissions",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058417,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "meta-devtools",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "Pixel / Conversions API health checks (pass/fail per check).",
+   "health": {
+    "blockers": [
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
+    ],
+    "lastLiveProbeOkAt": 1798058488,
+    "service": "meta-pixel-capi",
+    "stage": "tested"
+   },
+   "id": "meta_pixel_diagnostics",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "pixel_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "pixel_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058488,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "meta-pixel-capi",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "description": "Pixel last-fired time and event counts for up to 31 days; aggregation=event_source splits browser from server (Conversions API) events.",
+   "health": {
+    "blockers": [
+     "proven from an operator machine only; deployed hub (production path) not yet probed"
+    ],
+    "lastLiveProbeOkAt": 1798058488,
+    "service": "meta-pixel-capi",
+    "stage": "tested"
+   },
+   "id": "meta_pixel_stats",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "aggregation": {
+      "enum": [
+       "event",
+       "event_source",
+       "event_total_counts",
+       "event_detection_method",
+       "event_processing_results",
+       "host",
+       "device_type"
+      ],
+      "type": "string"
+     },
+     "pixel_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     },
+     "since": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+     },
+     "until": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "pixel_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058488,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "meta-pixel-capi",
    "rateLimit": null,
    "risk": "read",
    "servedBy": "google-mcp (platform hub)"
@@ -2491,6 +3334,228 @@
     "Admin"
    ],
    "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta/payments, wecare/flow-private-key",
+   "description": "WhatsApp Flows: ids, names, status, categories (no flow JSON).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798058441,
+    "service": "whatsapp-business",
+    "stage": "operational"
+   },
+   "id": "meta_waba_flows",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 50,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "waba_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "waba_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058441,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "whatsapp-business",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta/payments, wecare/flow-private-key",
+   "description": "WhatsApp Business Account review/verification/health status and Marketing Messages Lite onboarding status.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798058441,
+    "service": "whatsapp-business",
+    "stage": "operational"
+   },
+   "id": "meta_waba_overview",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "waba_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "waba_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058441,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "whatsapp-business",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta/payments, wecare/flow-private-key",
+   "description": "WhatsApp phone numbers: status, quality, messaging tier, calling status flags.",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798058441,
+    "service": "whatsapp-business",
+    "stage": "operational"
+   },
+   "id": "meta_waba_phone_numbers",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "waba_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "waba_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058441,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "whatsapp-business",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Secrets Manager: wecare/meta/payments, wecare/flow-private-key",
+   "description": "WhatsApp message template names, status, category, language, quality (no template bodies).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798058441,
+    "service": "whatsapp-business",
+    "stage": "operational"
+   },
+   "id": "meta_waba_templates",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 50,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "status": {
+      "enum": [
+       "APPROVED",
+       "PENDING",
+       "REJECTED",
+       "PAUSED",
+       "DISABLED",
+       "IN_APPEAL",
+       "FLAGGED"
+      ],
+      "type": "string"
+     },
+     "waba_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "waba_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798058441,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "whatsapp-business",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
   }
  ]
 }

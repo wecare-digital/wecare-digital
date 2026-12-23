@@ -1,15 +1,12 @@
-"""Meta platform coverage for the hub: Marketing API, Business Portfolio, Pages/Instagram, Pixel + CAPI, catalogs,
-WhatsApp Business management and click-to-WhatsApp reporting.
-
-Same pattern as ph_meta.py: one system-user token (wecare/meta-system-user-token), appsecret_proof on every call,
-strict argument schemas, no secret in any result or error.
-
-Scope control: ids are never taken on trust. Ad accounts and WABAs must be in the allow-list built from existing
-configuration (env META_ALLOWED_AD_ACCOUNTS / META_ALLOWED_WABAS, the secret fields, wecare/meta/payments waba_accounts).
-Business, pixel, catalog, page, Instagram, phone-number and flow ids are accepted only when they are discovered
-under an allow-listed account first.
-
-Writes (all dry-run by default, all behind the gateway's signed one-use approval):
+"""Meta platform additions to ph_meta.py: the approval-gated WRITE tools and the few read tools ph_meta lacks.
+ph_meta.py (PR #4096) owns every Meta read (permissions, portfolio, ads, insights, CTWA, Pages, Instagram, WhatsApp overview/
+phones/templates/flows, catalog feeds/diagnostics, pixel stats/diagnostics). Nothing here repeats those tools.
+Same pattern: one system-user token (wecare/meta-system-user-token), appsecret_proof on every call, strict argument schemas,
+no secret in any result or error. Ad accounts and WABAs must be in an allow-list built from existing configuration (env
+META_ALLOWED_AD_ACCOUNTS / META_ALLOWED_WABAS, the secret fields, wecare/meta/payments waba_accounts). Pixel, catalog, flow
+and phone-number ids are accepted only when discovered under an allow-listed account first.
+Reads (new): meta_allowed_assets, meta_catalog_products, meta_wa_flow_preview, meta_wa_media_info (metadata only).
+Writes (dry-run by default, behind the gateway's signed one-use approval):
   meta_campaign_set_status  BUDGET  pause/resume one campaign
   meta_capi_send_event      WRITE   Conversions API event; PII hashed SHA-256 here; consent flag and event_id required
   meta_wa_template_create   WRITE   message template (reviewed by Meta before use)
@@ -81,13 +78,6 @@ def _limit(args, default=25):
     if isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 100:
         raise HubError("limit must be an integer 1..100")
     return v
-
-
-def _dates(args):
-    since, until = args.get("since"), args.get("until")
-    if not all(isinstance(x, str) and _DATE.match(x) for x in (since, until)) or since > until:
-        raise HubError("since/until must be YYYY-MM-DD with since <= until")
-    return since, until
 
 
 def _bool(args, key, default):
@@ -289,23 +279,10 @@ class MetaPlatformAdapter:
     def _pixels(self) -> List[str]:
         return self._discover("pixels", lambda: [p for a in self.allowed_accounts() for p in self._ids(a + "/adspixels")])
 
+    def _pixel(self, args):
+        return self._member(args, "pixel_id", self._pixels, "pixel_id")
     def _catalogs(self) -> List[str]:
         return self._discover("catalogs", lambda: [c for b in self._businesses() for c in self._ids(b + "/owned_product_catalogs")])
-
-    def _pages(self) -> List[Dict[str, Any]]:
-        """Pages the system user can act on; a system user often has none directly, so fall back to the pages owned by
-        the discovered business portfolios."""
-        fields = {"fields": "id,name,instagram_business_account{id}", "limit": "100"}
-        def load():
-            rows = self._get("me/accounts", fields).get("data", [])
-            seen = {r.get("id") for r in rows}
-            for b in ([] if rows else self._businesses()):
-                try:
-                    rows += [r for r in self._get(b + "/owned_pages", fields).get("data", []) if r.get("id") not in seen]
-                except HubError:
-                    continue
-            return rows
-        return self._discover("pages", load)
 
     def _phones(self, waba) -> List[str]:
         return self._discover(("phones", waba), lambda: self._ids(waba + "/phone_numbers"))
@@ -321,185 +298,10 @@ class MetaPlatformAdapter:
         _only(args, ())
         return {"ad_accounts": self.allowed_accounts(), "wabas": self.allowed_wabas()}
 
-    def _ads_edge(self, edge, fields, args, extra_allowed=()):
-        _only(args, ("ad_account_id", "limit", "after", "campaign_id", "status") + tuple(extra_allowed))
-        act = self._account(args)
-        extra: Dict[str, Any] = {}
-        flt = []
-        if args.get("campaign_id") is not None and edge != "campaigns":
-            flt.append({"field": "campaign.id", "operator": "EQUAL", "value": _str(args, "campaign_id", _ID)})
-        if args.get("status") is not None:
-            flt.append({"field": "effective_status", "operator": "IN",
-                        "value": [_enum(args, "status", ("ACTIVE", "PAUSED", "ARCHIVED", "WITH_ISSUES", "IN_PROCESS"))]})
-        if flt:
-            extra["filtering"] = json.dumps(flt, separators=(",", ":"))
-        return self._page("%s/%s" % (act, edge), fields, args, extra)
-
-    def campaigns(self, args):
-        return self._ads_edge("campaigns", "id,name,status,effective_status,objective,buying_type,daily_budget,lifetime_budget,start_time,stop_time", args)
-
-    def adsets(self, args):
-        return self._ads_edge("adsets", "id,name,status,effective_status,campaign_id,daily_budget,lifetime_budget,optimization_goal,billing_event,destination_type,start_time,end_time", args)
-
-    def ads(self, args):
-        return self._ads_edge("ads", "id,name,status,effective_status,adset_id,campaign_id,creative{id}", args)
-
-    def creatives(self, args):
-        _only(args, ("ad_account_id", "limit", "after"))
-        return self._ads_edge("adcreatives", "id,name,status,object_type,call_to_action_type,title,body,thumbnail_url", args)
-
-    def insights(self, args):
-        _only(args, ("ad_account_id", "since", "until", "level", "fields", "breakdowns", "limit", "after"))
-        act, (since, until) = self._account(args), _dates(args)
-        level = _enum(args, "level", LEVELS, "campaign")
-        fields = args.get("fields", ["spend", "impressions", "clicks", "reach", "ctr", "actions"])
-        bds = args.get("breakdowns", [])
-        if not isinstance(fields, list) or not fields or any(f not in INSIGHT_FIELDS for f in fields):
-            raise HubError("fields must be a non-empty list from: " + ", ".join(INSIGHT_FIELDS))
-        if not isinstance(bds, list) or len(bds) > 2 or any(b not in BREAKDOWNS for b in bds):
-            raise HubError("breakdowns must be up to 2 of: " + ", ".join(BREAKDOWNS))
-        idf = {"account": "account_id", "campaign": "campaign_id,campaign_name", "adset": "adset_id,adset_name", "ad": "ad_id,ad_name"}[level]
-        extra = {"level": level, "time_range": json.dumps({"since": since, "until": until}, separators=(",", ":"))}
-        if bds:
-            extra["breakdowns"] = ",".join(bds)
-        return self._page(act + "/insights", idf + "," + ",".join(fields), args, extra)
-
-    def ctwa(self, args):
-        """Click-to-WhatsApp reporting: messaging conversations started per ad/adset/campaign from Ads insights."""
-        _only(args, ("ad_account_id", "since", "until", "level", "limit", "after"))
-        act, (since, until) = self._account(args), _dates(args)
-        level = _enum(args, "level", ("campaign", "adset", "ad"), "ad")
-        idf = {"campaign": "campaign_id,campaign_name", "adset": "adset_id,adset_name", "ad": "ad_id,ad_name,adset_id,campaign_id"}[level]
-        res = self._page(act + "/insights", idf + ",spend,impressions,clicks,actions,cost_per_action_type", args,
-                         {"level": level, "time_range": json.dumps({"since": since, "until": until}, separators=(",", ":"))})
-        rows = []
-        for r in res["rows"]:
-            acts = {a.get("action_type"): a.get("value") for a in r.get("actions", []) if a.get("action_type") in CTWA_ACTIONS}
-            cost = {a.get("action_type"): a.get("value") for a in r.get("cost_per_action_type", []) if a.get("action_type") in CTWA_ACTIONS}
-            if not acts:
-                continue
-            row = {k: v for k, v in r.items() if k not in ("actions", "cost_per_action_type")}
-            row.update(messaging_actions=acts, cost_per_messaging_action=cost)
-            rows.append(row)
-        return {"count": len(rows), "rows": rows, "next_cursor": res["next_cursor"],
-                "note": "Insights report conversation counts per ad. The per-click ctwa_clid is delivered only in the WhatsApp webhook referral object, not by the Ads API; join it to these rows by ad id (referral.source_id)."}
-
-    # ================= READ: Business portfolio, Pages, Instagram ===========================
-    def businesses(self, args):
-        _only(args, ("limit", "after"))
-        known = set(self._businesses())
-        res = self._page("me/businesses", "id,name,verification_status", args)
-        res["rows"] = [r for r in res["rows"] if str(r.get("id")) in known]
-        res["count"] = len(res["rows"])
-        return res
-
-    def business_assets(self, args):
-        _only(args, ("business_id", "asset", "limit", "after"))
-        biz = self._member(args, "business_id", self._businesses, "business_id")
-        asset = _enum(args, "asset", ("owned_ad_accounts", "owned_pages", "owned_pixels", "owned_product_catalogs",
-                                      "owned_whatsapp_business_accounts"), required=True)
-        fields = {"owned_ad_accounts": "id,name,account_status,currency", "owned_pages": "id,name,category",
-                  "owned_pixels": "id,name,last_fired_time", "owned_product_catalogs": "id,name,product_count",
-                  "owned_whatsapp_business_accounts": "id,name,currency,account_review_status"}[asset]
-        return self._page("%s/%s" % (biz, asset), fields, args)
-
-    def pages(self, args):
-        _only(args, ())
-        return {"rows": [{"id": p.get("id"), "name": p.get("name"),
-                          "instagram_business_account": (p.get("instagram_business_account") or {}).get("id")} for p in self._pages()]}
-
-    def page_posts(self, args):
-        _only(args, ("page_id", "limit", "after"))
-        page = _str(args, "page_id", _ID)
-        if page not in [p.get("id") for p in self._pages()]:
-            raise HubError("page_id is not a page this account manages")
-        return self._page(page + "/published_posts", "id,created_time,message,permalink_url,is_published", args)
-
-    def ig_account(self, args):
-        _only(args, ("ig_user_id",))
-        ig = self._ig(args)
-        return _clean(self._get(ig, {"fields": "id,username,name,biography,followers_count,follows_count,media_count,website"}))
-
-    def _ig(self, args):
-        ig = _str(args, "ig_user_id", _ID)
-        if ig not in [(p.get("instagram_business_account") or {}).get("id") for p in self._pages()]:
-            raise HubError("ig_user_id is not linked to a managed page")
-        return ig
-
-    def ig_media(self, args):
-        _only(args, ("ig_user_id", "limit", "after"))
-        return self._page(self._ig(args) + "/media", "id,caption,media_type,permalink,timestamp,like_count,comments_count", args)
-
-    # ================= READ: Pixel / dataset ================================================
-    def pixels(self, args):
-        _only(args, ("ad_account_id", "limit", "after"))
-        return self._page(self._account(args) + "/adspixels", "id,name,last_fired_time,is_unavailable,creation_time", args)
-
-    def _pixel(self, args):
-        return self._member(args, "pixel_id", self._pixels, "pixel_id")
-
-    def pixel_stats(self, args):
-        _only(args, ("pixel_id", "aggregation", "start_time", "end_time"))
-        px = self._pixel(args)
-        agg = _enum(args, "aggregation", ("event", "pii_keys", "url", "device_type", "host", "event_source", "browser_type"), "event")
-        params = {"aggregation": agg}
-        for k in ("start_time", "end_time"):
-            if args.get(k) is not None:
-                params[k] = _str(args, k, re.compile(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}Z)?$"))
-        return _clean(self._get(px + "/stats", params))
-
-    def pixel_diagnostics(self, args):
-        _only(args, ("pixel_id",))
-        px = self._pixel(args)
-        info = self._get(px, {"fields": "id,name,last_fired_time,is_unavailable,data_use_setting,automatic_matching_fields,first_party_cookie_status"})
-        try:
-            diag = self._get(px + "/da_checks", {"limit": "25"}).get("data", [])
-        except HubError as e:
-            diag = {"unavailable": str(e)}
-        return {"pixel": _clean(info), "checks": _clean(diag)}
-
-    # ================= READ: catalogs / commerce ============================================
-    def catalogs(self, args):
-        _only(args, ("business_id", "limit", "after"))
-        biz = self._member(args, "business_id", self._businesses, "business_id")
-        return self._page(biz + "/owned_product_catalogs", "id,name,product_count,vertical", args)
-
-    def _catalog(self, args):
-        return self._member(args, "catalog_id", self._catalogs, "catalog_id")
-
     def catalog_products(self, args):
         _only(args, ("catalog_id", "limit", "after"))
-        return self._page(self._catalog(args) + "/products", "id,retailer_id,name,availability,price,review_status,visibility", args)
-
-    def catalog_diagnostics(self, args):
-        _only(args, ("catalog_id",))
-        return _clean(self._get(self._catalog(args) + "/diagnostics", {"limit": "50"}))
-
-    # ================= READ: WhatsApp Business management ===================================
-    def wabas(self, args):
-        _only(args, ())
-        out = []
-        for w in self.allowed_wabas():
-            try:
-                out.append(_clean(self._get(w, {"fields": "id,name,currency,account_review_status,business_verification_status,ownership_type"})))
-            except HubError as e:
-                out.append({"id": w, "error": str(e)})
-        return {"count": len(out), "rows": out}
-
-    def wa_phones(self, args):
-        _only(args, ("waba_id", "limit", "after"))
-        return self._page(self._waba(args) + "/phone_numbers",
-                          "id,display_phone_number,verified_name,quality_rating,status,name_status,messaging_limit_tier,platform_type,code_verification_status", args)
-
-    def wa_templates(self, args):
-        _only(args, ("waba_id", "status", "name", "limit", "after"))
-        w, extra = self._waba(args), {}
-        if args.get("status") is not None:
-            extra["status"] = _enum(args, "status", ("APPROVED", "PENDING", "REJECTED", "PAUSED", "DISABLED", "IN_APPEAL"))
-        if args.get("name") is not None:
-            extra["name"] = _str(args, "name", _NAME)
-        return self._page(w + "/message_templates", "id,name,language,status,category,quality_score,rejected_reason", args, extra)
-
+        cat = self._member(args, "catalog_id", self._catalogs, "catalog_id")
+        return self._page(cat + "/products", "id,retailer_id,name,availability,price,review_status,visibility", args)
     def wa_media(self, args):
         """Metadata only (type, size, hash). The download URL is dropped; media bytes are never fetched."""
         _only(args, ("waba_id", "phone_number_id", "media_id"))
@@ -510,9 +312,6 @@ class MetaPlatformAdapter:
         d = self._get(_str(args, "media_id", _ID), {"phone_number_id": ph})
         return {k: d.get(k) for k in ("id", "mime_type", "file_size", "sha256")}
 
-    def wa_flows(self, args):
-        _only(args, ("waba_id", "limit", "after"))
-        return self._page(self._waba(args) + "/flows", "id,name,status,categories,validation_errors", args)
 
     def wa_flow_preview(self, args):
         _only(args, ("waba_id", "flow_id"))
@@ -523,31 +322,6 @@ class MetaPlatformAdapter:
         prev = d.get("preview") or {}
         return {"id": d.get("id"), "name": d.get("name"), "status": d.get("status"),
                 "preview_url": prev.get("preview_url"), "expires_at": prev.get("expires_at")}
-
-    def wa_calling(self, args):
-        _only(args, ("waba_id", "phone_number_id"))
-        w, ph = self._waba(args), _str(args, "phone_number_id", _ID)
-        if ph not in self._phones(w):
-            raise HubError("phone_number_id is not under that WABA")
-        d = self._get(ph + "/settings", {})
-        return {"phone_number_id": ph, "calling": _clean(d.get("calling", None)), "calling_present": "calling" in d}
-
-    def wa_marketing_eligibility(self, args):
-        _only(args, ("waba_id",))
-        w = self._waba(args)
-        d = self._get(w, {"fields": "id,marketing_messages_lite_api_status,marketing_messages_onboarding_status,account_review_status"})
-        return _clean(d)
-
-    def wa_onboarding(self, args):
-        """Embedded-signup / onboarded-account status: review state, verification, ownership, subscribed apps (names)."""
-        _only(args, ("waba_id",))
-        w = self._waba(args)
-        d = self._get(w, {"fields": "id,name,account_review_status,business_verification_status,ownership_type,on_behalf_of_business_info,health_status"})
-        try:
-            apps = [(a.get("whatsapp_business_api_data") or {}).get("name") for a in self._get(w + "/subscribed_apps", {}).get("data", [])]
-        except HubError:
-            apps = None
-        return {"account": _clean(d), "subscribed_apps": apps}
 
     # ================= WRITE (dry-run default, approval-gated) ===============================
     def campaign_set_status(self, args):
@@ -638,61 +412,20 @@ class MetaPlatformAdapter:
         R, W, B = core.READ, core.WRITE, core.BUDGET
         acct = {"ad_account_id": {"type": "string", "description": "Allow-listed ad account, act_<digits>"}}
         pg = {"limit": {"type": "integer", "minimum": 1, "maximum": 100}, "after": {"type": "string"}}
-        dates = {"since": {"type": "string"}, "until": {"type": "string"}}
         S = object_schema
         wid = {"waba_id": {"type": "string"}}
         dry = {"dry_run": {"type": "boolean", "default": True, "description": "Default true: validate and show the plan, change nothing."}}
-
-        def t(name, svc, desc, risk, schema, fn):
-            return ToolSpec(name, svc, desc, risk, schema, fn)
+        t = ToolSpec
+        # Service ids match the ph_registry rows added by #4096 (meta-ads, meta-catalogs, meta-pixel-capi, whatsapp-business).
         return [
-            t("meta_allowed_assets", "meta-marketing", "List the allow-listed ad account and WABA ids the Meta tools accept (read-only).", R, S({}), self.accounts_allowed),
-            t("meta_mkt_campaigns", "meta-marketing", "Campaigns of an allow-listed ad account (read-only).", R,
-              S(dict(acct, status={"type": "string"}, **pg), ("ad_account_id",)), self.campaigns),
-            t("meta_mkt_adsets", "meta-marketing", "Ad sets, optionally for one campaign (read-only).", R,
-              S(dict(acct, campaign_id={"type": "string"}, status={"type": "string"}, **pg), ("ad_account_id",)), self.adsets),
-            t("meta_mkt_ads", "meta-marketing", "Ads, optionally for one campaign (read-only).", R,
-              S(dict(acct, campaign_id={"type": "string"}, status={"type": "string"}, **pg), ("ad_account_id",)), self.ads),
-            t("meta_mkt_creatives", "meta-marketing", "Ad creatives (read-only).", R, S(dict(acct, **pg), ("ad_account_id",)), self.creatives),
-            t("meta_mkt_insights", "meta-marketing", "Reporting by level with field and breakdown choice (read-only).", R,
-              S(dict(acct, level={"type": "string", "enum": list(LEVELS)}, fields={"type": "array", "items": {"type": "string", "enum": list(INSIGHT_FIELDS)}},
-                     breakdowns={"type": "array", "items": {"type": "string", "enum": list(BREAKDOWNS)}, "maxItems": 2}, **dates, **pg),
-                ("ad_account_id", "since", "until")), self.insights),
-            t("meta_ctwa_attribution", "meta-ctwa", "Click-to-WhatsApp conversations started per campaign/ad set/ad from Ads insights (read-only).", R,
-              S(dict(acct, level={"type": "string", "enum": ["campaign", "adset", "ad"]}, **dates, **pg), ("ad_account_id", "since", "until")), self.ctwa),
-            t("meta_businesses", "meta-business-portfolio", "Business portfolios tied to the allow-listed accounts (read-only).", R, S(dict(pg)), self.businesses),
-            t("meta_business_assets", "meta-business-portfolio", "Owned ad accounts, pages, pixels, catalogs or WABAs of a discovered business (read-only).", R,
-              S(dict(business_id={"type": "string"}, asset={"type": "string", "enum": ["owned_ad_accounts", "owned_pages", "owned_pixels", "owned_product_catalogs", "owned_whatsapp_business_accounts"]}, **pg),
-                ("business_id", "asset")), self.business_assets),
-            t("meta_pages", "meta-pages-instagram", "Facebook Pages the system user manages, with linked Instagram account ids (read-only).", R, S({}), self.pages),
-            t("meta_page_posts", "meta-pages-instagram", "Published posts of a managed page (read-only).", R,
-              S(dict(page_id={"type": "string"}, **pg), ("page_id",)), self.page_posts),
-            t("meta_ig_account", "meta-pages-instagram", "Basic Instagram business account profile (read-only).", R,
-              S({"ig_user_id": {"type": "string"}}, ("ig_user_id",)), self.ig_account),
-            t("meta_ig_media", "meta-pages-instagram", "Recent Instagram media (read-only).", R,
-              S(dict(ig_user_id={"type": "string"}, **pg), ("ig_user_id",)), self.ig_media),
-            t("meta_pixels", "meta-pixel-capi", "Pixels/datasets of an allow-listed ad account (read-only).", R, S(dict(acct, **pg), ("ad_account_id",)), self.pixels),
-            t("meta_pixel_stats", "meta-pixel-capi", "Pixel event counts by aggregation (read-only).", R,
-              S({"pixel_id": {"type": "string"}, "aggregation": {"type": "string"}, "start_time": {"type": "string"}, "end_time": {"type": "string"}}, ("pixel_id",)), self.pixel_stats),
-            t("meta_pixel_diagnostics", "meta-pixel-capi", "Pixel health: last fired, settings and data-quality checks (read-only).", R,
-              S({"pixel_id": {"type": "string"}}, ("pixel_id",)), self.pixel_diagnostics),
-            t("meta_catalogs", "meta-catalogs", "Product catalogs of a discovered business (read-only).", R, S(dict(business_id={"type": "string"}, **pg), ("business_id",)), self.catalogs),
-            t("meta_catalog_products", "meta-catalogs", "Products in a catalog (read-only).", R, S(dict(catalog_id={"type": "string"}, **pg), ("catalog_id",)), self.catalog_products),
-            t("meta_catalog_diagnostics", "meta-catalogs", "Catalog diagnostics: feed and item issues (read-only).", R, S({"catalog_id": {"type": "string"}}, ("catalog_id",)), self.catalog_diagnostics),
-            t("meta_wa_wabas", "whatsapp-management", "Allow-listed WhatsApp Business accounts with review state (read-only).", R, S({}), self.wabas),
-            t("meta_wa_phone_numbers", "whatsapp-management", "Phone numbers, quality and limits of a WABA (read-only).", R, S(dict(wid, **pg), ("waba_id",)), self.wa_phones),
-            t("meta_wa_templates", "whatsapp-management", "Message templates with status and quality (read-only).", R,
-              S(dict(wid, status={"type": "string"}, name={"type": "string"}, **pg), ("waba_id",)), self.wa_templates),
-            t("meta_wa_media_info", "whatsapp-management", "Media metadata (type, size, hash) for a media id; bytes are never fetched (read-only).", R,
-              S(dict(wid, phone_number_id={"type": "string"}, media_id={"type": "string"}), ("waba_id", "phone_number_id", "media_id")), self.wa_media),
-            t("meta_wa_flows", "whatsapp-management", "WhatsApp Flows of a WABA (read-only).", R, S(dict(wid, **pg), ("waba_id",)), self.wa_flows),
-            t("meta_wa_flow_preview", "whatsapp-management", "Preview link for a WhatsApp Flow of that WABA (read-only).", R,
+            t("meta_allowed_assets", "meta-ads", "List the allow-listed ad account and WABA ids the Meta write and discovery tools accept (read-only).", R, S({}), self.accounts_allowed),
+            t("meta_catalog_products", "meta-catalogs", "Products in a catalog of an allow-listed business (read-only).", R,
+              S(dict(catalog_id={"type": "string"}, **pg), ("catalog_id",)), self.catalog_products),
+            t("meta_wa_flow_preview", "whatsapp-business", "Preview link for a WhatsApp Flow of an allow-listed WABA (read-only; no flow JSON).", R,
               S(dict(wid, flow_id={"type": "string"}), ("waba_id", "flow_id")), self.wa_flow_preview),
-            t("meta_wa_calling_settings", "whatsapp-management", "Calling settings of a phone number (read-only).", R,
-              S(dict(wid, phone_number_id={"type": "string"}), ("waba_id", "phone_number_id")), self.wa_calling),
-            t("meta_wa_marketing_eligibility", "whatsapp-management", "Marketing Messages API onboarding/eligibility status (read-only).", R, S(dict(wid), ("waba_id",)), self.wa_marketing_eligibility),
-            t("meta_wa_onboarding_status", "whatsapp-management", "Embedded-signup / onboarded account status (read-only).", R, S(dict(wid), ("waba_id",)), self.wa_onboarding),
-            t("meta_campaign_set_status", "meta-marketing", "Pause or resume ONE campaign. Dry-run by default. Changes live delivery and spend.", B,
+            t("meta_wa_media_info", "whatsapp-business", "Media metadata (type, size, hash) for a media id; bytes are never fetched (read-only).", R,
+              S(dict(wid, phone_number_id={"type": "string"}, media_id={"type": "string"}), ("waba_id", "phone_number_id", "media_id")), self.wa_media),
+            t("meta_campaign_set_status", "meta-ads", "Pause or resume ONE campaign. Dry-run by default. Changes live delivery and spend.", B,
               S(dict(acct, campaign_id={"type": "string"}, status={"type": "string", "enum": list(CAMPAIGN_STATUSES)}, **dry),
                 ("ad_account_id", "campaign_id", "status")), self.campaign_set_status),
             t("meta_capi_send_event", "meta-pixel-capi",
@@ -702,12 +435,10 @@ class MetaPlatformAdapter:
                  "user_data": {"type": "object"}, "custom_data": {"type": "object"}, "event_source_url": {"type": "string"},
                  "test_event_code": {"type": "string"}, **dry},
                 ("pixel_id", "event_name", "event_id", "event_time", "consent", "user_data")), self.capi_send),
-            t("meta_wa_template_create", "whatsapp-management", "Submit a message template for Meta review. Dry-run by default. Never sends a message.", W,
+            t("meta_wa_template_create", "whatsapp-business", "Submit a message template for Meta review. Dry-run by default. Never sends a message.", W,
               S(dict(wid, name={"type": "string"}, language={"type": "string"}, category={"type": "string", "enum": list(TEMPLATE_CATEGORIES)},
                      components={"type": "array"}, **dry), ("waba_id", "name", "language", "category", "components")), self.template_create),
         ]
-
-
 # ---- template component validation ----------------------------------------------------------
 _PARAM = re.compile(r"\{\{\d+\}\}")
 FLOW_ACTIONS = ("navigate", "data_exchange")

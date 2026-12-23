@@ -4,22 +4,24 @@ import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
 import Button from '../../ui/Button';
 import Select from '../../ui/Select';
+import StatusBadge from '../../ui/StatusBadge';
 import Table, { type Column } from '../../ui/Table';
 import {
-  PAGE_SIZE, WS_AI_VIEWS, apiErrorMessage, buildToolArguments, canUseAiChat, firstRowSet, formatMicroUsd, pageSlice, providerStatusLabel,
-  resolveWsAiView, toSafeCsv, type AiTool,
+  NO_TOOL_FILTER, WS_AI_VIEWS, buildToolArguments, canUseAiChat, distinct, filterTools, healthLabel, isPrimitiveArray, providerStatusLabel,
+  resolveWsAiView, type AiTool, type ToolFilter,
 } from '../../../lib/wsAiAccess';
 import { useUserRole } from '../../../hooks/useUserRole';
 import { Status, newId, postJson, useLoad } from './aiApi';
 const AiChat = dynamic(() => import('./AiChat'), { ssr: false });
 const AiApprovals = dynamic(() => import('./AiApprovals'), { ssr: false });
+const AiExecutions = dynamic(() => import('./AiExecutions'), { ssr: false });
+const AiHealth = dynamic(() => import('./AiHealth'), { ssr: false });
+const AiResult = dynamic(() => import('./AiResult'), { ssr: false });
 interface ProviderRow { id: string; name: string; auth: string; status: string; detail: string; enabled: boolean; storage?: { locator: string | null; present: boolean | null } }
 interface CallResult { correlationId: string; tool: string; mode: string; status?: string; approval?: { id: string; status: string; expiresAt: number }; result?: { untrusted: boolean; truncated: boolean; injectionSignals: string[]; data: unknown } }
 interface HistoryRow { at: string; tool: string; outcome: string; correlationId?: string }
-interface ExecRow { at: string; tool: string; mode: string; decision: string; outcome: string; risk: string; correlationId: string; costMicroUsd?: number }
-const cell = (v: unknown) => (typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v ?? ''));
-const resultColumns = (rows: Record<string, unknown>[]): Column<Record<string, unknown>>[] =>
-  Object.keys(rows[0] ?? {}).map(k => ({ key: k, header: k, render: (r: Record<string, unknown>) => cell(r[k]) }));
+const healthTone = (t: AiTool) => (t.healthStatus === 'ok' ? 'success' : t.healthStatus === 'degraded' ? 'failed' : 'neutral');
+const filterOptions = (label: string, values: string[]) => [{ value: '', label }, ...values.map(v => ({ value: v, label: v }))];
 const PROVIDER_COLUMNS: Column<ProviderRow>[] = [
   { key: 'name', header: 'Provider', rowHeader: true },
   { key: 'status', header: 'Verified status', render: r => providerStatusLabel(r.status) },
@@ -29,21 +31,19 @@ const PROVIDER_COLUMNS: Column<ProviderRow>[] = [
 
 function ToolExplorer() {
   const [tools, reload] = useLoad<{ tools: AiTool[] }>('/ws-ai/tools');
-  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<ToolFilter>(NO_TOOL_FILTER);
   const [selected, setSelected] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<CallResult | null>(null);
   const [failure, setFailure] = useState('');
-  const [page, setPage] = useState(0);
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [pending, setPending] = useState<{ tool: string; args: Record<string, unknown>; key: string; approvalId: string; expiresAt: number } | null>(null);
   const ctl = useRef<AbortController | null>(null);
   const list = useMemo(() => (tools.state === 'ready' ? tools.data.tools : []), [tools]);
-  const shown = useMemo(() => { const q = query.trim().toLowerCase(); return q ? list.filter(t => `${t.name} ${t.permission}`.toLowerCase().includes(q)) : list; }, [list, query]);
+  const shown = useMemo(() => filterTools(list, filter), [list, filter]);
   const tool = list.find(t => t.name === selected) ?? null;
-  const rowSet = result?.result ? firstRowSet(result.result.data) : null;
 
   const exec = useCallback(async (t: AiTool, args: Record<string, unknown>, key: string, approvalId?: string) => {
     ctl.current = new AbortController();
@@ -56,7 +56,7 @@ function ToolExplorer() {
         return;
       }
       if (!res.ok) { setFailure(`${res.body.message || `The request failed (HTTP ${res.status}).`} (${res.body.error ?? res.status})`); setHistory(h => [{ at: new Date().toISOString(), tool: t.name, outcome: `HTTP ${res.status}` }, ...h].slice(0, 20)); return; }
-      setPending(null); setResult(res.body); setPage(0);
+      setPending(null); setResult(res.body);
       setHistory(h => [{ at: new Date().toISOString(), tool: t.name, outcome: 'ok', correlationId: res.body.correlationId }, ...h].slice(0, 20));
     } catch (e) {
       setFailure((e as Error).name === 'AbortError' ? 'Cancelled.' : 'Network error. Nothing was confirmed; retrying with the same request is safe because it carries one Idempotency-Key.');
@@ -70,22 +70,22 @@ function ToolExplorer() {
     const sameAsPending = pending && pending.tool === tool.name && JSON.stringify(pending.args) === JSON.stringify(args);
     await exec(tool, args, sameAsPending ? pending.key : newId(), sameAsPending ? pending.approvalId : undefined);
   }, [tool, form, pending, exec]);
-  const exportCsv = () => {
-    if (!rowSet) return;
-    const url = URL.createObjectURL(new Blob([toSafeCsv(rowSet.rows)], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a'); a.href = url; a.download = `${tool?.name ?? 'result'}.csv`; a.click(); URL.revokeObjectURL(url);
-  };
-  const paged = rowSet ? pageSlice(rowSet.rows, page) : null;
-
   return <Status load={tools} retry={reload}>
     <div className="aiw-grid">
       <section aria-label="Tool catalog">
         <label htmlFor="aiw-search">Search tools</label>
-        <input id="aiw-search" type="search" value={query} onChange={e => setQuery(e.target.value)} />
+        <input id="aiw-search" type="search" value={filter.query} onChange={e => setFilter({ ...filter, query: e.target.value })} />
+        <div role="group" aria-label="Tool filters" className="aiw-filters">
+          <Select label="Provider" value={filter.provider} options={filterOptions('Any provider', distinct(list.map(t => t.provider ?? 'wecare')))} onChange={v => setFilter({ ...filter, provider: v })} />
+          <Select label="Risk" value={filter.risk} options={filterOptions('Any risk', distinct(list.map(t => t.risk)))} onChange={v => setFilter({ ...filter, risk: v })} />
+          <Select label="Read or write" value={filter.classification} options={[{ value: '', label: 'Read and write' }, { value: 'read', label: 'Read only' }, { value: 'write', label: 'Writes data' }]} onChange={v => setFilter({ ...filter, classification: v })} />
+        </div>
+        <p role="status">{shown.length} of {list.length} tools shown.</p>
         {shown.length === 0 && <p role="status">{list.length ? 'No tools match.' : 'No tools are available to your role.'}</p>}
         <ul className="aiw-list">{shown.map(t => <li key={t.name}>
           <Button variant="secondary" glyph={false} aria-pressed={t.name === selected} onClick={() => { setSelected(t.name); setForm({}); setErrors({}); setResult(null); setFailure(''); setPending(null); }}>
-            <strong>{t.name}</strong><span>{t.risk}{t.needsApproval ? ' · approval' : ''}{t.needsMfa ? ' · MFA' : ''}</span>
+            <strong>{t.name}</strong><span>{t.provider ?? 'wecare'} · {t.risk}{t.needsApproval ? ' · approval' : ''}{t.needsMfa ? ' · MFA' : ''}</span>
+            <span><StatusBadge tone={healthTone(t)}>{t.healthStatus === 'ok' ? 'Healthy' : t.healthStatus === 'degraded' ? 'Last run failed' : 'No run yet'}</StatusBadge></span>
           </Button></li>)}</ul>
       </section>
       <section aria-label="Tool details" aria-live="polite">
@@ -94,6 +94,13 @@ function ToolExplorer() {
           <h2>{tool.name}</h2>
           <p>{tool.permission}</p>
           <p className="aiw-meta">Roles: {tool.roles.join(', ')} · Risk: {tool.risk} · {tool.readOnly === false ? 'Changes data' : 'Read only'} · {tool.aiSelectable ? 'A model may select this tool' : 'Not available to AI models'}</p>
+          <p className="aiw-meta">Health: <StatusBadge tone={healthTone(tool)}>{healthLabel(tool)}</StatusBadge>{tool.credentialLocator ? ` · Credential: ${tool.credentialLocator} (name only)` : ''}{tool.classification ? ` · ${tool.classification === 'read' ? 'Read' : 'Write'}` : ''}</p>
+          {tool.requiredPermissions && tool.requiredPermissions.length > 0 && <p className="aiw-meta">Required: {tool.requiredPermissions.join(' · ')}</p>}
+          <details><summary>Schemas</summary>
+            <pre tabIndex={0} aria-label="Input schema">{JSON.stringify(tool.inputSchema, null, 2)}</pre>
+            {tool.outputSchema && <pre tabIndex={0} aria-label="Output schema">{JSON.stringify(tool.outputSchema, null, 2)}</pre>}
+          </details>
+          {tool.needsApproval && <p role="status"><StatusBadge tone="pending">Approval required</StatusBadge> This tool changes data. Submitting creates a request that another administrator decides under <Link href={{ pathname: '/ws/ai', query: { view: 'approvals' } }}>Approvals</Link>.</p>}
           <p className="aiw-meta">Provider {tool.provider ?? 'wecare'} v{tool.version ?? '1.0.0'} · Data: {tool.sensitivity ?? 'internal'} · Cost: {tool.costClass ?? 'free'} · Limit {tool.ratePerMinute ?? 30}/min · Timeout {tool.timeoutSeconds ?? 10}s{tool.needsApproval ? ' · Needs another administrator’s approval' : ''}{tool.tenantScoped ? ' · Tenant scoped' : ''}</p>
           <form onSubmit={e => { e.preventDefault(); void run(); }} noValidate>
             {Object.entries(tool.inputSchema.properties ?? {}).map(([k, p]) => {
@@ -104,8 +111,9 @@ function ToolExplorer() {
                 {options
                   ? <Select id={`f-${k}`} label={k} value={form[k] ?? ''} invalid={!!errors[k]} describedBy={errors[k] ? `e-${k}` : undefined} placeholder={tool.inputSchema.required?.includes(k) ? 'Choose…' : 'Not set'}
                       options={[{ value: '', label: tool.inputSchema.required?.includes(k) ? 'Choose…' : 'Not set' }, ...options.map(o => ({ value: o, label: o }))]} onChange={v => setForm(f => ({ ...f, [k]: v }))} />
+                  : isPrimitiveArray(p) ? <textarea {...common} rows={3} value={form[k] ?? ''} placeholder="One value per line, or comma separated" onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))} />
                   : <input {...common} value={form[k] ?? ''} inputMode={p.type === 'integer' || p.type === 'number' ? 'numeric' : undefined} onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))} />}
-                {p.description && <small>{p.description}</small>}
+                {(p.description || p.maxItems) && <small>{p.description}{p.type === 'array' ? ` (up to ${p.maxItems ?? 50} values)` : ''}</small>}
                 {errors[k] && <small id={`e-${k}`} role="alert">{errors[k]}</small>}
               </div>;
             })}
@@ -117,15 +125,7 @@ function ToolExplorer() {
           {result?.result && <div>
             <p className="aiw-meta">Correlation ID {result.correlationId}. Output is treated as untrusted data.{result.result!.truncated ? ' Output was truncated.' : ''}</p>
             {result.result!.injectionSignals.length > 0 && <p role="alert">Instruction-like text was found in this output ({result.result!.injectionSignals.join(', ')}). It was not acted on.</p>}
-            {paged && rowSet && <>
-              <Table<Record<string, unknown>> ariaLabel={`${rowSet.key} results`} caption={`${rowSet.key} (${rowSet.rows.length} rows)`}
-                keyField="__row" columns={resultColumns(paged.rows)} data={paged.rows.map((r, i) => ({ ...r, __row: `${paged.page}-${i}` }))} />
-              <Button size="sm" disabled={paged.page === 0} onClick={() => setPage(paged.page - 1)}>Previous</Button>{' '}
-              <span>Page {paged.page + 1} of {paged.pages} ({PAGE_SIZE} per page)</span>{' '}
-              <Button size="sm" disabled={paged.page >= paged.pages - 1} onClick={() => setPage(paged.page + 1)}>Next</Button>{' '}
-              <Button size="sm" icon="download" onClick={exportCsv}>Export CSV</Button>
-            </>}
-            {!rowSet && <pre tabIndex={0} aria-label="Result">{JSON.stringify(result.result!.data, null, 2)}</pre>}
+            <AiResult data={result.result!.data} name={tool.name} />
           </div>}
         </>}
         <h3>This session</h3>
@@ -157,25 +157,6 @@ function Usage() {
     <p>Spend is limited per day (and optionally per person) by configuration. A model without a configured price cannot be called.</p>
   </Status>;
 }
-const EXEC_COLUMNS: Column<ExecRow>[] = [
-  { key: 'at', header: 'When', rowHeader: true, render: r => (r.at ? new Date(r.at).toLocaleString() : '') },
-  { key: 'tool', header: 'Tool' },
-  { key: 'mode', header: 'Mode' },
-  { key: 'decision', header: 'Decision' },
-  { key: 'outcome', header: 'Outcome' },
-  { key: 'risk', header: 'Risk' },
-  { key: 'costMicroUsd', header: 'Cost', render: r => (r.costMicroUsd ? formatMicroUsd(r.costMicroUsd) : '') },
-  { key: 'correlationId', header: 'Correlation ID' },
-];
-function Executions() {
-  const [res, reload] = useLoad<{ executions: ExecRow[] }>('/ws-ai/executions');
-  return <Status load={res} retry={reload}>
-    <p>Your own tool and chat runs from the audit log. Arguments and prompts are never shown here; only a hash is recorded.</p>
-    <Table<ExecRow> ariaLabel="Execution history" caption="Execution history" keyField="correlationId" columns={EXEC_COLUMNS}
-      data={res.state === 'ready' ? res.data.executions.map((r, i) => ({ ...r, correlationId: `${r.correlationId ?? 'run'}-${i}` })) : []} emptyMessage="No runs recorded yet." />
-    <Button size="sm" onClick={reload}>Refresh</Button>
-  </Status>;
-}
 export default function AiWorkspace() {
   const router = useRouter();
   const view = resolveWsAiView(router.query.view);
@@ -188,10 +169,11 @@ export default function AiWorkspace() {
     {view === 'chat' && (loading ? <p role="status">Checking access…</p> : canUseAiChat(role) ? <AiChat /> :
       <p role="alert">Your role cannot use AI chat. You can still read tool results in <Link href={{ pathname: '/ws/ai', query: { view: 'tools' } }}>MCP Explorer</Link>.</p>)}
     {view === 'tools' && <ToolExplorer />}
-    {view === 'executions' && <Executions />}
+    {view === 'executions' && <AiExecutions />}
     {view === 'approvals' && <AiApprovals />}
     {view === 'providers' && <Providers />}
     {view === 'usage' && <Usage />}
+    {view === 'health' && <AiHealth />}
     <style jsx>{`
       .aiw-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 16px}
       .aiw-tabs :global(a){display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-muted);text-decoration:none}
@@ -204,6 +186,8 @@ export default function AiWorkspace() {
       .aiw-list :global(button[aria-pressed="true"]){background:var(--public-action-secondary-fill)}
       .aiw-field{display:grid;gap:4px;margin-bottom:12px}
       .aiw-field :global(input),#aiw-search{min-height:44px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;width:100%}
+      .aiw-filters{display:grid;gap:8px;margin:8px 0}
+      .aiw-field :global(textarea){min-height:88px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;width:100%}
       .aiw-meta{color:var(--text-muted);font-size:.9em}
       section :global(pre){overflow:auto;max-height:420px;padding:12px;border:1px solid var(--border);border-radius:8px}
     `}</style>

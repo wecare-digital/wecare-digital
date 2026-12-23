@@ -16,6 +16,29 @@ R = frozenset
 OBJ = {"type": "object", "properties": {}, "additionalProperties": False}
 
 
+_S, _I, _B = {"type": "string"}, {"type": "integer"}, {"type": "boolean"}
+_NOTE = {"type": "string"}
+# Output schemas describe `result.data` (the pipeline wraps it in an untrusted-content envelope). Tools added elsewhere may omit one.
+OUTPUT_SCHEMAS: Dict[str, Dict[str, Any]] = {
+    "ws.providers_status": {"type": "object", "properties": {"providers": {"type": "array", "items": {"type": "object", "properties": {
+        "id": _S, "status": _S}, "required": ["id", "status"]}}}, "required": ["providers"]},
+    "ws.ai_usage_summary": {"type": "object", "properties": {"sampled": _I, "scope": {"type": "string", "enum": ["all", "own"]}, "note": _NOTE,
+        "byModel": {"type": "object", "additionalProperties": {"type": "object", "properties": {"calls": _I, "costMicroUsd": _I}}}},
+        "required": ["sampled", "byModel", "scope"]},
+    "ws.audit_recent": {"type": "object", "properties": {"note": _NOTE, "events": {"type": "array", "items": {"type": "object", "properties": {
+        "timestamp": _S, "action": _S, "userId": _S, "resourceType": _S, "resourceId": _S}}}}, "required": ["events"]},
+    "ws.provider_probes": {"type": "object", "properties": {"freshnessSeconds": _I, "note": _NOTE, "probes": {"type": "array", "items": {
+        "type": "object", "properties": {"provider": _S, "ok": _B, "at": {"type": ["integer", "null"]}, "ageSeconds": {"type": ["integer", "null"]},
+        "fresh": _B, "model": {"type": ["string", "null"]}, "latencyMs": {"type": ["integer", "null"]}, "detail": _S}, "required": ["provider", "ok"]}}},
+        "required": ["probes"]},
+    "ws.integrations_catalog": {"type": "object", "properties": {"note": _NOTE, "integrations": {"type": "array", "items": {
+        "type": "object", "properties": {"id": _S, "name": _S, "servedBy": _S, "auth": _S, "tools": {"type": "array", "items": _S}},
+        "required": ["id", "name", "servedBy"]}}}, "required": ["integrations"]},
+    "ws.ai_budget_status": {"type": "object", "properties": {"day": _S, "month": _S, "currency": _S, "available": _B,
+        "own": {"type": "object", "properties": {"spentToday": _I, "dailyLimit": {"type": ["integer", "null"]}}},
+        "global": {"type": "object", "properties": {"spentToday": _I, "dailyLimit": {"type": ["integer", "null"]}, "spentThisMonth": _I,
+                                                    "monthlyLimit": {"type": ["integer", "null"]}}}}},
+}
 def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Dict[str, str]], probes: Callable[[], Dict[str, Any]],
                 enabled: Callable[[], Dict[str, bool]], usage_rows: Callable[[int], list],
                 audit_rows: Callable[[int], list], budget_view: Optional[Callable[[str, bool], Dict[str, Any]]] = None) -> Dict[str, ex.Tool]:
@@ -81,7 +104,7 @@ def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Di
                                    description="AI spend today and this month against the configured limits",
                                    permission="Reads the aiws:budget:* counters (amounts only). Administrators see the global totals; everyone sees their own daily spend."),
                       OBJ, budget_status))
-    return {pol.name: ex.Tool(pol, schema, fn) for pol, schema, fn in tools}
+    return {pol.name: ex.Tool(pol, schema, fn, OUTPUT_SCHEMAS.get(pol.name)) for pol, schema, fn in tools}
 # Approved integration scope (platform hub, 23-24 Dec 2026). Excluded integrations and Cloudflare are deliberately absent, and the
 # retired Workspace MCP is not listed. servedBy says which component runs the tools; "planned" means no tool is implemented yet.
 INTEGRATIONS = (

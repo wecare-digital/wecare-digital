@@ -4,10 +4,8 @@ import json
 import pytest
 import ph_core as core
 import ph_hub
-import ph_probes
 import ph_meta_platform as mp
-import ph_meta_platform_probes as mpp
-import ph_provider_probes as pp
+import ph_meta
 import ph_registry as reg
 from ph_core import HubError, PolicyDenied
 from hub_fakes import FakeHttp
@@ -37,7 +35,7 @@ def routes(extra=None):
         ("GET", G + "7777777777"): (200, {"id": "7777777777", "mime_type": "image/png", "file_size": 5, "sha256": "ab", "url": "https://lookaside/secret"}),
         ("GET", G + "5555555555/settings"): (200, {"calling": {"status": "ENABLED"}}),
         ("GET", G + BIZ + "/owned_product_catalogs"): (200, {"data": [{"id": CAT}]}),
-        ("GET", G + CAT + "/products"): (200, {"data": [{"id": "p1"}]}),
+        ("GET", G + CAT + "/products"): (200, {"data": [{"id": "p1"}], "paging": {"cursors": {"after": "AFT"}, "next": "https://graph.facebook.com/x?access_token=LEAK"}}),
         ("GET", G + CAT + "/diagnostics"): (200, {"data": [{"severity": "warning"}]}),
         ("GET", G + PIXEL + "/stats"): (200, {"data": [{"count": 3}]}),
         ("GET", G + PIXEL + "?"): (200, {"id": PIXEL, "last_fired_time": "t"}),
@@ -67,76 +65,46 @@ def test_ad_account_and_waba_allowlist_denials():
     a, http = adapter()
     for args in ({"ad_account_id": "act_99999999"}, {"ad_account_id": "me"}, {"ad_account_id": "act_1; drop"}):
         with pytest.raises(HubError):
-            a.campaigns(args)
+            a.campaign_set_status(dict(args, campaign_id="999000111", status="PAUSED"))
     with pytest.raises(HubError):
-        a.wa_templates({"waba_id": "9999999999"})
+        a.template_create(tpl(waba_id="9999999999"))
     assert not http.calls
     assert a.allowed_wabas() == [WABA, "1212121212"]
-
-
+    assert a.accounts_allowed({}) == {"ad_accounts": [ACT], "wabas": [WABA, "1212121212"]}
 def test_discovered_ids_only_and_unexpected_args():
     a, _ = adapter()
-    for fn, args in ((a.pixel_stats, {"pixel_id": "5000000000"}), (a.catalog_products, {"catalog_id": "5000000000"}),
-                     (a.business_assets, {"business_id": "5000000000", "asset": "owned_pages"}),
-                     (a.ig_media, {"ig_user_id": "5000000000"}), (a.page_posts, {"page_id": "5000000000"}),
+    for fn, args in ((a.catalog_products, {"catalog_id": "5000000000"}),
                      (a.wa_flow_preview, {"waba_id": WABA, "flow_id": "5000000000"}),
-                     (a.wa_calling, {"waba_id": WABA, "phone_number_id": "5000000000"}),
-                     (a.campaigns, {"ad_account_id": ACT, "evil": 1}), (a.insights, {"ad_account_id": ACT, "since": "2026-01-02", "until": "2026-01-01"}),
-                     (a.insights, {"ad_account_id": ACT, "since": "2026-01-01", "until": "2026-01-02", "fields": ["secret"]})):
+                     (a.capi_send, dict(pixel_id="5000000000")),
+                     (a.campaign_set_status, {"ad_account_id": ACT, "campaign_id": "999000111", "status": "PAUSED", "evil": 1})):
         with pytest.raises(HubError):
             fn(args)
-
-
-def test_businesses_filtered_to_derived_set():
-    a, _ = adapter()
-    assert [b["id"] for b in a.businesses({})["rows"]] == [BIZ]
-
-
 # ---- reads -----------------------------------------------------------------------------
 def test_reads_work_and_signed_without_token_in_url_or_next_url_leak():
     a, http = adapter()
-    r = a.campaigns({"ad_account_id": ACT, "limit": 5})
-    assert r["next_cursor"] == "AFT" and "LEAK" not in json.dumps(r)
-    assert a.wa_phones({"waba_id": WABA})["count"] == 1
     assert a.wa_flow_preview({"waba_id": WABA, "flow_id": "6666666666"})["preview_url"].startswith("https://")
-    assert a.wa_calling({"waba_id": WABA, "phone_number_id": "5555555555"})["calling"]["status"] == "ENABLED"
-    assert a.catalog_products({"catalog_id": CAT})["count"] == 1
-    assert a.pixel_stats({"pixel_id": PIXEL})["data"][0]["count"] == 3
-    assert a.ig_media({"ig_user_id": "9999999999"})["count"] == 1
-    assert a.wa_marketing_eligibility({"waba_id": WABA})["id"] == WABA
+    r = a.catalog_products({"catalog_id": CAT, "limit": 5})
+    assert r["count"] == 1 and "LEAK" not in json.dumps(r) and r["next_cursor"] == "AFT"
     assert all("appsecret_proof=" + PROOF in c["url"] for c in http.calls)
     assert all("TOK_SECRET_VALUE" not in c["url"] and "APP_SECRET_VALUE" not in c["url"] for c in http.calls)
     assert all(c["headers"]["Authorization"] == "Bearer TOK_SECRET_VALUE" for c in http.calls)
-
-
 def test_wa_media_drops_download_url_and_requires_phone_under_waba():
     a, _ = adapter()
     out = a.wa_media({"waba_id": WABA, "phone_number_id": "5555555555", "media_id": "7777777777"})
     assert "url" not in out and out["mime_type"] == "image/png"
     with pytest.raises(HubError):
         a.wa_media({"waba_id": WABA, "phone_number_id": "1234567890", "media_id": "7777777777"})
-
-
-def test_ctwa_reports_only_messaging_actions_and_explains_ctwa_clid():
-    a, _ = adapter()
-    r = a.ctwa({"ad_account_id": ACT, "since": "2026-01-01", "until": "2026-01-07"})
-    assert r["count"] == 1 and r["rows"][0]["messaging_actions"] == {"onsite_conversion.messaging_conversation_started_7d": "4"}
-    assert "ctwa_clid" in r["note"]
-
-
 def test_graph_errors_hide_secrets():
-    a, _ = adapter({("GET", G + ACT + "/campaigns"): (400, {"error": {"code": 100, "message": "Bad TOK_SECRET_VALUE"}})})
+    a, _ = adapter({("GET", G + CAT + "/products"): (400, {"error": {"code": 100, "message": "Bad TOK_SECRET_VALUE"}})})
     with pytest.raises(HubError) as e:
-        a.campaigns({"ad_account_id": ACT})
+        a.catalog_products({"catalog_id": CAT})
     assert "TOK_SECRET" not in str(e.value) and "code 100" in str(e.value)
-    a2, _ = adapter({("GET", G + ACT + "/campaigns"): (401, None)})
+    a2, _ = adapter({("GET", G + CAT + "/products"): (401, None)})
     with pytest.raises(HubError, match="rejected"):
-        a2.campaigns({"ad_account_id": ACT})
+        a2.catalog_products({"catalog_id": CAT})
     a3 = mp.MetaPlatformAdapter(lambda: {}, FakeHttp())
     with pytest.raises(HubError, match="not configured"):
-        a3.campaigns({"ad_account_id": ACT})
-
-
+        a3.campaign_set_status({"ad_account_id": ACT, "campaign_id": "999000111", "status": "PAUSED"})
 # ---- CAPI -------------------------------------------------------------------------------
 def capi(**kw):
     base = {"pixel_id": PIXEL, "event_name": "Purchase", "event_id": "order-1001-purchase", "event_time": NOW - 60, "consent": True,
@@ -260,12 +228,17 @@ def gateway(writes=False):
 def test_gateway_lists_reads_only_without_writes_and_never_deletes():
     gw = gateway()
     names = set(gw.tools)
-    assert "meta_mkt_campaigns" in names and "meta_ctwa_attribution" in names and "meta_wa_templates" in names
+    assert {"meta_allowed_assets", "meta_catalog_products", "meta_wa_flow_preview", "meta_wa_media_info"} <= names
     assert not {"meta_campaign_set_status", "meta_capi_send_event", "meta_wa_template_create"} & names
     assert not [n for n in names if "delete" in n or "send_message" in n]
-    assert {t.risk for t in gw.tools.values() if t.name.startswith("meta_") and t.name in ("meta_mkt_campaigns",)} == {"read"}
-
-
+    assert {gw.tools[n].risk for n in ("meta_allowed_assets", "meta_catalog_products", "meta_wa_flow_preview", "meta_wa_media_info")} == {"read"}
+def test_no_duplicate_tool_ids_with_ph_meta_and_services_exist_in_registry():
+    own = {t.name: t for t in mp.MetaPlatformAdapter(lambda: SECRET, FakeHttp()).tools()}
+    base = {t.name for t in ph_meta.MetaAdsAdapter(lambda: SECRET, FakeHttp()).tools()}
+    assert not set(own) & base
+    assert {t.adapter for t in own.values()} <= set(reg.BY_ID)
+    assert set(own) == {"meta_allowed_assets", "meta_catalog_products", "meta_wa_flow_preview", "meta_wa_media_info",
+                        "meta_campaign_set_status", "meta_capi_send_event", "meta_wa_template_create"}
 def test_gateway_write_tools_need_signed_approval_and_bound_args():
     gw = gateway(writes=True)
     assert gw.tools["meta_campaign_set_status"].risk == "budget" and gw.tools["meta_capi_send_event"].risk == "write"
@@ -290,34 +263,3 @@ def test_gateway_without_extra_services_has_no_new_tools():
             return None
     gw = ph_hub.build_gateway({}, Sec(), FakeHttp(), extra_services=False, audit_sink=lambda r: None)
     assert not [n for n in gw.tools if n.startswith("meta_")]
-
-
-# ---- probes and registry --------------------------------------------------------------------------
-def pctx(secrets, rts):
-    return ph_probes.ProbeContext(lambda n: secrets.get(n), None, None, FakeHttp(rts), now=7)
-
-
-def test_probes_pass_with_fake_http_and_leak_nothing():
-    c = pctx({"wecare/meta-system-user-token": SECRET, "wecare/meta/payments": {}}, routes())
-    for svc, fn in mpp.PROBES.items():
-        ev = fn(c)
-        assert ev and all(e.ok for e in ev), (svc, [e.to_json() for e in ev if not e.ok])
-        assert any(e.stage == "authenticated" for e in ev)
-        assert "TOK_SECRET" not in repr([e.to_json() for e in ev])
-    assert not [x for x in c.http.calls if x["method"] != "GET"]
-
-
-def test_probe_without_credentials_fails_cleanly_and_registry_matches_probes():
-    ev = mpp.probe_marketing(pctx({}, {}))
-    assert len(ev) == 1 and not ev[0].ok
-    assert set(mpp.PROBES) <= set(pp.PROBES) and set(mpp.PROBES) <= set(reg.BY_ID)
-    for svc in mpp.PROBES:
-        d = reg.BY_ID[svc]
-        assert d.implemented and set(d.required_tests) <= {"campaigns", "insights", "businesses", "pages", "pixels", "pixel_diagnostics", "catalogs",
-                                                           "wabas", "phone_numbers", "templates", "flows", "onboarding_status", "ctwa_report"}
-
-
-def test_pages_fall_back_to_business_owned_pages():
-    a, _ = adapter({("GET", G + "me/accounts"): (200, {"data": []}),
-                    ("GET", G + BIZ + "/owned_pages"): (200, {"data": [{"id": "8080808080", "name": "Owned", "instagram_business_account": {"id": "9090909090"}}]})})
-    assert a.pages({})["rows"] == [{"id": "8080808080", "name": "Owned", "instagram_business_account": "9090909090"}]
