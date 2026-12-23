@@ -6,7 +6,8 @@ from hub_fakes import FakeHttp
 
 
 class FakeAthena:
-    def __init__(self, cfg=None, state="SUCCEEDED"):
+    def __init__(self, cfg=None, state="SUCCEEDED", data_rows=1, never_finish=False):
+        self.data_rows, self.never_finish = data_rows, never_finish
         self.cfg = cfg or {"EnforceWorkGroupConfiguration": True, "BytesScannedCutoffPerQuery": 1073741824,
                            "ManagedQueryResultsConfiguration": {"Enabled": True}}
         self.state, self.sql, self.workgroup, self.stopped = state, None, None, False
@@ -19,14 +20,17 @@ class FakeAthena:
         return {"QueryExecutionId": "q1"}
 
     def get_query_execution(self, QueryExecutionId):
+        if self.never_finish:
+            return {"QueryExecution": {"Status": {"State": "RUNNING"}}}
         return {"QueryExecution": {"Status": {"State": self.state}, "Statistics": {"DataScannedInBytes": 1234}}}
 
     def stop_query_execution(self, QueryExecutionId):
         self.stopped = True
 
     def get_query_results(self, QueryExecutionId, MaxResults):
-        return {"ResultSet": {"Rows": [{"Data": [{"VarCharValue": "payment_status"}, {"VarCharValue": "orders"}]},
-                                       {"Data": [{"VarCharValue": "PAID"}, {"VarCharValue": "3"}]}]}}
+        header = {"Data": [{"VarCharValue": "payment_status"}, {"VarCharValue": "orders"}]}
+        body = [{"Data": [{"VarCharValue": "PAID"}, {"VarCharValue": str(i + 3)}]} for i in range(self.data_rows)]
+        return {"ResultSet": {"Rows": ([header] + body)[:MaxResults]}}
 
 
 class FakeGlue:
@@ -101,3 +105,19 @@ def test_ai_key_probe_rejected_key_fails():
     http = FakeHttp({("GET", "https://api.anthropic.com/v1/models"): (401, {})})
     c = pr.ProbeContext(lambda n: {"api_key": "x"}, None, None, http, now=1)
     assert not any(e.ok for e in pr.probe_anthropic(c))
+
+
+def test_truncation_is_reported_when_more_than_max_rows():
+    out = adapter(data_rows=an.MAX_ROWS + 5).run_named("whatsapp_orders_payment_daily", 7)
+    assert out["truncated"] is True and len(out["rows"]) == an.MAX_ROWS
+    exact = adapter(data_rows=an.MAX_ROWS).run_named("whatsapp_orders_payment_daily", 7)
+    assert exact["truncated"] is False and len(exact["rows"]) == an.MAX_ROWS
+
+
+def test_query_timeout_stops_the_query(monkeypatch):
+    a = adapter(never_finish=True)
+    clock = iter(range(0, 1000, 10))
+    monkeypatch.setattr(an.time, "time", lambda: next(clock))
+    with pytest.raises(HubError):
+        a.run_named("whatsapp_orders_payment_daily", 7)
+    assert a.athena.stopped

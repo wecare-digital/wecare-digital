@@ -112,7 +112,8 @@ class AnalyticsAdapter:
             self.sleep(1)
         if state != "SUCCEEDED":
             raise HubError("query %s (%s)" % (state.lower(), ex["Status"].get("StateChangeReason", "")[:120]))
-        rows = self.athena.get_query_results(QueryExecutionId=qid, MaxResults=MAX_ROWS + 1)["ResultSet"]["Rows"]
+        # Row 0 is the header, so ask for MAX_ROWS data rows plus one extra to detect truncation.
+        rows = self.athena.get_query_results(QueryExecutionId=qid, MaxResults=MAX_ROWS + 2)["ResultSet"]["Rows"]
         header = [c.get("VarCharValue", "") for c in rows[0]["Data"]]
         data = [dict(zip(header, [c.get("VarCharValue") for c in r["Data"]])) for r in rows[1:MAX_ROWS + 1]]
         return {"query": name, "sinceDate": since, "rows": data, "truncated": len(rows) - 1 > MAX_ROWS,

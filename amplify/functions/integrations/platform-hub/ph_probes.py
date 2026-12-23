@@ -57,7 +57,7 @@ def probe_configured(desc: Descriptor, ctx: ProbeContext) -> Optional[Evidence]:
         if data is None:
             missing.append("%s (absent)" % name)
         else:
-            missing += ["%s.%s (empty)" % (name, k) for k in keys if not (isinstance(data, dict) and data.get(k))]
+            missing += ["%s.%s (empty)" % (name, k) for k in keys if not data.get(k)]
     return _ev(ctx, desc.id, "configured", not missing, "", "ok" if not missing else "missing: " + ", ".join(missing))
 
 
@@ -253,7 +253,3 @@ PROBES: Dict[str, Callable[[ProbeContext], List[Evidence]]] = {
     "openai-platform": probe_openai_platform, "anthropic-claude": probe_anthropic,
     "aws-data-analytics": probe_analytics,
 }
-
-# Remaining approved providers live in ph_provider_probes (imported last: it reuses the helpers above).
-import ph_provider_probes  # noqa: E402
-PROBES.update(ph_provider_probes.PROBES)

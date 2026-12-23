@@ -100,8 +100,8 @@ def probe_plivo(ctx: ProbeContext) -> List[Evidence]:
 def probe_amadeus(ctx: ProbeContext) -> List[Evidence]:
     """The secret is a bare API key string (X-API-Key). Airline reference lookup is free and read-only."""
     out: List[Evidence] = []
-    raw = ctx.secret("wecare/amadeus-travel-builder")
-    key = raw if isinstance(raw, str) else (raw or {}).get("api_key", "")
+    sec = ctx.secret("wecare/amadeus-travel-builder") or {}
+    key = sec.get("_raw") or sec.get("api_key", "")   # stored as a bare key string
     if not key:
         return [_ev(ctx, "amadeus", "tested", False, "reference_airlines", "no key")]
     if _run(ctx, "amadeus", "reference_airlines",

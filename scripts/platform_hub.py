@@ -27,6 +27,8 @@ import ph_capability as cap  # noqa: E402
 import ph_core as core  # noqa: E402
 import ph_google_auth as ga  # noqa: E402
 import ph_probes as probes  # noqa: E402
+import ph_provider_probes  # noqa: E402
+probes.PROBES.update(ph_provider_probes.PROBES)
 import ph_registry as reg  # noqa: E402
 
 
@@ -61,9 +63,9 @@ def secret_fn(session):
             data = json.loads(raw)
             return data if isinstance(data, dict) else {}
         except ValueError:
-            # Some provider secrets are a bare key string (e.g. Amadeus). Hand it to the probe as-is;
-            # probes never print it and probe_configured only checks presence for such secrets.
-            return raw.strip() or {}
+            # Some provider secrets are a bare key string (e.g. Amadeus). Callers always get a dict;
+            # the string is under "_raw" for the probe that needs it. Never printed.
+            return {"_raw": raw.strip()} if raw.strip() else {}
     return get
 
 

@@ -19,16 +19,24 @@ def _no_secret(ev, *values):
     return all(v not in text for v in values)
 
 
-def test_all_new_probes_are_registered_and_merged():
+def test_all_new_probes_are_registered_and_do_not_shadow_core_probes():
     assert set(pp.PROBES) <= set(reg.BY_ID)
-    assert set(pp.PROBES) <= set(pr.PROBES)
+    assert not set(pp.PROBES) & set(pr.PROBES)
+
+
+def test_provider_probes_import_first_without_cycle():
+    import subprocess, sys
+    code = "import ph_provider_probes, ph_probes; print(len(ph_provider_probes.PROBES))"
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                       env={"PYTHONPATH": "amplify/functions/integrations/platform-hub"})
+    assert r.returncode == 0, r.stderr
 
 
 def test_whatsapp_probe_reads_numbers_and_templates_with_appsecret_proof():
     proof = hmac.new(b"APPSEC", b"TOKSECRET", hashlib.sha256).hexdigest()
     http = FakeHttp({("GET", pp.GRAPH + "1111111111111111/phone_numbers"): (200, {"data": [{"status": "CONNECTED", "quality_rating": "GREEN"}]}),
                      ("GET", pp.GRAPH + "1111111111111111/message_templates"): (200, {"data": []})})
-    ev = pr.PROBES["whatsapp-business"](ctx(META, http=http))
+    ev = pp.PROBES["whatsapp-business"](ctx(META, http=http))
     assert {e.probe for e in ev if e.ok and e.stage == "tested"} == {"phone_numbers", "templates_read"}
     assert all("appsecret_proof=" + proof in c["url"] for c in http.calls)
     assert all(c["method"] == "GET" for c in http.calls)
@@ -44,7 +52,7 @@ def test_meta_devtools_invalid_token_fails():
 def test_plivo_and_amadeus_use_get_only_and_hide_keys():
     http = FakeHttp({("GET", "https://api.plivo.com/v1/Account/AID/"): (200, {"account_type": "x"}),
                      ("GET", "https://api.amadeus.com/v1/reference-data/airlines"): (200, {"data": [{"iataCode": "AI"}]})})
-    c = ctx({"wecare/plivo/api": {"auth_id": "AID", "auth_token": "PLIVOSECRET"}, "wecare/amadeus-travel-builder": "AMAKEY"}, http=http)
+    c = ctx({"wecare/plivo/api": {"auth_id": "AID", "auth_token": "PLIVOSECRET"}, "wecare/amadeus-travel-builder": {"_raw": "AMAKEY"}}, http=http)
     ev = pp.probe_plivo(c) + pp.probe_amadeus(c)
     assert sum(e.ok and e.stage == "authenticated" for e in ev) == 2
     assert http.calls[1]["headers"]["X-API-Key"] == "AMAKEY"
@@ -60,3 +68,27 @@ def test_google_probe_failure_records_http_status():
 def test_google_probe_without_token_provider_fails_closed():
     ev = pp.probe_search_console(ctx({}))
     assert not ev[0].ok
+
+
+def test_operator_secret_fn_always_returns_dicts():
+    import importlib.util, pathlib, sys
+    root = pathlib.Path(__file__).resolve().parents[3]
+    spec = importlib.util.spec_from_file_location("platform_hub_cli", root / "scripts/platform_hub.py")
+    cli = importlib.util.module_from_spec(spec); spec.loader.exec_module(cli)
+
+    class SM:
+        class exceptions:
+            class ResourceNotFoundException(Exception):
+                pass
+        def __init__(self, values): self.values = values
+        def get_secret_value(self, SecretId):
+            if SecretId not in self.values:
+                raise self.exceptions.ResourceNotFoundException()
+            return {"SecretString": self.values[SecretId]}
+
+    class Sess:
+        def __init__(self, sm): self.sm = sm
+        def client(self, name): return self.sm
+    get = cli.secret_fn(Sess(SM({"bare": " KEY ", "json": '{"a": 1}', "list": "[1]", "empty": ""})))
+    assert get("bare") == {"_raw": "KEY"} and get("json") == {"a": 1}
+    assert get("list") == {} and get("empty") == {} and get("missing") is None

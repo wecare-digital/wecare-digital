@@ -298,7 +298,7 @@
   "group": "Google",
   "id": "google-ga4",
   "implemented": false,
-  "last_live_evidence": 1798047005,
+  "last_live_evidence": 1798048582,
   "name": "Google Analytics 4",
   "next_step": "Complete the one-time owner Google sign-in via ChatGPT/Claude, then run the authenticated tool calls.",
   "passing_probes": [
@@ -672,7 +672,7 @@
   "group": "Messaging",
   "id": "plivo",
   "implemented": true,
-  "last_live_evidence": 1798047005,
+  "last_live_evidence": 1798048582,
   "name": "Plivo voice and PSTN",
   "next_step": "Call-history read tools only.",
   "passing_probes": [
@@ -867,7 +867,7 @@
   "group": "Travel",
   "id": "amadeus",
   "implemented": true,
-  "last_live_evidence": 1798047005,
+  "last_live_evidence": 1798048582,
   "name": "Amadeus Travel Builder",
   "next_step": "Search tools only; no booking.",
   "passing_probes": [
