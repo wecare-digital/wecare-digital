@@ -24,6 +24,7 @@ import ph_core as core  # noqa: E402  (signed one-use approvals + canonical hash
 import aw_policy as policy  # noqa: E402
 import aw_approvals as ap  # noqa: E402
 import aw_safety as safety  # noqa: E402
+import aw_store as _store  # noqa: E402
 import re  # noqa: E402
 
 CORRELATION = re.compile(r"[A-Za-z0-9._-]{8,64}")
@@ -146,6 +147,11 @@ class Pipeline:
         except core.HubError as e:
             log("allowed", "error", str(e), approver)
             raise ExecError("tool_error", safety.redact_text(str(e))[:200], 502)
+        except _store.StoreUnavailable as e:
+            # A table the tool reads is unreachable or denied: say so (503, with the sanitised AWS error code) so operators
+            # can tell a storage fault from a provider fault. The tool did not run; nothing was changed.
+            log("allowed", "error", "store_unavailable:" + (str(e)[:64] or "unknown"), approver)
+            raise ExecError("store_unavailable", "Workspace storage could not be read (%s). Nothing was changed; try again." % (str(e)[:64] or "unknown"), 503)
         except Exception as e:  # noqa: BLE001
             log("allowed", "error", type(e).__name__, approver)
             raise ExecError("tool_error", "tool failed", 502)
