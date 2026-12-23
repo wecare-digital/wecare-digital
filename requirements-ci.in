@@ -9,5 +9,5 @@
 #     /tmp/pip-tools/bin/pip-compile --generate-hashes --allow-unsafe --strip-extras --output-file=requirements-ci.txt requirements-ci.in
 #
 # Not the Lambda runtime and not the local dev venv (requirements-dev.txt).
-boto3
+boto3>=1.45.7  # amplifygen3 (scripts/require_release_ci.py) first ships in 1.45
 pytest
