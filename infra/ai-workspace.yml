@@ -13,7 +13,7 @@ Metadata:
     must:
       - GetSecretValue only on wecare/ai/openai-* and wecare/ai/anthropic-*; DescribeSecret on the same two
       - Item access limited by dynamodb:LeadingKeys to aiappr#/aiidem# (AgentApprovals), aiws# (AIInteractions) and aiws: (RateLimit)
-      - AgentApprovals and AuditLogs Scans are limited to named attributes by dynamodb:Attributes. The AIInteractions Scan is NOT attribute-limited (known gap, see the gap register)
+      - AgentApprovals and AuditLogs Scans are limited to named attributes by dynamodb:Attributes. The AIInteractions Scan and the userId-updatedAt-index Query are limited to the ten attributes the code projects (id, kind, userId, title, messages, msgCount, updatedAt, status, model, costMicroUsd)
       - SystemConfig is read-only and only ai.* keys
       - Bedrock is bedrock:InvokeModel and bedrock:InvokeModelWithResponseStream only. Lambda invoke is limited to wecare-ai-workspace and its aliases. No S3, SES or account-wide grant
       - Query is allowed only on the three named secondary indexes (owner-created, see the deploy runbook); without them the code falls back to the bounded Scans above
@@ -76,7 +76,7 @@ Resources:
                 Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AgentApprovalsTable'
                 Condition:
                   ForAllValues:StringEquals:
-                    dynamodb:Attributes: [planHash, id, kind, status, requester, tenant, tool, risk, argsSha256, resources, createdAt, expiresAt, approver, decidedAt, consumedAt, summary]
+                    dynamodb:Attributes: [planHash, id, kind, status, requester, tenant, tool, risk, argsSha256, resources, createdAt, expiresAt, approver, decidedAt, consumedAt, summary, argsView]
                   StringEqualsIfExists:
                     dynamodb:Select: SPECIFIC_ATTRIBUTES
               - Sid: RateCounters
@@ -110,10 +110,20 @@ Resources:
                 Effect: Allow
                 Action: dynamodb:Scan
                 Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AIInteractionsTable'
+                Condition:
+                  ForAllValues:StringEquals:
+                    dynamodb:Attributes: [id, kind, userId, title, messages, msgCount, updatedAt, status, model, costMicroUsd]
+                  StringEqualsIfExists:
+                    dynamodb:Select: SPECIFIC_ATTRIBUTES
               - Sid: AiConversationIndexQuery
                 Effect: Allow
                 Action: dynamodb:Query
                 Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AIInteractionsTable/index/userId-updatedAt-index'
+                Condition:
+                  ForAllValues:StringEquals:
+                    dynamodb:Attributes: [id, kind, userId, title, messages, msgCount, updatedAt, status, model, costMicroUsd]
+                  StringEqualsIfExists:
+                    dynamodb:Select: SPECIFIC_ATTRIBUTES
               - Sid: AuditOwnRowsIndexQuery
                 Effect: Allow
                 Action: dynamodb:Query
@@ -129,7 +139,7 @@ Resources:
                 Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AgentApprovalsTable/index/kind-createdAt-index'
                 Condition:
                   ForAllValues:StringEquals:
-                    dynamodb:Attributes: [planHash, id, kind, status, requester, tenant, tool, risk, argsSha256, resources, createdAt, expiresAt, approver, decidedAt, consumedAt, summary]
+                    dynamodb:Attributes: [planHash, id, kind, status, requester, tenant, tool, risk, argsSha256, resources, createdAt, expiresAt, approver, decidedAt, consumedAt, summary, argsView]
                   StringEqualsIfExists:
                     dynamodb:Select: SPECIFIC_ATTRIBUTES
               - Sid: StartOwnChatWorker

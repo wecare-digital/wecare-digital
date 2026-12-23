@@ -30,6 +30,7 @@ MAX_TOOLS = 3
 MAX_TOOL_CHARS = 12000
 HOLD_BACK = 48            # trailing characters of a partial reply withheld from polls (a secret may still be arriving)
 FLUSH_SECS = 1.0          # minimum time between partial-text writes (also the cancel-detection interval)
+REQUEST_TTL_SECS = 90 * 86400   # request/turn rows carry expiresAt = created + this (DynamoDB TTL attribute, once enabled)
 QUEUED_STALE_SECS = 120   # a queued turn whose worker never started is failed
 RUNNING_STALE_SECS = 300  # a running turn with no progress write (worker lost) is failed
 DONE = ("completed", "failed", "cancelled")
@@ -86,6 +87,16 @@ class ChatService:
                 floor = tool.policy.sensitivity
             blocks.append("[Tool results: %s]\n%s" % (t["tool"], json.dumps(out["result"], default=str)[:MAX_TOOL_CHARS]))
         return "\n\n" + "\n\n".join(blocks), floor
+    @staticmethod
+    def _hi(*classes: str) -> str:
+        return max(classes, key=models._ORDER.__getitem__)  # noqa: SLF001
+    @staticmethod
+    def _conv_floor(conv: Optional[Dict[str, Any]]) -> str:
+        """Highest data class already used on this conversation. Never lowered; an unreadable value fails closed."""
+        v = (conv or {}).get("dataClassFloor", "internal")
+        if v not in models._ORDER:  # noqa: SLF001
+            raise ChatError("bad_data_class", "conversation data class is invalid", 500)
+        return v
     def _load_conv(self, p: policy.Principal, cid_: Any) -> Optional[Dict[str, Any]]:
         if not isinstance(cid_, str) or not CONV_ID.fullmatch(cid_):
             raise ChatError("bad_conversation", "conversationId is invalid")
@@ -113,13 +124,20 @@ class ChatService:
         return p, cid, provider, model, message, rid, conv, history
     def chat(self, principal: Optional[policy.Principal], body: Any, correlation_id: Optional[str] = None) -> Dict[str, Any]:
         p, cid, provider, model, message, rid, conv, history = self._check_body(principal, body, correlation_id)
+        conv_floor = self._conv_floor(conv)
+        try:   # refuse an impossible provider/model/class BEFORE a row is stored (rows are otherwise caller-controlled strings)
+            self.gw.precheck(provider, model, body.get("dataClass", "internal"), conv_floor)
+        except models.GatewayError as e:
+            raise ChatError(e.code, e.message, e.status)
         rkey, now = self._req_key(p.subject, rid), self.now()
         record = {"id": rkey, "kind": "request", "userId": p.subject, "requestId": rid, "status": "running", "createdAt": now,
+                  "expiresAt": now + REQUEST_TTL_SECS,
                   "provider": provider, "model": model, "costMicroUsd": 0, "inputTokens": 0, "outputTokens": 0}
         if not self.store.put_new(record):
             return self._replay(p, rkey)
         try:
             ctx, floor = self._tool_context(p, body.get("tools"), cid)
+            floor = self._hi(floor, conv_floor)
             if not self._log(p, cid, "intent", "pending", requestId=rid, provider=provider, model=model):
                 raise ChatError("audit_unavailable", "audit log unavailable; refusing a billable call", 503)
             msgs = [{"role": m["role"], "content": m["content"]} for m in history]
@@ -144,7 +162,8 @@ class ChatService:
         stamp = self.now()
         user_msg = {"role": "user", "content": models.scrub(message), "at": stamp, "requestId": rid}
         bot_msg = {"role": "assistant", "content": res.text, "at": stamp, "requestId": rid, "provider": provider, "model": res.model}
-        conv_id, saved = self._save(p, conv, body.get("conversationId"), history, [user_msg, bot_msg], message, stamp)
+        conv_id, saved = self._save(p, conv, body.get("conversationId"), history, [user_msg, bot_msg], message, stamp,
+                                    self._hi(body.get("dataClass", "internal"), floor))
         if saved:
             self.store.transition(rkey, {"status": "completed"}, None, {"conversationId": conv_id, "replyIndex": len(history) + 1})
         self._log(p, cid, "allowed", "ok", requestId=rid, provider=provider, model=res.model, inputTokens=res.input_tokens,
@@ -162,7 +181,7 @@ class ChatService:
         max_tokens, data_class, tools = body.get("maxTokens", 1024), body.get("dataClass", "internal"), body.get("tools")
         try:
             models.validate_request([{"role": "user", "content": message}], max_tokens, data_class)
-            self.gw.precheck(provider, model, data_class)
+            self.gw.precheck(provider, model, data_class, self._conv_floor(conv))
         except models.GatewayError as e:
             raise ChatError(e.code, e.message, e.status)
         if tools not in (None, []) and (not isinstance(tools, list) or len(tools) > MAX_TOOLS):
@@ -170,7 +189,7 @@ class ChatService:
         rkey, now = self._req_key(p.subject, rid), self.now()
         self._admit(p, rkey, now)
         record = {"id": rkey, "kind": "request", "userId": p.subject, "requestId": rid, "status": "queued", "async": True,
-                  "createdAt": now, "updatedAt": now, "provider": provider, "model": model, "costMicroUsd": 0,
+                  "createdAt": now, "updatedAt": now, "expiresAt": now + REQUEST_TTL_SECS, "provider": provider, "model": model, "costMicroUsd": 0,
                   "inputTokens": 0, "outputTokens": 0, "partial": "", "correlationId": cid,
                   "params": {"message": models.scrub(message), "maxTokens": max_tokens, "dataClass": data_class,
                              "tools": tools or [], "conversationId": body.get("conversationId"), "role": p.role, "mfa": bool(p.mfa)}}
@@ -252,6 +271,7 @@ class ChatService:
             conv = self._load_conv(p, prm["conversationId"]) if prm.get("conversationId") is not None else None
             history = list(conv.get("messages", [])) if conv else []
             ctx, floor = self._tool_context(p, prm.get("tools"), cid)
+            floor = self._hi(floor, self._conv_floor(conv))
             if not self._log(p, cid, "intent", "pending", requestId=rid, provider=provider, model=model):
                 raise ChatError("audit_unavailable", "audit log unavailable; refusing a billable call", 503)
             msgs = [{"role": m["role"], "content": m["content"]} for m in history]
@@ -275,19 +295,22 @@ class ChatService:
         stamp = self.now()
         user_msg = {"role": "user", "content": prm["message"], "at": stamp, "requestId": rid}
         bot_msg = {"role": "assistant", "content": res.text, "at": stamp, "requestId": rid, "provider": provider, "model": res.model}
-        _, saved = self._save(p, conv, conv_id, history, [user_msg, bot_msg], prm["message"], stamp)
+        _, saved = self._save(p, conv, conv_id, history, [user_msg, bot_msg], prm["message"], stamp,
+                              self._hi(prm.get("dataClass", "internal"), floor))
         self.store.transition(rkey, {"status": "completed"}, None, {"saved": bool(saved)})
         self._log(p, cid, "allowed", "ok", requestId=rid, provider=provider, model=res.model, inputTokens=res.input_tokens,
                   outputTokens=res.output_tokens, costMicroUsd=res.cost_micro_usd, conversationId=conv_id)
         return {"ok": True, "status": "completed", "costMicroUsd": res.cost_micro_usd}
-    def _save(self, p, conv, conv_id, history, new, first_message, stamp):
+    def _save(self, p, conv, conv_id, history, new, first_message, stamp, data_class="internal"):
         if conv is None:
             conv_id = conv_id or uuid.uuid4().hex
             ok = self.store.put_new({"id": CONV + conv_id, "kind": "conversation", "userId": p.subject, "title": models.scrub(first_message.strip())[:80],
-                                     "messages": new, "msgCount": len(new), "createdAt": stamp, "updatedAt": stamp})
+                                     "messages": new, "msgCount": len(new), "createdAt": stamp, "updatedAt": stamp,
+                                     "dataClassFloor": data_class})
             return conv_id, ok
         ok = self.store.transition(CONV + conv_id, {"userId": p.subject, "msgCount": len(history)}, None,
-                                   {"messages": history + new, "msgCount": len(history) + len(new), "updatedAt": stamp})
+                                   {"messages": history + new, "msgCount": len(history) + len(new), "updatedAt": stamp,
+                                    "dataClassFloor": self._hi(data_class, self._conv_floor(conv))})
         return conv_id, ok
     def _replay(self, p, rkey):
         cur = self.store.get(rkey) or {}

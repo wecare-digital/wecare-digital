@@ -84,6 +84,23 @@ test( 'visaGuideSchema: entity graph resolves and passes the checker', () => {
   assert.deepEqual( analyseHtml( html, 'visa' ).errors, [] );
 } );
 
+test( 'organization: sameAs lists only the profile the site already links', () => {
+  const { buildSync } = require( 'esbuild' );
+  const out = buildSync( { entryPoints: [ path.join( ROOT, 'src/lib/schema.ts' ) ], bundle: true, write: false, format: 'cjs', platform: 'node', logLevel: 'silent' } ).outputFiles[ 0 ].text;
+  const sandbox = { module: { exports: {} }, exports: {}, require, process: { env: {} } };
+  vm.runInNewContext( out, sandbox );
+  assert.deepEqual( [ ...sandbox.module.exports.ORGANIZATION.sameAs ], [ 'https://play.google.com/store/apps/dev?id=5505420420345648842' ] );
+} );
+test( 'buildPageTitle: suffix dropped only when it would exceed 60 characters', () => {
+  const { buildSync } = require( 'esbuild' );
+  const out = buildSync( { entryPoints: [ path.join( ROOT, 'src/lib/page-title.ts' ) ], bundle: true, write: false, format: 'cjs', platform: 'node', logLevel: 'silent' } ).outputFiles[ 0 ].text;
+  const sandbox = { module: { exports: {} }, exports: {} };
+  vm.runInNewContext( out, sandbox );
+  const t = sandbox.module.exports.buildPageTitle;
+  assert.equal( t( 'Argentina Visa Guide from India' ), 'Argentina Visa Guide from India | WECARE.DIGITAL' );
+  assert.equal( t( 'Clear Closure Guided Resolution: price and inclusions' ), 'Clear Closure Guided Resolution: price and inclusions' );
+  assert.ok( t( 'x'.repeat( 70 ) ).endsWith( '| WECARE.DIGITAL' ) );
+} );
 // ---- Event registry ----------------------------------------------------------------------------
 const registry = () => JSON.parse( fs.readFileSync( path.join( ROOT, 'config/event-registry.json' ), 'utf8' ) );
 test( 'registry: committed file is valid', () => assert.deepEqual( validateRegistry( registry() ), [] ) );

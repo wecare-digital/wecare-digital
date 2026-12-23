@@ -53,7 +53,9 @@ Other keys:
 1. `_api_key` returned the raw `SecretString`. The existing secrets `wecare/ai/openai` and `wecare/ai/anthropic` are JSON objects (`OPENAI_API_KEY`, `api_key`) shared with the platform hub, so every OpenAI/Anthropic call would have sent the JSON text as the key and failed with 401. The key is now read from plain text or from those JSON fields; a malformed or empty secret raises `LookupError` without echoing it. The secrets themselves were not changed.
 2. `monthlyMicro` did not exist: only a daily total and a daily per-user cap were enforced. The ledger now also keeps one `aiws:budget:month:YYYYMM` counter (40-day TTL, because the daily counters expire after 3 days), refuses a call that would pass it, rolls back every counter incremented before a later cap refuses, and settles to actual cost. Until this code is live the monthly figure is stored but not enforced; the $10 daily cap bounds spend at about $300 a month in the meantime.
 
-Tests: `tests/python/ai_workspace/test_aw_handler_routes.py` (secret formats, chat service wiring) and `test_aw_approvals_and_store.py` (monthly ledger).
+3. Found by the live end-to-end check: a queued chat turn failed in the worker with `bad_max_tokens` every time. boto3 returns DynamoDB numbers as `Decimal`, and the request validator requires an `int`. The worker reads `params.maxTokens` back from the table, so every asynchronous turn (the default path) would have failed. `DynStore` now converts Decimals to int/float on read (`aw_store.plain`); the same change makes `/ws-ai/chat/status` return cost, token and time fields as numbers instead of strings (`json.dumps(default=str)` rendered Decimals as strings).
+
+Tests: `tests/python/ai_workspace/test_aw_async_chat.py` (Decimal rows), `tests/python/ai_workspace/test_aw_handler_routes.py` (secret formats, chat service wiring) and `test_aw_approvals_and_store.py` (monthly ledger).
 
 ## 4. Provider verification and end-to-end checks
 

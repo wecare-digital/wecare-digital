@@ -73,7 +73,7 @@ function nanoClimateJsonLd(): Record<string, unknown>[] {
       name: 'Nano Climate',
       alternateName: 'Nano Climate by WECARE.DIGITAL',
       url: 'https://wecare.digital/atmos/nano-climate/',
-      applicationCategory: 'HealthApplication',
+      applicationCategory: 'UtilitiesApplication',
       operatingSystem: 'Web Browser',
       description: 'Air and weather insights for Bharat: live air quality and weather, a forecast, pollen where available, recent history, daylight times and detailed readings for a chosen location.',
       inLanguage: 'en-IN',

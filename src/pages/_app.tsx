@@ -85,6 +85,7 @@ import SupportWidget from '../components/SupportWidget';
 import ErrorBoundary from '../components/ErrorBoundary';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import ConsentBanner from '../components/ConsentBanner';
 import { CheckoutPolicyProvider } from '../components/public/CheckoutPolicy';
 import PublicShare from '../components/PublicShare';
 import PublicPageFoundation from '../components/public/PublicPageFoundation';
@@ -294,7 +295,7 @@ const websiteSchema = WEBSITE;
 const serviceSchema = {
   "@context": "https://schema.org",
   "@type": "Service",
-  "@id": "https://wecare.digital/#service",
+  "@id": "https://wecare.digital/hilos/#service-catalog",
   // `name` was missing. It is a required property on Service, and without it the
   // entity describes a serviceType with nothing to call it - a validator reports it and
   // Google has no label to attach.
@@ -1034,6 +1035,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
           <ErrorBoundary fallback={ null }><PublicShare managedMotion={ router.pathname === '/' } /></ErrorBoundary>
         </div>
         <Footer managedMotion={ router.pathname === '/' } />
+        <ErrorBoundary fallback={ null }><ConsentBanner /></ErrorBoundary>
         {/* WhatsApp contact + page translation. This comment used to read "translation +
             read-aloud, public pages only, and deliberately not on the authenticated
             dashboard" and both halves are now wrong, which is why it is rewritten rather

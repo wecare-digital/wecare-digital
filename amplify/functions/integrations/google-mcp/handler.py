@@ -2,6 +2,7 @@
 import gm_common as c
 import gm_mcp as mcp
 import gm_oauth as oauth
+import gm_wif as wif
 
 PREFIX = "/integrations/google"
 
@@ -47,6 +48,8 @@ def _route(event):
 
 def lambda_handler(event, context):
     try:
+        if wif.is_selftest_event(event):  # direct IAM invoke only; never an API Gateway event
+            return wif.run()
         return _dispatch(event)
     except Exception as e:  # noqa: BLE001
         c.log_event("unhandled_error", error=type(e).__name__)

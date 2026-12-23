@@ -579,3 +579,112 @@ def test_deployer_exception_cannot_open_sealed_tokens_directly():
     st = {x["Sid"]: x for x in tpl["Resources"]["Key"]["Properties"]["KeyPolicy"]["Statement"]}["DeployerTableCreationViaDynamoDbOnly"]
     assert "kms:ViaService" in st["Condition"]["StringEquals"]            # unmatched by any direct kms:Decrypt call
     assert "kms:Encrypt" not in st["Action"] and "kms:ReEncrypt*" not in st["Action"]
+
+
+# ---- internal WIF self-test (direct invoke only) ---------------------------------------------
+import gm_wif  # noqa: E402
+import handler  # noqa: E402
+
+WIF_ENV = {"GOOGLE_WIF_AUDIENCE": "//iam.googleapis.com/projects/1/locations/global/workloadIdentityPools/p/providers/aws-lambda",
+           "GOOGLE_WIF_SERVICE_ACCOUNT": "svc@proj-x.iam.gserviceaccount.com", "AWS_REGION": "us-east-1"}
+
+
+class _Sts:
+    def get_caller_identity(self):
+        return {"Account": "123456789012", "Arn": "arn:aws:sts::123456789012:assumed-role/wecare-google-mcp-role/wecare-google-mcp"}
+
+
+class _Creds:
+    access_key, secret_key, token = "AKIAFAKE", "fakesecret", "faketoken"
+
+    def get_frozen_credentials(self):
+        return self
+
+
+def _wif_net(monkeypatch, sts=(200, {"access_token": "FED-SECRET"}), imp=(200, {"accessToken": "SA-SECRET"}),
+             su=(200, {"services": [{"config": {"name": "bigquery.googleapis.com"}}]}),
+             bq=(200, {"datasets": [{"datasetReference": {"datasetId": "ds1"}}]})):
+    calls = []
+
+    def fake(method, url, headers=None, body=None, timeout=10):
+        calls.append((method, url, dict(headers or {})))
+        table = {"sts.googleapis.com": sts, "iamcredentials.googleapis.com": imp,
+                 "serviceusage.googleapis.com": su, "bigquery.googleapis.com": bq}
+        status, payload = table[url.split("/")[2]]
+        return status, json.dumps(payload).encode()
+    monkeypatch.setattr(gm_common, "http_request", fake)
+    return calls
+
+
+def _run(**kw):
+    return gm_wif.run(env=WIF_ENV, credentials_fn=lambda: _Creds(), sts_client=_Sts())
+
+
+def test_wif_selftest_event_shape_is_strict():
+    assert gm_wif.is_selftest_event({"action": "wif-selftest"})
+    assert not gm_wif.is_selftest_event({"action": "other"})
+    assert not gm_wif.is_selftest_event({})
+    assert not gm_wif.is_selftest_event(None)
+    for k in ("requestContext", "routeKey", "rawPath", "headers", "httpMethod", "version", "body"):
+        assert not gm_wif.is_selftest_event({"action": "wif-selftest", k: {}}), k
+
+
+def test_wif_selftest_unreachable_from_api_gateway(table, monkeypatch):
+    called = []
+    monkeypatch.setattr(gm_wif, "run", lambda *a, **k: called.append(1) or {})
+    ev = {"action": "wif-selftest", "routeKey": "POST /integrations/google/mcp", "rawPath": "/integrations/google/mcp",
+          "headers": {}, "requestContext": {"http": {"method": "POST"}}, "body": '{"action":"wif-selftest"}'}
+    assert handler.lambda_handler(ev, None)["statusCode"] == 401
+    assert handler.lambda_handler({"routeKey": "$default", "rawPath": "/x", "headers": {},
+                                   "requestContext": {"http": {"method": "GET"}}, "body": "wif-selftest"}, None)["statusCode"] == 404
+    assert not called
+
+
+def test_wif_selftest_direct_invoke_runs(monkeypatch):
+    monkeypatch.setattr(gm_wif, "run", lambda *a, **k: {"selftest": "wif-selftest", "ok": True})
+    assert handler.lambda_handler({"action": "wif-selftest"}, None) == {"selftest": "wif-selftest", "ok": True}
+
+
+def test_wif_selftest_success_report_is_read_only_and_secret_free(monkeypatch):
+    calls = _wif_net(monkeypatch)
+    r = _run()
+    assert r["ok"] is True
+    assert r["steps"]["aws_identity"]["role"] == "wecare-google-mcp-role"
+    assert r["steps"]["sts_exchange"] == {"http": 200, "federated_token": True}
+    assert r["steps"]["generate_access_token"]["scope"].endswith("cloud-platform.read-only")
+    assert r["steps"]["serviceusage_list_enabled"]["enabled"] == ["bigquery.googleapis.com"]
+    assert r["steps"]["bigquery_list_datasets"]["datasets"] == ["ds1"]
+    text = json.dumps(r)
+    for secret in ("FED-SECRET", "SA-SECRET", "fakesecret", "faketoken", "AKIAFAKE"):
+        assert secret not in text
+    # only token exchange POSTs plus GETs; the project comes from the service-account email
+    assert [m for m, _, _ in calls] == ["POST", "POST", "GET", "GET"]
+    assert all("/projects/proj-x/" in u for m, u, _ in calls if m == "GET")
+    assert calls[2][2]["Authorization"] == "Bearer SA-SECRET"
+
+
+def test_wif_selftest_sts_rejection_stops_and_reports(monkeypatch):
+    calls = _wif_net(monkeypatch, sts=(400, {"error": "unauthorized_client",
+                                            "error_description": "The given credential is rejected by the attribute condition."}))
+    r = _run()
+    assert r["ok"] is False
+    assert r["steps"]["sts_exchange"]["http"] == 400 and r["steps"]["sts_exchange"]["status"] == "unauthorized_client"
+    assert "generate_access_token" not in r["steps"] and len(calls) == 1
+
+
+def test_wif_selftest_impersonation_denied_and_api_403_are_reported(monkeypatch):
+    _wif_net(monkeypatch, imp=(403, {"error": {"status": "PERMISSION_DENIED", "message": "denied"}}))
+    r = _run()
+    assert r["ok"] is False and r["steps"]["generate_access_token"]["status"] == "PERMISSION_DENIED"
+    _wif_net(monkeypatch, su=(403, {"error": {"status": "PERMISSION_DENIED", "message": "no list"}}))
+    r = _run()
+    assert r["ok"] is True and r["steps"]["serviceusage_list_enabled"]["http"] == 403
+    assert r["steps"]["bigquery_list_datasets"]["dataset_count"] == 1
+
+
+def test_wif_selftest_never_raises(monkeypatch):
+    def boom(*a, **k):
+        raise OSError("network down with detail")
+    monkeypatch.setattr(gm_common, "http_request", boom)
+    r = _run()
+    assert r["ok"] is False and r["error"] == "OSError" and "detail" not in json.dumps(r)

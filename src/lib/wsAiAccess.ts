@@ -73,9 +73,13 @@ export interface AiTool {
   provider?: string; version?: string; readOnly?: boolean; timeoutSeconds?: number; ratePerMinute?: number; costClass?: string;
   idempotencyRequired?: boolean; sensitivity?: string; audited?: boolean;
 }
+/** The decision API answers 401 `step_up_required` when the sign-in is too old (default 15 minutes). */
+export function isStepUpRequired(error: string | undefined): boolean { return error === 'step_up_required'; }
 export interface ApprovalRow {
   id: string; status: string; requester: string; tool: string; risk: string; resources: string[]; createdAt: number; expiresAt: number;
   approver?: string; mine: boolean; canDecide: boolean;
+  /** Redacted canonical rendering of the requested arguments, capped by the API. Plain text: render as text only. */
+  argsView?: string;
 }
 
 /** Turn text-field values into typed arguments. Empty optional fields are omitted. Returns errors instead of guessing. */
