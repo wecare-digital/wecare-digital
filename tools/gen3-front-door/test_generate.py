@@ -156,10 +156,11 @@ class FrontDoor(unittest.TestCase):
         self.assertEqual(api_cfg["CustomHeadersConfig"], site_pol["CustomHeadersConfig"])
         cfg = RES["Distribution"]["Properties"]["DistributionConfig"]
         by_path = {b["PathPattern"]: b for b in cfg["CacheBehaviors"]}
-        for path in ("/api/*", "/r/*", "/auth/state", "/auth/step"):
+        for path in ("/api/*", "/r/*", "/auth/state", "/auth/step", "/get/*"):
             self.assertEqual(by_path[path]["ResponseHeadersPolicyId"], {"Ref": "ApiSecurityHeaders"}, path)
+            fn_name = "GetResponseFunction" if path == "/get/*" else "ApiResponseFunction"
             for status in (200, 404, 500):
-                out = run_js(code("ApiResponseFunction"), response("/x", status))["headers"]
+                out = run_js(code(fn_name), response("/x", status))["headers"]
                 self.assertNotIn("content-security-policy", out)  # the policy sets it, never a second one
         # origin CSP is overridden by the policy: Override True; a function-less response keeps other headers
         out = run_js(code("ApiResponseFunction"), response("/x", 200))["headers"]
@@ -168,8 +169,10 @@ class FrontDoor(unittest.TestCase):
         # site behaviours keep the function-set CSP (path variants) and the policy without CSP
         self.assertEqual(by_path["/_next/static/*"]["ResponseHeadersPolicyId"], {"Ref": "SecurityHeaders"})
         self.assertEqual(cfg["DefaultCacheBehavior"]["ResponseHeadersPolicyId"], {"Ref": "SecurityHeaders"})
-        self.assertEqual(by_path["/get/*"]["ResponseHeadersPolicyId"], {"Ref": "SecurityHeaders"})
-        self.assertIn("content-security-policy", run_js(code("GetResponseFunction"), response("/o/a.png", 200))["headers"])
+        # /get/* serves the default CSP (no path variants), so it uses the policy too: origin 4xx/5xx carry it, one copy only
+        self.assertEqual(by_path["/get/*"]["ResponseHeadersPolicyId"], {"Ref": "ApiSecurityHeaders"})
+        self.assertNotIn("content-security-policy", run_js(code("GetResponseFunction"), response("/o/a.png", 200))["headers"])
+        self.assertIn("cache-control", run_js(code("GetResponseFunction"), response("/o/a.png", 200))["headers"])
     def test_slash_redirect_and_retired_dastavez_paths(self):
         fn = code("SiteRequestFunction")
         r = run_js(fn, request("/shop", {"a": {"value": "1"}, "b": {"value": "2"}}))

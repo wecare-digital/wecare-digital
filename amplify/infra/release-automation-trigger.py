@@ -63,6 +63,11 @@ def recent_builds():
     if any(i not in records for i in ids):
         raise RuntimeError("incomplete release build history; refusing automatic launch")
     return [records[i] for i in ids]
+def skipped(build):
+    """A release build that ended SUCCEEDED without releasing: its SHA was no longer the newest Gen 3 deployment
+    (log line RELEASE_SKIPPED_SUPERSEDED). It is neither a release nor proof that the failure circuit may close."""
+    return any(v.get("name") == "RELEASE_OUTCOME" and v.get("value") == "skipped"
+               for v in build.get("exportedEnvironmentVariables") or [])
 def circuit_open(builds, why):
     """Three newest release builds finished without success: stop every automatic start.
 
@@ -70,7 +75,7 @@ def circuit_open(builds, why):
     started by the owner, closes it."""
     # A running build (for example a manual recovery) cannot close an open circuit;
     # only a build that actually SUCCEEDED does.
-    finished = [b for b in builds if b["buildStatus"] != "IN_PROGRESS"]
+    finished = [b for b in builds if b["buildStatus"] != "IN_PROGRESS" and not skipped(b)]
     if len(finished) < 3 or any(b["buildStatus"] == "SUCCEEDED" for b in finished[:3]):
         return False
     if budget(f"circuit-{finished[0]['id'].split(':')[-1]}", "alert", "", limit=1):
@@ -225,7 +230,7 @@ def latest_successful_job():
         return {}
     return {"deploymentId": deployment_id, "commitId": commit, "endTime": newest.get("EndedAt") or newest["CreatedAt"]}
 def current_build(build, commit, job_end):
-    if build["buildStatus"] != "SUCCEEDED":
+    if build["buildStatus"] != "SUCCEEDED" or skipped(build):
         return False
     env = {v["name"]: v["value"] for v in build.get("environment", {}).get("environmentVariables", [])}
     started = build.get("startTime")
@@ -259,7 +264,7 @@ def reconcile(label="reconcile"):
     # Budget per unresolved failure, not per deployment: keyed by the last successful
     # build (the incident epoch) and the failed phase of the newest failed build, so a
     # new job, SHA or day does not reset it. A successful build starts a new incident.
-    last_ok = next((b["id"].split(":")[-1] for b in builds if b["buildStatus"] == "SUCCEEDED"), "none")
+    last_ok = next((b["id"].split(":")[-1] for b in builds if b["buildStatus"] == "SUCCEEDED" and not skipped(b)), "none")
     failed = next((b for b in builds if b["buildStatus"] not in ("SUCCEEDED", "IN_PROGRESS")), None)
     phase = next((p.get("phaseType") for p in reversed((failed or {}).get("phases", []))
                   if p.get("phaseStatus") not in (None, "SUCCEEDED")), "none") if failed else "unreleased"

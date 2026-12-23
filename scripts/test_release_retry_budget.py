@@ -345,12 +345,46 @@ class RetryTests(unittest.TestCase):
         self.assertIn('if [ "$live" != "$commit" ]; then', spec)
         self.assertIn("r.newest_gen3_deployment(", spec)  # Gen 3 gate on the exact SHA
         self.assertNotIn("aws amplify list-jobs", spec)
-        self.assertIn("RELEASE_SUPERSEDED", spec)
+        self.assertIn("RELEASE_SKIPPED_SUPERSEDED", spec)
+        self.assertNotIn("RELEASE_SUPERSEDED", spec)  # the old failing marker is gone
         self.assertNotIn("commit=$(aws amplify", spec)  # the commit never comes from "the newest job"
         self.assertNotIn("for round", spec)
-        for marker in ("RELEASE_SHA_REQUIRED", "RELEASE_SUPERSEDED", 'test "$(git -C "$dir" rev-parse HEAD)" = "$commit"'):
+        for marker in ("RELEASE_SHA_REQUIRED", "RELEASE_SKIPPED_SUPERSEDED", 'test "$(git -C "$dir" rev-parse HEAD)" = "$commit"'):
             self.assertLess(spec.index(marker), spec.index("scripts/auto_release.py"))
 
+    def test_superseded_release_is_skipped_not_failed(self):
+        """A superseded SHA ends SUCCEEDED with one log line and publishes nothing; real failures still exit non-zero."""
+        template = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
+        spec = template["Resources"]["ReleaseProject"]["Properties"]["Source"]["BuildSpec"]
+        self.assertIn("exported-variables:\n    - RELEASE_OUTCOME", spec)
+        self.assertIn('echo "RELEASE_SKIPPED_SUPERSEDED $commit newer=$live"', spec)
+        skip = spec[spec.index('elif [ "$live" != "$commit" ]; then'):spec.index("\n        else\n")]
+        self.assertNotIn("exit", skip)  # skip path falls through to a SUCCEEDED build
+        self.assertNotIn("auto_release.py", skip)
+        self.assertIn("export RELEASE_OUTCOME=skipped", skip)
+        # an unreadable/absent live deployment is not "superseded": it stays a failure
+        self.assertIn("RELEASE_NO_LIVE_DEPLOYMENT", spec)
+        self.assertIn("exit 1", spec[spec.index("RELEASE_NO_LIVE_DEPLOYMENT"):spec.index("elif")])
+        self.assertEqual(spec.count("scripts/auto_release.py"), 1)  # the only publication sits in the matching branch
+        self.assertGreater(spec.index("scripts/auto_release.py"), spec.index("RELEASE_SKIPPED_SUPERSEDED"))
+        self.assertNotIn("RELEASE_SKIPPED", spec[spec.index("scripts/auto_release.py"):])
+    def test_skipped_build_never_counts_as_release_or_closes_circuit(self):
+        skip_env = {"environment": {"environmentVariables": [
+            {"name": "RELEASE_SHA", "value": COMMIT}, {"name": "RELEASE_CONTRACT", "value": "exact-sha-v1"}]},
+            "exportedEnvironmentVariables": [{"name": "RELEASE_OUTCOME", "value": "skipped"}]}
+        # a skipped SUCCEEDED build is not coverage even for its own SHA: the newest SHA is released by its own start
+        self._reconcile([dict(skip_env, id="p:s", buildStatus="SUCCEEDED", startTime="2026-01-01T02:30:00")])
+        self.assertEqual(len(self.aws.started), 1)
+        # it does not close a circuit opened by real failures
+        self.aws.started.clear()
+        self.aws.builds = [dict(skip_env, id="p:s", buildStatus="SUCCEEDED")] + [{"id": f"p:{i}", "buildStatus": "FAILED"} for i in range(3)]
+        self.trigger.handler({"source": "schedule"}, None)
+        self.assertEqual(self.aws.started, [])
+        self.assertEqual(len(self.aws.alerts), 1)
+        # a released build is not skipped
+        self.assertFalse(self.trigger.skipped({"id": "p:r", "buildStatus": "SUCCEEDED", "exportedEnvironmentVariables": [
+            {"name": "RELEASE_OUTCOME", "value": "released"}]}))
+        self.assertFalse(self.trigger.skipped({"id": "p:old", "buildStatus": "SUCCEEDED"}))
     def test_every_start_carries_exact_sha(self):
         self.trigger.handler({"source": "schedule"}, None)
         env = {e["name"]: e["value"] for e in self.aws.started[0]["environmentVariablesOverride"]}

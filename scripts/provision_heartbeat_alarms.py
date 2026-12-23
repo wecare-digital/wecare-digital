@@ -63,7 +63,7 @@ DROPPED_RULES = frozenset({
     "wecare-cloudwatch-retention-enfor-RetentionSchedule-YEVmKhxd3lSl",
 })
 DROPPED_SCHEDULES = frozenset({("default", "wecare-seo-freshness-daily"),
-                               ("wecare-cloud-qa", "wecare-cloud-qa-daily")})
+                               ("wecare-cloud-qa", "wecare-cloud-qa-weekly")})
 # group, schedule name, job, expression, interval, target note. Scheduler metrics are per group only,
 # so each monitored group must contain exactly one schedule (--verify checks this).
 SCHEDULER_JOBS: tuple = ()
