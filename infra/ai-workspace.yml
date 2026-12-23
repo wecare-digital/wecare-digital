@@ -14,7 +14,7 @@ Metadata:
       - GetSecretValue only on wecare/ai/openai-*, wecare/ai/anthropic-* and wecare/ai/gemini-*; DescribeSecret on the same three
       - Item access limited by dynamodb:LeadingKeys to aiappr#/aiidem# (AgentApprovals), aiws# (AIInteractions) and aiws: (RateLimit)
       - AgentApprovals and AuditLogs Scans are limited to named attributes by dynamodb:Attributes. The AIInteractions Scan and the userId-updatedAt-index Query are limited to the ten attributes the code projects (id, kind, userId, title, messages, msgCount, updatedAt, status, model, costMicroUsd)
-      - SystemConfig is read-only and only ai.* keys
+      - SystemConfig is read-only and only ai.* keys, except one write grant limited to the single key ai.providerProbes (live probe evidence)
       - Bedrock is bedrock:InvokeModel and bedrock:InvokeModelWithResponseStream only. Lambda invoke is limited to wecare-ai-workspace and its aliases. No S3, SES or account-wide grant
       - Query is allowed only on the three named secondary indexes (owner-created, see the deploy runbook); without them the code falls back to the bounded Scans above
 Resources:
@@ -63,6 +63,13 @@ Resources:
                 Condition:
                   ForAllValues:StringLike:
                     dynamodb:LeadingKeys: ['ai.*']
+              - Sid: WriteProviderProbesOnly
+                Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+                Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-SystemConfigTable'
+                Condition:
+                  ForAllValues:StringEquals:
+                    dynamodb:LeadingKeys: ['ai.providerProbes']
               - Sid: ApprovalRecordsAndIdempotency
                 Effect: Allow
                 Action: [dynamodb:PutItem, dynamodb:GetItem, dynamodb:UpdateItem]
@@ -81,7 +88,7 @@ Resources:
                     dynamodb:Select: SPECIFIC_ATTRIBUTES
               - Sid: RateCounters
                 Effect: Allow
-                Action: dynamodb:UpdateItem
+                Action: [dynamodb:UpdateItem, dynamodb:GetItem]
                 Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-RateLimitTable'
                 Condition:
                   ForAllValues:StringLike:
@@ -130,7 +137,7 @@ Resources:
                 Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AuditLogsTable/index/userId-timestamp-index'
                 Condition:
                   ForAllValues:StringEquals:
-                    dynamodb:Attributes: [timestamp, details, resourceId, resourceType, userId, id]
+                    dynamodb:Attributes: [timestamp, action, details, resourceId, resourceType, userId, id]
                   StringEqualsIfExists:
                     dynamodb:Select: SPECIFIC_ATTRIBUTES
               - Sid: ApprovalIndexQuery
