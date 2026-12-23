@@ -115,11 +115,11 @@ customHeaders:
       # visible cause in the file that appeared to configure it.
       - key: Permissions-Policy
         value: "camera=(), microphone=(self), geolocation=()"
-      # Kept at the live value. NOT broadened to includeSubDomains: that would force
-      # HTTPS on every subdomain, which is a separate decision with its own blast
-      # radius, and this change is not the place to make it.
+      # includeSubDomains since 22 Dec 2026 (owner approved). Every hostname in the zone was
+      # checked first: wecare.digital, gen3 and mta-sts serve HTTPS; sip has no web server;
+      # the rest are verification CNAMEs. No preload.
       - key: Strict-Transport-Security
-        value: max-age=31536000
+        value: max-age=31536000; includeSubDomains
 
       # ── Content-Security-Policy: ENFORCED full policy, plus a stricter Report-Only ──
       #
@@ -128,9 +128,13 @@ customHeaders:
       # by injecting it as an enforcing header on /, /shop/, /hilos/, /orders/, /contact/,
       # /blog/, a /post/ article, /atmos/nano-climate/ and /cart/: zero securitypolicyviolation
       # events, and the Razorpay checkout.js + modal open produced none either.
-      # script-src still needs 'unsafe-inline' and 'unsafe-eval' because the export is static
-      # (no per-request nonce) so this is not XSS protection; it limits which ORIGINS can load
-      # script, frame, connect, image and font resources.
+      # script-src still needs 'unsafe-inline' because the export is static (no per-request
+      # nonce), so this limits which ORIGINS can load script, frame, connect, image and font
+      # resources. 'unsafe-eval' was removed on 22 Dec 2026 after a browser pass (Chromium and
+      # WebKit, live site with the stricter policy injected as enforcing): 13 pages incl.
+      # /checkout/ with the Razorpay modal open, /atmos/mattercount/, /atmos/nano-climate/,
+      # /nano-climate-globe.html and /contact/ (Maps), with analytics consent granted (GTM,
+      # gtag, Google Ads, Meta Pixel) produced zero eval violations.
       # KNOWN CONSEQUENCE: Meta Pixel's own endpoints (fh-118116076e9a4c2a96a99fbb70bea2a0.ecs.
       # us-west-2.on.aws, vwdb33u4tj1q.cloud.run) are NOT allowed (see the third pass below), so
       # enforcement blocks those beacons in browsers where the Pixel runs. Add them when the
@@ -140,13 +144,12 @@ customHeaders:
       # (/g/collect, /ccm/collect, /rmkt), stats.g.doubleclick.net, ad.doubleclick.net,
       # googleads.g.doubleclick.net and www.google.co.in (ga-audiences) refused, so each is in the
       # directive that refused it. Regional google.<tld> beyond .co.in is not covered.
-      # Cross-Origin-Opener-Policy and HSTS includeSubDomains are deliberately NOT added here:
-      # see the PR description (popup flows unverified; subdomain HTTPS unverified).
+      # Cross-Origin-Opener-Policy is deliberately NOT added here (popup flows unverified).
       #
       - key: Content-Security-Policy
         value: >-
           default-src 'self';
-          script-src 'self' 'unsafe-inline' 'unsafe-eval'
+          script-src 'self' 'unsafe-inline'
           https://checkout.razorpay.com https://api.razorpay.com
           https://*.plivo.com https://www.googletagmanager.com
           https://connect.facebook.net https://bzrcdn.openai.com
@@ -445,11 +448,11 @@ customHeaders:
       - key: Permissions-Policy
         value: "camera=(), microphone=(self), geolocation=()"
       - key: Strict-Transport-Security
-        value: max-age=31536000
+        value: max-age=31536000; includeSubDomains
       - key: Content-Security-Policy
         value: >-
           default-src 'self';
-          script-src 'self' 'unsafe-inline' 'unsafe-eval'
+          script-src 'self' 'unsafe-inline'
           https://checkout.razorpay.com https://api.razorpay.com
           https://*.plivo.com https://www.googletagmanager.com
           https://connect.facebook.net https://bzrcdn.openai.com
@@ -503,11 +506,11 @@ customHeaders:
       - key: Permissions-Policy
         value: "camera=(), microphone=(self), geolocation=()"
       - key: Strict-Transport-Security
-        value: max-age=31536000
+        value: max-age=31536000; includeSubDomains
       - key: Content-Security-Policy
         value: >-
           default-src 'self';
-          script-src 'self' 'unsafe-inline' 'unsafe-eval'
+          script-src 'self' 'unsafe-inline'
           https://checkout.razorpay.com https://api.razorpay.com
           https://*.plivo.com https://www.googletagmanager.com
           https://connect.facebook.net https://bzrcdn.openai.com
@@ -606,7 +609,7 @@ customHeaders:
       - key: Permissions-Policy
         value: "camera=(), microphone=(self), geolocation=()"
       - key: Strict-Transport-Security
-        value: max-age=31536000
+        value: max-age=31536000; includeSubDomains
       - key: Content-Security-Policy
         value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
   - pattern: "/fonts/MaterialSymbolsRounded-v392-95258bc5.woff2"
@@ -622,7 +625,7 @@ customHeaders:
       - key: Permissions-Policy
         value: "camera=(), microphone=(self), geolocation=()"
       - key: Strict-Transport-Security
-        value: max-age=31536000
+        value: max-age=31536000; includeSubDomains
       - key: Content-Security-Policy
         value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
   # Only versioned static libraries. Change the directory version when replacing files.
@@ -647,7 +650,7 @@ customHeaders:
       - key: Permissions-Policy
         value: "camera=(), microphone=(self), geolocation=()"
       - key: Strict-Transport-Security
-        value: max-age=31536000
+        value: max-age=31536000; includeSubDomains
       - key: Content-Security-Policy
         value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
 
@@ -666,7 +669,7 @@ customHeaders:
       - key: Permissions-Policy
         value: "camera=(), microphone=(self), geolocation=()"
       - key: Strict-Transport-Security
-        value: max-age=31536000
+        value: max-age=31536000; includeSubDomains
       - key: Content-Security-Policy
         value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
 

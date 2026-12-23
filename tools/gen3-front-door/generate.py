@@ -89,12 +89,13 @@ def variant(rs: list[dict], pattern: str) -> dict[str, str]:
 def rhp(name: str, comment: str, h: dict[str, str]) -> dict:
     """Response headers policy with every header that fits in CloudFront's limits.
 
-    HSTS is `max-age=N` only, so no includeSubDomains or preload. CloudFront refuses a Content-Security-Policy
+    HSTS is `max-age=N` with optional `; includeSubDomains`; never preload. CloudFront refuses a Content-Security-Policy
     over 1783 bytes (service quota L-E9944CCE) and the live CSP is 1846, so the two CSP headers are set by the
     CloudFront Functions below (CSP_PRELUDE) until that quota is raised; then SecurityHeaders can carry the
     default CSP and the functions only the path variants.
     """
-    hsts = int(re.fullmatch(r"max-age=(\d+)", h["Strict-Transport-Security"]).group(1))
+    m = re.fullmatch(r"max-age=(\d+)(; includeSubDomains)?", h["Strict-Transport-Security"])
+    hsts, subdomains = int(m.group(1)), bool(m.group(2))
     return {
         "Type": "AWS::CloudFront::ResponseHeadersPolicy",
         "Properties": {"ResponseHeadersPolicyConfig": {
@@ -103,7 +104,7 @@ def rhp(name: str, comment: str, h: dict[str, str]) -> dict:
                 "ContentTypeOptions": {"Override": True},
                 "FrameOptions": {"FrameOption": h["X-Frame-Options"], "Override": True},
                 "ReferrerPolicy": {"ReferrerPolicy": h["Referrer-Policy"], "Override": True},
-                "StrictTransportSecurity": {"AccessControlMaxAgeSec": hsts, "IncludeSubdomains": False,
+                "StrictTransportSecurity": {"AccessControlMaxAgeSec": hsts, "IncludeSubdomains": subdomains,
                                             "Preload": False, "Override": True},
             },
             "CustomHeadersConfig": {"Items": [
@@ -123,7 +124,9 @@ function cspFor(uri) {
   for (var i = 0; i < CSP_VARIANTS.length; i++) { if (new RegExp(CSP_VARIANTS[i][0]).test(uri)) { return CSP_BY_NAME[CSP_VARIANTS[i][1]]; } }
   return CSP;
 }
-function setSecurity(headers, uri) {
+// Only the production host may be indexed; gen3.wecare.digital and any *.cloudfront.net name are copies.
+function setSecurity(headers, uri, host) {
+  if (host !== 'wecare.digital') { headers['x-robots-tag'] = { value: 'noindex, nofollow' }; }
   headers['content-security-policy'] = { value: cspFor(uri) };
   headers['content-security-policy-report-only'] = { value: CSP_RO };
   for (var k in PLAIN) { headers[k] = { value: PLAIN[k] }; }
@@ -141,18 +144,19 @@ function qs(request) {
   }
   return parts.length ? '?' + parts.join('&') : '';
 }
-function redirect(location, json, uri) {
+function redirect(location, json, uri, host) {
   var h = { location: { value: location } };
-  setSecurity(h, uri);
+  setSecurity(h, uri, host);
   if (json) { h['content-type'] = { value: 'application/json' }; }
   return { statusCode: 301, statusDescription: 'Moved Permanently', headers: h };
 }
 function handler(event) {
   var request = event.request;
   var uri = request.uri;
-  if (REDIRECTS[uri]) { return redirect(REDIRECTS[uri] + qs(request), false, uri); }
+  var host = request.headers.host ? request.headers.host.value : '';
+  if (REDIRECTS[uri]) { return redirect(REDIRECTS[uri] + qs(request), false, uri, host); }
   if (uri.charAt(uri.length - 1) !== '/' && uri.substring(uri.lastIndexOf('/') + 1).indexOf('.') === -1) {
-    return redirect(uri + '/' + qs(request), uri === '%(json)s', uri);
+    return redirect(uri + '/' + qs(request), uri === '%(json)s', uri, host);
   }
   return request;
 }
@@ -190,7 +194,7 @@ STRIP_FUNCTION = r"""function handler(event) {
 RESPONSE_FUNCTION = r"""var RULES = %(rules)s;
 function handler(event) {
   var response = event.response;
-  setSecurity(response.headers, event.request.uri);
+  setSecurity(response.headers, event.request.uri, event.request.headers.host ? event.request.headers.host.value : '');
   if (response.statusCode !== 200) { return response; }
   var uri = event.request.uri;
   var value = null;

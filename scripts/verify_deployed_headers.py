@@ -142,7 +142,7 @@ REQUIRED_PERMISSIONS = {
 OTHER_REQUIRED = {
     "x-content-type-options": "nosniff",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "strict-transport-security": "max-age=31536000",
+    "strict-transport-security": "max-age=31536000; includeSubDomains",
 }
 # The enforced CSP is a full policy (promoted from report-only after a browser pass). The floor
 # is a set of exact directive values that must stay at least as strict as the old three
