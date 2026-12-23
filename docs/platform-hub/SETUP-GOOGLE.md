@@ -3,36 +3,22 @@
 Project `wecaredigitalbw` (number `756034744787`), AWS account `775261844268`. Run as a project owner.
 
 ## 1. Workload Identity Federation for the hub Lambda
-
+Pool `wecare-platform-pool` and service account `wecare-google-mcp@wecaredigitalbw.iam.gserviceaccount.com` already exist.
+Provider `aws-prod` accepts only `arn:aws:sts::775261844268:assumed-role/wecare-google-mcp-role/*`.
 ```bash
-P=wecaredigitalbw; N=756034744787; ROLE=wecare-google-mcp-role
-gcloud services enable iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com tagmanager.googleapis.com --project $P
-
-gcloud iam workload-identity-pools create aws-prod --project $P --location=global --display-name="AWS prod"
-gcloud iam workload-identity-pools providers create-aws aws --project $P --location=global \
-  --workload-identity-pool=aws-prod --account-id=775261844268 \
-  --attribute-mapping="google.subject=assertion.arn,attribute.aws_role=assertion.arn.extract('assumed-role/{role}/')" \
-  --attribute-condition="attribute.aws_role=='$ROLE'"
-
-# Read-only service account for the hub
-gcloud iam service-accounts create wecare-hub --project $P --display-name="WECARE platform hub (read-only)"
-gcloud iam service-accounts add-iam-policy-binding wecare-hub@$P.iam.gserviceaccount.com --project $P \
-  --role=roles/iam.workloadIdentityUser \
-  --member="principalSet://iam.googleapis.com/projects/$N/locations/global/workloadIdentityPools/aws-prod/attribute.aws_role/$ROLE"
+scripts/setup_google_wif.sh           # dry run
+scripts/setup_google_wif.sh --apply   # idempotent: provider, exact-role condition, impersonation binding
 ```
-
-Lambda environment (no secrets):
-
+Lambda environment (no secrets; set by `scripts/provision_google_mcp.py`):
 ```
-GOOGLE_WIF_AUDIENCE=//iam.googleapis.com/projects/756034744787/locations/global/workloadIdentityPools/aws-prod/providers/aws
-GOOGLE_WIF_SERVICE_ACCOUNT=wecare-hub@wecaredigitalbw.iam.gserviceaccount.com
+GOOGLE_WIF_AUDIENCE=//iam.googleapis.com/projects/756034744787/locations/global/workloadIdentityPools/wecare-platform-pool/providers/aws-prod
+GOOGLE_WIF_SERVICE_ACCOUNT=wecare-google-mcp@wecaredigitalbw.iam.gserviceaccount.com
 GTM_ACCOUNT_ID=6372080304
 ```
-
 ## 2. Give the service account Tag Manager access (UI, GTM has no gcloud role)
 
 tagmanager.google.com > Admin > Account `WECARE.DIGITAL` > User management > add
-`wecare-hub@wecaredigitalbw.iam.gserviceaccount.com` as **User**, then per container
+`wecare-google-mcp@wecaredigitalbw.iam.gserviceaccount.com` as **User**, then per container
 (`GTM-TXZ8JT78` web, `GTM-NPR6TB98` server) set **Read**. Raise to Edit/Publish only when you turn on
 `PLATFORM_HUB_WRITES`, and lower it again afterwards. A write attempted with Read permission gets 403.
 
