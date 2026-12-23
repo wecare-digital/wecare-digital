@@ -86,6 +86,8 @@ class FakeAWS:
 
     def publish(self, **kw):
         self.alerts.append(kw)
+    def get_parameter(self, **kw):
+        return {"Parameter": {"Value": "on"}}
 
 
 class RetryTests(unittest.TestCase):
@@ -96,11 +98,14 @@ class RetryTests(unittest.TestCase):
         botocore = types.ModuleType("botocore")
         errors = types.ModuleType("botocore.exceptions")
         errors.ClientError = FakeClientError
-        env = {"BRANCH": "test", "PROJECT": "test", "TOPIC_ARN": "test", "RETRY_TABLE": "test"}
+        env = {"BRANCH": "test", "PROJECT": "test", "TOPIC_ARN": "test", "RETRY_TABLE": "test", "RELEASE_SWITCH": "/test/switch"}
         spec = importlib.util.spec_from_file_location("trigger", SOURCE)
         self.trigger = importlib.util.module_from_spec(spec)
         with patch.dict(sys.modules, {"boto3": boto, "botocore": botocore, "botocore.exceptions": errors}), patch.dict(os.environ, env):
             spec.loader.exec_module(self.trigger)
+        # The release train and the post-promote smoke are covered by test_release_train.py.
+        self.trigger.train = lambda **kw: None
+        self.trigger.gate_frontend = lambda deployment_id: True
 
     def test_gen3_failed_delivery_retries_then_deduplicates(self):
         import datetime
