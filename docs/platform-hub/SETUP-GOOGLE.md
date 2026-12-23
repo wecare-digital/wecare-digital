@@ -1,36 +1,55 @@
-# Google setup (state as of 2026-12-23)
-Project `wecaredigitalbw` (756034744787), existing pool `wecare-platform-pool`, AWS account `775261844268`.
-No pool was created and no APIs were enabled here; both existed. No service-account key was created.
+# Google setup (exact commands)
 
-## Done (applied, verifiable with the commands in OWNER-ACTIONS.md)
-| Item | Value |
-|---|---|
-| AWS provider | `wecare-platform-pool/providers/aws-lambda`. Condition: `assertion.account=='775261844268' && attribute.aws_role=='wecare-google-mcp-role'` |
-| Impersonation | `roles/iam.workloadIdentityUser` on `wecare-google-mcp@wecaredigitalbw.iam.gserviceaccount.com` for `principalSet://.../attribute.aws_role/wecare-google-mcp-role` only |
-| GitHub provider | `wecare-platform-pool/providers/github-actions`. Condition: repository id `1342943014` + `wecare-digital/wecare-digital` + environment `production` |
-| GitHub service account | `wecare-ci-check@...`: **no project roles**. May be impersonated only by that repository id |
-| GitHub environment | `production`: required reviewer, deploys only from branch `wecare.digital` |
-| GitHub variables | `GCP_WIF_PROVIDER`, `GCP_CHECK_SERVICE_ACCOUNT` (resource names, not secrets) |
-| AWS | stack `wecare-google-mcp` (CMK, table, log group, role `wecare-google-mcp-role`); secret `wecare/google/mcp-oauth` holds only `client_secret` |
-`scripts/setup_google_wif.sh` records all of the above and is idempotent (`--apply` to re-run).
+Project `wecaredigitalbw` (number `756034744787`), AWS account `775261844268`. Run as a project owner.
 
-## Two Google identities, on purpose
-* **Reads** use the owner's OAuth consent (`tagmanager.readonly` and the GA4/Search Console/Ads read scopes). The
-  owner `wecare.digital.bw@gmail.com` has Publish rights in GTM, but the token can only read.
-* **Writes** (off by default) use the WIF service account, never the owner token, with only the one scope each tool needs.
+## 1. Workload Identity Federation for the hub Lambda
+Pool `wecare-platform-pool` and service account `wecare-google-mcp@wecaredigitalbw.iam.gserviceaccount.com` already exist.
+Provider `aws-prod` accepts only `arn:aws:sts::775261844268:assumed-role/wecare-google-mcp-role/*`.
+```bash
+scripts/setup_google_wif.sh           # dry run
+scripts/setup_google_wif.sh --apply   # idempotent: provider, exact-role condition, impersonation binding
+```
+Lambda environment (no secrets; set by `scripts/provision_google_mcp.py`):
+```
+GOOGLE_WIF_AUDIENCE=//iam.googleapis.com/projects/756034744787/locations/global/workloadIdentityPools/wecare-platform-pool/providers/aws-prod
+GOOGLE_WIF_SERVICE_ACCOUNT=wecare-google-mcp@wecaredigitalbw.iam.gserviceaccount.com
+GTM_ACCOUNT_ID=6372080304
+```
+## 2. Give the service account Tag Manager access (UI, GTM has no gcloud role)
 
-## GTM permissions found (read from the Tag Manager API)
-| Identity | Account | Web 261596462 | Server 266564216 |
-|---|---|---|---|
-| `automation@` (key stored in `wecare/seo/google-oauth`) | **admin** | **publish** | read |
-| `wecare.digital.bw@gmail.com` | admin | publish | publish |
-| `manish@wecare.digital` | admin | publish | read |
-| `wecare-google-mcp@` | **not a user yet** | | |
-The stored `automation@` key can publish the live site container. Treat it as high privilege: rotate it, after this project is validated.
+tagmanager.google.com > Admin > Account `WECARE.DIGITAL` > User management > add
+`wecare-google-mcp@wecaredigitalbw.iam.gserviceaccount.com` as **User**, then per container
+(`GTM-TXZ8JT78` web, `GTM-NPR6TB98` server) set **Read**. Raise to Edit/Publish only when you turn on
+`PLATFORM_HUB_WRITES`, and lower it again afterwards. A write attempted with Read permission gets 403.
 
-## Owner actions in Google (UI only, GTM has no gcloud role)
-1. Only if you want WIF reads or writes: tagmanager.google.com > Admin > User management > add
-   `wecare-google-mcp@wecaredigitalbw.iam.gserviceaccount.com`: Account **User**, containers `GTM-TXZ8JT78` and `GTM-NPR6TB98` **Read**.
-   Raise to Edit/Publish only for the minutes a write runs.
-2. OAuth consent screen: add scope `https://www.googleapis.com/auth/tagmanager.readonly` (a sensitive scope; it needs listing even for an owner-only app in Testing).
-3. OAuth client `WECARE.DIGITAL`: authorised redirect URI `https://wecare.digital/api/integrations/google/oauth/callback` (already registered).
+## 3. Verify, then retire the stored key
+
+Deploy the Lambda, then record production-path evidence (probe against the deployed MCP). Only then:
+
+```bash
+gcloud iam service-accounts keys list --iam-account=automation@wecaredigitalbw.iam.gserviceaccount.com
+# check what else reads wecare/seo/google-oauth (SEO tooling) before disabling
+gcloud iam service-accounts keys disable KEY_ID --iam-account=automation@wecaredigitalbw.iam.gserviceaccount.com
+```
+
+Today the operator probes still use that key, via an isolated gcloud config.
+
+## 4. GitHub Actions to Google Cloud (deploy pipelines, no key)
+
+```bash
+gcloud iam workload-identity-pools create github --project $P --location=global
+gcloud iam workload-identity-pools providers create-oidc actions --project $P --location=global \
+  --workload-identity-pool=github --issuer-uri=https://token.actions.githubusercontent.com \
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref" \
+  --attribute-condition="assertion.repository=='wecare-digital/wecare-digital' && assertion.ref=='refs/heads/wecare.digital'"
+```
+
+Bind `roles/iam.workloadIdentityUser` on a dedicated deploy service account to
+`principalSet://.../workloadIdentityPools/github/attribute.repository/wecare-digital/wecare-digital`,
+and grant that account only the roles the target needs (for example `roles/run.developer` for Cloud Run).
+
+## 5. User OAuth (GA4, Search Console, Ads)
+
+Handled by `wecare-google-mcp` (owner-only, read-only). The OAuth client secret goes in
+`wecare/google/mcp-oauth` `{"client_secret": ...}`. The Tag Manager scope is **not** requested there:
+GTM goes through the service account, so the owner consent stays unchanged.

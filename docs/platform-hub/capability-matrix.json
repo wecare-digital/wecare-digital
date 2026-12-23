@@ -14,7 +14,7 @@
   "group": "Cross-platform",
   "id": "openai-ads",
   "implemented": true,
-  "last_live_evidence": 1798036045,
+  "last_live_evidence": 1798034915,
   "name": "OpenAI Ads conversion tracking (CAPI + pixel)",
   "next_step": "Create secret wecare/openai-conversions-api {api_key} from Ads Manager > Conversions; server-side purchases are not being sent until it exists.",
   "passing_probes": [
@@ -23,7 +23,7 @@
   "priority": 1,
   "reuse": "lambda_utils.openai_capi (same secret)",
   "stage": "registered",
-  "unit_tests": "pass (23 offline)"
+  "unit_tests": "none"
  },
  {
   "auth_mode": "Workload Identity Federation -> SA impersonation (prod); isolated gcloud + stored SA key (operator probe only)",
@@ -40,7 +40,7 @@
   "group": "Google",
   "id": "google-tag-manager",
   "implemented": true,
-  "last_live_evidence": 1798036045,
+  "last_live_evidence": 1798034915,
   "name": "Google Tag Manager (web + server)",
   "next_step": "Create the WIF pool/provider (docs/platform-hub/SETUP-GOOGLE.md) then retire the stored SA key.",
   "passing_probes": [
@@ -51,7 +51,7 @@
   "priority": 1,
   "reuse": "",
   "stage": "tested",
-  "unit_tests": "pass (36 offline)"
+  "unit_tests": "none"
  },
  {
   "auth_mode": "IAM Identity Center / role credentials (short-lived)",
@@ -66,7 +66,7 @@
   "group": "AWS",
   "id": "aws-core",
   "implemented": true,
-  "last_live_evidence": 1798036398,
+  "last_live_evidence": 1798034915,
   "name": "AWS Core (Lambda, API Gateway, DynamoDB, S3, CloudWatch)",
   "next_step": "Read-only is the default; deployments stay behind approval.",
   "passing_probes": [
@@ -119,7 +119,7 @@
   "group": "GitHub",
   "id": "github",
   "implemented": true,
-  "last_live_evidence": 1798036045,
+  "last_live_evidence": 1798034915,
   "name": "GitHub (repos, PRs, Actions, OIDC deploys)",
   "next_step": "Create the AWS OIDC deploy role (infra/platform-hub.yml) and a GCP WIF provider for Actions.",
   "passing_probes": [
@@ -148,7 +148,7 @@
   "group": "Google",
   "id": "google-ads",
   "implemented": false,
-  "last_live_evidence": 1798036045,
+  "last_live_evidence": 1798034915,
   "name": "Google Ads (all campaign types)",
   "next_step": "Deploy wecare-google-mcp; budget/campaign mutations need a BUDGET-risk tool and approval.",
   "passing_probes": [],
@@ -160,12 +160,11 @@
  {
   "auth_mode": "Owner OAuth via wecare-google-mcp",
   "blockers": [
-   "authentication not proven",
-   "no functional probes defined"
+   "latest probe failed: missing: wecare/google/mcp-oauth (absent)"
   ],
   "flags": {
    "authenticated": false,
-   "configured": true,
+   "configured": false,
    "operational": false,
    "registered": true,
    "tested": false
@@ -173,24 +172,23 @@
   "group": "Google",
   "id": "google-ga4",
   "implemented": false,
-  "last_live_evidence": 1798036045,
+  "last_live_evidence": 1798034915,
   "name": "Google Analytics 4",
   "next_step": "Deploy wecare-google-mcp and complete owner OAuth.",
   "passing_probes": [],
   "priority": 2,
   "reuse": "wecare-google-mcp (not deployed)",
-  "stage": "configured",
+  "stage": "registered",
   "unit_tests": "none"
  },
  {
   "auth_mode": "Owner OAuth via wecare-google-mcp",
   "blockers": [
-   "authentication not proven",
-   "no functional probes defined"
+   "latest probe failed: missing: wecare/google/mcp-oauth (absent)"
   ],
   "flags": {
    "authenticated": false,
-   "configured": true,
+   "configured": false,
    "operational": false,
    "registered": true,
    "tested": false
@@ -198,13 +196,13 @@
   "group": "Google",
   "id": "google-search-console",
   "implemented": false,
-  "last_live_evidence": 1798036045,
+  "last_live_evidence": 1798034915,
   "name": "Google Search Console",
   "next_step": "Deploy wecare-google-mcp and complete owner OAuth.",
   "passing_probes": [],
   "priority": 2,
   "reuse": "wecare-google-mcp (not deployed)",
-  "stage": "configured",
+  "stage": "registered",
   "unit_tests": "none"
  },
  {
@@ -222,7 +220,7 @@
   "group": "Razorpay",
   "id": "razorpay",
   "implemented": true,
-  "last_live_evidence": 1798036045,
+  "last_live_evidence": 1798034915,
   "name": "Razorpay payments, settlements, attribution truth",
   "next_step": "Refund wrapper intentionally not in hub: use existing razorpay_refund (FINANCIAL, approval).",
   "passing_probes": [
@@ -232,64 +230,34 @@
   "priority": 2,
   "reuse": "wecare/razorpay/api, razorpay_verify.py, razorpay_refund.py",
   "stage": "tested",
-  "unit_tests": "pass (8 offline)"
+  "unit_tests": "none"
  },
  {
-  "auth_mode": "none (public HTTP, allowlisted host)",
+  "auth_mode": "System-user token from Secrets Manager",
   "blockers": [
-   "proven from an operator machine only; deployed hub (production path) not yet probed"
+   "no live evidence recorded"
   ],
   "flags": {
-   "authenticated": true,
-   "configured": true,
+   "authenticated": false,
+   "configured": false,
    "operational": false,
    "registered": true,
-   "tested": true
-  },
-  "group": "SEO",
-  "id": "schema-seo",
-  "implemented": true,
-  "last_live_evidence": 1798036045,
-  "name": "Schema.org / JSON-LD audit",
-  "next_step": "Mounted in the owner MCP as schema_audit_url. Sitemap/canonical/indexing audit and JSON-LD generation not built.",
-  "passing_probes": [
-   "audit_home",
-   "no_schema_errors_home"
-  ],
-  "priority": 2,
-  "reuse": "",
-  "stage": "tested",
-  "unit_tests": "pass (10 offline)"
- },
- {
-  "auth_mode": "System-user token + appsecret_proof (Secrets Manager)",
-  "blockers": [
-   "proven from an operator machine only; deployed hub (production path) not yet probed"
-  ],
-  "flags": {
-   "authenticated": true,
-   "configured": true,
-   "operational": false,
-   "registered": true,
-   "tested": true
+   "tested": false
   },
   "group": "Cross-platform",
   "id": "meta-ads",
-  "implemented": true,
-  "last_live_evidence": 1798036045,
+  "implemented": false,
+  "last_live_evidence": 0,
   "name": "Meta Ads + Conversions API",
-  "next_step": "Read-only insights tools exist. CAPI reconciliation and any budget tool (BUDGET risk, approval) not built.",
-  "passing_probes": [
-   "ad_accounts",
-   "permissions"
-  ],
+  "next_step": "Not built. Verify ads_read scope first.",
+  "passing_probes": [],
   "priority": 3,
-  "reuse": "wecare/meta-system-user-token (token has ads_read AND ads_management: every write must be approval-gated)",
-  "stage": "tested",
-  "unit_tests": "pass (10 offline)"
+  "reuse": "wecare/meta-system-user-token (WhatsApp); ads scopes unverified",
+  "stage": "registered",
+  "unit_tests": "none"
  },
  {
-  "auth_mode": "WIF -> SA (roles/bigquery.dataViewer + jobUser, read-only)",
+  "auth_mode": "WIF -> SA",
   "blockers": [
    "no live evidence recorded"
   ],
@@ -305,10 +273,10 @@
   "implemented": false,
   "last_live_evidence": 0,
   "name": "BigQuery",
-  "next_step": "Not built. Reuse the project, add a read-only WIF service account.",
+  "next_step": "Not built.",
   "passing_probes": [],
   "priority": 3,
-  "reuse": "No connector exists in this repo; data lives in project wecaredigitalbw (VayuLok runs on Cloud Run)",
+  "reuse": "Cloud Run VayuLok project wecaredigitalbw",
   "stage": "registered",
   "unit_tests": "none"
  },
@@ -339,31 +307,30 @@
  {
   "auth_mode": "API key (restricted)",
   "blockers": [
-   "adapter not implemented"
+   "authentication not proven",
+   "no functional probes defined"
   ],
   "flags": {
-   "authenticated": true,
+   "authenticated": false,
    "configured": true,
    "operational": false,
    "registered": true,
-   "tested": true
+   "tested": false
   },
   "group": "Google",
   "id": "google-maps",
   "implemented": false,
-  "last_live_evidence": 1798036045,
+  "last_live_evidence": 1798034915,
   "name": "Google Maps Platform",
-  "next_step": "Probe only. Restrict the key to the Maps APIs and server IPs/referrers in Cloud Console.",
-  "passing_probes": [
-   "geocode"
-  ],
+  "next_step": "Not built.",
+  "passing_probes": [],
   "priority": 3,
   "reuse": "",
-  "stage": "tested",
+  "stage": "configured",
   "unit_tests": "none"
  },
  {
-  "auth_mode": "WIF -> SA (Merchant API; add the SA as a Merchant Center user)",
+  "auth_mode": "WIF -> SA",
   "blockers": [
    "no live evidence recorded"
   ],
@@ -379,7 +346,7 @@
   "implemented": false,
   "last_live_evidence": 0,
   "name": "Google Merchant Center",
-  "next_step": "Not built. See docs/platform-hub/MODULES.md.",
+  "next_step": "Not built.",
   "passing_probes": [],
   "priority": 3,
   "reuse": "",
@@ -413,7 +380,7 @@
  {
   "auth_mode": "API key from Secrets Manager",
   "blockers": [
-   "proven from an operator machine only; deployed hub (production path) not yet probed"
+   "adapter not implemented"
   ],
   "flags": {
    "authenticated": true,
@@ -424,24 +391,22 @@
   },
   "group": "Microsoft",
   "id": "bing-webmaster",
-  "implemented": true,
-  "last_live_evidence": 1798036045,
+  "implemented": false,
+  "last_live_evidence": 1798034915,
   "name": "Bing Webmaster Tools API",
-  "next_step": "Read-only tools exist (sites, crawl stats, quota, sitemaps). Not mounted in the owner MCP: its role cannot read wecare/bing/api.",
+  "next_step": "Probe only. Adapter (sitemaps, URL submission quota, crawl stats) not built.",
   "passing_probes": [
-   "get_user_sites",
-   "sitemaps",
-   "url_submission_quota"
+   "get_user_sites"
   ],
   "priority": 3,
   "reuse": "",
   "stage": "tested",
-  "unit_tests": "pass (10 offline)"
+  "unit_tests": "none"
  },
  {
-  "auth_mode": "Key file hosted on the site (+ secret wecare/indexnow)",
+  "auth_mode": "Key file on site",
   "blockers": [
-   "latest probe failed: missing: wecare/indexnow (absent)"
+   "no live evidence recorded"
   ],
   "flags": {
    "authenticated": false,
@@ -452,15 +417,15 @@
   },
   "group": "Microsoft",
   "id": "indexnow",
-  "implemented": true,
-  "last_live_evidence": 1798036045,
+  "implemented": false,
+  "last_live_evidence": 0,
   "name": "IndexNow",
-  "next_step": "Tool exists (WRITE, dry-run, approval). Create the key, host https://wecare.digital/<key>.txt, store secret wecare/indexnow {key}.",
+  "next_step": "Not built. Needs key file hosted at /<key>.txt.",
   "passing_probes": [],
   "priority": 3,
   "reuse": "",
   "stage": "registered",
-  "unit_tests": "pass (10 offline)"
+  "unit_tests": "none"
  },
  {
   "auth_mode": "Entra ID OAuth (delegated, refresh token) + developer token",
@@ -504,6 +469,30 @@
   "last_live_evidence": 0,
   "name": "Microsoft Entra ID app registration",
   "next_step": "Not built. Create the app registration per SETUP-MICROSOFT.md.",
+  "passing_probes": [],
+  "priority": 3,
+  "reuse": "",
+  "stage": "registered",
+  "unit_tests": "none"
+ },
+ {
+  "auth_mode": "none (repo + HTTP)",
+  "blockers": [
+   "no live evidence recorded"
+  ],
+  "flags": {
+   "authenticated": false,
+   "configured": false,
+   "operational": false,
+   "registered": true,
+   "tested": false
+  },
+  "group": "SEO",
+  "id": "schema-seo",
+  "implemented": false,
+  "last_live_evidence": 0,
+  "name": "Schema.org / JSON-LD + technical SEO audit",
+  "next_step": "Not built. CI validation planned.",
   "passing_probes": [],
   "priority": 3,
   "reuse": "",

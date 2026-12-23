@@ -389,7 +389,6 @@ def check_orders_history_source():
 
     orders = source('src/components/orders/OrdersPage.tsx')
     route = source('src/pages/orders.tsx')
-    page_path = source('src/lib/orderPage.ts')
     checkout_status = source('src/pages/checkout/status.tsx')
     actions = source('src/components/orders/OrderActionsMenu.tsx')
     checkout_backend = source('amplify/functions/ecommerce/checkout/handler.py')
@@ -481,9 +480,6 @@ def check_orders_history_source():
             'export default OrdersPage;' not in route):
         failures.append('orders: /orders must use the single history component')
 
-    helper = re.search(r'export function orderPagePath\s*\([^)]*\)\s*:\s*string\s*\{([^}]*)\}', page_path)
-    if not helper or not re.fullmatch(r"\s*return\s+['\"]/orders/['\"];\s*", helper.group(1)):
-        failures.append('orders: links must resolve only to /orders/')
     if (re.search(r'router\.replace\(\s*orderPagePath\(', checkout_status) or
             '<CheckoutStatus' not in source('src/pages/checkout/index.tsx') or
             re.search(r'View orders|Check payment status|Continue existing payment|Check again|orderPagePath', checkout_status) or

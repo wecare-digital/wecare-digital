@@ -28,6 +28,10 @@ verbatim as ZipFile code in release-automation.json; change both together.
   deployment (or a PR in the batch carries URGENT_LABEL, or the owner invokes
   {"source": "train", "urgent": true}), create ONE Gen 3 deployment of the tip. Docs-only
   batches are not deployed.
+- Concurrency: the release project runs one build at a time, so a start while one is running is
+  skipped without calling StartBuild (no error); reconcile picks the commit up when it ends.
+- Frontend-only commits: reconcile does not start a backend build when GitHub compare against the
+  last successful release shows only FRONTEND_ONLY paths (see backend_unchanged; any doubt builds).
 - Smoke after promote: home (serving the new build id), sign-in page and its state API,
   checkout page and the price API. No form submission, OTP or payment. Failure pauses the
   switch, routes production back to the previous deployment (auto-promote set to MANUAL)
@@ -130,13 +134,15 @@ def start_release(reason, commit):
         print("missing exact commit; no backend release", reason)
         return False
     builds = recent_builds()
-    running = sum(b["buildStatus"] == "IN_PROGRESS" for b in builds)
-    if running >= 2:
-        # One build is releasing and one is already waiting behind it.
-        # Reconciliation covers a later commit if its event cannot start a build.
-        print("a release build is already queued; reconcile will cover later commits")
-        return False
     if circuit_open(builds, reason):
+        return False
+    running = sum(b["buildStatus"] == "IN_PROGRESS" for b in builds)
+    if running >= 1:
+        # The project runs one build at a time (ConcurrentBuildLimit=1) and CodeBuild does not queue
+        # past it: StartBuild would fail with AccountLimitExceededException. Skip without calling it.
+        # The running build serializes its own release; reconcile (15 minutes) starts the next one
+        # for any later commit once it ends. The except below still covers a start that races it.
+        print("a release build is running; reconcile will cover later commits")
         return False
     try:
         env = [{"name": "RELEASE_REASON", "value": reason, "type": "PLAINTEXT"},
@@ -278,6 +284,66 @@ def current_build(build, commit, job_end):
             and started >= job_end - datetime.timedelta(seconds=60))
 
 
+# Backend relevance of a commit. A release build deploys Lambda code, stages backend packages and
+# rebuilds the docs-scraper image, so a commit that only touches the paths below cannot change
+# anything it would publish. The deployed backend is already what the last SUCCEEDED release build
+# (same exact-sha contract, not a dry run, not skipped) published, so a build for such a commit
+# would find nothing to do. Skip it only when ALL of these hold; any doubt starts the build:
+#   - that baseline build is in the recent history and its RELEASE_SHA is a full SHA;
+#   - GitHub compare baseline...commit answers "ahead" with every changed file listed (fewer than
+#     300, renames checked on both names);
+#   - every changed file (new and previous name) matches FRONTEND_ONLY.
+# FRONTEND_ONLY is an allowlist of paths no release step reads. src/content is excluded on purpose:
+# scripts/check_live_catalogue_slug_parity.py reads it and deploy_all_lambdas.py packages
+# src/content/invoicePresets.json. Only reconcile skips: the daily run (drift check) always builds. Skipped
+# commits publish no customer-commerce/*-release/<sha>/ packages; the last released SHA has
+# identical ones. The decision is recorded per commit in the ledger so the 15-minute reconcile does
+# not ask GitHub again.
+FRONTEND_ONLY = re.compile(
+    r"(?!.*\.\.)(src/(components|pages|styles|hooks|contexts|panels)/.+|public/.+|docs/.+\.md|[A-Za-z0-9_.-]+\.md)")
+
+
+def release_baseline(builds):
+    """RELEASE_SHA of the newest real, SUCCEEDED release build in `builds`, else ''."""
+    for build in builds:
+        if build["buildStatus"] != "SUCCEEDED" or skipped(build):
+            continue
+        env = {v["name"]: v["value"] for v in build.get("environment", {}).get("environmentVariables", [])}
+        sha = env.get("RELEASE_SHA", "")
+        if env.get("RELEASE_CONTRACT") == "exact-sha-v1" and not env.get("DRY_RUN") and SHA_RE.fullmatch(sha):
+            return sha
+    return ""
+
+
+def backend_unchanged(commit, builds):
+    """True only when it is proven that `commit` changed nothing a release build would publish."""
+    claim = {"claim": {"S": f"{LEDGER_PREFIX}/frontend-only/{commit}"}}
+    try:
+        if ledger.get_item(TableName=RETRY_TABLE, Key=claim, ConsistentRead=True).get("Item"):
+            print("no backend change since the last release (recorded)", commit[:12])
+            return True
+        base = release_baseline(builds)
+        if not base:
+            return False
+        compare = github(f"compare/{base}...{commit}?per_page=100")
+        files, page = list(compare.get("files") or []), 1
+        while len(files) == page * 100 and page < 3:
+            page += 1
+            files += github(f"compare/{base}...{commit}?per_page=100&page={page}").get("files") or []
+        if compare.get("status") != "ahead" or not 0 < len(files) < 300:
+            return False
+        if not all(FRONTEND_ONLY.fullmatch(f.get("filename", "")) and FRONTEND_ONLY.fullmatch(f.get("previous_filename") or f.get("filename", ""))
+                   for f in files):
+            return False
+        ledger.put_item(TableName=RETRY_TABLE, Item={**claim, "baseline": {"S": base}, "files": {"N": str(len(files))}})
+    except Exception as exc:  # any doubt, including GitHub or ledger errors, means build
+        print("backend change check inconclusive; building:", type(exc).__name__)
+        return False
+    print(f"no backend change in {len(files)} file(s) since release {base[:12]}; build skipped", commit[:12])
+    emit_metric("BuildsSkippedFrontendOnly")
+    return True
+
+
 def reconcile(label="reconcile"):
     done = latest_successful_job()
     commit = str(done.get("commitId") or "")
@@ -299,6 +365,8 @@ def reconcile(label="reconcile"):
         return
     job_id = done["deploymentId"]
     if not gate_frontend(job_id):
+        return
+    if backend_unchanged(commit, builds):
         return
     # Budget per unresolved failure, not per deployment: keyed by the last successful
     # build (the incident epoch) and the failed phase of the newest failed build, so a

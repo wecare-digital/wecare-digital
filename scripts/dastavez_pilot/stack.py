@@ -47,7 +47,10 @@ def template():
         dict(Effect='Allow', Action=['dynamodb:'+op for op in ('ConditionCheckItem','PutItem','UpdateItem')],
              Resource=arn('Usage')),
         dict(Effect='Allow', Action='bedrock:InvokeModel', Resource=models)]
+    # CloudWatch Logs (CreateLogGroup/Stream, PutLogEvents). It was attached by hand in AWS after the
+    # function logged nothing; declaring it here keeps a redeploy from removing it.
     add('Role','IAM::Role', AssumeRolePolicyDocument=dict(Version='2012-10-17',Statement=[trust]),
+        ManagedPolicyArns=['arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'],
         Policies=[dict(PolicyName='DraftPilot',PolicyDocument=dict(Version='2012-10-17',Statement=grants))])
     add('Draft','Lambda::Function', Runtime='python3.15',Handler='index.handler',MemorySize=512,
         Timeout=28, Role=arn('Role'),Code={'ZipFile':code()},

@@ -162,44 +162,19 @@ def probe_github(ctx: ProbeContext) -> List[Evidence]:
 
 
 def probe_bing(ctx: ProbeContext) -> List[Evidence]:
-    import ph_bing
     out: List[Evidence] = []
     key = (ctx.secret("wecare/bing/api") or {}).get("api_key", "")
+
+    def sites():
+        status, body = ctx.http.request("GET", "https://ssl.bing.com/webmaster/api.svc/json/GetUserSites?apikey=" + key)
+        if status != 200 or not isinstance(body, dict) or "d" not in body:
+            raise core.HubError("Bing Webmaster API HTTP %s" % status)
+        return len(body["d"])
+
     if not key:
         return [_ev(ctx, "bing-webmaster", "tested", False, "get_user_sites", "no api key")]
-    a = ph_bing.BingAdapter(lambda: key, None, ctx.http)
-    if _run(ctx, "bing-webmaster", "get_user_sites", lambda: _need(a.sites({}), "no verified site"), out):
+    if _run(ctx, "bing-webmaster", "get_user_sites", sites, out):
         out.append(_ev(ctx, "bing-webmaster", "authenticated", True, "", "API key accepted"))
-    _run(ctx, "bing-webmaster", "url_submission_quota", lambda: _need(a.submission_quota({"site_url": "https://www.wecare.digital/"}), "no quota data"), out)
-    _run(ctx, "bing-webmaster", "sitemaps", lambda: a.sitemaps({"site_url": "https://www.wecare.digital/"}) is not None, out)
-    return out
-
-
-def probe_schema(ctx: ProbeContext) -> List[Evidence]:
-    import ph_schema
-    out: List[Evidence] = []
-    a = ph_schema.SchemaAdapter()
-    r = _run(ctx, "schema-seo", "audit_home", lambda: a.audit_url({"url": SITE}), out)
-    if r is not None:
-        out.append(_ev(ctx, "schema-seo", "tested", r["summary"]["error"] == 0, "no_schema_errors_home",
-                       "%d error(s), %d warning(s), types %s" % (r["summary"]["error"], r["summary"]["warning"], ",".join(r["types"]))))
-    return out
-
-
-def probe_maps(ctx: ProbeContext) -> List[Evidence]:
-    key = (ctx.secret("wecare/google-maps") or {}).get("api_key", "")
-    out: List[Evidence] = []
-
-    def geocode():
-        status, body = ctx.http.request("GET", "https://maps.googleapis.com/maps/api/geocode/json?address=New+Delhi&key=" + key)
-        if status != 200 or not isinstance(body, dict) or body.get("status") != "OK":
-            raise core.HubError("Geocoding status %s" % (body or {}).get("status", status))
-        return len(body.get("results", []))
-
-    if not key:
-        return [_ev(ctx, "google-maps", "tested", False, "geocode", "no api key")]
-    if _run(ctx, "google-maps", "geocode", geocode, out):
-        out.append(_ev(ctx, "google-maps", "authenticated", True, "", "API key accepted"))
     return out
 
 
@@ -235,5 +210,5 @@ def probe_meta(ctx: ProbeContext) -> List[Evidence]:
 
 PROBES: Dict[str, Callable[[ProbeContext], List[Evidence]]] = {
     "google-tag-manager": probe_gtm, "openai-ads": probe_openai, "razorpay": probe_razorpay,
-    "aws-core": probe_aws, "github": probe_github, "bing-webmaster": probe_bing, "meta-ads": probe_meta, "schema-seo": probe_schema, "google-maps": probe_maps,
+    "aws-core": probe_aws, "github": probe_github, "bing-webmaster": probe_bing, "meta-ads": probe_meta,
 }

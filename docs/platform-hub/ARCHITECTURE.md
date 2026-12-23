@@ -8,7 +8,7 @@ connections that already exist and adds adapters only where something is missing
 | Need | Reused | Built here |
 |---|---|---|
 | AWS | `aws-mcp` server (profile `wecare-prod`), IAM Identity Center | probes, capability evidence |
-| GitHub | existing `gh` login | probes; Google-side Actions OIDC provider (`workflow-templates/`; repo CI policy allows only 3 workflows) |
+| GitHub | existing `gh` login | probes; Actions OIDC roles (`infra/platform-hub.yml`, `platform-hub-deploy.yml`) |
 | Razorpay | `wecare/razorpay/api`, `razorpay_verify.py`, `razorpay_refund.py` | read-only payments/settlements, attribution maths |
 | OpenAI Ads | `wecare/openai-conversions-api` (same secret as `lambda_utils.openai_capi`) | event validation, `validate_only` probe, pixel audit |
 | Google GA4 / Search Console / Ads | `wecare-google-mcp` (owner OAuth, read-only) | none yet |
@@ -53,8 +53,8 @@ Arguments and secrets are never logged.
 * Google: Workload Identity Federation from the Lambda role, then impersonation of a service
   account, asking for only the scope each tool needs, 15-minute tokens. No Google key on this
   path (`ph_google_auth.WifTokenProvider`). Setup: `SETUP-GOOGLE.md`.
-* AWS: SSO role (operator) and the Lambda role (runtime). GitHub Actions to Google: OIDC provider `github-actions`
-  pinned to repository id 1342943014 and the `production` environment; activating a workflow needs an owner CI-policy change.
+* AWS: role credentials. GitHub: Actions OIDC, role trusts one workflow file on the protected
+  branch inside the `production` environment.
 * OpenAI Ads, Razorpay, Bing: static keys in Secrets Manager (these providers offer nothing
   short-lived). Each is read by name only; the hub policy lists the three secrets it may read.
 * Microsoft Advertising uses a delegated refresh token (no workload identity exists for it).

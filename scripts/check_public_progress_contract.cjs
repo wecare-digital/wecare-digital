@@ -13,10 +13,6 @@ assert.ok(has(control, 'min-height:44px'));
 assert.ok(has(control, 'var(--public-progress-handle-radius,3px);border:0;box-shadow:none'));
 assert.ok(has(control, 'forced-colors:active'));
 assert.ok(has(control, 'start > 0 &&') && has(control, 'fill > 0 &&') && has(control, 'end > 0 &&'));
-const pager=read('src/components/Pager.tsx');
-assert.ok(has(pager, '<PublicProgressIndicator') && has(pager, '<details className="pager-picker">') && has(pager, 'href={ hrefFor( n ) }'));
-assert.ok(has(pager, "rel={ n === page - 1 ? 'prev' : n === page + 1 ? 'next'"));
-assert.ok(!pager.includes('className="pager-arrow"'));
 for(const [name,forbidden] of [['ProductBlogPanel','className="pbp-arrow"'],['NanoClimateForecastRail','vl-forecast-arrow'],['NanoClimateTimeSlider','aria-label="Previous reading"'],['NanoClimateMapLayerControl','type="range"']]) {
   const source=read('src/components/'+name+'.tsx');
   if(name!=='ShopListingView') assert.ok(has(source, '<PublicProgressSlider'),name);

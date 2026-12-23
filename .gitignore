@@ -246,6 +246,10 @@ cdk.out/
 *.pfx
 *.jks
 *.keystore
+*.p8
+*.mobileprovision
+*.tfstate
+id_rsa*
 google-services.json
 GoogleService-Info.plist
 .npmrc

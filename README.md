@@ -19,7 +19,7 @@ Source for the WECARE.DIGITAL website and its backend. The site is a statically 
 
 ## Build
 
-Requires Node 24 or newer (`.nvmrc`) and Python 3 for the gate scripts.
+Requires Node 26 (`.nvmrc`) and Python 3 for the gate scripts.
 
 ```
 npm ci

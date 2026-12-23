@@ -1,42 +1,40 @@
-# OpenAI Ads tracking: one installer
-Live read-only audit of GTM web `GTM-TXZ8JT78` (live version 13) and `https://wecare.digital/`:
-| Source | Pixel(s) initialised | Debug | Fires on |
-|---|---|---|---|
-| GTM tag 32 "OpenAI Ads - Base Pixel" | `SeJnm9pfoyex1LyNkDzsbM` | **true** | 6 triggers (All Pages, DOM Ready, custom event, ...) |
-| GTM tag 36 "Openai" | `SeJnm9...` and `RQbAvk8osPsNoQvWJBtJWE` | false | 7 triggers |
-| Site `_document.tsx` (committed) | `SeJnm9...` | false | once |
-| GTM tag 34 "OpenAI Ads - Page View" | none, sends `page_viewed` | | 6 triggers (several `page_viewed` per page) |
-`SeJnm9...` is initialised up to three times per page and `page_viewed` can fire several times. Purchases are measured by
-`src/lib/openaiPixel.ts` (`order_created`, event id `purchase:<attemptId>`) and by the server sender (same id), so OpenAI can deduplicate.
+# OpenAI Ads tracking: single-initialisation migration
+Findings from the live read-only audit (GTM web `GTM-TXZ8JT78`, live version 13, `https://wecare.digital/`):
 
-## Decision
-The **site** stays the single installer: first-party, `debug:false`, deferred, no dependency on GTM, and guarded by
-`scripts/check_openai_pixel_single_install.py`. GTM stops initialising pixels. Nothing is deleted: tags are paused so rollback is a republish.
-The second pixel `RQbAvk8...` is currently live only through GTM tag 36. It moves to the site with the preserved change
-(`refs/preserved/openai-pixel-id-2`, patch in `work/preserved/openai-pixel-id-2.patch`), which adds a second `oaiq("init")` behind the same loader.
+| Source | Pixel(s) initialised | Debug |
+|---|---|---|
+| GTM tag 32 "OpenAI Ads — Base Pixel" | `SeJnm9pfoyex1LyNkDzsbM` | **true** |
+| GTM tag 36 "Openai" | `SeJnm9pfoyex1LyNkDzsbM` and `RQbAvk8osPsNoQvWJBtJWE` | n/a |
+| Site HTML (`src/pages/_document.tsx`) | `SeJnm9pfoyex1LyNkDzsbM` | false |
+| GTM tag 34 "OpenAI Ads — Page View" | none, sends `page_viewed` | n/a |
 
-## Owner check first (cannot be done from code)
-Ads Manager > Conversions: confirm `RQbAvk8...` is a data source you want. If not, skip the preserved patch and pause tag 36 anyway.
+`SeJnm9…` is therefore initialised three times, `RQbAvk8…` once. No browser or GTM purchase event exists in GTM.
+Purchases come from `src/lib/openaiPixel.ts` (`order_created`, event id `purchase:<attemptId>`) and the server sender
+(`openai_capi.py`, same id, pixel `SeJnm9…`). OpenAI deduplicates on pixel id + event type + id.
 
-## Order (no gap)
-1. Merge the preserved site change (second `init`, same loader). Brief overlap: `init` runs from site and GTM. Run `scripts/check_openai_pixel_single_install.py`.
-2. Print the exact GTM calls and prove the result offline: `python scripts/platform_hub.py --profile wecare-admin gtm-plan --site-pixel SeJnm9pfoyex1LyNkDzsbM --site-pixel RQbAvk8osPsNoQvWJBtJWE`.
-   It pauses tags 32 and 36, sets tag 34 to fire once on the Page View trigger, and simulates the audit: expect only `PAUSED_TAGS`.
-3. Apply in a GTM workspace with the write tools (needs `PLATFORM_HUB_WRITES=enabled`, a writer identity with Edit/Publish, and one approval per call).
-   Preview in Tag Assistant: one `init` per pixel, one `page_viewed`.
-4. `gtm_publish_version` after explicit approval. The result names the previous live version: `gtm_rollback` re-publishes it.
-5. Re-run `gtm_audit_tracking` with `site_url`: zero errors. Optionally `python scripts/check_openai_pixel_single_install.py --gtm-audit audit.json`.
-Rollback: `gtm_rollback` (version 13) and revert the site commit.
+## Owner checks first (cannot be done from code)
+In OpenAI Ads Manager > Conversions, confirm which pixel is the active source and whether `RQbAvk8…` receives
+or is expected to receive events. Do not install both unless Ads Manager shows both are needed.
 
-## Server-side conversions (the key does not exist yet)
-Secret `wecare/openai-conversions-api` `{"api_key": "<key from Ads Manager > Conversions>"}` is absent, so
-`lambda_utils.openai_capi` sends nothing. Create it once, without putting the key on a command line:
+## Order (no gap, no double init)
+1. GTM workspace change (approval-gated, dry-run first via `gtm_*` write tools):
+   - tag 32: set `debug:false`, keep as the one canonical initialiser for `SeJnm9…`; fire once on All Pages.
+   - tag 36: pause (its `SeJnm9…` init is redundant). Keep `RQbAvk8…` init only if Ads Manager says it is needed, by moving it into tag 32.
+   - tag 34 stays (page_viewed).
+   - Preview in Tag Assistant; confirm one `init` per pixel and no double `page_viewed`.
+2. Publish the GTM version (explicit approval). Keep the previous version id for rollback (`rollback`).
+3. Remove the pixel bootstrap from `_document.tsx` (leave `openaiPixel.ts` purchase calls, they only measure). Deploy normally.
+   The loader already returns when `window.oaiq` exists, so during the short overlap the second `init` is the only duplicate.
+4. Re-run `scripts/check_openai_pixel_single_install.py` and `audit_tracking`: expect zero errors.
+
+Rollback: re-publish the previous GTM version (step 2 id) and revert the `_document.tsx` commit.
+
+## Server-side conversions
+Secret `wecare/openai-conversions-api` JSON `{"api_key": "<official key>"}` does not exist yet. The key must come from
+OpenAI Ads Manager. Create it with a customer-managed KMS key, never in a shell history:
 ```bash
-aws secretsmanager create-secret --profile wecare-admin --region us-east-1 --name wecare/openai-conversions-api \
-  --kms-key-id arn:aws:kms:us-east-1:775261844268:key/9b5b8734-9968-4464-90a9-329dad12c1a9 --secret-string file:///dev/stdin
-# paste {"api_key":"..."} then Ctrl-D
+aws secretsmanager create-secret --name wecare/openai-conversions-api --kms-key-id <wecare CMK arn> \
+  --secret-string file:///dev/stdin   # paste {"api_key":"..."} then Ctrl-D
 ```
-`infra/razorpay-webhook-role.yml` lists the secret, but the LIVE role policy (`razorpay-webhook-runtime`) does not: apply that
-stack change (see OWNER-ACTIONS.md) or the key will never be readable. Then prove it: `openai_ads_validate_events` with `server_validate: true`
-(OpenAI `validate_only`, stores nothing), and one real captured Razorpay purchase. Never send synthetic purchases.
-Known gaps in the sender, not changed here because it is on the payment path: no `oppref`/`obref` forwarding, and events go to one pixel only.
+`infra/razorpay-webhook-role.yml` now lets `wecare-razorpay-webhook-role` read only that secret. Validate with a real captured
+Razorpay purchase after deployment; never send synthetic purchases.

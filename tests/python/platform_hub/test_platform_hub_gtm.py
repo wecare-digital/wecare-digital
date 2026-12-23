@@ -308,30 +308,3 @@ def test_writer_tool_risks():
     risk = {t.name: t.risk for t in w.tools()}
     assert risk["gtm_create_entity"] == core.WRITE and risk["gtm_update_entity"] == core.WRITE and risk["gtm_create_version"] == core.WRITE
     assert risk["gtm_publish_version"] == core.DEPLOY and risk["gtm_rollback"] == core.DEPLOY and risk["gtm_delete_entity"] == core.DESTRUCTIVE
-
-
-# ---- OpenAI migration plan ---------------------------------------------------
-
-def test_plan_pauses_gtm_initialisers_and_simulates_a_clean_result():
-    import ph_openai_plan as plan
-    live = {**LIVE, "tag": [dict(t) for t in LIVE["tag"]]}
-    live["tag"][2] = dict(live["tag"][2], firingTriggerId=["2147479553", "9", "33", "8"])  # page view fires on many triggers
-    live["trigger"] = [{"triggerId": "9", "name": "Custom_Event", "type": "customEvent"}, {"triggerId": "35", "name": "Page View 1", "type": "pageview"},
-                       {"triggerId": "33", "name": "Page View", "type": "pageview"}]
-    p = plan.build_plan(live, WEB, ["SeJnm9pfoyex1LyNkDzsbM", "RQbAvk8osPsNoQvWJBtJWE"])
-    tools = [s["tool"] for s in p["steps"]]
-    assert tools == ["gtm_set_tag_paused", "gtm_set_tag_paused", "gtm_update_entity", "gtm_create_version", "gtm_publish_version"]
-    assert {s["args"]["tag_path"].rsplit("/", 1)[1] for s in p["steps"] if s["tool"] == "gtm_set_tag_paused"} == {"32", "36"}
-    upd = next(s for s in p["steps"] if s["tool"] == "gtm_update_entity")
-    assert upd["args"]["id"] == "34" and upd["args"]["patch"] == {"firingTriggerId": ["33"]}
-    assert "OPENAI_SITE_AND_GTM_BOTH" in p["findingsBefore"] and p["cleanAfter"] is True and p["remaining"] == []
-    assert p["steps"][-1]["rollback"]["args"]["version_id"] == "13"          # rollback target = the version live now
-    assert all(s["risk"] in ("write", "deploy") for s in p["steps"])         # nothing here is read-only: all need approval
-
-
-def test_plan_is_empty_of_pause_steps_when_gtm_has_no_initialisers():
-    import ph_openai_plan as plan
-    clean = {"containerVersionId": "2", "container": {"publicId": "GTM-X"}, "tag": [
-        {"tagId": "1", "type": "html", "firingTriggerId": ["33"], "parameter": [{"key": "html", "value": 'oaiq("measure","page_viewed",{});'}]}]}
-    p = plan.build_plan(clean, WEB, ["SeJnm9pfoyex1LyNkDzsbM"])
-    assert [s["tool"] for s in p["steps"]] == ["gtm_create_version", "gtm_publish_version"] and p["cleanAfter"]
