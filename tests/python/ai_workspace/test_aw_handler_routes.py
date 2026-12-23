@@ -1,7 +1,9 @@
 """The Lambda handler end to end on in-memory tables: routing, auth, approvals over HTTP, chat, history, workflows."""
+import base64
 import importlib.util
 import json
 import pathlib
+import time
 import pytest
 import aw_exec as ex
 import aw_policy as p
@@ -55,11 +57,17 @@ def env(monkeypatch):
     tables.config("ai.providersEnabled", {"bedrock": True, "gemini": True})
     calls = []
     monkeypatch.setattr(h.models, "bedrock_adapter", lambda f: (lambda model, system, msgs, mt: calls.append(msgs) or ("pong", 10, 5)))
-    def call(user, method, path, body=None, qs=None, headers=None):
+    def call(user, method, path, body=None, qs=None, headers=None, auth_time="now", claims=None):
         who.clear()
         if user:
             who["user"] = user
-        ev = {"requestContext": {"apiId": "zllr9lrg7j", "http": {"method": method, "path": "/prod" + path}}, "headers": headers or {}, "queryStringParameters": qs}
+        headers = dict(headers or {})
+        if auth_time is not None and "Authorization" not in headers:
+            c = dict(claims or {})
+            c["auth_time"] = int(time.time()) if auth_time == "now" else auth_time
+            seg = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).rstrip(b"=").decode()  # noqa: E731
+            headers["Authorization"] = "Bearer %s.%s.sig" % (seg({"alg": "none"}), seg(c))
+        ev = {"requestContext": {"apiId": "zllr9lrg7j", "http": {"method": method, "path": "/prod" + path}}, "headers": headers, "queryStringParameters": qs}
         if body is not None:
             ev["body"] = json.dumps(body)
         r = h.lambda_handler(ev, None)

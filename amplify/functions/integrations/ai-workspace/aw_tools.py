@@ -23,12 +23,15 @@ def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Di
 
     def usage_summary(principal, args):
         rows = [r for r in usage_rows(args.get("limit", 200)) if r.get("kind", "request") == "request"]  # not conversation rows
+        if principal.role != "Admin":      # global usage is an administrator view; others see only their own calls
+            rows = [r for r in rows if r.get("userId") == principal.subject]
         by_model: Dict[str, Dict[str, int]] = {}
         for r in rows:
             m = by_model.setdefault(str(r.get("model", "unknown")), {"calls": 0, "costMicroUsd": 0})
             m["calls"] += 1
             m["costMicroUsd"] += int(r.get("costMicroUsd", 0) or 0)
         return {"sampled": len(rows), "byModel": by_model,
+                "scope": "all" if principal.role == "Admin" else "own",
                 "note": "Sampled from the AI interactions table; empty until AI conversations are enabled."}
 
     def audit_recent(principal, args):
@@ -42,9 +45,9 @@ def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Di
         (p.ToolPolicy("ws.providers_status", p.READ, R({"Admin", "Operator"}), ai_exposed=True, provider="aws-secrets", requires_mfa=True,
                       description="AI provider credential metadata and last live-probe result",
                       permission="Reads secret NAMES and existence only. Never reads secret values."), OBJ, providers_status),
-        (p.ToolPolicy("ws.ai_usage_summary", p.READ, R({"Admin", "Operator", "Viewer"}), ai_exposed=True, version="1.1.0",
+        (p.ToolPolicy("ws.ai_usage_summary", p.READ, R({"Admin", "Operator", "Viewer"}), ai_exposed=True, version="1.2.0",
                       description="AI call counts and cost by model",
-                      permission="Reads the AI interactions table (counts and cost only, no prompts)."), lim(500), usage_summary),
+                      permission="Reads the AI interactions table (counts and cost only, no prompts). Administrators see all users; everyone else sees only their own calls."), lim(500), usage_summary),
         (p.ToolPolicy("ws.audit_recent", p.READ, R({"Admin"}), requires_mfa=True, sensitivity="customer", rate_per_minute=10,
                       description="Most recent audit events",
                       permission="Administrators only. Reads action, actor, resource; details are not returned."), lim(200), audit_recent),

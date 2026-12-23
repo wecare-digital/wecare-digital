@@ -124,14 +124,21 @@ class Pipeline:
                     rec = d.approvals.request(principal, tool.policy, clean, idempotency_key)
                     log("approval_requested", "not_run", rec.get("id", ""))
                     return {"correlationId": cid, "tool": name, "mode": mode, "status": "approval_pending" if rec.get("status") == ap.PENDING else "approval_ready", "approval": rec}
+                d.approvals.check(principal, approval, name, clean, idempotency_key)   # read-only: spends nothing
+            except ap.ApprovalError as e:
+                log("denied", "not_run", e.message)
+                raise ExecError(e.code, e.message, e.status)
+            # Claim BEFORE spending: a failed or duplicate claim must not burn the approval. Replay stays impossible:
+            # the claim is one-use per (user, tool, key) and consume() is one conditional update on the approval.
+            if not d.claim_idempotency("%s|%s|%s" % (principal.subject, name, idempotency_key)):
+                log("replayed", "not_run", "duplicate idempotency key")
+                raise ExecError("duplicate_request", "this request was already processed", 409)
+            try:
                 rec = d.approvals.consume(principal, approval, name, clean, idempotency_key)
             except ap.ApprovalError as e:
                 log("denied", "not_run", e.message)
                 raise ExecError(e.code, e.message, e.status)
             approver = str(rec.get("approver", ""))
-            if not d.claim_idempotency("%s|%s|%s" % (principal.subject, name, idempotency_key)):
-                log("replayed", "not_run", "duplicate idempotency key", approver)
-                raise ExecError("duplicate_request", "this request was already processed", 409)
         try:
             raw = tool.handler(principal, clean)
         except ExecError:

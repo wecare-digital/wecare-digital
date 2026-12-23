@@ -118,7 +118,7 @@ INDEX_CONVERSATIONS = "userId-updatedAt-index"   # AIInteractions: hash userId, 
 INDEX_AUDIT_USER = "userId-timestamp-index"      # AuditLogs: hash userId, range timestamp, projection INCLUDE resourceType,resourceId,action,details
 INDEX_APPROVALS = "kind-createdAt-index"         # AgentApprovals: hash kind, range createdAt, projection ALL
 APPROVAL_FIELDS = ("id", "kind", "status", "requester", "tenant", "tool", "risk", "argsSha256", "resources", "createdAt",
-                   "expiresAt", "approver", "decidedAt", "consumedAt", "summary")
+                   "expiresAt", "approver", "decidedAt", "consumedAt", "summary", "argsView")
 class ApprovalStore(DynStore):
     """AgentApprovals: ids are passed without the aiappr# prefix by ApprovalService."""
     def __init__(self, table: Any):
