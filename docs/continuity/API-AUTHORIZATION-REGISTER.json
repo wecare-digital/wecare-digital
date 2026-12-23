@@ -3,24 +3,24 @@
  "region": "us-east-1",
  "account": "775261844268",
  "summary": {
-  "routes": 415,
+  "routes": 417,
   "byApi": {
    "rcjr7v32bd": 2,
-   "zllr9lrg7j": 413
+   "zllr9lrg7j": 415
   },
   "byGatewayAuth": {
    "JWT": 1,
-   "NONE": 414
+   "NONE": 416
   },
   "byClass": {
-   "PUBLIC": 72,
-   "STAFF": 304,
+   "PUBLIC": 73,
+   "STAFF": 305,
    "CUSTOMER-OWNER": 25,
    "INTERNAL": 0,
    "PROVIDER-SIGNED": 14
   },
   "publicBreakdown": {
-   "cors-preflight": 38,
+   "cors-preflight": 39,
    "anonymous": 34
   },
   "gaps": 0,
@@ -6741,7 +6741,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 311,
+     "line": 477,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -6774,7 +6774,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 311,
+     "line": 477,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -6807,7 +6807,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 311,
+     "line": 477,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -6840,7 +6840,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 311,
+     "line": 477,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -6873,7 +6873,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 311,
+     "line": 477,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -6906,7 +6906,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 311,
+     "line": 477,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -6939,7 +6939,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 311,
+     "line": 477,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -6972,7 +6972,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 311,
+     "line": 477,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -7260,7 +7260,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/google-mcp/handler.py",
-     "line": 58,
+     "line": 61,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -7836,7 +7836,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 309,
+     "line": 475,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -7868,7 +7868,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 309,
+     "line": 475,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -7900,7 +7900,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 309,
+     "line": 475,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -7932,7 +7932,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 309,
+     "line": 475,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -7964,7 +7964,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 309,
+     "line": 475,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -7996,7 +7996,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 309,
+     "line": 475,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -8028,7 +8028,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 309,
+     "line": 475,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -8060,7 +8060,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 309,
+     "line": 475,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -8092,7 +8092,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 309,
+     "line": 475,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -8124,7 +8124,39 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 309,
+     "line": 475,
+     "marker": "['\"]OPTIONS['\"]"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "OPTIONS /ws-ai/providers/test",
+   "routeId": "re07mbv",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "OPTIONS",
+   "path": "/ws-ai/providers/test",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "CORS preflight answered before any auth or data access"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "OPTIONS carries no data and cannot be authenticated by a browser.",
+   "gap": false,
+   "publicKind": "cors-preflight",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 475,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -8156,7 +8188,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 309,
+     "line": 475,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -8188,7 +8220,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 309,
+     "line": 475,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -8821,7 +8853,7 @@
    "apiName": "wecare-digital-api",
    "routeKey": "POST /dastavez/legal/ai",
    "routeId": "drqvsko",
-   "target": "wecare-dastavez-sonnet-Draft-updnGsllz0DD:$LATEST",
+   "target": "wecare-dastavez-sonnet-Draft-updnGsllz0DD:live",
    "function": "wecare-dastavez-sonnet-Draft-updnGsllz0DD",
    "gatewayAuth": "NONE",
    "authorizer": null,
@@ -13862,7 +13894,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 311,
+     "line": 477,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -13895,7 +13927,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 311,
+     "line": 477,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -13928,7 +13960,40 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 311,
+     "line": 477,
+     "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /ws-ai/providers/test",
+   "routeId": "oevzt22",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/ws-ai/providers/test",
+   "class": "STAFF",
+   "minStaffRole": "Viewer",
+   "roleDetail": "any staff group reaches the route; every tool is then authorised per role, MFA, argument schema, rate limit and (non-read) a recorded approval by a different Admin",
+   "controls": [
+    "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
+    "staff group >= Viewer",
+    "Admin MFA enrolment re-checked in handler"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Partner and customer tokens are refused by the staff authorizer. The execution mode is chosen by the server, never by the request body.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 477,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -13961,7 +14026,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 311,
+     "line": 477,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
