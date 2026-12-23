@@ -14,6 +14,8 @@ Manager inside this process and never returned. Vertex AI and Gemini are not imp
 Workload Identity Federation probe that has not been proven from the Lambda role yet, and the gateway says so.
 """
 import json
+import re
+import unicodedata
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
@@ -31,6 +33,25 @@ HOSTS = {"openai": "https://api.openai.com/v1/chat/completions",
          "anthropic": "https://api.anthropic.com/v1/messages"}
 SUPPORTED = ("bedrock", "openai", "anthropic")
 HTTP_TIMEOUT = 25
+# Ordered least to most sensitive. The effective class of a call is the higher of what the caller asks for
+# and the floor that the authorization context sets (for example "customer" on a customer record page).
+_ORDER = {c: i for i, c in enumerate(DATA_CLASSES)}
+_ZERO_WIDTH = re.compile("[\u200b-\u200f\u2060\ufeff\u00ad]")
+_EXTRA = (
+    (re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}"), "[redacted-key]"),
+    (re.compile(r"\bAIza[0-9A-Za-z_\-]{30,}"), "[redacted-key]"),
+    (re.compile(r"\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]*"), "[redacted-jwt]"),
+    (re.compile(r"(?i)\b(password|passwd|pwd|secret|api[_-]?key|token)\s*[:=]\s*\S+"), r"\1=[redacted]"),
+    (re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b"), "[redacted-pan]"),
+)
+
+
+def scrub(text: str) -> str:
+    """Normalise (so zero-width or look-alike characters cannot split a key) then redact."""
+    text = _ZERO_WIDTH.sub("", unicodedata.normalize("NFKC", text))
+    for rx, rep_ in _EXTRA:
+        text = rx.sub(rep_, text)
+    return safety.redact_text(text)
 
 
 class GatewayError(Exception):
@@ -71,7 +92,7 @@ def validate_request(messages: Any, max_tokens: Any, data_class: Any) -> None:
 
 def estimate_input_tokens(messages: List[Dict[str, str]]) -> int:
     """Deliberately high (1 token per 3 characters) so the pre-call budget check errs towards refusing."""
-    return sum((len(m["content"]) + 2) // 3 + 4 for m in messages) + 1
+    return sum((len(m["content"].encode("utf-8")) + 2) // 3 + 4 for m in messages) + 1
 
 
 # ---- adapters: (model, system, messages, max_tokens) -> (text, in_tokens, out_tokens) ----------------------
@@ -82,13 +103,42 @@ def bedrock_adapter(client_factory: Callable[[], Any]):
                   "inferenceConfig": {"maxTokens": max_tokens}}
         if system:
             kwargs["system"] = [{"text": system}]
-        r = client_factory().converse(**kwargs)
-        if r.get("stopReason") == "guardrail_intervened":
+        try:
+            r = client_factory().converse(**kwargs)
+        except GatewayError:
+            raise
+        except Exception as e:  # noqa: BLE001 - type only: ClientError text carries ARNs and account ids
+            name = getattr(getattr(e, "response", None), "get", lambda *_: None)("Error", {})
+            c = name.get("Code", "") if isinstance(name, dict) else ""
+            raise _map_failure(c or type(e).__name__)
+        if r.get("stopReason") in ("guardrail_intervened", "content_filtered"):
             raise GatewayError("blocked", "the provider blocked this request", 422)
-        text = "".join(c.get("text", "") for c in r["output"]["message"]["content"]).strip()
-        u = r["usage"]
-        return text, int(u["inputTokens"]), int(u["outputTokens"])
+        try:
+            text = "".join(c.get("text", "") for c in r["output"]["message"]["content"]).strip()
+            u = r["usage"]
+            return text, int(u["inputTokens"]), int(u["outputTokens"])
+        except (KeyError, TypeError, ValueError):
+            raise GatewayError("bad_provider_response", "provider response was malformed", 502)
     return call
+
+
+def _map_failure(code: str) -> "GatewayError":
+    c = code.lower()
+    if "throttl" in c or "toomanyrequests" in c or c == "429":
+        return GatewayError("provider_rate_limited", "provider is rate limiting; retry later", 503)
+    if "accessdenied" in c or "unauthorized" in c or "credential" in c or c in ("401", "403"):
+        return GatewayError("provider_auth", "provider rejected the platform credential or role", 502)
+    if "notfound" in c or "validation" in c or c == "404":
+        return GatewayError("model_unavailable", "provider does not serve this model or request", 502)
+    return GatewayError("provider_error", "provider call failed", 502)
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):  # never forward Authorization or x-api-key to another URL
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
 
 
 def _http_post(url: str, headers: Dict[str, str], body: Dict[str, Any]) -> Dict[str, Any]:
@@ -96,24 +146,39 @@ def _http_post(url: str, headers: Dict[str, str], body: Dict[str, Any]) -> Dict[
         raise GatewayError("host_not_allowed", "provider host is not allow-listed", 500)
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:  # noqa: S310 (fixed https hosts only)
+        with _OPENER.open(req, timeout=HTTP_TIMEOUT) as resp:  # fixed https hosts only, redirects refused
             return json.loads(resp.read(2_000_000))
     except urllib.error.HTTPError as e:  # status only: the body can echo request content
-        raise GatewayError("provider_error", "provider returned HTTP %d" % e.code, 502 if e.code >= 500 else 400)
+        raise _map_failure(str(e.code))
+    except GatewayError:
+        raise
     except Exception as e:  # noqa: BLE001
         raise GatewayError("provider_unreachable", "provider call failed (%s)" % type(e).__name__, 502)
+
+
+def _key(get_key: Callable[[], str]) -> str:
+    try:
+        k = get_key()
+    except Exception as e:  # noqa: BLE001 - never surface secret ids or ARNs
+        raise GatewayError("provider_unconfigured", "provider credential is unavailable (%s)" % type(e).__name__, 503)
+    if not isinstance(k, str) or not k:
+        raise GatewayError("provider_unconfigured", "provider credential is empty", 503)
+    return k
 
 
 def openai_adapter(get_key: Callable[[], str], post: Callable = _http_post):
     def call(model, system, messages, max_tokens):
         msgs = ([{"role": "system", "content": system}] if system else []) + list(messages)
-        r = post(HOSTS["openai"], {"Authorization": "Bearer " + get_key(), "Content-Type": "application/json"},
+        r = post(HOSTS["openai"], {"Authorization": "Bearer " + _key(get_key), "Content-Type": "application/json"},
                  {"model": model, "messages": msgs, "max_completion_tokens": max_tokens})
-        choice = r["choices"][0]
-        if choice.get("finish_reason") == "content_filter":
-            raise GatewayError("blocked", "the provider blocked this request", 422)
-        u = r["usage"]
-        return (choice["message"].get("content") or "").strip(), int(u["prompt_tokens"]), int(u["completion_tokens"])
+        try:
+            choice = r["choices"][0]
+            if choice.get("finish_reason") == "content_filter":
+                raise GatewayError("blocked", "the provider blocked this request", 422)
+            u = r["usage"]
+            return (choice["message"].get("content") or "").strip(), int(u["prompt_tokens"]), int(u["completion_tokens"])
+        except (KeyError, IndexError, TypeError, ValueError):
+            raise GatewayError("bad_provider_response", "provider response was malformed", 502)
     return call
 
 
@@ -122,11 +187,14 @@ def anthropic_adapter(get_key: Callable[[], str], post: Callable = _http_post):
         body = {"model": model, "max_tokens": max_tokens, "messages": list(messages)}
         if system:
             body["system"] = system
-        r = post(HOSTS["anthropic"], {"x-api-key": get_key(), "anthropic-version": "2023-06-01",
+        r = post(HOSTS["anthropic"], {"x-api-key": _key(get_key), "anthropic-version": "2023-06-01",
                                       "Content-Type": "application/json"}, body)
-        text = "".join(b.get("text", "") for b in r["content"] if b.get("type") == "text").strip()
-        u = r["usage"]
-        return text, int(u["input_tokens"]), int(u["output_tokens"])
+        try:
+            text = "".join(b.get("text", "") for b in r["content"] if b.get("type") == "text").strip()
+            u = r["usage"]
+            return text, int(u["input_tokens"]), int(u["output_tokens"])
+        except (KeyError, TypeError, ValueError):
+            raise GatewayError("bad_provider_response", "provider response was malformed", 502)
     return call
 
 
@@ -142,39 +210,57 @@ class Config:
 
 
 class Gateway:
-    def __init__(self, adapters: Dict[str, Callable], config: Callable[[], Config],
-                 spent_today_micro: Callable[[], int], record_usage: Callable[[Dict[str, Any]], None]):
-        self.adapters, self.config, self.spent, self.record = adapters, config, spent_today_micro, record_usage
+    """ledger.reserve(actor, estimate_micro, limit_micro) must be ATOMIC (one conditional DynamoDB update on a
+    per-day counter, plus a per-actor counter) and raise budget.BudgetError when either limit would be exceeded.
+    It returns a reservation id. ledger.settle(reservation_id, row) replaces the reservation with the actual
+    cost, or keeps the full estimate when row["failed"] is true (the provider may have billed)."""
+
+    def __init__(self, adapters: Dict[str, Callable], config: Callable[[], Config], ledger: Any):
+        self.adapters, self.config, self.ledger = adapters, config, ledger
 
     def chat(self, actor: str, provider: str, model: str, messages: Any, max_tokens: Any = 1024,
-             data_class: Any = "internal", system: Optional[str] = None) -> Result:
+             data_class: Any = "internal", system: Optional[str] = None, context_class: str = "internal") -> Result:
+        """context_class is the floor set by the server-side authorization context (never by request input).
+        The call is judged at the more sensitive of data_class and context_class."""
         if provider not in SUPPORTED:
             raise GatewayError("provider_unsupported",
                                "provider %r is not available through this gateway" % provider, 501 if provider in ("vertex", "gemini") else 400)
         validate_request(messages, max_tokens, data_class)
+        if context_class not in _ORDER:
+            raise GatewayError("bad_data_class", "context class is invalid", 500)
         if system is not None and (not isinstance(system, str) or len(system) > 4000):
             raise GatewayError("bad_system", "system prompt must be text up to 4000 characters")
+        effective = max(data_class, context_class, key=_ORDER.__getitem__)
         cfg = self.config()
         if not cfg.enabled.get(provider):
             raise GatewayError("provider_disabled", "provider is disabled by policy", 403)
         if model not in cfg.allow.get(provider, []):
             raise GatewayError("model_not_allowed", "model is not on the allow-list for this provider", 403)
-        if data_class not in cfg.data_classes.get(provider, []):
-            raise GatewayError("data_class_blocked", "provider is not approved for %s data" % data_class, 403)
+        if effective not in cfg.data_classes.get(provider, []):
+            raise GatewayError("data_class_blocked", "provider is not approved for %s data" % effective, 403)
         adapter = self.adapters.get(provider)
         if adapter is None:
             raise GatewayError("provider_unconfigured", "no adapter is configured for this provider", 503)
-        clean = [{"role": m["role"], "content": safety.redact_text(m["content"])} for m in messages]
-        warnings = sorted({s for m in clean if m["role"] == "user" for s in safety.injection_signals(m["content"])})
+        clean = [{"role": m["role"], "content": scrub(m["content"])} for m in messages]
+        clean_system = scrub(system) if system else None
+        warnings = sorted({s for m in clean for s in safety.injection_signals(m["content"])})
         try:
-            worst = budget.estimate_micro_usd(cfg.prices, model, estimate_input_tokens(clean), max_tokens)
-            budget.check_budget(self.spent(), worst, cfg.daily_limit_micro)
+            sys_tokens = (len(clean_system.encode("utf-8")) + 2) // 3 if clean_system else 0
+            worst = budget.estimate_micro_usd(cfg.prices, model, estimate_input_tokens(clean) + sys_tokens, max_tokens)
+            rid = self.ledger.reserve(actor, worst, cfg.daily_limit_micro)
         except budget.BudgetError as e:
-            raise GatewayError("budget", str(e), 429)
-        text, tin, tout = adapter(model, safety.redact_text(system) if system else None, clean, max_tokens)
-        cost = budget.estimate_micro_usd(cfg.prices, model, tin, tout)
-        self.record({"actor": actor, "provider": provider, "model": model, "dataClass": data_class,
-                     "inputTokens": tin, "outputTokens": tout, "costMicroUsd": cost})
+            raise GatewayError("budget_exhausted", str(e), 403)
+        row = {"actor": actor, "provider": provider, "model": model, "dataClass": effective, "failed": True,
+               "inputTokens": 0, "outputTokens": 0, "costMicroUsd": worst}
+        try:
+            text, tin, tout = adapter(model, clean_system, clean, max_tokens)
+            row.update(failed=False, inputTokens=tin, outputTokens=tout,
+                       costMicroUsd=budget.estimate_micro_usd(cfg.prices, model, tin, tout))
+        finally:
+            try:
+                self.ledger.settle(rid, row)  # failures keep the full estimate: it may have been billed
+            except Exception:  # noqa: BLE001 - a ledger write failure must not discard a paid completion
+                pass
         if not text:
             raise GatewayError("empty", "the provider returned no text", 502)
-        return Result(safety.redact_text(text), tin, tout, cost, provider, model, warnings)
+        return Result(scrub(text), tin, tout, row["costMicroUsd"], provider, model, warnings)
