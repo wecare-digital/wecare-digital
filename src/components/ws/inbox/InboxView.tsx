@@ -38,15 +38,21 @@ import { useInboxContactDirectory, useInboxMessageFeed } from '../../../hooks/us
 import { inboxConversationKey, mergeInboxMessages } from '../../../lib/inbox-feed';
 import Button from '../../ui/Button';
 import IconButton from '../../ui/IconButton';
+import TemplateSender from '../../TemplateSender';
+import { WHATSAPP_PHONES } from '../../../config/constants';
+import { resolveWaMime, validateWaMediaSize, waMediaCategory, WA_ACCEPT_STRING } from '../../../lib/wa-media';
+import { describeWaError } from '../../../lib/wa-errors';
+import type { ApiFailure } from '../../../api/core';
 
 interface Conversation {
   key: string;
   contactId: string;     // '' when the thread is phone-only (no saved contact)
   title: string;
   subtitle: string;
-  channel: Message['channel'];
+  channel: Message['channel'];   // the channel the customer last wrote on (else the latest row's)
   last: Message;
   count: number;
+  inboundAt: number;             // newest inbound timestamp, ms (-Infinity when none)
 }
 
 const CHANNEL_LABEL: Record<Message['channel'], string> = {
@@ -205,12 +211,19 @@ const InboxView: React.FC = () => {
           channel: m.channel,
           last: m,
           count: 1,
+          inboundAt: m.direction === 'INBOUND' ? Date.parse( m.timestamp ) || 0 : -Infinity,
         } );
       } else {
         existing.count += 1;
         if ( new Date( m.timestamp ).getTime() >= new Date( existing.last.timestamp ).getTime() ) {
           existing.last = m;
           existing.subtitle = previewText( m );
+          // An outbound SMS/RCS alert must not relabel a customer's WhatsApp thread.
+          if ( existing.inboundAt === -Infinity ) existing.channel = m.channel;
+        }
+        const at = Date.parse( m.timestamp ) || 0;
+        if ( m.direction === 'INBOUND' && at >= existing.inboundAt ) {
+          existing.inboundAt = at;
           existing.channel = m.channel;
         }
         if ( !existing.contactId && m.contactId ) existing.contactId = m.contactId;
@@ -239,7 +252,8 @@ const InboxView: React.FC = () => {
     return {
       key: directContact, contactId: directContact,
       title: names[directContact] || (latest.direction === 'INBOUND' ? latest.senderName : '') || directContact,
-      subtitle: previewText(latest), channel: latest.channel, last: latest, count: directRows.length,
+      subtitle: previewText(latest), channel: (directRows.find(r => r.direction === 'INBOUND') || latest).channel, last: latest, count: directRows.length,
+      inboundAt: -Infinity,
     };
   })();
 
@@ -274,6 +288,7 @@ const InboxView: React.FC = () => {
     let bsuid = '';
     let waba = '';
     let lastInboundWamid = '';
+    let lastInboundAt = 0;
     let hasWhatsApp = false;
     for ( let i = thread.length - 1; i >= 0; i-- ) {
       const m = thread[ i ];
@@ -281,51 +296,139 @@ const InboxView: React.FC = () => {
       // customer's WhatsApp message must not turn the thread read-only.
       if ( m.channel !== 'WHATSAPP' ) continue;
       hasWhatsApp = true;
+      if ( !lastInboundAt && m.direction === 'INBOUND' ) lastInboundAt = Date.parse( m.timestamp ) || 0;
       if ( !lastInboundWamid && m.direction === 'INBOUND' && m.whatsappMessageId ) lastInboundWamid = m.whatsappMessageId;
       if ( !phone ) phone = ( m.direction === 'INBOUND' ? m.senderPhone : m.receivingPhone ) || m.senderPhone || m.receivingPhone || '';
       if ( !bsuid && m.senderBsuid ) bsuid = m.senderBsuid;
       if ( !waba && m.awsPhoneNumberId ) waba = m.awsPhoneNumberId;
-      if ( phone && waba && lastInboundWamid ) break;
+      if ( phone && waba && lastInboundWamid && lastInboundAt ) break;
     }
     const contactId = selectedConv?.contactId || '';
     const contact = contactId ? contacts.find( c => c.contactId === contactId ) : undefined;
-    return { contactId, waba, bsuid: contact?.bsuid || bsuid || undefined, lastInboundWamid, hasWhatsApp };
+    return { contactId, phone, waba, bsuid: contact?.bsuid || bsuid || undefined, lastInboundWamid, lastInboundAt, hasWhatsApp };
   })();
   // Native WhatsApp quoted reply: the bubble the agent chose to answer, keyed to its thread.
   const [ replyState, setReplyState ] = React.useState<{ key: string | null; msg: Message | null }>( { key: null, msg: null } );
   const replyingTo = replyState.key === selected ? replyState.msg : null;
   const canSend = !!selectedConv && ( selectedConv.channel === 'WHATSAPP' || replyTarget.hasWhatsApp ) && !!replyTarget.contactId && (!directContact || (!history.loading && !history.failure && directRows.length > 0));
 
+  // WhatsApp allows free-form replies only within 24h of the customer's last message; after
+  // that only an approved template is delivered. The server enforces this; the UI says so first.
+  // `nowMs` is a minute clock kept outside render (0 until the first tick = treat as open).
+  const [ nowMs, setNowMs ] = React.useState( 0 );
+  React.useEffect( () => {
+    const tick = () => setNowMs( Date.now() );
+    const first = setTimeout( tick, 0 );
+    const every = setInterval( tick, 60000 );
+    return () => { clearTimeout( first ); clearInterval( every ); };
+  }, [] );
+  const windowOpen = !!replyTarget.lastInboundAt && nowMs - replyTarget.lastInboundAt < 24 * 3600 * 1000;
+  const canWhatsApp = !!selectedConv && ( selectedConv.channel === 'WHATSAPP' || replyTarget.hasWhatsApp );
+  // Templates go to the saved contact, or (phone-only thread) to the thread's own number; the
+  // template sender creates the contact server-side. Nothing is matched by phone in the browser.
+  const canTemplate = canWhatsApp && ( !!replyTarget.contactId || !!replyTarget.phone )
+    && ( !directContact || ( !history.loading && !history.failure && directRows.length > 0 ) );
+  const [ templateFor, setTemplateFor ] = React.useState<string | null>( null );
+  const showTemplate = templateFor === selected && canTemplate;
+  const [ filesState, setFilesState ] = React.useState<{ key: string | null; files: File[] }>( { key: null, files: [] } );
+  const files = filesState.key === selected ? filesState.files : [];
+  const fileInput = React.useRef<HTMLInputElement>( null );
+  const [ sendError, setSendError ] = React.useState<{ key: string | null; text: string }>( { key: null, text: '' } );
+  const sendErrorText = sendError.key === selected ? sendError.text : '';
+  const [ reacting, setReacting ] = React.useState<string | null>( null );
+
+  const explainFailure = ( failure: ApiFailure ): string => {
+    if ( failure.outcomeUnknown ) return 'The send result is unknown (no clear answer from the server). Refresh the thread before sending again so the customer does not get it twice.';
+    const details = ( failure.details || {} ) as Record<string, unknown>;
+    const code = details.errorCode ?? details.metaCode ?? details.code;
+    const wa = describeWaError( typeof code === 'number' || typeof code === 'string' ? code : null );
+    const base = failure.message.replace( /^HTTP \d+:\s*/, '' ) || 'Message could not be sent.';
+    if ( /24h|24-hour|service window/i.test( base ) ) return 'The 24-hour WhatsApp window is closed. Send an approved template instead.';
+    return wa ? `${ wa.title }: ${ wa.action }` : base;
+  };
+
+  const pickFiles = ( e: React.ChangeEvent<HTMLInputElement> ) => {
+    const chosen = Array.from( e.target.files || [] );
+    e.target.value = '';
+    const accepted: File[] = [];
+    for ( const file of chosen ) {
+      const check = validateWaMediaSize( { size: file.size, name: file.name, type: file.type }, resolveWaMime( file ) );
+      if ( check.ok ) accepted.push( file ); else toast.error( `${ file.name }: ${ check.message }` );
+    }
+    if ( accepted.length ) setFilesState( { key: selected, files: [ ...files, ...accepted ] } );
+  };
+
+  const react = async ( m: Message ) => {
+    if ( !m.whatsappMessageId || !replyTarget.contactId || reacting ) return;
+    setReacting( m.whatsappMessageId );
+    try {
+      const r = await api.sendWhatsAppReaction( { contactId: replyTarget.contactId, phoneNumberId: m.awsPhoneNumberId || replyTarget.waba || undefined, whatsappMessageId: m.whatsappMessageId } );
+      if ( r.ok ) toast.success( 'Reacted 👍' ); else toast.error( explainFailure( r.failure ) );
+    } finally {
+      setReacting( null );
+    }
+  };
+
   // Native WhatsApp typing indicator (also marks the customer's last message read) while the
   // agent composes. Sent on the thread's own WABA, at most once every 20s per thread.
   const lastTyping = React.useRef<{ key: string | null; at: number }>( { key: null, at: -Infinity } );
   const pingTyping = ( text: string, now: number ) => {
     const { waba, lastInboundWamid, contactId } = replyTarget;
-    if ( !canSend || !text.trim() || !waba || !lastInboundWamid || !contactId ) return;
+    if ( !canSend || !windowOpen || !text.trim() || !waba || !lastInboundWamid || !contactId ) return;
     if ( lastTyping.current.key === selected && now - lastTyping.current.at < 20000 ) return;
     lastTyping.current = { key: selected, at: now };
     void api.sendTypingIndicator( waba, lastInboundWamid, contactId ).catch( () => {} );
   };
   const send = async () => {
     const text = draft.trim();
-    if ( !canSend || !selectedConv || !text || sending ) return;
+    if ( !canSend || !selectedConv || ( !text && !files.length ) || sending ) return;
+    setSendError( { key: selected, text: '' } );
     setSending( true );
+    const base = {
+      phoneNumberId: replyTarget.waba || undefined,
+      recipientBsuid: replyTarget.bsuid,
+    };
+    let context = replyingTo?.whatsappMessageId || undefined;
+    let sent = 0;
+    let firstError = '';
+    let textSent = false;
+    const failedFiles: File[] = [];
     try {
-      const res = await api.sendWhatsAppMessage( { contactId: selectedConv.contactId, content: text,
-        phoneNumberId: replyTarget.waba || undefined,
-        recipientBsuid: replyTarget.bsuid,
-        contextMessageId: replyingTo?.whatsappMessageId || undefined,
-      } );
-      if ( res && res.messageId ) {
+      // Only image/video/document carry a caption; with audio/sticker the text goes first on its own.
+      const captionCapable = !!text && !!files.length && [ 'image', 'video', 'document' ].includes( waMediaCategory( resolveWaMime( files[ 0 ] ) ) );
+      if ( text && !captionCapable ) {
+        const r = await api.sendWhatsAppMessageResult( { contactId: selectedConv.contactId, content: text,
+          ...base, contextMessageId: context } );
+        if ( r.ok && r.data?.messageId ) { sent++; context = undefined; textSent = true; }
+        else if ( !r.ok ) firstError = explainFailure( r.failure );
+      }
+      let captionPlaced = false;
+      for ( const file of ( firstError ? [] : files ) ) {
+        const type = resolveWaMime( file );
+        const key = await api.uploadMediaForSend( file, type, file.name );
+        if ( !key ) { failedFiles.push( file ); continue; }
+        const caption = captionCapable && !captionPlaced ? text : '';
+        const r = await api.sendWhatsAppMessageResult( { contactId: selectedConv.contactId, content: caption,
+          ...base, mediaFile: key, mediaType: type, mediaFileName: file.name, contextMessageId: context } );
+        if ( r.ok && r.data?.messageId ) { sent++; context = undefined; if ( caption ) { captionPlaced = true; textSent = true; } }
+        else { failedFiles.push( file ); if ( !r.ok && !firstError ) firstError = explainFailure( r.failure ); if ( !r.ok && r.failure.outcomeUnknown ) break; }
+      }
+      if ( !text || textSent ) setDraftState( current => current.key === selected && current.text === draft ? { key: selected, text: '' } : current );
+      setFilesState( { key: selected, files: firstError && !sent ? files : failedFiles } );
+      if ( sent ) {
         setReplyState( { key: selected, msg: null } );
-        setDraftState(current => current.key === selected && current.text === draft ? { key: selected, text: '' } : current);
-        toast.success( 'Message sent.' );
+        toast.success( sent > 1 ? `${ sent } messages sent.` : 'Message sent.' );
         await load();
-      } else {
-        toast.error( 'Message could not be sent.' );
+      }
+      if ( firstError || failedFiles.length ) {
+        const text2 = firstError || `Could not send: ${ failedFiles.map( f => f.name ).join( ', ' ) }`;
+        setSendError( { key: selected, text: text2 } );
+        toast.error( text2 );
       }
     } catch {
-      toast.error( 'Message could not be sent.' );
+      const text2 = 'The send result is unknown. Refresh the thread before sending again.';
+      setSendError( { key: selected, text: text2 } );
+      toast.error( text2 );
     } finally {
       setSending( false );
     }
@@ -446,7 +549,8 @@ const InboxView: React.FC = () => {
                 <span className="ib-thead-name">{ selectedConv.title }</span>
                 {customerHref && <Link href={customerHref}>Open customer record</Link>}
                 <span className="ib-thead-sub">
-                  { CHANNEL_LABEL[ selectedConv.channel ] }
+                  { CHANNEL_LABEL[ canWhatsApp ? 'WHATSAPP' : selectedConv.channel ] }
+                  { canWhatsApp ? ( windowOpen ? ' · reply window open' : ' · template only (24h window closed)' ) : '' }
                   { meta?.status ? ` · ${ meta.status }` : '' }
                 </span>
               </span>
@@ -503,6 +607,13 @@ const InboxView: React.FC = () => {
                           Reply
                         </Button>
                       ) }
+                      { canSend && windowOpen && !outbound && !m.isRevoked && !!m.whatsappMessageId && (
+                        <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" glyph={ false } size="sm" className="ib-ghost"
+                          disabled={ !!reacting } aria-label="React with thumbs up"
+                          onClick={ () => void react( m ) }>
+                          { reacting === m.whatsappMessageId ? '…' : '👍' }
+                        </Button>
+                      ) }
                       { !!m.id && !( meta?.tags || [] ).includes( 'retention-hold' ) && (
                         <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" glyph={ false } size="sm" className="ib-ghost ib-delete" disabled={ !!deletingMessageId }
                           title="Delete stored local message; provider copies may remain"
@@ -524,7 +635,8 @@ const InboxView: React.FC = () => {
                 <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" size="sm" glyph={ false } className="ib-ghost" onClick={ () => setReplyState( { key: selected, msg: null } ) }>Cancel</Button>
               </p>
             ) }
-            { canSend ? (
+            { sendErrorText && <p className="ib-error-line" role="alert">{ sendErrorText }</p> }
+            { canSend && windowOpen ? (
               <form
                 className="ib-composer" data-public-task-frame={ sending ? 'checking' : 'idle' } data-public-task-frame-inset="inside" data-public-task-frame-spacing="roomy"
                 onSubmit={ e => { e.preventDefault(); void send(); } }
@@ -537,7 +649,24 @@ const InboxView: React.FC = () => {
                   ) ) }
                   <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" glyph={ false } type="button"
                     className="ib-tool" aria-pressed={ preview } onClick={ () => setPreview( !preview ) }>Preview</Button>
+                  <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" glyph={ false } type="button"
+                    className="ib-tool" disabled={ sending } onClick={ () => fileInput.current?.click() }>Attach</Button>
+                  <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" glyph={ false } type="button"
+                    className="ib-tool" disabled={ sending } onClick={ () => setTemplateFor( selected ) }>Template</Button>
+                  <input data-ui-raw="" ref={ fileInput } type="file" multiple hidden
+                    accept={ `image/*,video/*,audio/*,${ WA_ACCEPT_STRING }` } onChange={ pickFiles } aria-label="Attach files" />
                 </div>
+                { files.length > 0 && (
+                  <ul className="ib-files" aria-label="Attached files">
+                    { files.map( ( f, i ) => (
+                      <li key={ `${ f.name }-${ i }` }>
+                        <span>{ f.name }</span>
+                        <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" size="sm" glyph={ false } type="button" className="ib-ghost"
+                          disabled={ sending } onClick={ () => setFilesState( { key: selected, files: files.filter( ( _, j ) => j !== i ) } ) }>Remove</Button>
+                      </li>
+                    ) ) }
+                  </ul>
+                ) }
                 <textarea
                   data-ui-raw=""
                   ref={ editor }
@@ -554,16 +683,36 @@ const InboxView: React.FC = () => {
                   <div>{ draft.trim() ? previewParts( draft.trim() ).map( ( { tag: Tag, text }, i ) =>
                     <Tag key={ i }>{ text }</Tag> ) : 'Start typing to preview your message.' }</div>
                 </div> }
-                <IconButton data-wcs="components-ws-inbox-inboxview" type="submit" className="ib-composer-send" disabled={ sending || !draft.trim() } ariaLabel="Send">
+                <IconButton data-wcs="components-ws-inbox-inboxview" type="submit" className="ib-composer-send" disabled={ sending || ( !draft.trim() && !files.length ) } ariaLabel="Send">
                   <SendGlyph />
                 </IconButton>
               </form>
+            ) : canTemplate ? (
+              <div className="ib-readonly">
+                <p>{ !replyTarget.contactId
+                  ? 'This number is not a saved customer yet. Send an approved template; it creates the customer record.'
+                  : 'The 24-hour WhatsApp window is closed. Only an approved template can reach this customer until they write again.' }</p>
+                <Button data-wcs="components-ws-inbox-inboxview" variant="primary" size="sm" glyph={ false } onClick={ () => setTemplateFor( selected ) }>Send template</Button>
+              </div>
             ) : (
               <p className="ib-readonly">
-                { selectedConv.channel === 'WHATSAPP'
-                  ? selectedConv.contactId ? 'Replies are unavailable until the customer conversation is verified.' : 'Replies need a saved customer. Open this person in Customers to reply.'
+                { canWhatsApp
+                  ? 'Replies are unavailable until the customer conversation is verified.'
                   : `Replies for ${ CHANNEL_LABEL[ selectedConv.channel ] } are read-only here.` }
               </p>
+            ) }
+            { showTemplate && (
+              <TemplateSender
+                contactId={ replyTarget.contactId || undefined }
+                contactName={ selectedConv.title }
+                phoneNumberId={ replyTarget.waba || WHATSAPP_PHONES.primary.id }
+                recipientBsuid={ replyTarget.bsuid }
+                recipientPhone={ !replyTarget.contactId ? ( replyTarget.phone || undefined ) : undefined }
+                customerPhone={ replyTarget.phone || undefined }
+                onClose={ () => setTemplateFor( null ) }
+                onSent={ () => { setTemplateFor( null ); toast.success( 'Template sent.' ); void load(); } }
+                onError={ msg => toast.error( msg ) }
+              />
             ) }
           </>
         ) }
@@ -699,6 +848,9 @@ const InboxView: React.FC = () => {
           font-weight:700; font-size:16px; color:var(--text);
           overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
         }
+        .ib-files{ list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+        .ib-files li{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px; overflow-wrap:anywhere; }
+        .ib-error-line{ margin:0 0 8px; padding:8px 12px; border-radius:var(--radius-lg,12px); background:var(--danger-bg); color:var(--danger); font-size:14px; }
         .ib-thead-sub{ font-size:12px; color:var(--text-muted); text-transform:capitalize; }
 
         .ib-bubbles{ display:grid; gap:8px; padding:4px 0 12px; min-width:0; }

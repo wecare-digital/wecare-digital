@@ -1,0 +1,106 @@
+# AI Workspace, MCP and BI gap register
+
+Inspected 23 Dec 2026 against `origin/wecare.digital` @ `98a2f9806` and live account 775261844268 (us-east-1, read-only SSO session).
+Status vocabulary: **confirmed defect** (reproduced in code or live metadata), **gap** (capability absent), **recommendation**, **unverified** (not checked in this pass).
+"Done" below means code and tests are in this branch. Nothing here is deployed.
+
+## What exists (verified)
+
+| Area | Evidence |
+|---|---|
+| Staff shell | `WsShell.tsx` had 7 destinations; this branch adds one (`AI`), total 8. |
+| AI page | `src/pages/ws/ai*` did not exist at HEAD. Now `src/pages/ws/ai.tsx`. |
+| AI backend | No AI Lambda in repo or in the 80 live Lambdas. Only `wecare-google-mcp` (alias `live`, role `wecare-google-mcp-role`). |
+| AI tables | `AIInteractionsTable`, `AIProviderPolicyTable`, `AgentApprovalsTable` exist live, PITR on, **0 items**. `AuditLogsTable` 1 item, `RateLimitTable` 40, `SystemConfigTable` 9. |
+| Provider credentials | Secrets exist (metadata only checked): `wecare/ai/openai`, `wecare/ai/anthropic`, `wecare/google/{ads,cloud,mcp-oauth}`, `wecare/meta-system-user-token`, `wecare/razorpay/api`, `wecare/bing/api`, `wecare/amadeus-travel-builder`, `ecourts-india`, `wecare/sinch/*`, `wecare/plivo/api`. No Gemini or Vertex secret (those use WIF, see `google-mcp-platform-hub-infra-state`). |
+| Hub | `platform-hub` library (risk classes, signed one-use approvals, audit) mounted in `wecare-google-mcp`; GTM, OpenAI Ads, Razorpay, probes. |
+| Service worker | None. `_app.tsx` unregisters workers and deletes caches. Tool results cannot land in a public service-worker cache. |
+
+## Register
+
+Columns: Evidence / Missing / Security / Business / Fix / Reuse / New infra / Cost / Depends / Priority / Acceptance / Approval / Status.
+
+### G1. No AI backend or conversation surface (gap)
+- Evidence: no AI Lambda live or in repo; AI tables empty.
+- Note: the CI provider allow-list (`scripts/provider_allowlist.py`) does not approve the `wecare/ai/` secret prefix, so the code holds no secret ids. They come from SystemConfig `ai.providerSecrets` (`{"openai": "<id>", ...}`). Adding the prefix is an owner provider decision.
+- Fix: this branch adds a staff-only API package (`amplify/functions/integrations/ai-workspace`) and `/ws/ai`: chat with history, search and cancellation, MCP Explorer, execution history, approval inbox (also under Settings, view `ai-approvals`), provider status and usage. **Streaming, saved prompts, reports and model-driven tool loops are not built.**
+- Reuse: AuditLogs, RateLimit, SystemConfig, AIInteractions, Cognito staff pool, `ph_core` approvals.
+- New infra: one Lambda `wecare-ai-workspace` (not one per provider) and API routes `/ws-ai/*`. Cost: Lambda and DynamoDB on-demand at staff volume is negligible; model spend is variable and cannot be estimated until usage exists, so a spend limit is mandatory (G5).
+- Priority P1. Acceptance: authorization tests (done), live route returns 401 unauthenticated, 403 for Viewer on admin tools. Approval: deploy needs owner OK.
+- Status: **built, not deployed** (see `AI-WORKSPACE-DEPLOY.md`).
+
+### G2. One authorization path for all execution modes (done)
+- `aw_policy.decide` is called by `aw_exec.Pipeline` for `ai`, `direct` and `workflow` modes. Unknown identity, role, tool or mode deny. Tool policy names roles; Admin has no implicit access. Viewer and Partner are read-only. Operator is read and write only. Money and deploy tools are never model-selectable. Names matching cleanup, fresh start, erase, shell, exec, fetch_url, secret value are unregisterable. Partner tools must be read-only and tenant scoped.
+- Acceptance: `tests/python/ai_workspace/test_aw_authorization.py` (negative tests for Viewer, Operator, Partner, Admin, anonymous, AI mode, approvals, replay, audit outage, rate limit).
+- Status: **done (code and tests)**. The staff authorizer refuses Partner, so Partner tools are unreachable until a partner route and authorizer are approved.
+
+### G3. MFA is enrolment, not step-up (confirmed limitation)
+- Evidence: `lambda_utils/middleware.py` `_has_enrolled_mfa` docstring: a Cognito access token carries no reliable `amr`, so only enrolment is checked, and only when `required_role == 'Admin'`.
+- Impact: "sensitive operations require MFA" is enforced as "has a second factor enrolled". The AI handler treats Operators as MFA-absent, so Operators cannot run any state-changing tool.
+- Fix (recommendation): step-up challenge per approval, or approval signed by a second admin. Approval: owner. Status: **open**.
+
+### G4. Fail-open rate limit and audit (confirmed in code)
+- Evidence: `check_rate_limit` fails open by default; `record_audit` returns None on failure and callers continue.
+- Fix: the AI pipeline calls the limiter with `fail_closed=True` and refuses any non-read call when the audit write fails. Existing callers unchanged. Status: **done for AI path**.
+- Related: `AuditLogsTable` has no TTL enabled although `audit.py` writes `expiresAt` for 180 days. Retention is therefore unlimited. Recommendation only; deleting audit data needs owner OK.
+
+### G5. AI spend limits (gap, partly built)
+- `aw_budget` refuses unpriced models and missing limits. `aw_store.Ledger` now enforces them: one conditional DynamoDB ADD per call on `RateLimitTable` (`aiws:budget:all:<day>` and a per-user counter), reserved before the call at the worst case and settled to the actual cost; a failed provider call keeps the whole estimate. `ai.budget` (`dailyMicro`, optional `perUserDailyMicro`) and `ai.prices` must be set or every call is refused. Status: **done in code, nothing configured live**.
+
+### G6. Razorpay abandoned-checkout webhook does not reject bad signatures (confirmed defect)
+- Evidence: `razorpay-abandoned-checkout/handler.py` L14-20, L139-150 tags `verified/unverified/unsigned` and never rejects.
+- Fix: PR #4042 (draft, mergeable, touches only the handler and its test) enforces it. Not duplicated here. Note the auto-merge bot may merge a non-protected-path PR on its own schedule. Status: **fix pending in #4042**.
+
+### G7. Dastavez authorization (fix merged, runtime unverified)
+- Evidence: `dc5972274` "Put Dastavez AI review on the shared customer access gate and server reference (#4017)" is in HEAD. I did not exercise it against the live API. Status: **verify live with an unauthenticated and a wrong-tenant request**.
+
+### G8. GitHub credential (unverified)
+- `wecare/github/actions-read` exists (changed 2026-12-23). Whether the exposed token was revoked on GitHub cannot be determined from AWS. Owner decision under `github-actions-read-token-optional-release-gate`. Status: **unverified**.
+
+### G9. Deployment drift (unverified)
+- Not checked: needs a build of each Lambda from HEAD compared with live `CodeSha256`. `scripts` already carry release-contract checks. Run per function before any deploy. Status: **unverified**.
+
+### G10. Outbound HTTP follows redirects (confirmed at HEAD)
+- Evidence: `gm_common.http_request` and `ph_core.Http.request` use `urllib.request.urlopen` with the default redirect handler; only `ph_gtm` installs `_NoRedirect`. Reported earlier as F5 (blind SSRF). The AI Workspace exposes no URL-fetching tool by design (name filter).
+- Fix: a no-redirect opener in both. Touches the deployed MCP Lambda, so it is left for an approved release. Status: **open**.
+
+### G11. Approval key readable by the executing role (recommendation, F3)
+- Superseded. Approvals are no longer signed tokens, so there is no approval key. They are records in `AgentApprovalsTable` (`aiappr#<id>`) bound to requester, tenant, tool, SHA-256 of the canonical arguments, resources, risk, expiry and a hash of the Idempotency-Key. `decide` and `consume` are single conditional updates, so an approval is used once, a changed argument matches nothing, the requester cannot approve, and a service identity or model cannot approve. The role has no KMS or secret access for approvals. Status: **done (code and tests)**. Remaining weakness: an approver is anyone in `ai.approvers` with an enrolled MFA factor (G3), not a fresh step-up.
+
+### G12. Model adapters and streaming (built, not deployed)
+- Wired: `POST /ws-ai/chat` runs the gateway (`aw_models.py`) behind Cognito staff auth, role check (Admin and Operator only, from `ai.chat.roles`), a per-minute limit on `RateLimitTable`, provider/model allow-list from SystemConfig `ai.models`, data-class boundary, redaction, the spend ledger (G5), a request/usage row and conversation in `AIInteractionsTable` (`aiws#req#`, `aiws#conv#`), and an audit row without prompt text. Adapters: Bedrock Converse, OpenAI, Anthropic, and a shared Vertex `generateContent` adapter registered as both `vertex` and `gemini`.
+- Gemini and Vertex are refused unless the provider is enabled AND a successful live probe is recorded (`ai.providerProbes`, under 24 h). The Lambda has no token source for Workload Identity Federation yet (`_google_token` raises), so they stay refused even then. Owner action: prove WIF from the Lambda role, then implement the token source.
+- Allow-list location: the task named `AIProviderPolicyTable`. That table (key `countryCode`, 0 items) is the WhatsApp AI-provider market-pricing policy used by `whatsapp-business-api`, not a model allow-list, so the allow-list is read from SystemConfig `ai.models` instead.
+- Streaming: not available. The API is an API Gateway HTTP API (integration limit 30 s, buffered Lambda responses). A chat turn is one request returning the whole reply, bounded by `maxTokens` (at most 4096) and a 25 s provider timeout. Real streaming needs either REST API response streaming or a Function URL, each new infrastructure and, for a Function URL, an auth model that must not be `NONE`. Polling does not help for a single buffered provider call, so none is built. `GET /ws-ai/chat/status` lets a client check a request whose response it lost.
+- Cancellation: `POST /ws-ai/chat/cancel` flips the request from `running` to `cancelled` with one conditional update. The reply is then discarded and not saved, but the provider call already in flight is not recalled and is still charged; the usage row keeps the cost.
+- Chat can attach up to three registered read-only, model-selectable tools (execution mode `ai`); their output is redacted, enveloped as untrusted data and raises the data-class floor to the tool's sensitivity. There is no autonomous tool-calling loop.
+### G17. Tool registry governance (done in code)
+- Every `ToolPolicy` carries provider, version, input schema (registry), roles, permission text, tenant scope, read/write risk, approval, timeout, rate limit, cost class, idempotency requirement, audit (always) and data sensitivity; `GET /ws-ai/tools` returns them and MCP Explorer shows them. All three registered tools are read-only. There is no shell, arbitrary SDK or network tool, and names matching those are unregisterable. Timeouts are recorded per tool but only the adapters enforce one (25 s provider timeout, 29 s Lambda); an in-process tool body is not preempted.
+### G18. Execution modes (done in code)
+- AI-assisted (`ai`: chat-attached tools), direct (`direct`: MCP Explorer, no model) and scheduled (`workflow`) all call `Pipeline.execute`. The scheduled entry is a non-HTTP invocation `{"source":"wecare.ai-workspace.workflow","workflow":"<name>"}`; it only runs a workflow enabled in `ai.workflows`, as service identity `svc:<name>` with role Viewer or Operator. A service has no MFA, so non-read tools are refused: scheduled writes cannot happen. The EventBridge/Scheduler target and the lambda:InvokeFunction permission are infrastructure and are not created.
+### G19. Scale limits (known)
+- The three tables have no secondary indexes. History, search, the approval inbox and execution history are bounded filtered Scans (at most 10 pages). That is fine at one team's volume. A user-id index on `AIInteractionsTable` and a status index on `AgentApprovalsTable` is the fix, and it needs an infrastructure change. `AgentApprovalsTable` and `AIInteractionsTable` have no TTL, so records are kept.
+### G13. Google marketing and SEO breadth (gap)
+- Read-only Search Console, GA4, Ads and GTM exist in `wecare-google-mcp`. Not built: Merchant Center, Business Profile, PageSpeed, CrUX, BigQuery, Keyword Planner, Measurement Protocol validation, Consent Mode and Enhanced Conversions checks, URL inspection and indexing. Each needs its own OAuth scope or service account; none are added here. Status: **not built**.
+
+### G14. Business intelligence contracts (gap, unverified inputs)
+- No metric contract exists. Glue, Athena and BigQuery resources were not enumerated in this pass. Needed first: one doc fixing event identity (Razorpay payment id), currency (INR minor units), time zone (IST), attribution window and consent rules, then views over existing tables. Status: **not built**.
+
+### G15. Reliability (partial)
+- Present: SQS DLQs (bulk, inbound, notification, outbound, EventBridge, async failure), PITR on every inspected table, rollback via Lambda `live` alias. Not verified: circuit breakers, provider timeouts per adapter, data-freshness alarms, MCP protocol-compat tests. `wecare-google-mcp` supports `2025-06-18` and `2025-03-26` only.
+
+### G16. Workspace experience
+- Done: keyboard-labelled tabs, 44px targets, loading, error, empty, cancel, pagination (25 rows), CSV export with formula neutralisation, no client-side persistence of results or chat text, `Cache-Control: no-store` on every API response, JSON-Schema-driven forms with selects for enums and booleans, an approval inbox with confirmation, and provider status that reads verified only after a passed live probe.
+- Open: mobile bottom bar now has 8 destinations (scrolls horizontally below ~360px). Owner may prefer folding AI under Settings instead; that is a one-line change.
+- Not tested in a browser here: screen-reader pass, offline state (no service worker, so offline shows network errors), responsive screenshots.
+
+## Boundaries kept
+No Cloudflare, no restored Workspace MCP, no root-key change, no new permanent credentials, no second MCP server or OAuth client, no new database, no production change. The existing Google MCP endpoint is untouched. A unified endpoint is not justified until the Pipeline serves hub tools too and has been tested with ChatGPT, Kiro and MCP Inspector.
+
+## Owner approvals needed (consolidated)
+1. Merge this PR (it only adds files and one nav item; no deploy).
+2. Deploy `wecare-ai-workspace`, its role and the 12 `/ws-ai/*` routes with the commands in `AI-WORKSPACE-DEPLOY.md` (the role now also holds Bedrock InvokeModel, GetSecretValue on two named secrets and item access under `aiws#` and `aiappr#`).
+3. Set `ai.models`, `ai.prices`, `ai.budget`, `ai.providersEnabled`, `ai.approvers`, `ai.chat` in SystemConfig before any model call.
+4. Decide streaming transport (G12) and Gemini/Vertex service-account scope.
+5. Merge #4042 (Razorpay signature) and schedule the no-redirect fix (G10).
+6. Decide AuditLogs retention (G4) and MFA step-up approach (G3).

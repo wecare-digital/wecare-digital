@@ -1,0 +1,140 @@
+"""DynamoDB adapters over EXISTING tables (no new table, index or key):
+  AgentApprovalsTable  (hash key planHash)  approval records, key prefix aiappr#, plus aiidem# claims
+  AIInteractionsTable  (hash key id)        conversations aiws#conv#, chat requests/usage aiws#req#
+  RateLimitTable       (hash key id)        per-minute counters and the daily spend ledger, key prefix aiws:
+Every state change that must be atomic is ONE conditional update. Store failures raise StoreUnavailable and
+callers fail closed. The tables have no secondary index, so listing is a bounded, filtered Scan: it is correct
+for one team's volume and is a documented scaling gap (see docs/platform-hub/AI-WORKSPACE-GAP-REGISTER.md).
+"""
+import hashlib
+import time
+import uuid
+from typing import Any, Dict, List, Optional
+from botocore.exceptions import ClientError
+import aw_budget as budget
+class StoreUnavailable(Exception):
+    pass
+def _failed(e: Exception) -> bool:
+    return isinstance(e, ClientError) and e.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException"
+def build_transition(key_attr: str, key: str, require: Dict[str, Any], live_at: Optional[int], updates: Dict[str, Any],
+                     forbid: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """update_item arguments for 'if the row exists, still has these values, and has not expired, set these'."""
+    names, values, conds, sets = {"#k": key_attr}, {}, ["attribute_exists(#k)"], []
+    for i, (k, v) in enumerate(sorted(require.items())):
+        names["#r%d" % i], values[":r%d" % i] = k, v
+        conds.append("#r%d = :r%d" % (i, i))
+    for i, (k, v) in enumerate(sorted((forbid or {}).items())):
+        names["#f%d" % i], values[":f%d" % i] = k, v
+        conds.append("#f%d <> :f%d" % (i, i))
+    if live_at is not None:
+        names["#exp"], values[":now"] = "expiresAt", int(live_at)
+        conds.append("#exp > :now")
+    for i, (k, v) in enumerate(sorted(updates.items())):
+        names["#u%d" % i], values[":u%d" % i] = k, v
+        sets.append("#u%d = :u%d" % (i, i))
+    return {"Key": {key_attr: key}, "UpdateExpression": "SET " + ", ".join(sets),
+            "ConditionExpression": " AND ".join(conds), "ExpressionAttributeNames": names,
+            "ExpressionAttributeValues": values}
+class DynStore:
+    def __init__(self, table: Any, key_attr: str, prefix: str):
+        self.table, self.key_attr, self.prefix = table, key_attr, prefix
+    def put_new(self, item: Dict[str, Any]) -> bool:
+        try:
+            self.table.put_item(Item=item, ConditionExpression="attribute_not_exists(#k)",
+                                ExpressionAttributeNames={"#k": self.key_attr})
+            return True
+        except Exception as e:  # noqa: BLE001
+            if _failed(e):
+                return False
+            raise StoreUnavailable(type(e).__name__)
+    def _key(self, ident: str) -> str:
+        return self.prefix + ident
+    def get(self, ident: str) -> Optional[Dict[str, Any]]:
+        try:
+            return self.table.get_item(Key={self.key_attr: self._key(ident)}, ConsistentRead=True).get("Item")
+        except Exception as e:  # noqa: BLE001
+            raise StoreUnavailable(type(e).__name__)
+    def transition(self, ident: str, require: Dict[str, Any], live_at: Optional[int], updates: Dict[str, Any],
+                   forbid: Optional[Dict[str, Any]] = None) -> bool:
+        try:
+            self.table.update_item(**build_transition(self.key_attr, self._key(ident), require, live_at, updates, forbid))
+            return True
+        except Exception as e:  # noqa: BLE001
+            if _failed(e):
+                return False
+            raise StoreUnavailable(type(e).__name__)
+    def scan(self, extra_filter: Optional[Dict[str, Any]], fields: tuple, limit: int, max_pages: int = 10, prefix: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Bounded filtered Scan: key prefix plus optional equality filters. Only the named attributes are read."""
+        names = {"#k": self.key_attr, **{"#p%d" % i: f for i, f in enumerate(fields)}}
+        values, conds = {":pre": self.prefix if prefix is None else prefix}, ["begins_with(#k, :pre)"]
+        for i, (k, v) in enumerate(sorted((extra_filter or {}).items())):
+            names["#e%d" % i], values[":e%d" % i] = k, v
+            conds.append("#e%d = :e%d" % (i, i))
+        kw = {"FilterExpression": " AND ".join(conds), "ProjectionExpression": ",".join(["#k"] + ["#p%d" % i for i in range(len(fields))]),
+              "ExpressionAttributeNames": names, "ExpressionAttributeValues": values}
+        out: List[Dict[str, Any]] = []
+        try:
+            for _ in range(max_pages):
+                page = self.table.scan(**kw)
+                out.extend(page.get("Items", []))
+                if len(out) >= limit or "LastEvaluatedKey" not in page:
+                    break
+                kw["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+        except Exception as e:  # noqa: BLE001
+            raise StoreUnavailable(type(e).__name__)
+        return out[:limit]
+APPROVAL_FIELDS = ("id", "kind", "status", "requester", "tenant", "tool", "risk", "argsSha256", "resources", "createdAt",
+                   "expiresAt", "approver", "decidedAt", "consumedAt", "summary")
+class ApprovalStore(DynStore):
+    """AgentApprovals: ids are passed without the aiappr# prefix by ApprovalService."""
+    def __init__(self, table: Any):
+        super().__init__(table, "planHash", "aiappr#")
+    def put_new(self, item: Dict[str, Any]) -> bool:  # ApprovalService supplies the full planHash already
+        return super().put_new(item)
+    def list_recent(self, limit: int) -> List[Dict[str, Any]]:
+        return self.scan(None, APPROVAL_FIELDS, limit)
+class Ledger:
+    """Daily spend counters on RateLimit (keys aiws:budget:*). reserve() is two conditional ADDs (global, then
+    per user) and rolls the first back if the second fails. settle() corrects the reservation to the actual
+    cost; a failed provider call keeps the whole estimate because the provider may have billed it."""
+    def __init__(self, table: Any, per_user_limit_micro: Optional[int], now=time.time):
+        self.table, self.per_user, self.now = table, per_user_limit_micro, now
+    def _key(self, scope: str, day: str) -> str:
+        return "aiws:budget:%s:%s" % (scope, day)
+    def _add(self, key: str, delta: int, ceiling: Optional[int]) -> bool:
+        if ceiling is not None and delta > ceiling:
+            return False  # a first write to an empty counter must not slip past the limit via attribute_not_exists
+        ttl = int(self.now()) + 3 * 86400
+        kw = {"Key": {"id": key}, "UpdateExpression": "ADD spentMicro :d SET lastUpdatedAt = :ttl",
+              "ExpressionAttributeValues": {":d": int(delta), ":ttl": ttl}}
+        if ceiling is not None:
+            kw["ConditionExpression"] = "attribute_not_exists(spentMicro) OR spentMicro <= :room"
+            kw["ExpressionAttributeValues"][":room"] = int(ceiling) - int(delta)
+        try:
+            self.table.update_item(**kw)
+            return True
+        except Exception as e:  # noqa: BLE001
+            if _failed(e):
+                return False
+            raise StoreUnavailable(type(e).__name__)
+    def reserve(self, actor: str, estimate: int, limit: Optional[int]) -> str:
+        if limit is None:
+            raise budget.BudgetError("no daily AI spending limit configured; set one before enabling AI calls")
+        day = time.strftime("%Y%m%d", time.gmtime(self.now()))
+        who = hashlib.sha256(actor.encode()).hexdigest()[:24]
+        try:
+            if not self._add(self._key("all", day), estimate, limit):
+                raise budget.BudgetError("daily AI spending limit would be exceeded")
+            if self.per_user is not None and not self._add(self._key("u:" + who, day), estimate, self.per_user):
+                self._add(self._key("all", day), -estimate, None)
+                raise budget.BudgetError("your daily AI spending limit would be exceeded")
+        except StoreUnavailable:
+            raise budget.BudgetError("spend ledger unavailable; refusing an uncounted call")
+        return "%s|%s|%d|%s" % (day, who, estimate, uuid.uuid4().hex[:8])
+    def settle(self, rid: str, row: Dict[str, Any]) -> None:
+        day, who, est, _ = rid.split("|")
+        delta = 0 if row.get("failed") else int(row.get("costMicroUsd", 0)) - int(est)
+        if delta:
+            self._add(self._key("all", day), delta, None)
+            if self.per_user is not None:
+                self._add(self._key("u:" + who, day), delta, None)

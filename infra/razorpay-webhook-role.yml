@@ -9,7 +9,7 @@ Metadata:
   com.aws.cloudformation.Context:
     must:
       - No S3, SES, SMS, Bedrock, Polly or account-wide grants; the function makes no such calls
-      - Secrets limited to the three the payment path reads
+      - Secrets limited to the four the payment path reads
       - DynamoDB limited to stack-wecare-digital-* tables and their indexes
       - Lambda invoke limited to the four :live aliases the code names
 Resources:
@@ -72,6 +72,7 @@ Resources:
                   - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/razorpay-webhook-??????'
                   - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/razorpay/api-??????'
                   - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/meta-system-user-token-??????'
+                  # OpenAI Ads Conversions API key, read by lambda_utils/openai_capi.py after a verified capture.
                   - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/openai-conversions-api-??????'
               - Sid: PartnerBillingAlerts
                 Effect: Allow

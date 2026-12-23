@@ -1,6 +1,6 @@
-export type WsPlatformView = 'settings' | 'architecture' | 'lambda-inventory' | 'code-repo' | 'automation' | 'content';
+export type WsPlatformView = 'settings' | 'architecture' | 'lambda-inventory' | 'code-repo' | 'automation' | 'content' | 'ai-approvals';
 export function resolveWsPlatformView(raw: string | string[] | undefined): WsPlatformView {
-  return raw === 'architecture' || raw === 'lambda-inventory' || raw === 'code-repo' || raw === 'automation' || raw === 'content' ? raw : 'settings';
+  return raw === 'architecture' || raw === 'lambda-inventory' || raw === 'code-repo' || raw === 'automation' || raw === 'content' || raw === 'ai-approvals' ? raw : 'settings';
 }
 export function canAccessWsPlatform(role: string, loading: boolean): boolean {
   return !loading && role === 'Admin';

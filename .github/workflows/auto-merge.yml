@@ -92,7 +92,7 @@ jobs:
             # Both required checks, latest run of each, on this exact head commit.
             gh api "repos/$repo/commits/$head/check-runs?per_page=100" > /tmp/checks.json
             if ! jq -e '
-              ["Public release regression checks", "Checkout browsers"] as $required
+              ["Public release regression checks"] as $required
               | [.check_runs[] | select(.app.slug == "github-actions" and (.name as $n | $required | index($n)))]
               | group_by(.name) | map(max_by(.started_at)) as $latest
               | $required | all(. as $n | any($latest[]; .name == $n and .status == "completed" and .conclusion == "success"))

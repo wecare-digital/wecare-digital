@@ -29,7 +29,10 @@ def retained(fid):
 
 
 def test_expected_count_matches_canonical_published_set():
-    assert sync._expected_retained_flow_count() == len(PUBLISHED) >= 9
+    assert sync._expected_retained_flow_count() == len(PUBLISHED) >= 8
+    # Subscribe v2 (2413873616105042) is retired and v3 is DRAFT, so Subscribe is not PUBLISHED.
+    assert canonical_flows.CANONICAL_FLOWS["subscribe"][1] == "DRAFT"
+    assert "4476960405769910" not in PUBLISHED and "2413873616105042" not in PUBLISHED
 
 
 def test_snapshot_accepts_full_canonical_published_inventory():

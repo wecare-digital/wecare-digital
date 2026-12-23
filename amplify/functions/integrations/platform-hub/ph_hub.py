@@ -17,6 +17,7 @@ import ph_google_auth as ga
 import ph_gtm
 import ph_openai_ads
 import ph_razorpay
+import ph_schema
 from ph_core import Gateway, HubError
 
 MAX_RESULT_CHARS = 100_000
@@ -85,7 +86,16 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
     if writes_on:
         for t in ph_gtm.GtmWriter(writer_tokens, http, containers).tools():
             gw.register(t)
+    for t in ph_schema.SchemaAdapter(site_fetch).tools():  # read-only, no credentials
+        gw.register(t)
     if extra_services:
+        import ph_bing
+        import ph_meta
+        for t in ph_bing.BingAdapter(lambda: (secrets.get("wecare/bing/api") or {}).get("api_key", ""),
+                                     lambda: (secrets.get("wecare/indexnow") or {}).get("key", ""), http).tools():
+            gw.register(t)
+        for t in ph_meta.MetaAdsAdapter(lambda: secrets.get("wecare/meta-system-user-token") or {}, http).tools():
+            gw.register(t)
         oai = ph_openai_ads.OpenAiAdsAdapter(
             lambda: (secrets.get("wecare/openai-conversions-api") or {}).get("api_key", ""), http, gtm)
         for t in oai.tools():

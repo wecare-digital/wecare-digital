@@ -1,0 +1,309 @@
+"""wecare-ai-workspace: staff-only API behind the /ws AI Workspace. NOT DEPLOYED (needs owner approval).
+Routes (HTTP API zllr9lrg7j, Cognito staff authorizer via lambda_utils.middleware.require_auth; exact routes):
+  GET  /ws-ai/tools                 tools the caller may see: governance fields + JSON Schemas
+  POST /ws-ai/tools/call            {"tool","arguments","approvalId"?} + Idempotency-Key. Runs in `direct` mode (the
+                                    mode is chosen by the server). A non-read tool without approvalId files a pending
+                                    approval and returns 202; it never runs on the first call.
+  GET  /ws-ai/providers             verified provider status (credential metadata + live-probe evidence only)
+  GET  /ws-ai/models                provider/model allow-list from SystemConfig for the chat selector
+  POST /ws-ai/chat                  one chat turn through the model gateway (not streaming; see gap register)
+  POST /ws-ai/chat/cancel           {"requestId"}
+  GET  /ws-ai/chat/status           ?requestId=
+  GET  /ws-ai/conversations         ?q=&limit=      the caller's own conversations; q searches title and messages
+  GET  /ws-ai/conversation          ?id=
+  GET  /ws-ai/approvals             inbox: own requests, plus pending ones for permitted approvers
+  POST /ws-ai/approvals/decide      {"approvalId","decision":"approve"|"reject"}  (human Admin + MFA, not the requester)
+  GET  /ws-ai/executions            the caller's own tool/chat execution history from the audit log
+Third entry point, not HTTP: an EventBridge rule or Scheduler target that invokes this function with
+{"source":"wecare.ai-workspace.workflow","workflow":"<name>"} runs a workflow defined in SystemConfig `ai.workflows`
+through the same pipeline in `workflow` mode as a service identity (read-only: a service has no MFA).
+Uses only existing resources: AuditLogs, RateLimit (rate limit + daily spend ledger), SystemConfig (read, ai.* keys),
+AIInteractions (conversations, request/usage rows), AgentApprovals (approvals, idempotency claims). Secrets Manager:
+DescribeSecret for status; GetSecretValue only inside the gateway for the two named provider API keys.
+"""
+import hashlib
+import json
+import os
+import time
+import boto3
+from botocore.exceptions import ClientError
+import aw_approvals as ap
+import aw_chat
+import aw_exec as ex
+import aw_models as models
+import aw_policy as policy
+import aw_providers
+import aw_store as store
+import aw_tools
+from lambda_utils import middleware
+from lambda_utils.audit import record_audit
+from lambda_utils.response import cors_response, extract_origin
+REGION = os.environ.get("AWS_REGION", "us-east-1")
+_ddb = boto3.resource("dynamodb", region_name=REGION)
+_sm = boto3.client("secretsmanager", region_name=REGION)
+CONFIG = os.environ.get("SYSTEM_CONFIG_TABLE", "stack-wecare-digital-SystemConfigTable")
+AI_TABLE = os.environ.get("AI_INTERACTIONS_TABLE", "stack-wecare-digital-AIInteractionsTable")
+AUDIT = os.environ.get("AUDIT_LOG_TABLE", "stack-wecare-digital-AuditLogsTable")
+APPROVALS = os.environ.get("AGENT_APPROVALS_TABLE", "stack-wecare-digital-AgentApprovalsTable")
+RATE = os.environ.get("RATE_LIMIT_TABLE", "stack-wecare-digital-RateLimitTable")
+ENV = os.environ.get("WECARE_ENV", "prod")
+MAX_BODY_BYTES = 64 * 1024
+WORKFLOW_SOURCE = "wecare.ai-workspace.workflow"
+StoreUnavailable = store.StoreUnavailable
+def _secret_exists(name):
+    try:
+        _sm.describe_secret(SecretId=name)  # metadata only
+        return True
+    except ClientError as e:
+        return False if e.response["Error"]["Code"] == "ResourceNotFoundException" else None
+def _config(key, default):
+    """Read an `ai.*` setting. Unreadable or malformed settings use the default (the safe, empty one)."""
+    if not key.startswith("ai."):
+        raise ValueError("only ai.* settings are readable")
+    try:
+        item = _ddb.Table(CONFIG).get_item(Key={"id": key}, ConsistentRead=True).get("Item")
+        return json.loads(item["value"]) if item and "value" in item else default
+    except Exception:  # noqa: BLE001
+        return default
+def _scan(table, limit, fields):
+    """Projected scan: only the named attributes ever leave DynamoDB. An error is raised, never shown as zero rows."""
+    names = {"#f%d" % i: f for i, f in enumerate(fields)}
+    try:
+        return _ddb.Table(table).scan(Limit=int(limit), ProjectionExpression=",".join(names),
+                                      ExpressionAttributeNames=names).get("Items", [])
+    except Exception as e:  # noqa: BLE001
+        raise StoreUnavailable(type(e).__name__)
+def _digest(prefix, key):
+    return prefix + hashlib.sha256(key.encode()).hexdigest()
+def _claim(prefix, key, ttl):
+    """Conditional put on AgentApprovals. True only for the first claimant; any store failure fails closed."""
+    try:
+        _ddb.Table(APPROVALS).put_item(Item={"planHash": _digest(prefix, key), "expiresAt": int(time.time()) + ttl},
+                                       ConditionExpression="attribute_not_exists(planHash)")
+        return True
+    except ClientError as e:
+        if e.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            return False
+        raise ex.ExecError("store_unavailable", "approval store unavailable", 503)
+    except Exception:  # noqa: BLE001
+        raise ex.ExecError("store_unavailable", "approval store unavailable", 503)
+def _rate_ok(bucket, subject, per_minute):
+    """Atomic per-minute counter on the existing RateLimit table. Fails closed."""
+    now = int(time.time())
+    try:
+        out = _ddb.Table(RATE).update_item(
+            Key={"id": "aiws:%s:%s:%d" % (bucket, hashlib.sha256(subject.encode()).hexdigest()[:24], now // 60)},
+            UpdateExpression="ADD messageCount :one SET lastUpdatedAt = :ttl",
+            ExpressionAttributeValues={":one": 1, ":ttl": now + 3600}, ReturnValues="UPDATED_NEW")
+        return int(out["Attributes"]["messageCount"]) <= per_minute
+    except Exception:  # noqa: BLE001
+        return False
+def _audit(row):
+    return record_audit(row["action"], actor=row["actor"], resource_type="ai_tool", resource_id=row["tool"], details=row)
+def _approvals():
+    approvers = lambda: set(x for x in _config("ai.approvers", []) if isinstance(x, str))  # noqa: E731
+    return ap.ApprovalService(store.ApprovalStore(_ddb.Table(APPROVALS)), lambda subject: subject in approvers())
+def _pipeline():
+    tools = aw_tools.build_tools(
+        _secret_exists, lambda: _config("ai.providerSecrets", {}), lambda: _config("ai.providerProbes", {}),
+        lambda: _config("ai.providersEnabled", {}),
+        lambda n: _scan(AI_TABLE, n, ("model", "costMicroUsd", "kind")),
+        lambda n: _scan(AUDIT, n, ("timestamp", "action", "userId", "resourceType", "resourceId")))
+    deps = ex.Deps(rate_ok=_rate_ok, audit=_audit, claim_idempotency=lambda k: _claim("aiidem#", k, 86400),
+                   approvals=_approvals(), env=ENV)
+    return ex.Pipeline(tools, deps)
+# ---- model gateway wiring ----------------------------------------------------------------------------------
+def _verified():
+    probes = _config("ai.providerProbes", {})
+    rows = aw_providers.provider_status(lambda _s: None, probes if isinstance(probes, dict) else {}, {}, None, {})
+    return {r["id"]: r["status"] == "connected" for r in rows}
+def _gateway_config():
+    return models.config_from_settings(_config("ai.models", {}), _config("ai.prices", {}), _config("ai.budget", {}),
+                                       _config("ai.providersEnabled", {}), _verified())
+def _api_key(provider):
+    def get():
+        sid = (_config("ai.providerSecrets", {}) or {}).get(provider)
+        if not isinstance(sid, str) or not sid.startswith("wecare/ai/"):
+            raise LookupError("no credential registered")
+        return _sm.get_secret_value(SecretId=sid)["SecretString"].strip()
+    return get
+def _google_token():
+    # Workload Identity Federation from the Lambda role has not been proven. Until a live probe is recorded and
+    # this is implemented, Vertex/Gemini stay refused by the gateway ('provider_unverified').
+    raise LookupError("google workload identity token source is not configured")
+def _gateway(per_user_limit):
+    google = _config("ai.google", {}) or {}
+    bedrock = {}
+    adapters = {
+        "bedrock": models.bedrock_adapter(lambda: bedrock.setdefault("c", boto3.client("bedrock-runtime", region_name=REGION))),
+        "openai": models.openai_adapter(_api_key("openai")),
+        "anthropic": models.anthropic_adapter(_api_key("anthropic")),
+    }
+    vertex = models.vertex_adapter(_google_token, str(google.get("project", "")), str(google.get("location", "")))
+    adapters["vertex"] = adapters["gemini"] = vertex
+    return models.Gateway(adapters, _gateway_config, store.Ledger(_ddb.Table(RATE), per_user_limit))
+def _chat_service(pipe):
+    chat_cfg = _config("ai.chat", {}) or {}
+    roles = [r for r in chat_cfg.get("roles", ["Admin", "Operator"]) if r in ("Admin", "Operator")] if isinstance(chat_cfg.get("roles", []), list) else ["Admin"]
+    rpm = chat_cfg.get("ratePerMinute", 10)
+    rpm = rpm if isinstance(rpm, int) and 1 <= rpm <= 60 else 10
+    per_user = (_config("ai.budget", {}) or {}).get("perUserDailyMicro")
+    per_user = per_user if isinstance(per_user, int) and not isinstance(per_user, bool) and per_user >= 0 else None
+    return aw_chat.ChatService(_gateway(per_user), store.DynStore(_ddb.Table(AI_TABLE), "id", ""), pipe, _rate_ok, _audit, roles, rpm)
+def _model_catalog(principal):
+    cfg = _gateway_config()
+    probes = _config("ai.providerProbes", {})
+    rows = aw_providers.provider_status(_secret_exists, probes if isinstance(probes, dict) else {}, cfg.enabled, None, _config("ai.providerSecrets", {}))
+    out = []
+    for r in rows:
+        usable = r["id"] in models.SUPPORTED and cfg.enabled.get(r["id"], False) and (
+            r["id"] not in models.REQUIRES_VERIFICATION or (cfg.verified or {}).get(r["id"], False))
+        out.append({"id": r["id"], "name": r["name"], "status": r["status"], "detail": r["detail"], "enabled": r["enabled"],
+                    "selectable": bool(usable), "models": cfg.allow.get(r["id"], []) if usable else [],
+                    "dataClasses": cfg.data_classes.get(r["id"], []) if usable else []})
+    return {"providers": out, "dailyLimitConfigured": cfg.daily_limit_micro is not None}
+def _executions(principal, limit=50):
+    """The caller's own tool and chat runs, from the audit log (never other users' rows)."""
+    names = {"#u": "userId", "#t": "resourceType", "#ts": "timestamp", "#d": "details", "#r": "resourceId"}
+    kw = {"FilterExpression": "#u = :u AND #t = :t", "ProjectionExpression": "#ts,#d,#r",
+          "ExpressionAttributeNames": names, "ExpressionAttributeValues": {":u": principal.subject, ":t": "ai_tool"}}
+    items = []
+    try:
+        for _ in range(10):
+            page = _ddb.Table(AUDIT).scan(**kw)
+            items.extend(page.get("Items", []))
+            if len(items) >= 500 or "LastEvaluatedKey" not in page:
+                break
+            kw["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+    except Exception as e:  # noqa: BLE001
+        raise StoreUnavailable(type(e).__name__)
+    rows = []
+    for it in items:
+        try:
+            d = json.loads(it.get("details") or "{}")
+        except ValueError:
+            d = {}
+        if d.get("decision") == "intent":
+            continue
+        rows.append({"at": it.get("timestamp"), "tool": it.get("resourceId"), "mode": d.get("mode"), "decision": d.get("decision"),
+                     "outcome": d.get("outcome"), "risk": d.get("risk"), "correlationId": d.get("correlationId"),
+                     "requestId": d.get("requestId"), "costMicroUsd": d.get("costMicroUsd")})
+    return sorted(rows, key=lambda r: str(r["at"]), reverse=True)[:limit]
+# ---- request plumbing ----------------------------------------------------------------------------------------
+def _principal(event):
+    a = event.get("_auth") or {}
+    role = a.get("role")
+    mfa = a.get("mfaEnrolled")
+    if role == "Admin" and mfa is None:
+        mfa = middleware._has_enrolled_mfa(a.get("username", ""))  # noqa: SLF001
+    return policy.Principal(a.get("username", ""), role or "", mfa is True, None, None)
+def _hdr(event, name):
+    return next((v for k, v in (event.get("headers") or {}).items() if k.lower() == name), None)
+def _out(status, body, origin):
+    r = cors_response(status, body, origin)
+    r["headers"] = {**r.get("headers", {}), "Cache-Control": "no-store", "Pragma": "no-cache"}  # never cacheable by a browser or proxy
+    return r
+def _json_body(event):
+    raw = event.get("body") or ""
+    if len(raw.encode("utf-8")) > MAX_BODY_BYTES:
+        raise ex.ExecError("too_large", "request too large", 413)
+    try:
+        body = json.loads(raw or "{}")
+    except json.JSONDecodeError:
+        raise ex.ExecError("invalid_json", "invalid JSON", 400)
+    if not isinstance(body, dict):
+        raise ex.ExecError("bad_request", "JSON object required", 400)
+    return body
+def run_workflow(event, pipe=None, config=_config):
+    """Non-HTTP entry (EventBridge/Scheduler). Authorization is the Lambda resource policy (who may invoke) PLUS the
+    allow-list in `ai.workflows`; an HTTP-shaped event can never take this path."""
+    if event.get("source") != WORKFLOW_SOURCE or "requestContext" in event or "headers" in event:
+        return None
+    name = event.get("workflow")
+    d = (config("ai.workflows", {}) or {}).get(name) if isinstance(name, str) else None
+    if not isinstance(d, dict) or d.get("enabled") is not True or not isinstance(d.get("tool"), str) or not isinstance(d.get("arguments", {}), dict):
+        return {"ok": False, "error": "unknown_or_disabled_workflow"}
+    role = d.get("asRole") if d.get("asRole") in ("Viewer", "Operator") else "Viewer"
+    key = event.get("idempotencyKey") or "wf-%s-%s" % (name, event.get("time", ""))
+    principal = policy.Principal("svc:" + name, role, False, None, None)
+    try:
+        out = (pipe or _pipeline()).execute(principal, "workflow", d["tool"], d.get("arguments", {}), event.get("approvalId"),
+                                           key if isinstance(key, str) and 8 <= len(key) <= 128 else None, None)
+        return {"ok": True, "status": out.get("status", "completed"), "correlationId": out["correlationId"]}
+    except ex.ExecError as e:
+        return {"ok": False, "error": e.code}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "error": type(e).__name__}
+def lambda_handler(event, context):
+    wf = run_workflow(event)
+    if wf is not None:
+        return wf
+    origin = extract_origin(event)
+    http = (event.get("requestContext") or {}).get("http") or {}
+    method, path = http.get("method", "").upper(), (http.get("path") or "").rstrip("/")
+    if method == "OPTIONS":
+        return cors_response(204, {}, origin)
+    denied = middleware.require_auth(event, "Viewer")
+    if denied is not None:
+        return denied
+    principal = _principal(event)
+    route = path[path.rfind("/ws-ai/"):] if "/ws-ai/" in path else ""
+    qs = event.get("queryStringParameters") or {}
+    cid = _hdr(event, "x-correlation-id")
+    try:
+        pipe = _pipeline()
+        if (method, route) == ("GET", "/ws-ai/tools"):
+            return _out(200, {"tools": pipe.catalog(principal)}, origin)
+        if (method, route) == ("GET", "/ws-ai/providers"):
+            return _out(200, pipe.execute(principal, "direct", "ws.providers_status", {}), origin)
+        if (method, route) == ("POST", "/ws-ai/tools/call"):
+            body = _json_body(event)
+            if not isinstance(body.get("tool"), str):
+                return _out(400, {"error": "tool required"}, origin)
+            out = pipe.execute(principal, "direct", body["tool"], body.get("arguments"), body.get("approvalId"),
+                               _hdr(event, "idempotency-key"), cid)
+            return _out(202 if out.get("status") == "approval_pending" else 200, out, origin)
+        if (method, route) == ("GET", "/ws-ai/models"):
+            if not principal.valid() or principal.role not in ("Admin", "Operator"):
+                return _out(403, {"error": "forbidden"}, origin)
+            return _out(200, _model_catalog(principal), origin)
+        if route.startswith("/ws-ai/chat") or route.startswith("/ws-ai/conversation"):
+            chat = _chat_service(pipe)
+            if (method, route) == ("POST", "/ws-ai/chat"):
+                return _out(200, chat.chat(principal, _json_body(event), cid), origin)
+            if (method, route) == ("POST", "/ws-ai/chat/cancel"):
+                return _out(200, chat.cancel(principal, _json_body(event).get("requestId")), origin)
+            if (method, route) == ("GET", "/ws-ai/chat/status"):
+                return _out(200, chat.status(principal, qs.get("requestId")), origin)
+            if (method, route) == ("GET", "/ws-ai/conversations"):
+                limit = int(qs["limit"]) if str(qs.get("limit", "")).isdigit() else 50
+                return _out(200, {"conversations": chat.list_conversations(principal, qs.get("q"), limit)}, origin)
+            if (method, route) == ("GET", "/ws-ai/conversation"):
+                return _out(200, chat.get_conversation(principal, qs.get("id")), origin)
+        if (method, route) == ("GET", "/ws-ai/approvals"):
+            if not principal.valid():
+                return _out(401, {"error": "unauthenticated"}, origin)
+            return _out(200, {"approvals": pipe.deps.approvals.inbox(principal)}, origin)
+        if (method, route) == ("POST", "/ws-ai/approvals/decide"):
+            body = _json_body(event)
+            # Record the intent first: a decision is never applied when the audit store cannot take the record.
+            if not _audit({"action": "ai_workspace.approval", "actor": principal.subject, "tool": "approval", "approvalId": str(body.get("approvalId"))[:80],
+                           "decision": str(body.get("decision"))[:16], "mode": "direct", "outcome": "pending"}):
+                raise ex.ExecError("audit_unavailable", "audit log unavailable; refusing to record a decision", 503)
+            rec = pipe.deps.approvals.decide(principal, body.get("approvalId"), body.get("decision"))
+            _audit({"action": "ai_workspace.approval", "actor": principal.subject, "tool": rec.get("tool", ""), "approvalId": rec.get("id"),
+                    "decision": body.get("decision"), "requester": rec.get("requester"), "mode": "direct", "outcome": rec.get("status")})
+            return _out(200, {"approval": rec}, origin)
+        if (method, route) == ("GET", "/ws-ai/executions"):
+            if not principal.valid():
+                return _out(401, {"error": "unauthenticated"}, origin)
+            return _out(200, {"executions": _executions(principal)}, origin)
+        return _out(404, {"error": "not_found"}, origin)
+    except ex.ExecError as e:
+        return _out(e.status, {"error": e.code, "message": e.message}, origin)
+    except (aw_chat.ChatError, ap.ApprovalError) as e:
+        return _out(e.status, {"error": e.code, "message": e.message}, origin)
+    except StoreUnavailable:
+        return _out(503, {"error": "store_unavailable"}, origin)
+    except Exception:  # noqa: BLE001
+        return _out(500, {"error": "server_error"}, origin)
