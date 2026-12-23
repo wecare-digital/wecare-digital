@@ -376,6 +376,7 @@ interface SendMessageRequest {
   otpCode?: string;
   otpButtonType?: string;
   contextMessageId?: string;  // Native reply — quote this WhatsApp message id
+  idempotencyKey?: string;    // Stable per logical message; the server returns the stored send on a retry
 }
 
 
