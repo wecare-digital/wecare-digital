@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  buildToolArguments, canOpenAiWorkspace, canUseAiChat, providerStatusLabel, formatMicroUsd, approvalStatusLabel, firstSelectable, REQUEST_ID, WS_AI_VIEWS, apiErrorMessage, firstRowSet, pageSlice, resolveWsAiView, safeCsvCell, toSafeCsv, apiUnavailableMessage,
+  buildToolArguments, canOpenAiWorkspace, canUseAiChat, providerStatusLabel, formatMicroUsd, approvalStatusLabel, firstSelectable, REQUEST_ID, WS_AI_VIEWS, apiErrorMessage, firstRowSet, pageSlice, resolveWsAiView, safeCsvCell, toSafeCsv, apiUnavailableMessage, nextPollDelay, applyChatStatus, CHAT_POLL_MIN_MS, CHAT_POLL_MAX_MS,
 } from '../src/lib/wsAiAccess.ts';
 
 // Views fall back to the Explorer; unknown values never select a hidden view.
@@ -47,6 +47,15 @@ assert.deepEqual(firstRowSet({ providers: [{ id: 1 }] })?.key, 'providers');
 assert.equal(firstRowSet({ n: 1 }), null);
 assert.match(apiUnavailableMessage(404), /not deployed/);
 assert.match(apiUnavailableMessage(401), /expired/);
+// Chat polling: back-off grows with quiet polls, stays inside [min, max], ignores a hostile server hint.
+assert.equal(nextPollDelay(0, 800), 800);
+assert.ok(nextPollDelay(3, 800) > nextPollDelay(1, 800));
+for (const [q, h] of [[0, 1], [50, 800], [-3, 800], [2, NaN], [2, undefined], [0, 10 ** 9]]) { const d = nextPollDelay(q, h); assert.ok(d >= CHAT_POLL_MIN_MS && d <= CHAT_POLL_MAX_MS, `${q}/${h}/${d}`); }
+// Progressive text: deltas append, the final text replaces what was shown, a failed turn keeps what arrived.
+assert.equal(applyChatStatus('He', { done: false, status: 'running', delta: 'llo' }), 'Hello');
+assert.equal(applyChatStatus('Hel', { done: true, status: 'completed', delta: '', text: 'Hello' }), 'Hello');
+assert.equal(applyChatStatus('Hel', { done: true, status: 'failed', delta: 'lo' }), 'Hello');
+assert.equal(applyChatStatus('Hel', { done: true, status: 'cancelled', delta: '', text: 'Hel' }), 'Hel');
 // Contracts on the shell and page.
 const ws = readFileSync('src/components/ws/WsShell.tsx', 'utf8');
 assert.ok(ws.includes("id: 'ai', label: 'AI', href: '/ws/ai'"));
@@ -64,4 +73,7 @@ const settings = readFileSync('src/pages/ws/settings/index.tsx', 'utf8');
 assert.ok(settings.includes("platformView==='ai-approvals' && <AiApprovals />"), 'approval inbox is part of Settings, not a parallel admin');
 assert.ok(/aria-live="polite"/.test(readFileSync('src/components/ws/ai/AiChat.tsx', 'utf8')) && /role="log"/.test(readFileSync('src/components/ws/ai/AiChat.tsx', 'utf8')), 'chat log is announced');
 assert.ok(/role="alert"/.test(ui) && /role="status"/.test(ui) && /AbortController/.test(ui), 'error, loading and cancel states exist');
+const chatSrc = readFileSync('src/components/ws/ai/AiChat.tsx', 'utf8');
+assert.ok(/\/ws-ai\/chat\/status\?requestId=/.test(chatSrc) && /nextPollDelay/.test(chatSrc) && /CHAT_POLL_GIVE_UP_MS/.test(chatSrc), 'chat polls the status route with back-off and a give-up limit');
+assert.ok(/\/ws-ai\/chat\/cancel/.test(chatSrc) && !/ctl\.abort\(\);\s*await postJson\('\/ws-ai\/chat\/cancel/.test(chatSrc), 'cancel asks the server and keeps polling for the settled result');
 console.log('WS AI Workspace: view routing, role gate, schema forms, pagination, safe CSV and shell contracts passed.');

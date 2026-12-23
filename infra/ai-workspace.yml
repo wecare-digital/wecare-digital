@@ -4,8 +4,10 @@ Description: >-
   (/ws-ai/*). Creates no table and no key: it reuses existing AgentApprovals, AuditLogs,
   RateLimit, SystemConfig and AIInteractions tables under key-prefix conditions. The Lambda and
   its routes are created by scripts/provision_ai_workspace.py, not by this stack.
-  Chat adds three grants, each narrow: bedrock:InvokeModel (Converse), GetSecretValue on the two
-  named provider API-key secrets, and item reads/writes under the aiws# / aiappr# key prefixes.
+  Chat adds four grants, each narrow: bedrock:InvokeModel and InvokeModelWithResponseStream (Converse /
+  ConverseStream), GetSecretValue on the two named provider API-key secrets, item reads/writes under the
+  aiws# / aiappr# key prefixes, and lambda:InvokeFunction on this function only (a chat turn starts its own
+  streaming worker with InvocationType=Event; there is no Function URL).
 Metadata:
   com.aws.cloudformation.Context:
     must:
@@ -13,7 +15,8 @@ Metadata:
       - Item access limited by dynamodb:LeadingKeys to aiappr#/aiidem# (AgentApprovals), aiws# (AIInteractions) and aiws: (RateLimit)
       - AgentApprovals and AuditLogs Scans are limited to named attributes by dynamodb:Attributes. The AIInteractions Scan is NOT attribute-limited (known gap, see the gap register)
       - SystemConfig is read-only and only ai.* keys
-      - Bedrock is bedrock:InvokeModel only. No S3, SES, Lambda invoke or account-wide grant
+      - Bedrock is bedrock:InvokeModel and bedrock:InvokeModelWithResponseStream only. Lambda invoke is limited to wecare-ai-workspace and its aliases. No S3, SES or account-wide grant
+      - Query is allowed only on the three named secondary indexes (owner-created, see the deploy runbook); without them the code falls back to the bounded Scans above
 Resources:
   LogGroup:
     Type: AWS::Logs::LogGroup
@@ -93,7 +96,7 @@ Resources:
                 Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AuditLogsTable'
                 Condition:
                   ForAllValues:StringEquals:
-                    dynamodb:Attributes: [timestamp, action, userId, resourceType, resourceId]
+                    dynamodb:Attributes: [timestamp, action, userId, resourceType, resourceId, details]
                   StringEqualsIfExists:
                     dynamodb:Select: SPECIFIC_ATTRIBUTES
               - Sid: ConversationsAndRequestRecords
@@ -107,6 +110,34 @@ Resources:
                 Effect: Allow
                 Action: dynamodb:Scan
                 Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AIInteractionsTable'
+              - Sid: AiConversationIndexQuery
+                Effect: Allow
+                Action: dynamodb:Query
+                Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AIInteractionsTable/index/userId-updatedAt-index'
+              - Sid: AuditOwnRowsIndexQuery
+                Effect: Allow
+                Action: dynamodb:Query
+                Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AuditLogsTable/index/userId-timestamp-index'
+                Condition:
+                  ForAllValues:StringEquals:
+                    dynamodb:Attributes: [timestamp, details, resourceId, resourceType, userId, id]
+                  StringEqualsIfExists:
+                    dynamodb:Select: SPECIFIC_ATTRIBUTES
+              - Sid: ApprovalIndexQuery
+                Effect: Allow
+                Action: dynamodb:Query
+                Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AgentApprovalsTable/index/kind-createdAt-index'
+                Condition:
+                  ForAllValues:StringEquals:
+                    dynamodb:Attributes: [planHash, id, kind, status, requester, tenant, tool, risk, argsSha256, resources, createdAt, expiresAt, approver, decidedAt, consumedAt, summary]
+                  StringEqualsIfExists:
+                    dynamodb:Select: SPECIFIC_ATTRIBUTES
+              - Sid: StartOwnChatWorker
+                Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:wecare-ai-workspace'
+                  - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:wecare-ai-workspace:*'
               - Sid: ProviderCredentialMetadataOnly
                 Effect: Allow
                 Action: secretsmanager:DescribeSecret
@@ -121,7 +152,7 @@ Resources:
                   - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/ai/anthropic-*'
               - Sid: BedrockConverse
                 Effect: Allow
-                Action: bedrock:InvokeModel
+                Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
                 Resource:
                   - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/*'
                   - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*'
