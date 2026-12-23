@@ -890,6 +890,246 @@
   "stage": "tested"
  },
  {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-business-portfolio",
+  "stage": "configured"
+ },
+ {
+  "at": 1798058388,
+  "detail": "1/1 read probes passed",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-business-portfolio",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "businesses",
+  "service": "meta-business-portfolio",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-catalogs",
+  "stage": "configured"
+ },
+ {
+  "at": 1798058388,
+  "detail": "1/1 read probes passed",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-catalogs",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "catalogs",
+  "service": "meta-catalogs",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-ctwa",
+  "stage": "configured"
+ },
+ {
+  "at": 1798058388,
+  "detail": "1/1 read probes passed",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-ctwa",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "ctwa_report",
+  "service": "meta-ctwa",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-marketing",
+  "stage": "configured"
+ },
+ {
+  "at": 1798058388,
+  "detail": "2/2 read probes passed",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-marketing",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "campaigns",
+  "service": "meta-marketing",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "insights",
+  "service": "meta-marketing",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-pixel-capi",
+  "stage": "configured"
+ },
+ {
+  "at": 1798058388,
+  "detail": "2/2 read probes passed",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-pixel-capi",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "pixel_diagnostics",
+  "service": "meta-pixel-capi",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "pixels",
+  "service": "meta-pixel-capi",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "whatsapp-management",
+  "stage": "configured"
+ },
+ {
+  "at": 1798058388,
+  "detail": "5/5 read probes passed",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "whatsapp-management",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "flows",
+  "service": "whatsapp-management",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "onboarding_status",
+  "service": "whatsapp-management",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "phone_numbers",
+  "service": "whatsapp-management",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "templates",
+  "service": "whatsapp-management",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058388,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "wabas",
+  "service": "whatsapp-management",
+  "stage": "tested"
+ },
+ {
   "at": 1798058402,
   "detail": "ok",
   "kind": "live",
@@ -1487,6 +1727,36 @@
   "path": "operator",
   "probe": "weather",
   "service": "google-maps",
+  "stage": "tested"
+ },
+ {
+  "at": 1798058500,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-pages-instagram",
+  "stage": "configured"
+ },
+ {
+  "at": 1798058500,
+  "detail": "1/1 read probes passed",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "meta-pages-instagram",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798058500,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "pages",
+  "service": "meta-pages-instagram",
   "stage": "tested"
  }
 ]

@@ -33,3 +33,13 @@ Never requested: Page or user access tokens, `sip` calling credentials, template
 | Catalog item/feed writes | WRITE | approval, batch `validate_only`, row cap |
 | CAPI event send | WRITE | approval, `test_event_code` default, hashed PII only, dedupe `event_id` |
 | WhatsApp send | out of scope | stays in the existing authorized staff paths |
+
+## Implemented mutations and extra reads (`ph_meta_platform.py`)
+Registered only with `extra_services`; write tools are listed only when `PLATFORM_HUB_WRITES` is enabled and always need the signed one-use approval. Every write defaults to `dry_run=true`. Ad accounts and WABAs must be in the allow-list (env `META_ALLOWED_AD_ACCOUNTS` / `META_ALLOWED_WABAS`, secret fields, `wecare/meta/payments` waba_accounts); pixel, catalog, flow and phone ids are accepted only when discovered under an allow-listed account.
+| Tool | Service id | Risk | Controls |
+|---|---|---|---|
+| `meta_campaign_set_status` | meta-ads | BUDGET | pause/resume one campaign of an allow-listed account, dry-run default, no-op when status already matches |
+| `meta_capi_send_event` | meta-pixel-capi | WRITE | `consent=true` and unique `event_id` required, PII SHA-256 hashed after Meta normalisation, `test_event_code` supported, in-process event_id dedupe |
+| `meta_wa_template_create` | whatsapp-business | WRITE | component validation, submitted for Meta review, no send tool |
+| `meta_allowed_assets`, `meta_catalog_products`, `meta_wa_flow_preview`, `meta_wa_media_info` | meta-ads, meta-catalogs, whatsapp-business | READ | read tools ph_meta.py lacks; media is metadata only |
+

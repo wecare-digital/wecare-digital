@@ -69,7 +69,7 @@ DESCRIPTORS = (
                reuse="wecare/meta-system-user-token (token has ads_read AND ads_management: every write must be approval-gated)",
                secrets=(("wecare/meta-system-user-token", ("access_token", "app_secret")),), implemented=True, required_tests=("permissions", "ad_accounts", "business_assets", "campaigns_read", "insights_read", "ctwa_read"),
                operational_path="production",
-               next_step="Read tools: ad accounts, campaigns/ad sets/ads/creatives, insights, click-to-WhatsApp ads. All six ad accounts and the 2 portfolios are reachable, but the ad account currently has 0 campaigns, ad sets, ads and 0 insight rows (30 days), so ctwa_read proves access, not attribution data. Campaign/budget/creative writes are intentionally not built (BUDGET risk, approval)."),
+               next_step="Read tools: ad accounts, campaigns/ad sets/ads/creatives, insights, click-to-WhatsApp ads. All six ad accounts and the 2 portfolios are reachable, but the ad account currently has 0 campaigns, ad sets, ads and 0 insight rows (30 days), so ctwa_read proves access, not attribution data. Only write: meta_campaign_set_status (BUDGET, approval, dry-run default, allow-listed ad accounts). Budget, creative and ad-set writes are not built."),
     Descriptor("google-merchant", "Google Merchant Center", "Google", 3, "WIF -> SA (Merchant API v1; add the SA as a Merchant Center user)",
                implemented=True, required_tests=("list_accounts",),
                next_step="Merchant API is enabled but no Merchant Center account lists this service account (HTTP 404). Owner: add wecare-google-mcp@ as a read user in Merchant Center."),
@@ -135,7 +135,7 @@ DESCRIPTORS = (
                "Existing deployed Lambdas; Graph API via stored tokens", reuse="wecare-outbound-whatsapp, wecare-inbound-whatsapp, partner-token-refresh",
                secrets=(("wecare/meta/payments", ()), ("wecare/flow-private-key", ())), implemented=True,
                required_tests=("phone_numbers", "templates_read", "flows_read", "waba_health", "calling_settings"),
-               next_step="Read tools: WABA status/health, Marketing Messages Lite onboarding status, phone numbers with calling flags, template status, Flows. Media is never downloaded and sends stay in the existing authorized staff paths. Embedded Signup config has no read endpoint."),
+               next_step="Read tools: WABA status/health, Marketing Messages Lite onboarding status, phone numbers with calling flags, template status, Flows. Also meta_wa_flow_preview and meta_wa_media_info (metadata only), and meta_wa_template_create (WRITE, approval, dry-run default, submitted for Meta review). Media is never downloaded and sends stay in the existing authorized staff paths. Embedded Signup config has no read endpoint."),
     Descriptor("facebook-pages", "Facebook Pages (info, public post metadata)", "Meta", 3, "System-user token + appsecret_proof",
                reuse="wecare/meta-system-user-token via ph_meta", secrets=(("wecare/meta-system-user-token", ("access_token", "app_secret")),), implemented=True,
                required_tests=("pages_listed", "page_info", "page_posts"),
@@ -150,12 +150,12 @@ DESCRIPTORS = (
                reuse="wecare/meta-system-user-token via ph_meta", secrets=(("wecare/meta-system-user-token", ("access_token", "app_secret")),), implemented=True,
                required_tests=("catalogs_listed", "feeds_read", "diagnostics_read"),
                operational_path="production",
-               next_step="Read tools exist. The one catalog has 1 product and no feeds; catalog writes need a WRITE-risk tool with approval (not built)."),
+               next_step="Read tools exist. The one catalog has 1 product and no feeds; meta_catalog_products lists products (read-only); catalog writes need a WRITE-risk tool with approval (not built)."),
     Descriptor("meta-pixel-capi", "Meta Pixel and Conversions API diagnostics", "Meta", 2, "System-user token + appsecret_proof",
                reuse="wecare/meta-system-user-token via ph_meta", secrets=(("wecare/meta-system-user-token", ("access_token", "app_secret")),), implemented=True,
                required_tests=("pixels_listed", "pixel_stats", "pixel_diagnostics"),
                operational_path="production",
-               next_step="Read tools exist (stats by event_source separates browser from server events, health checks). Sending CAPI events is not built; the 7 pixels include stale ones (last fire 2026-10-09 for WECARE_DATASET_PX)."),
+               next_step="Read tools exist (stats by event_source separates browser from server events, health checks). Sending: meta_capi_send_event (WRITE, approval, dry-run default, consent + event_id required, PII SHA-256 hashed, test_event_code supported). Probes never send events; the 7 pixels include stale ones (last fire 2026-10-09 for WECARE_DATASET_PX)."),
     Descriptor("gitlab", "GitLab (authorized projects only)", "GitHub", 4, "Short-lived OIDC or project token",
                next_step="No GitLab credential exists. Skipped until the owner names an authorized project."),
     # ---- messaging, travel, legal data ----
@@ -182,6 +182,7 @@ UNIT_TEST_MODULES = {
     "test_platform_hub_google_auth": ("google-tag-manager",),
     "test_platform_hub_google_read": ("google-bigquery", "google-merchant", "google-business-profile", "google-maps",
                                       "google-indexing", "google-vertex"),
+    "test_platform_hub_meta_platform": ("meta-ads", "meta-pixel-capi", "whatsapp-business", "meta-catalogs"),
 }
 # Owner-excluded integrations (scope correction 2026-12-24). Nothing may register, deploy or require a
 # credential for these. tests/python/platform_hub/test_platform_hub_exclusions.py enforces it.
