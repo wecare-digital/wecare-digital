@@ -5,7 +5,7 @@ Why this is a separate script from provision_waf.py
 ---------------------------------------------------
 scripts/provision_waf.py documents that AWS WAF cannot attach to the HTTP API `zllr9lrg7j`
 (apigatewayv2). The only WAF in front of wecare.digital/api is the CLOUDFRONT-scope ACL
-`wecare-amplify-waf` that protects the Amplify app `d22dm4b0jn71jw`. That this ACL really sees
+`wecare-amplify-waf` that was associated with the classic Amplify app, deleted on 23 Dec 2026 (it now protects no resource). That this ACL really sees
 `/api/travel/*` traffic (i.e. that wecare.digital/api is routed through the Amplify CloudFront
 distribution) is UNVERIFIED. Verify it from the WAF logs/metrics after applying: the COUNT rule's
 `CountedRequests` metric must move when /api/travel/places is called. If it does not, the rules

@@ -45,8 +45,7 @@ Scanning ``out/`` only catches the key if the build that produced ``out/`` had t
 variable set. The production Amplify build is authoritative because that is where
 the branch environment variables exist.
 
-Both the rollback build in ``amplify.yml`` and the Gen 3 build in ``scripts/gen3_build.sh``
-run this gate. Use ``--amplify-env`` to fingerprint readable Gen 3 production values.
+The Gen 3 build in ``scripts/gen3_build.sh`` runs this gate. Use ``--amplify-env`` to fingerprint readable Gen 3 production values.
 Secret values withheld by AWS cannot be fingerprinted by this command.
 
 Usage

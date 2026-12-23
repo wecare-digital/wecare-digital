@@ -16,7 +16,7 @@ Decided 2026-12-06 by the owner. WECARE.DIGITAL has an offline agreement with Go
 | Comparison | Google source credits | `src/components/NanoClimateCompare.tsx` |
 | Weather notifications | " Weather data from Google Maps." | `src/components/NanoClimateSessionAlerts.tsx` |
 
-The switch is `OMIT_GOOGLE_ATTRIBUTION` in `src/lib/googleAttributionPresentation.ts`. It is ON by default in code. Setting `NEXT_PUBLIC_GOOGLE_ATTRIBUTION_EXEMPTION=false` at build time is the only way to restore the standard credits. Amplify (app `d22dm4b0jn71jw`, branch `wecare.digital`) also sets it to `true`. Both pages render `data-google-attribution-exemption="true"`.
+The switch is `OMIT_GOOGLE_ATTRIBUTION` in `src/lib/googleAttributionPresentation.ts`. It is ON by default in code. Setting `NEXT_PUBLIC_GOOGLE_ATTRIBUTION_EXEMPTION=false` at build time is the only way to restore the standard credits. Amplify Gen 3 (app `wecare-digital`, environment `production`) also sets it to `true`. Both pages render `data-google-attribution-exemption="true"`.
 
 Kept on purpose: map pins, our own address card, readings, heatmaps, search result counts and the original official warning issuers. Map controls are already off (`disableDefaultUI`).
 

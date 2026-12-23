@@ -2,8 +2,8 @@
 """Provision the AWS-native product catalog table, the storefront's catalogue of record.
 
 Mirrors scripts/provision_gift_cards_table.py (the repo's boto3 provisioning
-convention; the backend is NOT deployed via `ampx pipeline-deploy` — see
-amplify.yml). PAY_PER_REQUEST, point-in-time recovery ON, RETAIN semantics
+convention; the backend is NOT deployed via `ampx pipeline-deploy`; see
+scripts/auto_release.py). PAY_PER_REQUEST, point-in-time recovery ON, RETAIN semantics
 (DynamoDB tables are not auto-deleted). No CMK: a product catalog is not a secret
 ledger (unlike gift cards), so the AWS-owned key is appropriate and avoids CMK
 cost/complexity.

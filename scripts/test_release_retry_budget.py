@@ -1,4 +1,4 @@
-"""Offline regression tests for the Amplify retry ledger; no AWS calls."""
+"""Offline regression tests for the Gen 3 release automation trigger and its retry ledger; no AWS calls."""
 import importlib.util
 import json
 import os
@@ -26,12 +26,7 @@ class FakeAWS:
         self.started = []
         self.start_error = None
         self.done = {"jobId": "5", "status": "SUCCEED", "commitId": COMMIT}
-        self.retries = []
         self.alerts = []
-        self.latest = "1"
-        self.reason = "internal server error"
-        self.commit = COMMIT
-        self.status = "FAILED"
 
     def get_alias(self, **kw):
         return {"RoutingConfig": [{"DeploymentId": "active", "Weight": 100}]}
@@ -57,10 +52,6 @@ class FakeAWS:
     def get_item(self, **kw):
         return {"Item": kw["Key"]} if kw["Key"]["claim"]["S"] in self.claims else {}
 
-    def list_jobs(self, **kw):
-        if kw.get("maxResults") != 1 and self.done is not None:
-            return {"jobSummaries": [self.done]}
-        return {"jobSummaries": [{"jobId": self.latest, "status": "SUCCEED", "commitId": COMMIT}]}
     def update_item(self, **kw):
         key = kw["Key"]["claim"]["S"]
         values = kw["ExpressionAttributeValues"]
@@ -83,9 +74,6 @@ class FakeAWS:
         self.started.append(kw)
         return {"build": {"id": "p:1"}}
 
-    def get_job(self, **kw):
-        return {"job": {"summary": {"commitId": self.commit, "status": self.status},
-                        "steps": [{"statusReason": self.reason}]}}
 
     def put_item(self, **kw):
         key = kw["Item"]["claim"]["S"]
@@ -93,10 +81,6 @@ class FakeAWS:
             raise FakeClientError("ConditionalCheckFailedException")
         self.claims.add(key)
 
-    def start_job(self, **kw):
-        self.retries.append(kw)
-        self.latest = str(int(self.latest) + 1)
-        return {"jobSummary": {"jobId": self.latest}}
 
     def publish(self, **kw):
         self.alerts.append(kw)
@@ -110,7 +94,7 @@ class RetryTests(unittest.TestCase):
         botocore = types.ModuleType("botocore")
         errors = types.ModuleType("botocore.exceptions")
         errors.ClientError = FakeClientError
-        env = {"APP_ID": "test", "BRANCH": "test", "PROJECT": "test", "TOPIC_ARN": "test", "RETRY_TABLE": "test"}
+        env = {"BRANCH": "test", "PROJECT": "test", "TOPIC_ARN": "test", "RETRY_TABLE": "test"}
         spec = importlib.util.spec_from_file_location("trigger", SOURCE)
         self.trigger = importlib.util.module_from_spec(spec)
         with patch.dict(sys.modules, {"boto3": boto, "botocore": botocore, "botocore.exceptions": errors}), patch.dict(os.environ, env):
@@ -203,85 +187,17 @@ class RetryTests(unittest.TestCase):
             self.assertEqual(self.trigger.latest_successful_job(), {})
         self.aws.done = None
         self.assertEqual(self.trigger.latest_successful_job(), {})
-    def test_reconcile_and_daily_use_gen3_commit_not_classic(self):
+    def test_reconcile_and_daily_use_gen3_commit(self):
         self.aws.done = {"jobId": "7", "commitId": COMMIT, "endTime": "2026-01-01T02:00:00"}
-        self.aws.list_jobs = lambda **kw: self.fail("classic list_jobs must not be read")
         self.trigger.handler({"source": "reconcile"}, None)
         self.trigger.handler({"source": "schedule"}, None)
         reasons = [{e["name"]: e["value"] for e in k["environmentVariablesOverride"]}["RELEASE_REASON"] for k in self.aws.started]
         self.assertEqual(reasons, ["reconcile deployment 7", "daily"])
-    def test_same_sha_redeploy_releases_again_and_duplicate_delivery_once(self):
-        self.aws.status = "SUCCEED"
-        event = {"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
-                                                      "jobStatus": "SUCCEED", "jobId": "5"}}
-        for _ in range(3):  # duplicate delivery of one deployment
-            self.trigger.handler(event, None)
-        self.assertEqual(len(self.aws.started), 1)
-        self.assertEqual(self.aws.claims, {f"test/test/{COMMIT}/release-gen3-5"})
-        self.aws.done["jobId"] = "6"  # redeploy of the same SHA: new Gen 3 deployment id
-        event["detail"]["jobId"] = "6"
-        self.trigger.handler(event, None)
-        self.trigger.handler(event, None)
-        self.assertEqual(len(self.aws.started), 2)
-        self.assertEqual(self.aws.claims, {f"test/test/{COMMIT}/release-gen3-{i}" for i in (5, 6)})
-    def test_classic_event_waits_for_gen3_deployment_of_the_same_commit(self):
-        self.aws.status = "SUCCEED"
-        with patch.object(self.trigger, "latest_successful_job", return_value={"deploymentId": "1", "commitId": "b" * 40}):
-            self.trigger.handler({"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
-                                                                      "jobStatus": "SUCCEED", "jobId": "5"}}, None)
-        self.assertEqual((self.aws.started, self.aws.claims), ([], set()))
-    def test_classic_success_cannot_override_split_gen3(self):
+    def test_split_gen3_alias_blocks_daily_release(self):
         with patch.object(self.aws, "get_alias", return_value={"RoutingConfig": []}):
             self.trigger.handler({"source": "schedule"}, None)
             self.assertEqual(self.aws.started, [])
 
-    def test_missing_job_type_cannot_repeat(self):
-        self.trigger.maybe_retry("1")
-        self.trigger.maybe_retry("1")
-        self.trigger.maybe_retry("2")
-        self.trigger.maybe_retry("2")
-        self.assertEqual(len(self.aws.retries), 1)
-        self.assertEqual(self.aws.retries[0]["jobType"], "RELEASE")
-        self.assertEqual(self.aws.retries[0]["commitId"], COMMIT)
-        self.assertEqual(len(self.aws.alerts), 1)
-
-    def test_deterministic_and_unknown_fail_closed(self):
-        for reason in ("AssertionError: release contract failed", "", "internal server error: command failed"):
-            self.aws.reason = reason
-            self.trigger.maybe_retry("1")
-        self.assertEqual(self.aws.retries, [])
-        self.assertEqual(len(self.aws.alerts), 1)
-
-    def test_new_commit_does_not_reset_identical_failure_budget(self):
-        for i in range(5):
-            self.aws.commit = f"{i:040x}"
-            self.trigger.maybe_retry(self.aws.latest)
-        self.assertEqual(len(self.aws.retries), 3)
-        self.assertGreaterEqual(len(self.aws.alerts), 2)
-    def test_different_failure_fingerprint_has_own_budget(self):
-        for i in range(3):
-            self.aws.commit = f"{i:040x}"
-            self.trigger.maybe_retry(self.aws.latest)
-        self.aws.reason = "throttlingexception"
-        self.aws.commit = "f" * 40
-        self.trigger.maybe_retry(self.aws.latest)
-        self.assertEqual(len(self.aws.retries), 4)
-    def test_budget_survives_utc_midnight_and_keys_carry_no_date(self):
-        import datetime as real
-        class Day2(real.datetime):
-            @classmethod
-            def now(cls, tz=None):
-                return real.datetime(2030, 1, 2, 0, 5, tzinfo=real.timezone.utc)
-        for i in range(3):
-            self.aws.commit = f"{i:040x}"
-            self.trigger.maybe_retry(self.aws.latest)
-        fake = types.SimpleNamespace(datetime=Day2, timezone=real.timezone)
-        with patch.object(self.trigger, "datetime", fake):
-            self.aws.commit = "e" * 40
-            self.trigger.maybe_retry(self.aws.latest)
-        self.assertEqual(len(self.aws.retries), 3)
-        import re
-        self.assertFalse([k for k in self.aws.counters if re.search(r"\d{4}-\d{2}-\d{2}", k)])
     def test_circuit_alert_once_per_incident_not_per_day(self):
         failed = [{"id": f"p:{i}", "buildStatus": "FAILED"} for i in range(3)]
         for _ in range(4):
@@ -338,11 +254,10 @@ class RetryTests(unittest.TestCase):
         self._reconcile([{"id": "p:a", "buildStatus": "SUCCEEDED", "startTime": "2026-01-01T01:30:00",
                           "endTime": "2026-01-01T03:00:00"}])
         self.assertEqual(len(self.aws.started), 1)
-    def test_open_circuit_blocks_daily_and_amplify_success_once_alert(self):
+    def test_open_circuit_blocks_daily_and_reconcile_alert_once(self):
         self.aws.builds = [{"id": f"p:{i}", "buildStatus": "FAILED"} for i in range(3)]
         self.trigger.handler({"source": "schedule"}, None)
-        self.trigger.handler({"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
-                                                                  "jobStatus": "SUCCEED", "jobId": "9"}}, None)
+        self.trigger.handler({"source": "reconcile"}, None)
         self.assertEqual(self.aws.started, [])
         self.assertEqual(len(self.aws.alerts), 1)
     def test_timestamp_only_success_does_not_cover_exact_sha(self):
@@ -353,71 +268,10 @@ class RetryTests(unittest.TestCase):
         self.assertEqual(len(self.aws.started), 2)
         env = {e["name"]: e["value"] for e in self.aws.started[0]["environmentVariablesOverride"]}
         self.assertEqual(env["RELEASE_SHA"], COMMIT)
-    def test_amplify_success_start_records_exact_sha(self):
-        self.aws.status = "SUCCEED"
-        self.trigger.handler({"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
-                                                                  "jobStatus": "SUCCEED", "jobId": "5"}}, None)
-        env = {e["name"]: e["value"] for e in self.aws.started[0]["environmentVariablesOverride"]}
-        self.assertEqual(env, {"RELEASE_REASON": "amplify job 5", "RELEASE_SHA": COMMIT})
-    def test_duplicate_success_event_claimed_once_even_without_build_history(self):
-        self.aws.status = "SUCCEED"
-        event = {"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
-                                                      "jobStatus": "SUCCEED", "jobId": "5"}}
-        self.trigger.handler(event, None)
-        self.trigger.handler(event, None)
-        self.assertEqual(len(self.aws.started), 1)
-        self.assertEqual(len(self.aws.claims), 1)
-        # Same SHA, different actual deployment: not a duplicate.
-        self.aws.done["jobId"] = "6"
-        self.trigger.handler(event, None)
-        self.assertEqual(len(self.aws.started), 1)
-        event["detail"]["jobId"] = "6"
-        self.trigger.handler(event, None)
-        self.assertEqual(len(self.aws.started), 2)
-
-    def test_existing_exact_job_build_across_trigger_upgrade_is_not_requeued(self):
-        self.aws.status = "SUCCEED"
-        event = {"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
-                                                      "jobStatus": "SUCCEED", "jobId": "5"}}
-        env = {"environmentVariables": [
-            {"name": "RELEASE_SHA", "value": COMMIT},
-            {"name": "RELEASE_CONTRACT", "value": "exact-sha-v1"},
-            {"name": "RELEASE_REASON", "value": "amplify job 5"}]}
-        for reason in ("amplify job 5", "reconcile job 5"):
-            env["environmentVariables"][-1]["value"] = reason
-            for state in ("IN_PROGRESS", "SUCCEEDED"):
-                self.aws.builds = [{"id": "p:existing", "buildStatus": state, "environment": env}]
-                self.trigger.handler(event, None)
-        self.assertEqual(self.aws.started, [])
-
-    def test_claimed_event_blocked_by_limit_can_be_reconciled(self):
-        self.aws.status = "SUCCEED"
-        self.aws.start_error = "AccountLimitExceededException"
-        event = {"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
-                                                      "jobStatus": "SUCCEED", "jobId": "5"}}
-        self.trigger.handler(event, None)
-        self.assertEqual(self.aws.started, [])
-        self.aws.start_error = None
-        self.trigger.handler(event, None)
-        self.assertEqual(self.aws.started, [])
-        self._reconcile([])
-        self.assertEqual(len(self.aws.started), 1)
-
     def test_symbolic_revision_cannot_launch_backend(self):
-        self.aws.commit = "HEAD"
-        self.aws.status = "SUCCEED"
         self.aws.done["commitId"] = "HEAD"
-        self.trigger.handler({"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
-                                                                  "jobStatus": "SUCCEED", "jobId": "5"}}, None)
         self.trigger.handler({"source": "schedule"}, None)
         self.trigger.handler({"source": "reconcile"}, None)
-        self.assertEqual(self.aws.started, [])
-
-    def test_late_event_for_superseded_commit_does_not_start_release(self):
-        self.aws.status = "SUCCEED"
-        self.aws.done["commitId"] = "b" * 40
-        self.trigger.handler({"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
-                                                                  "jobStatus": "SUCCEED", "jobId": "5"}}, None)
         self.assertEqual(self.aws.started, [])
 
     def test_legacy_build_is_not_release_coverage(self):
@@ -431,23 +285,6 @@ class RetryTests(unittest.TestCase):
             {"name": "DRY_RUN", "value": "1"}]}}])
         self.assertEqual(len(self.aws.started), 1)
 
-    def test_concurrent_invocations_claim_once(self):
-        import threading
-        barrier, lock = threading.Barrier(2), threading.Lock()
-        real_get_job, real_put = self.aws.get_job, self.aws.put_item
-        def get_job(**kw):
-            out = real_get_job(**kw)
-            barrier.wait(timeout=5)  # both invocations pass every check before either claims
-            return out
-        def put_item(**kw):
-            with lock:
-                return real_put(**kw)
-        self.aws.get_job, self.aws.put_item = get_job, put_item
-        threads = [threading.Thread(target=self.trigger.maybe_retry, args=("1",)) for _ in range(2)]
-        for th in threads: th.start()
-        for th in threads: th.join()
-        self.assertEqual(len(self.aws.retries), 1)
-        self.assertEqual(len(self.aws.alerts), 1)
     def test_running_recovery_does_not_close_open_circuit(self):
         failed = [{"id": f"p:{i}", "buildStatus": "FAILED"} for i in range(3)]
         self.aws.builds = [{"id": "p:run", "buildStatus": "IN_PROGRESS"}] + failed
@@ -488,28 +325,6 @@ class RetryTests(unittest.TestCase):
         self.assertEqual(res["DailyRule"]["Properties"]["ScheduleExpression"], "cron(30 3 * * ? *)")
         self.assertEqual(res["ReconcilePermission"]["Properties"]["SourceArn"], {"Fn::GetAtt": ["ReconcileRule", "Arn"]})
 
-    def test_invalid_or_successful_job_not_retried(self):
-        self.aws.commit = ""
-        self.trigger.maybe_retry("1")
-        self.aws.commit = COMMIT
-        self.aws.status = "SUCCEED"
-        self.trigger.maybe_retry("1")
-        self.assertEqual(self.aws.retries, [])
-
-    def test_ledger_failure_never_retries(self):
-        with patch.object(self.aws, "put_item", side_effect=FakeClientError("AccessDeniedException")):
-            with self.assertRaises(FakeClientError):
-                self.trigger.maybe_retry("1")
-        self.assertEqual(self.aws.retries, [])
-
-    def test_ambiguous_start_consumes_claim(self):
-        with patch.object(self.aws, "start_job", side_effect=RuntimeError("timeout")):
-            with self.assertRaises(RuntimeError):
-                self.trigger.maybe_retry("1")
-        self.trigger.maybe_retry("1")
-        self.assertEqual(self.aws.retries, [])
-        self.assertEqual(len(self.aws.alerts), 1)
-
     def test_release_project_serializes_and_timeout_fails_closed(self):
         template = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
         props = template["Resources"]["ReleaseProject"]["Properties"]
@@ -526,7 +341,7 @@ class RetryTests(unittest.TestCase):
         self.assertIn('commit="${RELEASE_SHA:-}"', spec)
         self.assertIn("RELEASE_SHA_REQUIRED", spec)
         self.assertIn('if [ "$live" != "$commit" ]; then', spec)
-        self.assertIn("r.newest_gen3_deployment(", spec)  # Gen 3 gate on the exact SHA, not classic list-jobs
+        self.assertIn("r.newest_gen3_deployment(", spec)  # Gen 3 gate on the exact SHA
         self.assertNotIn("aws amplify list-jobs", spec)
         self.assertIn("RELEASE_SUPERSEDED", spec)
         self.assertNotIn("commit=$(aws amplify", spec)  # the commit never comes from "the newest job"
@@ -538,22 +353,14 @@ class RetryTests(unittest.TestCase):
         self.trigger.handler({"source": "schedule"}, None)
         env = {e["name"]: e["value"] for e in self.aws.started[0]["environmentVariablesOverride"]}
         self.assertEqual(env, {"RELEASE_REASON": "daily", "RELEASE_SHA": COMMIT})
-        self.aws.status = "SUCCEED"
-        self.trigger.handler({"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
-                                                                  "jobStatus": "SUCCEED", "jobId": "5"}}, None)
+        self.aws.builds = []
+        self.trigger.handler({"source": "reconcile"}, None)
         env = {e["name"]: e["value"] for e in self.aws.started[1]["environmentVariablesOverride"]}
-        self.assertEqual(env["RELEASE_SHA"], COMMIT)
+        self.assertEqual(env, {"RELEASE_REASON": "reconcile deployment 5", "RELEASE_SHA": COMMIT})
     def test_no_exact_commit_never_starts_a_build(self):
         self.aws.done = {"jobId": "3", "status": "SUCCEED", "commitId": "HEAD"}
         self.trigger.handler({"source": "schedule"}, None)
         self.assertEqual(self.aws.started, [])
-    def test_symbolic_head_failure_alerts_once_and_never_retries(self):
-        self.aws.commit = "HEAD"
-        for _ in range(2):
-            self.trigger.maybe_retry("1")
-        self.assertEqual(self.aws.retries, [])
-        self.assertEqual(len(self.aws.alerts), 1)
-        self.assertIn("release_exact_commit.py", self.aws.alerts[0]["Message"])
     def test_old_build_for_same_sha_does_not_cover_a_later_redeploy(self):
         env = {"environmentVariables": [{"name": "RELEASE_SHA", "value": COMMIT},
                                         {"name": "RELEASE_CONTRACT", "value": "exact-sha-v1"}]}
@@ -573,7 +380,7 @@ class RetryTests(unittest.TestCase):
     def test_gate_scripts_compare_with_gen3_deployment_commit(self):
         gate, auto = self._scripts()
         other = "b" * 40
-        client = types.SimpleNamespace(list_jobs=lambda **kw: self.fail("classic list_jobs must not be read"))
+        client = types.SimpleNamespace()
         for name in ("get_paginator", "paginate", "get_alias", "get_deployment"):
             setattr(client, name, getattr(self.aws, name))
         self.aws.done = {"jobId": "5", "commitId": COMMIT}
@@ -588,6 +395,23 @@ class RetryTests(unittest.TestCase):
             gate.check_amplify(COMMIT, gen3=client)
         with self.assertRaises(auto.ReleaseGateError):
             auto.check_live_commit(COMMIT, client)
+    def test_no_classic_amplify_dependency_remains(self):
+        template = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
+        res = template["Resources"]
+        for gone in ("AmplifyRule", "AmplifyPermission"):
+            self.assertNotIn(gone, res)
+        text = json.dumps(template)
+        for gone in ("d22dm4b0jn71jw", "aws.amplify", "amplify:", "APP_ID"):
+            self.assertNotIn(gone, text)
+        self.assertNotIn("amplify", {v.split("-")[-1] for v in
+                                    (r["Properties"].get("Name", "") for r in res.values() if r["Type"] == "AWS::Events::Rule")})
+        source = SOURCE.read_text()
+        for gone in ("boto3.client(\"amplify\")", "list_jobs", "start_job", "maybe_retry", "d22dm4b0jn71jw"):
+            self.assertNotIn(gone, source)
+        # An event from the retired classic source is ignored without any AWS call.
+        self.aws.builds = []
+        self.trigger.handler({"source": "aws.amplify", "detail": {"jobStatus": "SUCCEED", "jobId": "5"}}, None)
+        self.assertEqual((self.aws.started, self.aws.claims, self.aws.alerts), ([], set(), []))
     def test_embedded_source_matches(self):
         template = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
         self.assertEqual(template["Resources"]["TriggerFunction"]["Properties"]["Code"]["ZipFile"], SOURCE.read_text())

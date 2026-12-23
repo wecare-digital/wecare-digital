@@ -99,7 +99,7 @@ Usage
     python scripts/verify_deployed_headers.py
     python scripts/verify_deployed_headers.py --url https://wecare.digital
     python scripts/verify_deployed_headers.py --no-assets  # skip the report
-    python scripts/verify_deployed_headers.py --local      # parse amplify.yml only
+    python scripts/verify_deployed_headers.py --local      # parse customHttp.yml only
 
 Exit codes
     0  every required header matches on the Amplify origin
@@ -118,7 +118,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-# The Amplify-hosted app, which is what `amplify.yml` customHeaders apply to.
+# The Amplify-hosted app, which is what `customHttp.yml` headers apply to.
 # NOT wecare-digital-get - see "WHICH HOST" above before changing this.
 DEFAULT_URL = "https://wecare.digital/"
 
@@ -435,7 +435,7 @@ def main() -> int:
     parser.add_argument("--no-assets", action="store_true",
                         help="skip the assets-distribution report")
     parser.add_argument("--local", action="store_true",
-                        help="check amplify.yml only; do not make a request")
+                        help="check customHttp.yml only; do not make a request")
     args = parser.parse_args()
 
     print("DEPLOYED SECURITY HEADER CHECK")

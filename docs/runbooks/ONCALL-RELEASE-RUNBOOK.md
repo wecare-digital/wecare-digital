@@ -6,17 +6,17 @@ Scope: AWS account in `ONCALL-RUNBOOK.md`, us-east-1 only. Branch `wecare.digita
 
 1. Open a PR against `wecare.digital`. Workflow `CI` (`.github/workflows/ci.yml`) must pass. CODEOWNERS (`@wecare-digital`) covers `.github/`, `amplify/infra/`, `scripts/` and `.kiro/steering/`.
 2. `Auto-merge` (`.github/workflows/auto-merge.yml`) merges when `CI` succeeds. QA-only branches and PRs never auto-merge.
-3. The merge triggers a deployment of Amplify Gen 3 app `wecare-digital`, environment `production` (deploy on push, trigger `PUSH` on branch `wecare.digital`, auto-promote on, `ALL_AT_ONCE`). `wecare.digital` has been served by Gen 3 since 07:56 UTC 22 Dec 2026 through the front door CloudFront `E3S985W8REDBY8`. The classic app `d22dm4b0jn71jw` is Git-connected until it is retired after 29 Dec (checklist in `gen3-cutover.md`); its job still emits the event rule below but gates nothing by itself.
+3. The merge triggers a deployment of Amplify Gen 3 app `wecare-digital`, environment `production` (deploy on push, trigger `PUSH` on branch `wecare.digital`, auto-promote on, `ALL_AT_ONCE`). `wecare.digital` has been served by Gen 3 since 07:56 UTC 22 Dec 2026 through the front door CloudFront `E3S985W8REDBY8`. The classic Amplify app was deleted on 23 Dec 2026; nothing in the release path reads or depends on it.
 4. The release automation reads Gen 3 (#3981, #3988). Lambda `wecare-release-automation-trigger` starts CodeBuild `wecare-release-automation` with `RELEASE_SHA` set to the commit of the newest SUCCEEDED Gen 3 production deployment, accepted only while the `production` alias routes 100% to a SUCCEEDED deployment of that exact commit from this repository. One claim per Gen 3 deployment id, so a duplicate delivery releases once and a redeploy of the same SHA releases again. A classic job SUCCEED event only starts a build for the Gen 3 deployment of the same commit. Each backend build uses that one SHA, checks Gen 3 for it, and reports drift. The reconciliation schedule picks up newer commits that arrive during a release.
 5. Safety nets, all in the same Lambda:
    - Reconcile every 15 minutes: starts a release if the newest SUCCEEDED Gen 3 production deployment commit has no SUCCEEDED build with the same `RELEASE_SHA`, nothing is running and the circuit is closed.
    - Daily run at 03:30 UTC.
-   - A failed release build sends one SNS email. The same reconcile run emails once per FAILED Gen 3 production deployment (claim `gen3/production/failed/<id>`); keep the classic `wecare-amplify-build-failed` rule ENABLED until classic retirement (owner retires classic after 29 Dec 2026, only on the owner's say-so). Then remove its target and delete it by hand; it is in no template (see the retirement checklist in `gen3-cutover.md`).
+   - A failed release build sends one SNS email. The same reconcile run emails once per FAILED Gen 3 production deployment (claim `gen3/production/failed/<id>`). CodeBuild release failures are covered by rule `BuildFailedRule`.
 6. Circuit breaker: if the three newest release builds did not succeed, all automatic starts stop and one alert is sent. A release build that SUCCEEDS closes it. Start that build manually after fixing the cause.
 7. Failed builds: at most one automatic retry per commit, only for explicit transient service errors. Each failure fingerprint has a permanent budget of 3 automatic attempts. Clearing an exhausted budget is a reviewed manual delete of its RetryLedger item.
 
 For a manual release, `aws amplifygen3 deploy` cannot target a remote commit (it uploads the working tree), so the commit must already be a Gen 3 production deployment: merge it (deploy on push builds it), or, when it is built but not live, promote it with `aws amplifygen3 deployment promote --app wecare-digital --env production --id <deployment-id>` (ids from `deployment list`; expired deployments cannot be promoted). Then `python3 scripts/release_exact_commit.py --commit "$commit" --start --wait` waits for a running deployment of that SHA, starts `wecare-release-automation` with `RELEASE_SHA` and verifies it exactly as the automation does: the `production` alias routes 100% to a SUCCEEDED deployment of that commit, and a build for that SHA that started after the deployment ended finished with the log line `RELEASED_SHA=<sha>`. Omit `--start` for read-only verification. `commit` is the full protected-branch SHA.
-Emergency stop: disable EventBridge rules `wecare-release-automation-amplify` (classic events, until retired), `-daily` and `-reconcile`. Re-enable after the fix.
+Emergency stop: disable EventBridge rules `-daily` and `-reconcile`. Re-enable after the fix.
 
 ## 2. Verify a release
 
@@ -27,6 +27,7 @@ Emergency stop: disable EventBridge rules `wecare-release-automation-amplify` (c
 - No new alarm email and `wecare-inbound-dlq-depth` is 0 (section 4).
 
 ## 3. Rollback
+The classic Amplify app `d22dm4b0jn71jw` was deleted on 23 Dec 2026, so it is no longer a rollback target. Frontend rollback is a Gen 3 `deployment promote` (below) or a revert PR.
 
 - Frontend (Gen 3 promote, rebuilds nothing, measured below): pick the target with `aws amplifygen3 deployment list --app wecare-digital --env production --output json` (newest SUCCEEDED before the active one, not `EXPIRED`), then
   ```bash
@@ -51,7 +52,7 @@ Emergency stop: disable EventBridge rules `wecare-release-automation-amplify` (c
 
 ## 5. Cloud QA daily
 
-CodeBuild `wecare-cloud-qa` runs at 09:00 IST. It pins the commit of the Gen 3 production deployment (waits while one is QUEUED or IN_PROGRESS) and checks the apex serves that build id. Private `build-evidence.json` is used when it exists for that commit (classic still writes it); otherwise it logs `QA_EVIDENCE_MISSING` and uses the build id at the deployment's own URL. Check the latest build each morning. A failure means a live check regressed: open the log, reproduce, and fix through a PR. CloudFormation shows the schedule as DELETED; this is a known false positive. Confirm with `aws scheduler get-schedule`.
+CodeBuild `wecare-cloud-qa` runs at 09:00 IST. It pins the commit of the Gen 3 production deployment (waits while one is QUEUED or IN_PROGRESS) and checks the apex serves that build id. The build id is read from the deployment's own URL (`QA_EVIDENCE ... source=gen3-deployment-url`); no private build evidence or classic app is read. Check the latest build each morning. A failure means a live check regressed: open the log, reproduce, and fix through a PR. CloudFormation shows the schedule as DELETED; this is a known false positive. Confirm with `aws scheduler get-schedule`.
 
 ## 6. Who approves what
 

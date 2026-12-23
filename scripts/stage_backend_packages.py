@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Stage the reviewed backend Lambda packages for one exact commit.
 
-This used to run inside the Amplify frontend build (amplify.yml). It now runs
+This used to run inside the classic Amplify frontend build. It now runs
 from the wecare-release-automation CodeBuild flow (scripts/auto_release.py), so
-the site build (classic or Amplify Gen 3) only builds the site.
+the Amplify Gen 3 site build only builds the site.
 
 Staging never publishes, moves an alias, or changes IAM, stacks or providers. It
 builds each package with its existing deterministic stager and uploads it to the

@@ -13,7 +13,7 @@ be met on the surfaces that support it:
 
 | Surface | Scope | Why it is worth protecting |
 |---|---|---|
-| Amplify app `d22dm4b0jn71jw` | `CLOUDFRONT` | the dashboard and the public site |
+| (classic Amplify app, deleted 23 Dec 2026; no association) | `CLOUDFRONT` | none |
 | Cognito pool `us-east-1_cSx0RHCIR` (staff) | `REGIONAL` | managed login + the pool's API endpoints |
 | Cognito pool `us-east-1_46ULYuukt` (customers) | `REGIONAL` | public passwordless WhatsApp/email OTP sign-in |
 
@@ -110,8 +110,6 @@ from botocore.exceptions import BotoCoreError, ClientError
 REGION = "us-east-1"
 ACCOUNT = "775261844268"
 
-AMPLIFY_APP_ID = "d22dm4b0jn71jw"
-AMPLIFY_APP_ARN = f"arn:aws:amplify:{REGION}:{ACCOUNT}:apps/{AMPLIFY_APP_ID}"
 
 # Both Cognito pools. The staff pool carries the dashboard's managed login; the customer
 # pool carries public passwordless OTP sign-in and is the one that faces the internet.
@@ -195,7 +193,9 @@ PLAN = {
     AMPLIFY_ACL: {
         "scope": "CLOUDFRONT",
         "rules": AMPLIFY_RULES,
-        "resources": [AMPLIFY_APP_ARN],
+        # The classic Amplify app (d22dm4b0jn71jw) was the only association and was deleted on
+        # 23 Dec 2026. No resource is associated now; the owner rule is no new WAF, so none is added.
+        "resources": [],
         "logGroup": AMPLIFY_LOG_GROUP,
         "description": "Blocking web ACL for the Amplify-hosted dashboard and site",
     },
