@@ -1,0 +1,97 @@
+/**
+ * Cookie consent banner for the public site.
+ *
+ * Not a modal: it never traps focus or blocks the page. Accept and Reject use the same button
+ * variant and size, so neither choice is visually favoured. The choice is stored by lib/consent.ts
+ * and can be changed later through the footer "Cookie settings" control, which fires
+ * CONSENT_OPEN_EVENT. On mount it restores a stored grant (loading the pixels) and shows itself
+ * only when no valid choice exists. Render it only on tracked public routes.
+ */
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
+import Button from './ui/Button';
+import {
+  CONSENT_OPEN_EVENT,
+  isUntrackedRoute,
+  loadAdPixels,
+  readConsent,
+  setConsent,
+  type ConsentStatus,
+} from '../lib/consent';
+
+const ConsentBanner: React.FC = () => {
+  const router = useRouter();
+  const [ open, setOpen ] = useState( false );
+  const headingRef = useRef<HTMLHeadingElement>( null );
+  const returnFocusTo = useRef<HTMLElement | null>( null );
+  const untracked = isUntrackedRoute( router.pathname );
+
+  useEffect( () => {
+    if ( untracked ) return;
+    // Read storage after hydration (it is not available during the static export), outside the effect body.
+    const timer = window.setTimeout( () => {
+      const stored = readConsent();
+      if ( stored?.status === 'granted' ) loadAdPixels();
+      if ( !stored ) setOpen( true );
+    }, 0 );
+    return () => window.clearTimeout( timer );
+  }, [ untracked ] );
+
+  useEffect( () => {
+    if ( untracked ) return;
+    const reopen = () => {
+      returnFocusTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setOpen( true );
+    };
+    window.addEventListener( CONSENT_OPEN_EVENT, reopen );
+    return () => window.removeEventListener( CONSENT_OPEN_EVENT, reopen );
+  }, [ untracked ] );
+
+  // When reopened on request, move focus to the banner so keyboard and screen-reader users land on it.
+  useEffect( () => {
+    if ( open && returnFocusTo.current ) headingRef.current?.focus();
+  }, [ open ] );
+
+  const choose = useCallback( ( status: ConsentStatus ) => {
+    setConsent( status );
+    setOpen( false );
+    const target = returnFocusTo.current;
+    returnFocusTo.current = null;
+    if ( target && document.contains( target ) ) target.focus();
+  }, [] );
+
+  if ( untracked || !open ) return null;
+
+  return (
+    <section className="cb" role="region" aria-labelledby="cb-title" aria-describedby="cb-desc" data-consent-banner>
+      <h2 id="cb-title" className="cb-title" tabIndex={ -1 } ref={ headingRef }>Cookies and advertising measurement</h2>
+      <p id="cb-desc" className="cb-text">
+        We use advertising pixels from Meta and OpenAI, and Google measurement, to see which ads lead to
+        visits and orders. They load only if you accept. Your choice is saved on this device and you can
+        change it any time from Cookie settings in the footer.{ ' ' }
+        <Link href="/privacy/">Privacy notice</Link>
+      </p>
+      <div className="cb-actions">
+        <Button variant="secondary" size="sm" glyph={ false } onClick={ () => choose( 'denied' ) }>Reject</Button>
+        <Button variant="secondary" size="sm" glyph={ false } onClick={ () => choose( 'granted' ) }>Accept</Button>
+      </div>
+      <style jsx>{`
+        .cb{position:fixed;left:16px;bottom:16px;z-index:2147483000;max-width:440px;box-sizing:border-box;
+          padding:16px;background:var(--public-bg,#fff);color:var(--public-text,#111);
+          border:1px solid var(--public-hairline,#d9d9d9);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.14);
+          margin-bottom:env(safe-area-inset-bottom)}
+        .cb-title{margin:0 0 6px;font-size:16px;line-height:1.3;font-weight:600}
+        .cb-title:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+        .cb-text{margin:0 0 12px;font-size:14px;line-height:1.5}
+        .cb-text :global(a){color:inherit;text-decoration:underline}
+        .cb-text :global(a:focus-visible){outline:2px solid currentColor;outline-offset:2px}
+        .cb-actions{display:flex;gap:8px}
+        .cb-actions :global(button){flex:1 1 0}
+        @media(max-width:560px){.cb{left:8px;right:8px;bottom:8px;max-width:none}}
+      `}</style>
+    </section>
+  );
+};
+
+export default ConsentBanner;
