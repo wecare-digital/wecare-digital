@@ -174,3 +174,25 @@ def test_audit_scan_is_attribute_limited_in_the_role_template():
     block = text.split("Sid: AuditProjectedRead")[1].split("- Sid:")[0]
     assert "dynamodb:Attributes: [id, timestamp, action, userId, resourceType, resourceId, details]" in block
     assert "dynamodb:PutItem" not in block
+
+
+def test_tool_storage_failure_is_503_with_reason_not_generic_502():
+    """Regression: audit/usage tools returned 502 'tool failed' when DynamoDB denied the read (role policy gap)."""
+    import aw_exec as ex
+    import aw_store as store
+    import aw_policy as p
+    pol = p.ToolPolicy("ws.t", p.READ, frozenset({"Admin"}), description="d", permission="x")
+
+    def boom(principal, args):
+        raise store.StoreUnavailable("AccessDeniedException")
+    tool = ex.Tool(pol, {"type": "object", "properties": {}, "additionalProperties": False}, boom)
+    seen = []
+    deps = ex.Deps(rate_ok=lambda *a, **k: True, audit=lambda r: seen.append(r) or True,
+                   claim_idempotency=lambda k: True, approvals=None, env="test")
+    pipe = ex.Pipeline({"ws.t": tool}, deps)
+    pr = p.Principal("u1", "Admin", True, None, None)
+    try:
+        pipe.execute(pr, "direct", "ws.t", {}, None, "idem-key-0001", None)
+        raise AssertionError("expected ExecError")
+    except ex.ExecError as e:
+        assert e.status == 503 and e.code == "store_unavailable" and "AccessDeniedException" in e.message
