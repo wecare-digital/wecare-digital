@@ -100,6 +100,46 @@ function previewText ( m: Message ): string {
   return '…';
 }
 
+/**
+ * Inbound WhatsApp media sits under the gated `secure/` prefix, so messages-read returns a
+ * short-lived presigned URL. If the thread outlives it the tile 403s; re-fetch the single
+ * message once for a fresh URL, then show a visible "unavailable" instead of a blank tile.
+ */
+type MediaKind = 'image' | 'video' | 'audio' | 'document';
+function mediaKindOf ( m: Message ): MediaKind | null {
+  if ( !m.mediaUrl ) return null;
+  const t = ( m.messageType || '' ).toLowerCase();
+  if ( t === 'image' || t === 'sticker' ) return 'image';
+  if ( t === 'video' ) return 'video';
+  if ( t === 'audio' || t === 'voice' ) return 'audio';
+  if ( t === 'document' ) return 'document';
+  return null;
+}
+
+const GatedMedia: React.FC<{ messageId: string; url: string; kind: MediaKind; filename?: string }> = ( { messageId, url, kind, filename } ) => {
+  const [ src, setSrc ] = React.useState( url );
+  const [ dead, setDead ] = React.useState( false );
+  const retried = React.useRef( false );
+  // Callers key this by URL, so a new URL remounts with fresh state (no reset effect).
+  const refresh = React.useCallback( async () => {
+    if ( retried.current || !messageId ) { setDead( true ); return; }
+    retried.current = true;
+    try {
+      const fresh = await api.getMessage( messageId );
+      if ( fresh?.mediaUrl ) setSrc( fresh.mediaUrl ); else setDead( true );
+    } catch { setDead( true ); }
+  }, [ messageId ] );
+  const box: React.CSSProperties = { display: 'block', maxWidth: '100%', maxHeight: 320, borderRadius: 8 };
+  if ( dead ) return <span style={ { fontSize: 13, opacity: 0.8 } }>Media unavailable</span>;
+  // eslint-disable-next-line @next/next/no-img-element -- short-lived presigned S3 URL; static export has no image optimizer
+  if ( kind === 'image' ) return <a href={ src } target="_blank" rel="noopener noreferrer"><img src={ src } alt="Received image" style={ box } onError={ refresh } /></a>;
+  if ( kind === 'video' ) return <video src={ src } controls style={ box } onError={ refresh } />;
+  if ( kind === 'audio' ) return <audio src={ src } controls style={ { maxWidth: '100%' } } onError={ refresh } />;
+  return <a href={ src } target="_blank" rel="noopener noreferrer">{ filename || 'Open document' }</a>;
+};
+
+const PLACEHOLDER_BODY = /^\[(image|video|audio|voice|document|sticker)\]$/i;
+
 const InboxView: React.FC = () => {
   const { toast, feedback } = useInlineNotice();
   const confirm = useConfirm();
@@ -226,15 +266,58 @@ const InboxView: React.FC = () => {
 
   // Send is only wired for a WhatsApp thread with a saved contactId (the one clean existing
   // export, api.sendWhatsAppMessage). Everything else stays read-only.
-  const canSend = !!selectedConv && selectedConv.channel === 'WHATSAPP' && !!selectedConv.contactId && (!directContact || (!history.loading && !history.failure && directRows.length > 0));
+  // Reply target is sensed from the thread itself: the sender's number and the WABA the customer
+  // wrote to (awsPhoneNumberId on the latest message), so a reply leaves from the same number.
+  // The recipient stays the thread's exact saved contactId; it is never inferred from a phone.
+  const replyTarget = (() => {
+    let phone = '';
+    let bsuid = '';
+    let waba = '';
+    let lastInboundWamid = '';
+    let hasWhatsApp = false;
+    for ( let i = thread.length - 1; i >= 0; i-- ) {
+      const m = thread[ i ];
+      // Only WhatsApp rows decide the WhatsApp reply. An IVR SMS/RCS alert sent after the
+      // customer's WhatsApp message must not turn the thread read-only.
+      if ( m.channel !== 'WHATSAPP' ) continue;
+      hasWhatsApp = true;
+      if ( !lastInboundWamid && m.direction === 'INBOUND' && m.whatsappMessageId ) lastInboundWamid = m.whatsappMessageId;
+      if ( !phone ) phone = ( m.direction === 'INBOUND' ? m.senderPhone : m.receivingPhone ) || m.senderPhone || m.receivingPhone || '';
+      if ( !bsuid && m.senderBsuid ) bsuid = m.senderBsuid;
+      if ( !waba && m.awsPhoneNumberId ) waba = m.awsPhoneNumberId;
+      if ( phone && waba && lastInboundWamid ) break;
+    }
+    const contactId = selectedConv?.contactId || '';
+    const contact = contactId ? contacts.find( c => c.contactId === contactId ) : undefined;
+    return { contactId, waba, bsuid: contact?.bsuid || bsuid || undefined, lastInboundWamid, hasWhatsApp };
+  })();
+  // Native WhatsApp quoted reply: the bubble the agent chose to answer, keyed to its thread.
+  const [ replyState, setReplyState ] = React.useState<{ key: string | null; msg: Message | null }>( { key: null, msg: null } );
+  const replyingTo = replyState.key === selected ? replyState.msg : null;
+  const canSend = !!selectedConv && ( selectedConv.channel === 'WHATSAPP' || replyTarget.hasWhatsApp ) && !!replyTarget.contactId && (!directContact || (!history.loading && !history.failure && directRows.length > 0));
 
+  // Native WhatsApp typing indicator (also marks the customer's last message read) while the
+  // agent composes. Sent on the thread's own WABA, at most once every 20s per thread.
+  const lastTyping = React.useRef<{ key: string | null; at: number }>( { key: null, at: -Infinity } );
+  const pingTyping = ( text: string, now: number ) => {
+    const { waba, lastInboundWamid, contactId } = replyTarget;
+    if ( !canSend || !text.trim() || !waba || !lastInboundWamid || !contactId ) return;
+    if ( lastTyping.current.key === selected && now - lastTyping.current.at < 20000 ) return;
+    lastTyping.current = { key: selected, at: now };
+    void api.sendTypingIndicator( waba, lastInboundWamid, contactId ).catch( () => {} );
+  };
   const send = async () => {
     const text = draft.trim();
     if ( !canSend || !selectedConv || !text || sending ) return;
     setSending( true );
     try {
-      const res = await api.sendWhatsAppMessage( { contactId: selectedConv.contactId, content: text } );
+      const res = await api.sendWhatsAppMessage( { contactId: selectedConv.contactId, content: text,
+        phoneNumberId: replyTarget.waba || undefined,
+        recipientBsuid: replyTarget.bsuid,
+        contextMessageId: replyingTo?.whatsappMessageId || undefined,
+      } );
       if ( res && res.messageId ) {
+        setReplyState( { key: selected, msg: null } );
         setDraftState(current => current.key === selected && current.text === draft ? { key: selected, text: '' } : current);
         toast.success( 'Message sent.' );
         await load();
@@ -395,17 +478,31 @@ const InboxView: React.FC = () => {
                           { m.flowAnswers?.map( row => <div key={ row.question }>{ row.question } · { row.answer }</div> ) }
                           { m.flowSubmissionId && <a href={ wsFlightSubmissionPath( m.flowSubmissionId ) }>View submission</a> }
                         </div>
-                      ) : m.content ? (
-                        <span className="ib-body">{ m.content }</span>
                       ) : (
-                        <span className="ib-body ib-body-muted">
-                          { m.messageType && m.messageType !== 'text' ? `[${ m.messageType }]` : '…' }
-                        </span>
+                        <>
+                          { ( () => {
+                            const kind = mediaKindOf( m );
+                            return kind ? <GatedMedia key={ m.mediaUrl } messageId={ m.id || m.messageId } url={ m.mediaUrl as string } kind={ kind } /> : null;
+                          } )() }
+                          { m.content && !( mediaKindOf( m ) && PLACEHOLDER_BODY.test( m.content.trim() ) ) ? (
+                            <span className="ib-body">{ m.content }</span>
+                          ) : mediaKindOf( m ) ? null : (
+                            <span className="ib-body ib-body-muted">
+                              { m.messageType && m.messageType !== 'text' ? `[${ m.messageType }]` : '…' }
+                            </span>
+                          ) }
+                        </>
                       ) }
                       <span className="ib-time">
                         { timeFull( m.timestamp ) }
                         { m.channel !== selectedConv.channel ? ` · ${ CHANNEL_LABEL[ m.channel ] }` : '' }
                       </span>
+                      { canSend && !m.isRevoked && !!m.whatsappMessageId && (
+                        <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" glyph={ false } size="sm" className="ib-ghost"
+                          onClick={ () => setReplyState( { key: selected, msg: m } ) }>
+                          Reply
+                        </Button>
+                      ) }
                       { !!m.id && !( meta?.tags || [] ).includes( 'retention-hold' ) && (
                         <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" glyph={ false } size="sm" className="ib-ghost ib-delete" disabled={ !!deletingMessageId }
                           title="Delete stored local message; provider copies may remain"
@@ -421,6 +518,12 @@ const InboxView: React.FC = () => {
 
             { feedback }
 
+            { canSend && replyingTo && (
+              <p className="ib-note" role="status">
+                Replying to: { ( replyingTo.content || `[${ replyingTo.messageType || 'message' }]` ).slice( 0, 80 ) }{ ' ' }
+                <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" size="sm" glyph={ false } className="ib-ghost" onClick={ () => setReplyState( { key: selected, msg: null } ) }>Cancel</Button>
+              </p>
+            ) }
             { canSend ? (
               <form
                 className="ib-composer" data-public-task-frame={ sending ? 'checking' : 'idle' } data-public-task-frame-inset="inside" data-public-task-frame-spacing="roomy"
@@ -442,7 +545,7 @@ const InboxView: React.FC = () => {
                   className="ib-composer-input"
                   placeholder="Write a WhatsApp message"
                   value={ draft }
-                  onChange={ e => setDraftState({ key: selected, text: e.target.value }) }
+                  onChange={ e => { setDraftState({ key: selected, text: e.target.value }); pingTyping( e.target.value, e.timeStamp ); } }
                   disabled={ sending }
                   aria-label="Message"
                 />
