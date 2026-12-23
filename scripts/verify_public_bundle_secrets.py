@@ -45,11 +45,9 @@ Scanning ``out/`` only catches the key if the build that produced ``out/`` had t
 variable set. The production Amplify build is authoritative because that is where
 the branch environment variables exist.
 
-This check is wired into the production build deliberately:
-
-  1. ``amplify.yml`` build phase - the real gate. Runs inside the Amplify build,
-     after ``npm run build``, where the variable is present. Fails the build
-     before anything is deployed.
+Both the rollback build in ``amplify.yml`` and the Gen 3 build in ``scripts/gen3_build.sh``
+run this gate. Use ``--amplify-env`` to fingerprint readable Gen 3 production values.
+Secret values withheld by AWS cannot be fingerprinted by this command.
 
 Usage
 -----
@@ -263,12 +261,11 @@ def scan_file(path: Path, rel: str) -> tuple[list[dict], list[dict]]:
     return failures, allowed
 
 
-APP_ID = "d22dm4b0jn71jw"
-BRANCH = "wecare.digital"
+GEN3 = {"AppName": "wecare-digital", "EnvironmentName": "production"}
 
 
 def check_amplify_env() -> int:
-    """Fingerprint the Amplify branch environment variables.
+    """Fingerprint the Amplify Gen 3 production environment variables.
 
     Catches the mistake at the point it is actually made - someone pasting a value
     into the Amplify console - rather than one build later. Values are never
@@ -286,9 +283,15 @@ def check_amplify_env() -> int:
         print("boto3 unavailable; --amplify-env needs it")
         return 2
 
-    client = boto3.client("amplify", region_name="us-east-1")
-    env = client.get_branch(appId=APP_ID, branchName=BRANCH)["branch"].get(
-        "environmentVariables", {}) or {}
+    client = boto3.client("amplifygen3", region_name="us-east-1")
+    # Secret-typed variables come back without a value (nothing to fingerprint).
+    env, token = {}, None
+    while True:
+        page = client.list_environment_variables(**GEN3, **({"NextToken": token} if token else {}))
+        env.update({v["Key"]: v.get("Value") for v in page["EnvironmentVariables"]})
+        token = page.get("NextToken")
+        if not token:
+            break
 
     published, private = [], []
     for name, value in sorted(env.items()):
@@ -297,7 +300,7 @@ def check_amplify_env() -> int:
             (published if name.startswith("NEXT_PUBLIC_") else private).append(
                 {"name": name, "fingerprint": fp, "why": FORBIDDEN_FINGERPRINTS[fp]})
 
-    print(f"Amplify app {APP_ID} branch {BRANCH}: {len(env)} environment variable(s)")
+    print(f"Amplify Gen 3 app {GEN3['AppName']} environment {GEN3['EnvironmentName']}: {len(env)} environment variable(s)")
     print(f"  NEXT_PUBLIC_* (inlined into the public bundle): "
           f"{sum(1 for k in env if k.startswith('NEXT_PUBLIC_'))}")
 
@@ -325,7 +328,7 @@ def main() -> int:
     ap.add_argument("--dir", default="out",
                     help="directory to scan, relative to the repo root (default: out)")
     ap.add_argument("--amplify-env", action="store_true",
-                    help="fingerprint the live Amplify branch environment variables")
+                    help="fingerprint the live Amplify Gen 3 production environment variables")
     ap.add_argument("--list-fingerprints", action="store_true",
                     help="print the forbidden fingerprints and exit")
     args = ap.parse_args()

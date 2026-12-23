@@ -48,6 +48,10 @@ def read_state():
                    for d in page["Deployments"]]
     routes = client.get_alias(**app, AliasName="production")["RoutingConfig"]
     active = client.get_deployment(**app, DeploymentId=routes[0]["DeploymentId"]) if len(routes) == 1 else {}
+    # Keep only identity fields. The deployment response also includes environment variables.
+    git = active.get("SourceConfig", {}).get("GitSource", {})
+    active = {k: active.get(k) for k in ("DeploymentId", "Status")}
+    active["SourceConfig"] = {"GitSource": {k: git.get(k) for k in ("CommitId", "RepositoryUrl")}}
     return json.loads(json.dumps({"deployments": [{k: d.get(k) for k in ("DeploymentId", "Status")} for d in deployments],
                                   "routes": routes, "active": active}, default=str))
 def home_build_id(html):

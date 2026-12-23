@@ -11,7 +11,7 @@ Scope: AWS account in `ONCALL-RUNBOOK.md`, us-east-1 only. Branch `wecare.digita
 5. Safety nets, all in the same Lambda:
    - Reconcile every 15 minutes: starts a release if the newest SUCCEEDED Gen 3 production deployment commit has no SUCCEEDED build with the same `RELEASE_SHA`, nothing is running and the circuit is closed.
    - Daily run at 03:30 UTC.
-   - A failed release build sends one SNS email. The same reconcile run emails once per FAILED Gen 3 production deployment (claim `gen3/production/failed/<id>`); the classic `wecare-amplify-build-failed` rule is disabled.
+   - A failed release build sends one SNS email. The same reconcile run emails once per FAILED Gen 3 production deployment (claim `gen3/production/failed/<id>`); keep the classic `wecare-amplify-build-failed` rule enabled during rollback coverage.
 6. Circuit breaker: if the three newest release builds did not succeed, all automatic starts stop and one alert is sent. A release build that SUCCEEDS closes it. Start that build manually after fixing the cause.
 7. Failed builds: at most one automatic retry per commit, only for explicit transient service errors. Each failure fingerprint has a permanent budget of 3 automatic attempts. Clearing an exhausted budget is a reviewed manual delete of its RetryLedger item.
 

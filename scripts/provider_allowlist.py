@@ -134,7 +134,8 @@ PROVIDERS: tuple = (
                  "End User Messaging SMS/voice, Polly, Transcribe, Translate, "
                  "Cognito, SES/SNS/SQS/EventBridge, Amplify hosting/builds, Secrets Manager."),
         domains=("amazonaws.com", "amazoncognito.com", "aws.amazon.com", "aws.com",
-                 "community.aws", "awsstatic.com", "cloudfront.net", "amplifyapp.com"),
+                 "community.aws", "awsstatic.com", "cloudfront.net", "amplifyapp.com",
+                 "wecare-digital.amplify.app"),
         vault_prefixes=("wecare/aws/",),
         npm=("aws-amplify", "@aws-amplify/*", "aws-cdk-lib", "@aws-cdk/*", "@aws-sdk/*",
              "constructs"),

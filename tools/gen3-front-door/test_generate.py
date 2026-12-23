@@ -8,6 +8,7 @@ Not part of the Amplify build contracts on purpose: it imports PyYAML, which the
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import unittest
@@ -48,6 +49,16 @@ def response(uri: str, status: int, headers: dict | None = None) -> dict:
 
 
 class FrontDoor(unittest.TestCase):
+    def test_only_our_site_and_retained_rollback_origin(self):
+        pattern = TEMPLATE["Parameters"]["SiteOriginDomain"]["AllowedPattern"]
+        for host in ("wecare-digital.amplify.app", "preview-7dgj--wecare-digital.amplify.app",
+                     "wecare-digital.d22dm4b0jn71jw.amplifyapp.com"):
+            self.assertIsNotNone(re.fullmatch(pattern, host))
+        for host in ("other.amplify.app", "wecare-digital.amplify.app.example.com",
+                     "wecare-digital.different.amplifyapp.com"):
+            self.assertIsNone(re.fullmatch(pattern, host))
+
+
     def test_committed_template_is_generator_output(self):
         self.assertEqual(generate.OUT.read_text(), json.dumps(generate.build(), indent=2, ensure_ascii=False) + "\n")
 
