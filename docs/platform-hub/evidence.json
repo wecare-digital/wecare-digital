@@ -1,6 +1,6 @@
 [
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -10,7 +10,7 @@
   "stage": "configured"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -20,7 +20,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "token accepted by tagmanager.googleapis.com",
   "kind": "live",
   "ok": true,
@@ -30,7 +30,7 @@
   "stage": "authenticated"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -40,7 +40,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -50,7 +50,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "missing: wecare/openai-conversions-api (absent)",
   "kind": "live",
   "ok": false,
@@ -60,7 +60,7 @@
   "stage": "configured"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -70,7 +70,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "secret wecare/openai-conversions-api is absent or has no api_key",
   "kind": "live",
   "ok": false,
@@ -80,7 +80,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -90,7 +90,7 @@
   "stage": "configured"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -100,7 +100,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "API key pair accepted",
   "kind": "live",
   "ok": true,
@@ -110,7 +110,7 @@
   "stage": "authenticated"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -120,7 +120,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -130,7 +130,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "STS identity resolved",
   "kind": "live",
   "ok": true,
@@ -140,7 +140,7 @@
   "stage": "authenticated"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -150,7 +150,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -160,7 +160,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -170,7 +170,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -180,7 +180,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -190,7 +190,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "token accepted",
   "kind": "live",
   "ok": true,
@@ -200,7 +200,7 @@
   "stage": "authenticated"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -210,7 +210,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -220,27 +220,27 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
-  "detail": "missing: wecare/google/mcp-oauth (absent)",
+  "at": 1798036045,
+  "detail": "ok",
   "kind": "live",
-  "ok": false,
+  "ok": true,
   "path": "operator",
   "probe": "",
   "service": "google-ga4",
   "stage": "configured"
  },
  {
-  "at": 1798035040,
-  "detail": "missing: wecare/google/mcp-oauth (absent)",
+  "at": 1798036045,
+  "detail": "ok",
   "kind": "live",
-  "ok": false,
+  "ok": true,
   "path": "operator",
   "probe": "",
   "service": "google-search-console",
   "stage": "configured"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -250,7 +250,7 @@
   "stage": "configured"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -260,7 +260,7 @@
   "stage": "configured"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -270,7 +270,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "API key accepted",
   "kind": "live",
   "ok": true,
@@ -280,7 +280,37 @@
   "stage": "authenticated"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "url_submission_quota",
+  "service": "bing-webmaster",
+  "stage": "tested"
+ },
+ {
+  "at": 1798036045,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "sitemaps",
+  "service": "bing-webmaster",
+  "stage": "tested"
+ },
+ {
+  "at": 1798036045,
+  "detail": "missing: wecare/indexnow (absent)",
+  "kind": "live",
+  "ok": false,
+  "path": "operator",
+  "probe": "",
+  "service": "indexnow",
+  "stage": "configured"
+ },
+ {
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -290,7 +320,7 @@
   "stage": "configured"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -300,7 +330,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "system-user token accepted",
   "kind": "live",
   "ok": true,
@@ -310,7 +340,7 @@
   "stage": "authenticated"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -320,7 +350,7 @@
   "stage": "tested"
  },
  {
-  "at": 1798035040,
+  "at": 1798036045,
   "detail": "ok",
   "kind": "live",
   "ok": true,
@@ -328,5 +358,55 @@
   "probe": "",
   "service": "google-maps",
   "stage": "configured"
+ },
+ {
+  "at": 1798036045,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "geocode",
+  "service": "google-maps",
+  "stage": "tested"
+ },
+ {
+  "at": 1798036045,
+  "detail": "API key accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "google-maps",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798036045,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "audit_home",
+  "service": "schema-seo",
+  "stage": "tested"
+ },
+ {
+  "at": 1798036045,
+  "detail": "0 error(s), 0 warning(s), types ContactPoint,GeoCoordinates,ImageObject,Organization,Place,PostalAddress,WebPage,WebSite",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "no_schema_errors_home",
+  "service": "schema-seo",
+  "stage": "tested"
+ },
+ {
+  "at": 1798036398,
+  "detail": "attested: aws-mcp run_script (sts, lambda ListFunctions, apigatewayv2 GetApis) succeeded via the aws-mcp server 2026-12-23",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "aws_mcp_run_script",
+  "service": "aws-core",
+  "stage": "tested"
  }
 ]

@@ -26,7 +26,7 @@ def names(g):
 
 def test_default_is_read_only_and_lists_no_write_tools():
     g = build({})
-    assert len(g.tools) == 11 and all(t.risk == core.READ for t in g.tools.values())
+    assert len(g.tools) == 12 and all(t.risk == core.READ for t in g.tools.values())
     assert g.writes_enabled is False
     res = ph_hub.mcp_call(g, "o", "gtm_delete_entity", {"workspace_path": WS, "kind": "tags", "id": "1", "dry_run": False})
     assert res["isError"] and "unknown tool" in res["content"][0]["text"]
@@ -104,3 +104,29 @@ def test_wif_provider_built_from_env_for_writer():
     g = ph_hub.build_gateway({"GOOGLE_WIF_AUDIENCE": "//iam.googleapis.com/projects/1/locations/global/workloadIdentityPools/p/providers/x",
                               "GOOGLE_WIF_SERVICE_ACCOUNT": "s@p.iam.gserviceaccount.com"}, Secrets({}), FakeHttp(), None, None, None, lambda r: None)
     assert "gtm_list_containers" in g.tools  # reader falls back to the WIF identity outside the owner-OAuth server
+
+
+def test_federation_check_reports_service_account_without_leaking_token():
+    aud = "//iam.googleapis.com/projects/756034744787/locations/global/workloadIdentityPools/wecare-platform-pool/providers/aws-lambda"
+    sa = "wecare-google-mcp@wecaredigitalbw.iam.gserviceaccount.com"
+    http = FakeHttp({("POST", ga.STS_URL): (200, {"access_token": "fed"}),
+                     ("POST", "https://iamcredentials.googleapis.com/"): (200, {"accessToken": "ya29.SECRET"}),
+                     ("POST", ph_hub.TOKENINFO_URL): (200, {"email": sa, "scope": "https://www.googleapis.com/auth/userinfo.email", "expires_in": "899"})})
+    wif = ga.WifTokenProvider(aud, sa, "us-east-1", http, credentials_fn=lambda: __import__("botocore.credentials", fromlist=["x"]).ReadOnlyCredentials("AKIDEXAMPLE", "secret", "tok"))
+    g = ph_hub.build_gateway({}, Secrets({}), http, ga.StaticTokenProvider("owner"), wif, None, lambda r: None)
+    res = ph_hub.mcp_call(g, "o", "platform_federation_check", {})
+    out = json.loads(res["content"][0]["text"])
+    assert not res["isError"] and out["serviceAccount"] == sa and out["expiresInSeconds"] == 899
+    assert "ya29.SECRET" not in res["content"][0]["text"]
+    impersonation = [c for c in http.calls if "iamcredentials" in c["url"]][0]
+    assert impersonation["json"]["scope"] == ["https://www.googleapis.com/auth/userinfo.email"]  # nothing wider than needed
+
+
+def test_federation_check_absent_without_wif_and_errors_are_safe():
+    assert "platform_federation_check" not in build({}).tools
+    aud = "//iam.googleapis.com/projects/1/locations/global/workloadIdentityPools/p/providers/x"
+    http = FakeHttp({("POST", ga.STS_URL): (400, {})})
+    wif = ga.WifTokenProvider(aud, "s@p.iam.gserviceaccount.com", "us-east-1", http, credentials_fn=lambda: __import__("botocore.credentials", fromlist=["x"]).ReadOnlyCredentials("A", "B", "C"))
+    g = ph_hub.build_gateway({}, Secrets({}), http, ga.StaticTokenProvider("o"), wif, None, lambda r: None)
+    r = ph_hub.mcp_call(g, "o", "platform_federation_check", {})
+    assert r["isError"] and "STS rejected" in r["content"][0]["text"]

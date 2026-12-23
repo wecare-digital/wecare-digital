@@ -129,6 +129,25 @@ def cmd_approve(a):
     print(core.mint_approval(key.encode(), a.tool, args, a.approver, a.ttl))
 
 
+def cmd_gtm_plan(a):
+    """Read-only: print the approval-gated GTM calls that leave the site as the only OpenAI pixel installer."""
+    import ph_gtm
+    import ph_openai_plan
+    get = secret_fn(aws_session(a.profile))
+    sa = get("wecare/seo/google-oauth") or {}
+    if not sa.get("private_key"):
+        sys.exit("operator Google identity unavailable (no service account in wecare/seo/google-oauth)")
+    key = json.dumps({k: sa[k] for k in ("type", "project_id", "private_key_id", "private_key", "client_email", "client_id", "token_uri") if k in sa})
+    reader = ph_gtm.GtmReader(ga.LocalGcloudTokenProvider(key), core.Http())
+    container = a.container
+    version = reader._read(container + "/versions:live")
+    plan = ph_openai_plan.build_plan(version, container, a.site_pixel)
+    for st in plan["steps"]:
+        if "<" not in json.dumps(st["args"]):
+            st["approveWith"] = "python scripts/platform_hub.py approve --tool %s --approver YOU --args '%s'" % (st["tool"], json.dumps(st["args"], separators=(",", ":")))
+    print(json.dumps(plan, indent=1))
+
+
 def cmd_record(a):
     """Operator-attested evidence for a connection that is not probed by code (e.g. the aws-mcp server)."""
     e = cap.Evidence(a.service, a.stage, True, int(time.time()), "live", a.probe, ("attested: " + a.detail)[:160])
@@ -147,6 +166,9 @@ def main():
     s.add_argument("--key-secret", default="wecare/platform-hub/approval-key"); s.set_defaults(fn=cmd_approve)
     s = sub.add_parser("record"); s.add_argument("--service", required=True); s.add_argument("--stage", required=True, choices=("configured", "authenticated", "tested"))
     s.add_argument("--probe", default=""); s.add_argument("--detail", required=True); s.set_defaults(fn=cmd_record)
+    s = sub.add_parser("gtm-plan"); s.add_argument("--container", default="accounts/6372080304/containers/261596462")
+    s.add_argument("--site-pixel", action="append", default=["SeJnm9pfoyex1LyNkDzsbM"], help="pixel ids the site initialises (repeat for the second pixel)")
+    s.set_defaults(fn=cmd_gtm_plan)
     a = p.parse_args()
     a.fn(a)
 

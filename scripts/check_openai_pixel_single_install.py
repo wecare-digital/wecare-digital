@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail when the OpenAI pixel could be installed twice.
 
-Static source check (always): src/pages/_document.tsx must contain exactly ONE oaiq loader, every
+Static source check (always): src/pages/_document.tsx must contain at most ONE oaiq loader (zero when GTM is the installer), every
 `oaiq("init", ...)` must resolve to a distinct pixel id, and debug must be false. A second loader
 snippet is inert (`if(w.oaiq)return`) but its init would still fire, so duplicates double-count.
 
@@ -29,8 +29,10 @@ GTM_ERRORS = {"OPENAI_SITE_AND_GTM_BOTH", "OPENAI_DUPLICATE_INIT"}
 def check_source(text: str) -> list:
     problems = []
     loaders = len(LOADER.findall(text))
-    if loaders != 1:
-        problems.append("expected exactly one OpenAI loader (oaiq.min.js), found %d" % loaders)
+    if loaders > 1:  # 0 is valid once GTM is the single installer (docs/platform-hub/OPENAI-TRACKING-MIGRATION.md)
+        problems.append("expected at most one OpenAI loader (oaiq.min.js) in the site source, found %d" % loaders)
+    if loaders == 0 and INIT.search(text):
+        problems.append("oaiq init without a loader in the site source")
     consts = {m.group("name"): m.group("id") for m in CONST.finditer(text)}
     resolved = []
     for m in INIT.finditer(text):

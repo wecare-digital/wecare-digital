@@ -1,7 +1,7 @@
 name: Google Cloud federation check
 # Manual, read-only. Proves GitHub Actions can reach Google Cloud through Workload Identity Federation with
 # NO stored key: the job's OIDC token is exchanged for a short-lived access token for a dedicated service
-# account. It deploys nothing and changes nothing. Setup commands: docs/platform-hub/SETUP-GOOGLE.md section 4.
+# account. It deploys nothing and changes nothing. Setup is recorded in scripts/setup_google_wif.sh. TEMPLATE: the repo CI policy (scripts/check_ci_minimal.cjs) allows only ci.yml, auto-merge.yml and auto-merge-repair.yml, so this file is not under .github/workflows. Copy it there only together with an owner-approved policy change.
 # Repository variables (not secrets, they are resource names): GCP_WIF_PROVIDER, GCP_CHECK_SERVICE_ACCOUNT.
 on:
   workflow_dispatch:

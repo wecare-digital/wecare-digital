@@ -17,6 +17,7 @@ import ph_google_auth as ga
 import ph_gtm
 import ph_openai_ads
 import ph_razorpay
+import ph_schema
 from ph_core import Gateway, HubError
 
 MAX_RESULT_CHARS = 100_000
@@ -64,6 +65,7 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
     if writer_tokens is None and env.get("GOOGLE_WIF_AUDIENCE") and env.get("GOOGLE_WIF_SERVICE_ACCOUNT"):
         writer_tokens = ga.WifTokenProvider(env["GOOGLE_WIF_AUDIENCE"], env["GOOGLE_WIF_SERVICE_ACCOUNT"],
                                             env.get("AWS_REGION", "us-east-1"), http)
+    wif = writer_tokens
     reader_tokens = reader_tokens or writer_tokens
     writes = env.get("PLATFORM_HUB_WRITES", "disabled") == "enabled"
     key = None
@@ -79,10 +81,21 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
         gtm = ph_gtm.GtmReader(reader_tokens, http, containers, site_fetch=site_fetch)
         for t in gtm.tools():
             gw.register(t)
+    if wif is not None and isinstance(wif, ga.WifTokenProvider):
+        gw.register(federation_check_tool(wif, http))
     if writes_on:
         for t in ph_gtm.GtmWriter(writer_tokens, http, containers).tools():
             gw.register(t)
+    for t in ph_schema.SchemaAdapter(site_fetch).tools():  # read-only, no credentials
+        gw.register(t)
     if extra_services:
+        import ph_bing
+        import ph_meta
+        for t in ph_bing.BingAdapter(lambda: (secrets.get("wecare/bing/api") or {}).get("api_key", ""),
+                                     lambda: (secrets.get("wecare/indexnow") or {}).get("key", ""), http).tools():
+            gw.register(t)
+        for t in ph_meta.MetaAdsAdapter(lambda: secrets.get("wecare/meta-system-user-token") or {}, http).tools():
+            gw.register(t)
         oai = ph_openai_ads.OpenAiAdsAdapter(
             lambda: (secrets.get("wecare/openai-conversions-api") or {}).get("api_key", ""), http, gtm)
         for t in oai.tools():
@@ -92,6 +105,27 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
         for t in ph_razorpay.RazorpayAdapter(lambda: secrets.get("wecare/razorpay/api") or {}, http).tools():
             gw.register(t)
     return gw
+
+
+TOKENINFO_URL = "https://oauth2.googleapis.com/tokeninfo"
+
+
+def federation_check_tool(wif: ga.TokenProvider, http: core.Http) -> core.ToolSpec:
+    """READ tool that proves the AWS role -> Workload Identity Federation -> service account chain works.
+    It mints a 15-minute token for the userinfo.email scope only, asks Google who it belongs to and returns the
+    service-account email and remaining lifetime. The token itself is never returned or logged."""
+    def run(args):
+        if args:
+            raise HubError("unexpected argument: " + sorted(args)[0])
+        token = wif.token(["https://www.googleapis.com/auth/userinfo.email"])
+        status, info = http.request("POST", TOKENINFO_URL, form={"access_token": token})
+        if status != 200 or not isinstance(info, dict) or not info.get("email"):
+            raise HubError("Google did not recognise the federated token (HTTP %s)" % status)
+        return {"federated": True, "serviceAccount": info["email"], "scope": info.get("scope"),
+                "expiresInSeconds": int(info.get("expires_in", 0))}
+    return core.ToolSpec("platform_federation_check", "google-wif",
+                         "Prove the AWS role to Google service-account federation works (returns the service account email and token lifetime, never the token).",
+                         core.READ, core.object_schema({}), run)
 
 
 def mcp_call(gw: Gateway, actor: str, name: str, arguments: Any) -> Dict[str, Any]:
