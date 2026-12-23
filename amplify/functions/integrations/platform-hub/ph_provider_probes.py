@@ -139,17 +139,35 @@ def probe_pixel_capi(ctx):
         ("pixel_diagnostics", lambda ad, i: _need(ad.pixel_diagnostics({"pixel_id": i})["rows"], "no diagnostics returned"))))
 # ---- messaging, travel --------------------------------------------------------
 def probe_plivo(ctx: ProbeContext) -> List[Evidence]:
+    """Account, owned numbers and call records, all GET with limit 1. Nothing is sent or dialled. The message resource is not
+    probed: repo policy keeps Plivo off the SMS path."""
+    import ph_plivo
     out: List[Evidence] = []
     p = ctx.secret("wecare/plivo/api") or {}
     if not p.get("auth_id") or not p.get("auth_token"):
         return [_ev(ctx, "plivo", "tested", False, "account_get", "auth_id/auth_token missing")]
-    basic = base64.b64encode(("%s:%s" % (p["auth_id"], p["auth_token"])).encode()).decode()
-    if _run(ctx, "plivo", "account_get", lambda: _get(ctx, "https://api.plivo.com/v1/Account/%s/" % p["auth_id"],
-                                                       {"Authorization": "Basic " + basic}, "Plivo account"), out):
+    adapter = ph_plivo.PlivoAdapter(lambda: p, ctx.http)
+    if _run(ctx, "plivo", "account_get", lambda: _need(adapter.account({}), "empty account"), out):
         out.append(_ev(ctx, "plivo", "authenticated", True, "", "auth id/token accepted"))
+        _run(ctx, "plivo", "list_numbers", lambda: len(adapter.numbers({"limit": 1})["numbers"]), out)
+        _run(ctx, "plivo", "list_calls", lambda: len(adapter.calls({"limit": 1})["calls"]), out)
     return out
-
-
+def probe_sinch(ctx: ProbeContext) -> List[Evidence]:
+    """Sinch SMS has no read endpoint, so only the RCS token exchange (authentication, no message) can be probed.
+    A 401 here is gap G-15: the stored credential type is unconfirmed. Endpoints and the secret id are configuration
+    (see ph_sinch.ENDPOINT_ENV); the secret id is the one the registry declares."""
+    import os
+    import ph_registry
+    import ph_sinch
+    out: List[Evidence] = []
+    rcs = ctx.secret(next(n for n, _ in ph_registry.BY_ID["sinch"].secrets if n.endswith("/rcs"))) or {}
+    adapter = ph_sinch.SinchAdapter(lambda: {}, lambda: rcs, ctx.http, endpoints={k: os.environ.get(v, "") for k, v in ph_sinch.ENDPOINT_ENV.items()})
+    def auth():
+        adapter._rcs_token(adapter._rcs_credentials())
+        return "token issued"
+    if _run(ctx, "sinch", "rcs_auth", auth, out):
+        out.append(_ev(ctx, "sinch", "authenticated", True, "", "RCS token exchange accepted"))
+    return out
 def probe_amadeus(ctx: ProbeContext) -> List[Evidence]:
     """The secret is a bare API key string (X-API-Key). Airline reference lookup is free and read-only."""
     out: List[Evidence] = []
@@ -322,7 +340,7 @@ def probe_bedrock(ctx: ProbeContext) -> List[Evidence]:
 
 
 PROBES = {
-    "meta-devtools": probe_meta_devtools, "whatsapp-business": probe_whatsapp, "plivo": probe_plivo,
+    "meta-devtools": probe_meta_devtools, "whatsapp-business": probe_whatsapp, "plivo": probe_plivo, "sinch": probe_sinch,
     "amadeus": probe_amadeus, "google-search-console": probe_search_console, "google-ga4": probe_ga4,
     "google-bigquery": probe_bigquery, "google-vertex": probe_vertex, "google-merchant": probe_merchant,
     "google-business-profile": probe_business_profile, "google-pagespeed": probe_pagespeed,

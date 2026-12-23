@@ -455,7 +455,8 @@ SPECS: List[Spec] = [
          external_files=tuple(("integrations/platform-hub/%s.py" % m, "%s.py" % m) for m in (
              "ph_bing", "ph_conversions", "ph_core", "ph_google_auth", "ph_gtm", "ph_hub", "ph_meta", "ph_meta_platform", "ph_openai_ads", "ph_razorpay", "ph_schema",
              "ph_tracking_audit",
-             "ph_gapi", "ph_bigquery", "ph_merchant", "ph_business_profile", "ph_vertex", "ph_maps", "ph_indexing")),
+             "ph_gapi", "ph_bigquery", "ph_merchant", "ph_business_profile", "ph_vertex", "ph_maps", "ph_indexing",
+             "ph_business", "ph_comms", "ph_sinch", "ph_plivo", "ph_amadeus", "ph_ecourts", "ph_seo_tools", "ph_vcs")),
          provisioned_by="python scripts/provision_google_mcp.py --apply --owner-email <owner>"),
     # Staff-only AI Workspace API (/ws-ai/*). Reuses the platform-hub approval primitives (ph_core) flat in the zip.
     Spec("wecare-ai-workspace", "integrations/ai-workspace",

@@ -1758,5 +1758,165 @@
   "probe": "pages",
   "service": "meta-pages-instagram",
   "stage": "tested"
+ },
+ {
+  "at": 1798059143,
+  "detail": "API key accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "amadeus",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798059143,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "amadeus",
+  "stage": "configured"
+ },
+ {
+  "at": 1798059143,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "reference_airlines",
+  "service": "amadeus",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059143,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "plivo",
+  "stage": "configured"
+ },
+ {
+  "at": 1798059143,
+  "detail": "auth id/token accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "plivo",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798059143,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "account_get",
+  "service": "plivo",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059143,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_calls",
+  "service": "plivo",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059143,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_numbers",
+  "service": "plivo",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059143,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "sinch",
+  "stage": "configured"
+ },
+ {
+  "at": 1798059143,
+  "detail": "RCS token exchange accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "sinch",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798059143,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "rcs_auth",
+  "service": "sinch",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059156,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "bing-webmaster",
+  "stage": "configured"
+ },
+ {
+  "at": 1798059156,
+  "detail": "API key accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "bing-webmaster",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798059156,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "get_user_sites",
+  "service": "bing-webmaster",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059156,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "sitemaps",
+  "service": "bing-webmaster",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059156,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "url_submission_quota",
+  "service": "bing-webmaster",
+  "stage": "tested"
  }
 ]
