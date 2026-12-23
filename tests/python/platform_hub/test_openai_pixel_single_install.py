@@ -48,7 +48,9 @@ def test_gtm_audit_duplicates_fail_but_info_does_not():
 def test_cli_exit_codes(tmp_path):
     doc = tmp_path / "d.tsx"; doc.write_text(ONE)
     audit = tmp_path / "a.json"; audit.write_text(json.dumps({"findings": [{"code": "OPENAI_DUPLICATE_INIT", "message": "x"}]}))
-    run = lambda *a: subprocess.run([sys.executable, str(ROOT / "scripts/check_openai_pixel_single_install.py"), *a], capture_output=True, text=True)  # noqa: E731
+    loader = tmp_path / "empty-loader.ts"; loader.write_text("")   # isolate from the real consent loader (src/lib/consent.ts)
+    run = lambda *a: subprocess.run([sys.executable, str(ROOT / "scripts/check_openai_pixel_single_install.py"), "--loader", str(loader), *a],  # noqa: E731
+                                    capture_output=True, text=True)
     assert run("--document", str(doc)).returncode == 0
     assert run("--document", str(doc), "--gtm-audit", str(audit)).returncode == 1
 
