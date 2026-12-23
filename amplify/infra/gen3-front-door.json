@@ -249,6 +249,23 @@
         "SiteRequestFunction"
       ]
     },
+    "OauthDiscoveryFunction": {
+      "Type": "AWS::CloudFront::Function",
+      "Properties": {
+        "Name": {
+          "Fn::Sub": "${AWS::StackName}-oauth-discovery"
+        },
+        "AutoPublish": true,
+        "FunctionConfig": {
+          "Comment": "Path-inserted OAuth/MCP discovery URLs -> wecare-google-mcp well-known routes",
+          "Runtime": "cloudfront-js-2.0"
+        },
+        "FunctionCode": "var MAP = {\"/.well-known/oauth-authorization-server/api/integrations/google\": \"/integrations/google/.well-known/oauth-authorization-server\", \"/.well-known/openid-configuration/api/integrations/google\": \"/integrations/google/.well-known/openid-configuration\", \"/.well-known/oauth-protected-resource/api/integrations/google/mcp\": \"/integrations/google/.well-known/oauth-protected-resource\"};\nfunction handler(event) {\n  var request = event.request;\n  if (request.method !== 'GET' && request.method !== 'HEAD') {\n    return { statusCode: 405, statusDescription: 'Method Not Allowed', headers: { allow: { value: 'GET, HEAD' } } };\n  }\n  var target = Object.prototype.hasOwnProperty.call(MAP, request.uri) ? MAP[request.uri] : null;\n  if (!target) { return { statusCode: 404, statusDescription: 'Not Found' }; }\n  request.uri = target;\n  return request;\n}\n"
+      },
+      "DependsOn": [
+        "ProxyRequestFunction"
+      ]
+    },
     "GetStripFunction": {
       "Type": "AWS::CloudFront::Function",
       "Properties": {
@@ -263,7 +280,7 @@
         "FunctionCode": "function handler(event) {\n  var request = event.request;\n  request.uri = request.uri.replace(/^\\/get(\\/|$)/, '/') || '/';\n  return request;\n}\n"
       },
       "DependsOn": [
-        "ProxyRequestFunction"
+        "OauthDiscoveryFunction"
       ]
     },
     "SiteResponseFunction": {
@@ -634,6 +651,141 @@
             ]
           },
           "CacheBehaviors": [
+            {
+              "PathPattern": "/.well-known/oauth-authorization-server/api/integrations/google",
+              "TargetOriginId": "api",
+              "ViewerProtocolPolicy": "redirect-to-https",
+              "AllowedMethods": [
+                "GET",
+                "HEAD",
+                "OPTIONS",
+                "PUT",
+                "POST",
+                "PATCH",
+                "DELETE"
+              ],
+              "CachedMethods": [
+                "GET",
+                "HEAD",
+                "OPTIONS"
+              ],
+              "Compress": true,
+              "CachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
+              "OriginRequestPolicyId": "b689b0a8-53d0-40ab-baf2-68738e2966ac",
+              "ResponseHeadersPolicyId": {
+                "Ref": "ApiSecurityHeaders"
+              },
+              "FunctionAssociations": [
+                {
+                  "EventType": "viewer-request",
+                  "FunctionARN": {
+                    "Fn::GetAtt": [
+                      "OauthDiscoveryFunction",
+                      "FunctionARN"
+                    ]
+                  }
+                },
+                {
+                  "EventType": "viewer-response",
+                  "FunctionARN": {
+                    "Fn::GetAtt": [
+                      "ApiResponseFunction",
+                      "FunctionARN"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "PathPattern": "/.well-known/openid-configuration/api/integrations/google",
+              "TargetOriginId": "api",
+              "ViewerProtocolPolicy": "redirect-to-https",
+              "AllowedMethods": [
+                "GET",
+                "HEAD",
+                "OPTIONS",
+                "PUT",
+                "POST",
+                "PATCH",
+                "DELETE"
+              ],
+              "CachedMethods": [
+                "GET",
+                "HEAD",
+                "OPTIONS"
+              ],
+              "Compress": true,
+              "CachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
+              "OriginRequestPolicyId": "b689b0a8-53d0-40ab-baf2-68738e2966ac",
+              "ResponseHeadersPolicyId": {
+                "Ref": "ApiSecurityHeaders"
+              },
+              "FunctionAssociations": [
+                {
+                  "EventType": "viewer-request",
+                  "FunctionARN": {
+                    "Fn::GetAtt": [
+                      "OauthDiscoveryFunction",
+                      "FunctionARN"
+                    ]
+                  }
+                },
+                {
+                  "EventType": "viewer-response",
+                  "FunctionARN": {
+                    "Fn::GetAtt": [
+                      "ApiResponseFunction",
+                      "FunctionARN"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "PathPattern": "/.well-known/oauth-protected-resource/api/integrations/google/mcp",
+              "TargetOriginId": "api",
+              "ViewerProtocolPolicy": "redirect-to-https",
+              "AllowedMethods": [
+                "GET",
+                "HEAD",
+                "OPTIONS",
+                "PUT",
+                "POST",
+                "PATCH",
+                "DELETE"
+              ],
+              "CachedMethods": [
+                "GET",
+                "HEAD",
+                "OPTIONS"
+              ],
+              "Compress": true,
+              "CachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
+              "OriginRequestPolicyId": "b689b0a8-53d0-40ab-baf2-68738e2966ac",
+              "ResponseHeadersPolicyId": {
+                "Ref": "ApiSecurityHeaders"
+              },
+              "FunctionAssociations": [
+                {
+                  "EventType": "viewer-request",
+                  "FunctionARN": {
+                    "Fn::GetAtt": [
+                      "OauthDiscoveryFunction",
+                      "FunctionARN"
+                    ]
+                  }
+                },
+                {
+                  "EventType": "viewer-response",
+                  "FunctionARN": {
+                    "Fn::GetAtt": [
+                      "ApiResponseFunction",
+                      "FunctionARN"
+                    ]
+                  }
+                }
+              ]
+            },
             {
               "PathPattern": "/api/*",
               "TargetOriginId": "api",
