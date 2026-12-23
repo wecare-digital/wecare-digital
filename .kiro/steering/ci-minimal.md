@@ -16,9 +16,12 @@ The owner wants fast CI. Every agent working in this repo must follow these rule
 - Before independent backend production publishing, run the complete release suite against the exact release revision and follow the existing deployment approval path.
 - GitHub Actions in workflows must be pinned to full 40-character commit SHAs with the version in a trailing comment (for example `actions/checkout@<sha> # v7`). Do not use mutable tags. scripts/check_ci_minimal.cjs enforces this.
 
-## Do not hold or block PRs
-- There is no QA hold: labels (`do-not-merge`, `qa-only`), `[QA only]` titles and `qa/` branch names do not stop auto-merge or production builds. Eligible PRs merge when a PR CI run is requested, with a scheduled fallback. The two PR CI jobs provide feedback without gating merge.
-
+## Merge gate and release train (owner decision, 23 Dec 2026)
+- Ruleset "Required PR regression checks" requires "Public release regression checks" and "Checkout browsers" on `wecare.digital`. Do not disable it to merge faster; fix the PR or wait.
+- auto-merge.yml merges a PR only after both checks succeeded on its exact head, never merges or readies drafts, and stops when the release switch (SSM `/wecare/release/automatic`) is not `on`.
+- Workflow, release, infrastructure, payment and sign-in changes are merged by the owner only. Agents must not merge them with `gh pr merge`.
+- Merging does not deploy. The release train in the release-automation trigger deploys the branch tip at most once per 60-minute window (label `urgent-release` skips the wait, never the checks). Do not start Gen 3 deployments or release builds by hand to get around it.
+- Labels (`do-not-merge`, `qa-only`), `[QA only]` titles and `qa/` branch names are not holds; open a draft instead.
 ## One PR per batch, based on current main
 - Open one consolidated PR for a batch of related changes. Do not open a second PR that edits the same files as another open PR. Update the existing one instead.
 - Before opening or pushing a PR, merge or rebase the latest `origin/wecare.digital` and resolve conflicts, keeping what is already on main.
