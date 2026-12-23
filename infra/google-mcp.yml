@@ -68,6 +68,22 @@ Resources:
                 kms:CallerAccount: !Ref AWS::AccountId
               Bool:
                 kms:GrantIsForAWSResource: 'true'
+          # CloudFormation/CreateTable with a customer managed key makes DynamoDB check that the CALLER can decrypt
+          # (first deploy failed with kms:Decrypt AccessDenied for the SSO administrator). So the SSO administrator role
+          # gets Decrypt/GenerateDataKey/DescribeKey ONLY when the call arrives through DynamoDB in this region. It cannot
+          # open sealed refresh tokens: those are opened by direct kms:Decrypt calls (no ViaService) with an encryption
+          # context, which this statement never matches.
+          - Sid: DeployerTableCreationViaDynamoDbOnly
+            Effect: Allow
+            Principal: {AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'}
+            Action: [kms:Decrypt, kms:GenerateDataKey, kms:DescribeKey]
+            Resource: '*'
+            Condition:
+              ArnLike:
+                aws:PrincipalArn: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/*AWSReservedSSO_AdministratorAccess_*'
+              StringEquals:
+                kms:ViaService: !Sub 'dynamodb.${AWS::Region}.amazonaws.com'
+                kms:CallerAccount: !Ref AWS::AccountId
           # The role seals/opens refresh tokens directly, only with the purpose encryption context.
           # (Principal is root + aws:PrincipalArn because the role is created after the key in this stack.)
           - Sid: RoleSealsRefreshTokensOnly

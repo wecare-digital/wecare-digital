@@ -74,3 +74,19 @@ def test_every_probe_target_exists_in_registry():
     assert set(pr.PROBES) <= set(reg.BY_ID)
     for d in reg.DESCRIPTORS:
         assert d.id and d.next_step or d.implemented
+
+
+def test_meta_probe_signs_with_appsecret_proof_and_requires_ads_read():
+    import hashlib, hmac
+    sec = {"wecare/meta-system-user-token": {"access_token": "TOK", "app_secret": "APPSEC"}}
+    routes = {("GET", "https://graph.facebook.com/v21.0/me/permissions"): (200, {"data": [{"permission": "ads_read", "status": "granted"}]}),
+              ("GET", "https://graph.facebook.com/v21.0/me/adaccounts"): (200, {"data": [{"id": "act_1"}]})}
+    c = ctx(sec, routes)
+    ev = pr.probe_meta(c)
+    assert {(e.stage, e.probe) for e in ev if e.ok} == {("tested", "permissions"), ("authenticated", ""), ("tested", "ad_accounts")}
+    proof = hmac.new(b"APPSEC", b"TOK", hashlib.sha256).hexdigest()
+    assert all("appsecret_proof=" + proof in call["url"] for call in c.http.calls)
+    assert all("TOK" not in call["url"] for call in c.http.calls)
+    no_ads = ctx(sec, {("GET", "https://graph.facebook.com/v21.0/me/permissions"): (200, {"data": [{"permission": "public_profile", "status": "granted"}]})})
+    assert not [e for e in pr.probe_meta(no_ads) if e.stage == "authenticated"]
+    assert not any(e.ok for e in pr.probe_meta(ctx({})))
