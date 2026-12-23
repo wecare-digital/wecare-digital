@@ -31,6 +31,9 @@ const CatalogManager = dynamic<PanelProps>(
   () => import('../../../components/workspace/commerce/Catalog'), { ssr: false },
 );
 
+const RECORD_KIND: Record<string, 'search' | 'booking_request' | 'activity_search' | 'activity_request'> = {
+  searches: 'search', bookings: 'booking_request', 'activity-searches': 'activity_search', 'activity-requests': 'activity_request',
+};
 const WsCommerce: React.FC<PageProps> = ({ signOut, user }) => {
   const router = useRouter();
   const { role, loading } = useUserRole();
@@ -55,6 +58,8 @@ const WsCommerce: React.FC<PageProps> = ({ signOut, user }) => {
               aria-current={view === 'orders' ? 'page' : undefined}>All orders</Link>
             <Link href="/ws/commerce?view=searches" className={view === 'searches' ? 'wsx-tab on' : 'wsx-tab'} aria-current={view === 'searches' ? 'page' : undefined}>Flight searches</Link>
             <Link href="/ws/commerce?view=bookings" className={view === 'bookings' ? 'wsx-tab on' : 'wsx-tab'} aria-current={view === 'bookings' ? 'page' : undefined}>Booking requests</Link>
+            <Link href="/ws/commerce?view=activity-searches" className={view === 'activity-searches' ? 'wsx-tab on' : 'wsx-tab'} aria-current={view === 'activity-searches' ? 'page' : undefined}>Activity searches</Link>
+            <Link href="/ws/commerce?view=activity-requests" className={view === 'activity-requests' ? 'wsx-tab on' : 'wsx-tab'} aria-current={view === 'activity-requests' ? 'page' : undefined}>Activity requests</Link>
             <Link href="/ws/commerce?view=catalog" className={view === 'catalog' ? 'wsx-tab on' : 'wsx-tab'}
               aria-current={view === 'catalog' ? 'page' : undefined}>Pricing catalog</Link>
             {canManage && <Link href="/ws/commerce?view=manage" className={view === 'manage' ? 'wsx-tab on' : 'wsx-tab'}
@@ -68,7 +73,7 @@ const WsCommerce: React.FC<PageProps> = ({ signOut, user }) => {
                 : view === 'manage' ? (canManage ? <CatalogManager signOut={signOut} user={user} embedded />
                   : <p role="alert">Catalog management is restricted to administrators.</p>)
                 : view === 'orders' ? <Orders signOut={signOut} user={user} embedded />
-                 : view === 'searches' || view === 'bookings' ? <TravelRecords key={view + searchId} kind={view === 'searches' ? 'search' : 'booking_request'} searchId={view === 'bookings' ? searchId : undefined} />
+                 : view in RECORD_KIND ? <TravelRecords key={view + searchId} kind={RECORD_KIND[view]} searchId={view === 'bookings' || view === 'activity-requests' ? searchId : undefined} />
                 : <PriceCatalog />}
             </Suspense>
           </div>

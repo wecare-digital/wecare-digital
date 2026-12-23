@@ -5,12 +5,16 @@ import { searchReference } from '../../../lib/searchReference';
 import Link from 'next/link';
 import Button from '../../ui/Button';
 
-type Kind = 'search' | 'booking_request';
-type RecordRow = { referenceId: string; flightSearchId?: string; kind: Kind; channel: string; status: string;
+type Kind = 'search' | 'booking_request' | 'activity_search' | 'activity_request';
+type RecordRow = { referenceId: string; flightSearchId?: string; activitySearchId?: string; product?: string; criteria?: Record<string, string>; selection?: { title?: string; displayPrice?: string }; kind: Kind; channel: string; status: string;
   createdAt: string; itinerary?: Record<string, string>; offerCount?: number; preference?: string };
 type RecordPage = { records: RecordRow[]; nextCursor?: string };
 type Props = { kind?: Kind; searchId?: string; customerId?: string; contactId?: string; phone?: string };
 type Load = { key: string; rows: RecordRow[]; next?: string; errors: string[] };
+const HEADING: Record<string, string> = { search: 'Flight searches', booking_request: 'Booking requests',
+  activity_search: 'Activity searches', activity_request: 'Activity requests' };
+const LABEL: Record<string, string> = { search: 'Flight search', booking_request: 'Booking request',
+  activity_search: 'Activity search', activity_request: 'Activity request' };
 const flightCode = 'WD-F009-FLIGHT';
 
 /** Staff-authenticated records only. WA history uses the existing submission API and exact contact link. */
@@ -34,7 +38,7 @@ export default function TravelRecords( { kind, searchId, customerId, contactId, 
         if ( result.ok ) { rows.push( ...result.data.records ); next = result.data.nextCursor; }
         else errors.push( 'Shared travel records could not be loaded.' );
       }
-      if ( !before && kind !== 'booking_request' && ( contactId ? !!phone : !customerId ) ) {
+      if ( !before && ( !kind || kind === 'search' ) && ( contactId ? !!phone : !customerId ) ) {
         const wa = await listFlowSubmissionsResult( { flowCode: flightCode, phone, limit: 50 } );
         if ( wa.ok ) for ( const row of wa.data.submissions ) {
           if ( contactId && row.contactId !== contactId ) continue;
@@ -68,18 +72,23 @@ export default function TravelRecords( { kind, searchId, customerId, contactId, 
     return () => { cancelled = true; };
   }, [ kind, customerId, contactId, phone, before, key ] );
   const loaded = page?.key === key ? page : null;
-  const current = loaded && searchId ? { ...loaded, rows: loaded.rows.filter( row => row.flightSearchId === searchId ) } : loaded;
+  const current = loaded && searchId ? { ...loaded, rows: loaded.rows.filter( row => ( row.flightSearchId || row.activitySearchId ) === searchId ) } : loaded;
   return <section aria-label="Travel records" className="travel-records">
-    <h3>{ kind === 'search' ? 'Flight searches' : kind === 'booking_request' ? 'Booking requests' : 'Customer travel history' }</h3>
+    <h3>{ HEADING[ kind || '' ] || 'Customer travel history' }</h3>
     { !current ? <p role="status">Loading travel records…</p> : <>
       { current.errors.map( error => <p role="status" key={ error }>{ error }</p> ) }
       { !current.rows.length && !current.errors.length && <p>No matching records{ searchId && current.next ? ' on this page' : '' }.</p> }
       { current.rows.map( row => <article key={ row.referenceId }>
-        <strong>{ row.kind === 'search' ? 'Flight search' : 'Booking request' }</strong>
+        <strong>{ LABEL[ row.kind ] || 'Travel record' }</strong>
+        <span>Product: { row.product === 'activities' ? 'Activities' : 'Flight' }</span>
         <span>{ row.channel } · { row.status } · { new Date(row.createdAt).toLocaleString('en-IN') }</span>
         <code>{ row.referenceId }</code>
         { row.kind === 'search' && row.channel !== 'whatsapp' && <Link href={ `/ws/commerce?view=bookings&search=${ row.referenceId }` }>Booking requests for this search</Link> }
+        { row.kind === 'activity_search' && <Link href={ `/ws/commerce?view=activity-requests&search=${ row.referenceId }` }>Activity requests for this search</Link> }
         { row.flightSearchId && <span>Flight search ID: { row.flightSearchId }</span> }
+        { row.activitySearchId && <span>Activity search ID: { row.activitySearchId }</span> }
+        { row.criteria?.place && <span>{ [ row.criteria.place, row.criteria.mode, row.criteria.interest, row.criteria.travelerType ].filter( Boolean ).join( ' · ' ) }</span> }
+        { row.selection?.title && <span>{ row.selection.title }{ row.selection.displayPrice ? ' · ' + row.selection.displayPrice : '' }</span> }
         { row.itinerary?.origins && <span>{ row.itinerary.origins } → { row.itinerary.destinations } · { row.itinerary.dates }</span> }
         { Object.entries(row.itinerary || {}).filter(([name]) => name.startsWith('Leg ')).map(([name,value]) => <span key={name}>{value}</span>) }
         { row.preference && <span>{ row.preference }</span> }

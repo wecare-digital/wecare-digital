@@ -47,3 +47,10 @@ Draft change: not a live launch. Run exact-head full CI, checkout/browser suite 
 - Staff tabs (`src/pages/ws/commerce/index.tsx`, `TravelRecords.tsx`) are flight-only; add a `product` filter.
 - Activities (`src/pages/elsewhere/activities.tsx`: `ActivitiesFinder`, `ElsewhereTravelAssistant`) and Cruise/Rail/Trip/Visa/Arogya pages (`src/pages/elsewhere/*.tsx` via `src/components/ProductPage.tsx`) create no search ids or requests; they use `CatalogueEstimate` only. No ProductPage product writes to the ledger.
 - WhatsApp: only flow F009 (`WD-F009-FLIGHT`) is read by `TravelRecords.tsx`; other flows have no reference id mapping.
+## Activities on the same foundation
+- `/elsewhere/activities` search needs a signed-in customer with a complete profile (`customerSearchAccess`) and resumes through `src/lib/searchResume.ts` (shared) and `src/lib/activityResume.ts`. Flight resume is unchanged.
+- `POST /travel/activities/search` (and the now authenticated `GET /travel/activities`, `POST /travel/activities/recommend`) verify the customer token in `wecare-travel-activities`; the server issues the UUID (`new_reference`), shown as "Activity search ID".
+- Ledger kinds `activity_search` and `activity_request` with a `product` field (`flight` default for older rows) in `TravelCommerce`; same two indexes, no table change. Stored: validated criteria and productId/title/display price. Not stored: prompts, tokens, seed titles, links, descriptions.
+- `POST /travel/activities/request` accepts only `{activitySearchId, productId, preference}` from a fixed list, owner-bound and idempotent. No order or payment is created.
+- Orders section and `/ws/commerce` (Activity searches / Activity requests tabs) show the product. `ElsewhereTravelAssistant` free text is not recorded.
+- Still open: ledger rows are not yet linked to service requests; the Assistant prompt flow has no search id.

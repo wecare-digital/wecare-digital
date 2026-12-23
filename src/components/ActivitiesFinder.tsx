@@ -1,9 +1,15 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useRouter } from 'next/router';
 import { API_BASE } from '../config/constants';
 import SearchableLocationField, { type LocationSearchStatus } from './ui/SearchableLocationField';
 import Select, { type SelectOption } from './ui/Select';
 import Button from './ui/Button';
 import Modal from './ui/Modal';
+import ReferenceId from './flight/ReferenceId';
+import ActivityRequest from './ActivityRequest';
+import { customerSearchAccess } from '../lib/customerSearchAccess';
+import { saveActivityResume, takeActivityResume } from '../lib/activityResume';
+import { searchReference } from '../lib/searchReference';
 import {
   formatPrice, pickPhoto, splitList, truncate,
   type Activity,
@@ -44,14 +50,13 @@ const locator = ( city: City ): Record<string, string | number> => {
   if ( city.lat !== undefined && city.lon !== undefined ) return { lat: city.lat, lon: city.lon, radius: 15 };
   return { cityName: city.name };
 };
-const toQuery = ( values: Record<string, string | number> ) =>
-  Object.entries( values ).map( ( [ k, v ] ) => `${ k }=${ encodeURIComponent( String( v ) ) }` ).join( '&' );
 const cityLabel = ( city: City ) => city.name + ( city.iataCode ? ` (${ city.iataCode })` : '' );
 const cityNote = ( city: City ) => [
   city.countryCode,
   city.airports.length ? `${ city.airports.slice( 0, 3 ).map( a => a.iataCode ).join( ', ' ) } airport${ city.airports.length > 1 ? 's' : '' }` : 'No airport of its own',
 ].join( ' · ' );
 
+const SIGN_IN = '/auth/?return=%2Felsewhere%2Factivities%2F';
 async function api<T>( path: string, init?: RequestInit ): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   try {
     const response = await fetch( `${ API_BASE }${ path }`, { ...init, headers: { 'X-Wecare-Client': 'activities', ...( init?.headers || {} ) } } );
@@ -125,8 +130,8 @@ function ListBlock( { title, text }: { title: string; text?: string } ) {
   return <section className="act-block"><h3>{ title }</h3><ul>{ items.map( ( item, i ) => <li key={ i }>{ item }</li> ) }</ul></section>;
 }
 
-function Card( { activity, purify, onDetail, onSimilar }: {
-  activity: Activity; purify: Purifier | null; onDetail: ( a: Activity ) => void; onSimilar: ( a: Activity ) => void;
+function Card( { activity, purify, onDetail, onSimilar, onRequest }: {
+  activity: Activity; purify: Purifier | null; onDetail: ( a: Activity ) => void; onSimilar: ( a: Activity ) => void; onRequest?: ( a: Activity ) => void;
 } ) {
   const photo = pickPhoto( activity.galleryImages );
   const [ broken, setBroken ] = useState( false );
@@ -148,6 +153,7 @@ function Card( { activity, purify, onDetail, onSimilar }: {
         <div className="act-actions">
           <Button variant="secondary" size="sm" glyph={ false } onClick={ () => onDetail( activity ) }>Details</Button>
           <Button variant="ghost" size="sm" glyph={ false } onClick={ () => onSimilar( activity ) }>Similar</Button>
+          { onRequest && <Button variant="ghost" size="sm" glyph={ false } onClick={ () => onRequest( activity ) }>Ask us to arrange</Button> }
           { activity.bookingUrl && (
             <a className="act-book" href={ activity.bookingUrl } target="_blank" rel="noopener noreferrer">Book on provider site<span className="act-sr"> (opens in a new tab)</span></a>
           ) }
@@ -221,6 +227,7 @@ function Detail( { activity, loading, error, purify, onSimilar }: {
 }
 
 export default function ActivitiesFinder() {
+  const router = useRouter();
   const [ city, setCity ] = useState<City | null>( null );
   const [ interest, setInterest ] = useState( '' );
   const [ traveler, setTraveler ] = useState( '' );
@@ -233,6 +240,8 @@ export default function ActivitiesFinder() {
   const [ detail, setDetail ] = useState<Activity | null>( null );
   const [ detailLoading, setDetailLoading ] = useState( false );
   const [ detailError, setDetailError ] = useState( '' );
+  const [ searchId, setSearchId ] = useState( '' );
+  const [ requesting, setRequesting ] = useState<Activity | null>( null );
   const searchSeq = useRef( 0 );
   const detailSeq = useRef( 0 );
   const lastCity = useRef<City | null>( null );
@@ -249,34 +258,50 @@ export default function ActivitiesFinder() {
     return () => { live = false; };
   }, [] );
 
+  // After sign-in the destination and filters are refilled once; the visitor searches explicitly.
+  const resumed = useRef( false );
+  useEffect( () => {
+    if ( resumed.current ) return;
+    resumed.current = true;
+    const saved = takeActivityResume();
+    if ( !saved ) return;
+    void Promise.resolve().then( () => {
+      setCity( { key: 'resume', ...saved.city, airports: [] } );
+      setInterest( saved.interest ); setTraveler( saved.traveler );
+    } );
+  }, [] );
   const run = useCallback( async ( target: City, mode: Mode ) => {
     const mine = ++searchSeq.current;
-    setLoading( true ); setError( '' );
+    setLoading( true ); setError( '' ); setSearchId( '' );
     lastCity.current = target;
-    const base = locator( target );
-    let reply;
-    if ( mode.kind === 'top' ) {
-      reply = await api<{ activities: Activity[] }>( `/travel/activities?${ toQuery( { ...base, currency: CURRENCY } ) }` );
-    } else {
-      const body: Record<string, unknown> = { currency: CURRENCY, maxRecommendations: 10 };
-      if ( 'iataCode' in base ) body.iataCode = base.iataCode;
-      else if ( 'lat' in base ) { body.lat = base.lat; body.lon = base.lon; body.radius = base.radius; }
-      else body.cityName = base.cityName;
-      if ( mode.kind === 'similar' ) { body.title = mode.seed.title; body.excludeProductId = mode.seed.productId; }
-      else {
-        if ( interest ) body.interests = [ interest ];
-        if ( traveler ) body.travelerType = traveler;
-      }
-      reply = await api<{ activities: Activity[] }>( '/travel/activities/recommend', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify( body ),
-      } );
-    }
+    const signIn = () => {
+      setLoading( false );
+      saveActivityResume( { city: { name: target.name, countryCode: target.countryCode, iataCode: target.iataCode, lat: target.lat, lon: target.lon }, interest, traveler } );
+      void router.push( SIGN_IN ).catch( () => setError( 'Could not open sign-in. Please try again.' ) );
+    };
+    const access = await customerSearchAccess();
     if ( mine !== searchSeq.current ) return;
+    if ( access.kind === 'auth' ) { signIn(); return; }
+    if ( access.kind !== 'ready' ) { setLoading( false ); setError( 'We could not check your customer details. Try again.' ); return; }
+    const base = locator( target );
+    const body: Record<string, unknown> = { mode: mode.kind, currency: CURRENCY, ...base };
+    if ( mode.kind !== 'top' ) body.maxRecommendations = 10;
+    if ( mode.kind === 'similar' ) { body.title = mode.seed.title; body.excludeProductId = mode.seed.productId; }
+    else if ( mode.kind === 'recommend' ) {
+      if ( interest ) body.interests = [ interest ];
+      if ( traveler ) body.travelerType = traveler;
+    }
+    const reply = await api<{ activities: Activity[]; activitySearchId?: string }>( '/travel/activities/search', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ access.accessToken }` }, body: JSON.stringify( body ),
+    } );
+    if ( mine !== searchSeq.current ) return;
+    if ( !reply.ok && reply.error === 'VERIFICATION_REQUIRED' ) { signIn(); return; }
     setLoading( false );
     if ( !reply.ok ) { setActivities( null ); setError( errorText( reply.error ) ); return; }
+    setSearchId( searchReference( reply.data.activitySearchId ) || '' );
     setHeading( mode.kind === 'similar' ? `Similar to ${ mode.seed.title || 'this activity' }` : `Things to do in ${ target.name }` );
     setActivities( reply.data.activities.filter( a => Number.isInteger( a.productId ) ) );
-  }, [ interest, traveler ] );
+  }, [ interest, traveler, router ] );
 
   const submit = ( event: React.FormEvent ) => {
     event.preventDefault();
@@ -309,7 +334,7 @@ export default function ActivitiesFinder() {
   return (
     <section className="act-finder" aria-labelledby="act-finder-title">
       <h2 id="act-finder-title">Find things to do</h2>
-      <form onSubmit={ submit } noValidate data-public-task-frame-exempt="Read-only activity search; results are informational and booking happens on the provider's site.">
+      <form onSubmit={ submit } noValidate data-public-task-frame-exempt="Search form with live results below; the signed-in search is recorded and the request form uses its own task frame.">
         <div className="act-fields">
           <CityField value={ city } onPick={ next => { setCity( next ); setError( '' ); } } />
           <Select label="Interest" value={ interest } onChange={ setInterest } options={ INTERESTS } />
@@ -323,15 +348,17 @@ export default function ActivitiesFinder() {
         { activities && !error && (
           <>
             <h3 className="act-heading">{ heading }</h3>
+            <ReferenceId label="Activity search ID" value={ searchId } />
             { activities.length === 0
               ? <p>No activities matched. Try a different interest or a larger nearby city.</p>
-              : <ul className="act-grid">{ activities.map( a => <Card key={ a.productId } activity={ a } purify={ purify } onDetail={ showDetail } onSimilar={ similar } /> ) }</ul> }
+              : <ul className="act-grid">{ activities.map( a => <Card key={ a.productId } activity={ a } purify={ purify } onDetail={ showDetail } onSimilar={ similar } onRequest={ searchId ? setRequesting : undefined } /> ) }</ul> }
           </>
         ) }
       </div>
       <Modal isOpen={ Boolean( open ) } onClose={ () => { detailSeq.current++; setOpen( null ); } } title={ open?.title || 'Activity details' } size="lg" appearance="public">
         <Detail activity={ detail } loading={ detailLoading } error={ detailError } purify={ purify } onSimilar={ similar } />
       </Modal>
+      { requesting && searchId && <ActivityRequest key={ requesting.productId } activity={ requesting } searchId={ searchId } close={ () => setRequesting( null ) } /> }
       <style jsx>{`
         .act-finder{display:grid;gap:16px;margin-block:32px;min-width:0}
         .act-finder h2,.act-heading{margin:0}

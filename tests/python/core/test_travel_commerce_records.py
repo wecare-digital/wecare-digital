@@ -58,3 +58,26 @@ def test_whatsapp_projection_is_idempotent_and_owner_bound():
     table.items[search]["expiresAt"] = 1
     with pytest.raises(PermissionError):
         records.request_booking(table, owner, search, 0, "This itinerary")
+def test_activity_ledger_rows_carry_product_and_legacy_rows_default_to_flight():
+    from decimal import Decimal
+    table = Table()
+    owner, search = str(uuid.uuid4()), str(uuid.uuid4())
+    records.save_activity_search(table, owner, search, {"mode": "top", "place": "city:jaipur"},
+                                 [{"productId": 7, "title": "Walk", "minPrice": 10, "priceCurrency": "INR", "bookingUrl": "https://x"}])
+    row = records.public_row(table.items[search])
+    assert row["product"] == "activities" and row["kind"] == "activity_search" and "bookingUrl" not in str(table.items)
+    stored = dict(table.items[search], offerSummaries=[{"productId": Decimal(7), "title": "Walk", "displayPrice": "INR 10"}])
+    request = records.request_activity(_Held(stored), owner, search, 7, "Suggest similar activities")
+    assert request["selection"]["productId"] == 7 and type(request["selection"]["productId"]) is int
+    assert records.public_row({"referenceId": search, "kind": "search"})["product"] == "flight"
+    assert records.public_row({"referenceId": search, "kind": "booking_request"})["product"] == "flight"
+    for kind in ("activity_search", "activity_request"):
+        assert kind in records.KINDS
+    with pytest.raises(ValueError):
+        records.save_activity_search(table, owner, str(uuid.uuid4()), {"mode": "top", "prompt": "private"}, [])
+    with pytest.raises(ValueError):
+        records.request_activity(table, owner, search, 7, "anything")
+class _Held(Table):
+    def __init__(self, parent):
+        super().__init__()
+        self.items[parent["referenceId"]] = parent
