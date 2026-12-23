@@ -57,6 +57,9 @@ def route_flow(action: str, screen: str, data: Dict, flow_token: str,
         return paid_submit_request.route(action, screen, data, flow_token)
 
     flow_key = _extract_flow_key(flow_token)
+    # Refuse retired appointment forms before collecting phone or form data.
+    if action != 'ping' and (flow_token or '').startswith(('sehat', 'rx')):
+        return {'data': {'error': 'This form is no longer available.'}}
     phone = get_phone_from_token(flow_token)
 
     # Log every non-ping interaction
@@ -184,18 +187,6 @@ def route_flow(action: str, screen: str, data: Dict, flow_token: str,
             return appointment.handle_booking_form(data, flow_token, request_id)
         if screen == 'REVIEW':
             return appointment.handle_review(data, flow_token, request_id)
-        if screen in ('CONFIRM', 'SUCCESS'):
-            return _terminal_response(flow_token)
-
-    # ── AROGYA YATRA APPOINTMENT FLOW ──
-    if flow_key in ('sehat_appointment', 'rx_slot') or flow_key.startswith('sehat') or flow_key.startswith('rx'):
-        from flows import arogya_yatra_appointment
-        if action == 'INIT':
-            return arogya_yatra_appointment.handle_init(data, flow_token, request_id)
-        if screen == 'SLOT_FORM':
-            return arogya_yatra_appointment.handle_slot_form(data, flow_token, request_id)
-        if screen == 'REVIEW':
-            return arogya_yatra_appointment.handle_review(data, flow_token, request_id)
         if screen in ('CONFIRM', 'SUCCESS'):
             return _terminal_response(flow_token)
 

@@ -360,23 +360,6 @@ def list_arogya_yatra_appointments(table: Any, params: Mapping[str, Any]) -> Lis
     return [arogya_yatra_appointment_view(r) for r in rows]
 
 
-def arogya_yatra_appointment_fields(body: Mapping[str, Any]) -> Dict[str, Any]:
-    return {
-        'customerPhone': body.get('patientPhone', body.get('customerPhone', '')),
-        'customerName': body.get('patientName', body.get('customerName', '')),
-        'orderId': body.get('orderId'),
-        'slotType': body.get('slotType', 'consultation'),
-        'slotDate': body.get('date', body.get('slotDate', '')),
-        'slotTime': body.get('time', body.get('slotTime', '')),
-        'facilityName': body.get('provider', body.get('facilityName', '')),
-        'appointmentNotes': body.get('notes', ''),
-    }
-
-
-AROGYA_YATRA_APPOINTMENT_UPDATE_FIELDS = ('status', 'appointmentNotes', 'adminNotes', 'customerName',
-                         'customerPhone')
-
-
 def enterprise_view(row: Mapping[str, Any]) -> Dict[str, Any]:
     item = with_id(ENTERPRISE_CASE, row)
     item['customerName'] = item.get('contactName', item.get('customerName', ''))

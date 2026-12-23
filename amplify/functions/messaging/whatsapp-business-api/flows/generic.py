@@ -1,6 +1,6 @@
 """
 Generic Flow Handler — catch-all for flows without a dedicated module.
-Handles: amend_request, track_request, schedule_appointment, rx_slot,
+Handles: amend_request, track_request, schedule_appointment,
          drop_docs, enterprise_assist, leave_review, order_notes.
 Each uses the same WELCOME → FORM → SUCCESS pattern.
 Payment config comes from FlowRegistry (most are FREE).

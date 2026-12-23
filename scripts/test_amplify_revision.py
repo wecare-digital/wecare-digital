@@ -25,6 +25,7 @@ class AmplifyRevisionTests(unittest.TestCase):
         release = (ROOT / "scripts/auto_release.py").read_text()
         self.assertIn("scripts/stage_backend_packages.py", release)
         stager = (ROOT / "scripts/stage_backend_packages.py").read_text()
+        self.assertNotIn("build_arogya_booking", stager + release)
         for script in ("stage_shop_checkout_packages.py", "stage_customer_auth_package.py",
                        "stage_nano_climate_package.py", "stage_security_runtime_packages.py"):
             self.assertIn(script, stager)

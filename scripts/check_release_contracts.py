@@ -193,6 +193,8 @@ def main() -> int:
     subprocess.run([sys.executable, str(ROOT / "scripts/check_get_private_operational_roots.py")], cwd=ROOT, check=True)
     print("== test_amplify_revision.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_amplify_revision.py")], cwd=ROOT, check=True)
+    print("== test_arogya_retirement.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "test_arogya_retirement.py")], cwd=ROOT, check=True)
     print("== test_release_exact_commit.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_release_exact_commit.py")], cwd=ROOT, check=True)
     for name in CHECKS:
