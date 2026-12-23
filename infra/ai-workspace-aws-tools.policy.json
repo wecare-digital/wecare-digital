@@ -1,0 +1,185 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "LambdaListAndConfigOnly",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:ListFunctions"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "LambdaConfigurationNoCode",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:GetFunctionConfiguration"
+      ],
+      "Resource": [
+        "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:wecare-*",
+        "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:stack-wecare-*"
+      ]
+    },
+    {
+      "Sid": "ApiGatewayReadRoutesStages",
+      "Effect": "Allow",
+      "Action": [
+        "apigateway:GET"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:us-east-1::/apis",
+        "arn:aws:apigateway:us-east-1::/apis/*",
+        "arn:aws:apigateway:us-east-1::/restapis",
+        "arn:aws:apigateway:us-east-1::/restapis/*"
+      ]
+    },
+    {
+      "Sid": "CloudWatchAlarmsAndMetrics",
+      "Effect": "Allow",
+      "Action": [
+        "cloudwatch:DescribeAlarms",
+        "cloudwatch:GetMetricStatistics"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "LogsInsightsStartOnAllowListedGroups",
+      "Effect": "Allow",
+      "Action": [
+        "logs:StartQuery"
+      ],
+      "Resource": [
+        "arn:aws:logs:us-east-1:ACCOUNT_ID:log-group:/aws/lambda/*:*",
+        "arn:aws:logs:us-east-1:ACCOUNT_ID:log-group:/aws/apigateway/*:*",
+        "arn:aws:logs:us-east-1:ACCOUNT_ID:log-group:/aws/codebuild/*:*",
+        "arn:aws:logs:us-east-1:ACCOUNT_ID:log-group:/aws/amplifygen3/*:*",
+        "arn:aws:logs:us-east-1:ACCOUNT_ID:log-group:/wecare/*:*"
+      ]
+    },
+    {
+      "Sid": "LogsInsightsResultsAndStop",
+      "Effect": "Allow",
+      "Action": [
+        "logs:GetQueryResults",
+        "logs:StopQuery"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DynamoDbMetadataOnly",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:ListTables"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DynamoDbDescribeTables",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:DescribeTable"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:us-east-1:ACCOUNT_ID:table/stack-wecare-*",
+        "arn:aws:dynamodb:us-east-1:ACCOUNT_ID:table/wecare-*"
+      ]
+    },
+    {
+      "Sid": "S3ListBuckets",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListAllMyBuckets"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "S3ListAllowListedPrefixesOnly",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket"
+      ],
+      "Resource": "arn:aws:s3:::wecare-digital-get",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "analytics/*",
+            "infra/*",
+            "ops/*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "AthenaGovernedWorkgroupOnly",
+      "Effect": "Allow",
+      "Action": [
+        "athena:GetWorkGroup",
+        "athena:StartQueryExecution",
+        "athena:GetQueryExecution",
+        "athena:GetQueryResults",
+        "athena:StopQueryExecution"
+      ],
+      "Resource": "arn:aws:athena:us-east-1:ACCOUNT_ID:workgroup/wecare-analytics-governed"
+    },
+    {
+      "Sid": "GlueReadAnalyticsCatalog",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetDatabase",
+        "glue:GetDatabases",
+        "glue:GetTable",
+        "glue:GetTables",
+        "glue:GetPartitions"
+      ],
+      "Resource": [
+        "arn:aws:glue:us-east-1:ACCOUNT_ID:catalog",
+        "arn:aws:glue:us-east-1:ACCOUNT_ID:database/wecare_analytics",
+        "arn:aws:glue:us-east-1:ACCOUNT_ID:table/wecare_analytics/*"
+      ]
+    },
+    {
+      "Sid": "AthenaReadsAnalyticsTablesData",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject"
+      ],
+      "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/analytics/whatsapp/operational/*"
+    },
+    {
+      "Sid": "AthenaListAnalyticsTablesData",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation"
+      ],
+      "Resource": "arn:aws:s3:::wecare-digital-get",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "secure/d/analytics/whatsapp/operational/*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "EventBridgeRulesAndBuses",
+      "Effect": "Allow",
+      "Action": [
+        "events:ListEventBuses",
+        "events:ListRules"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "SchedulerRead",
+      "Effect": "Allow",
+      "Action": [
+        "scheduler:ListSchedules",
+        "scheduler:GetSchedule"
+      ],
+      "Resource": [
+        "arn:aws:scheduler:us-east-1:ACCOUNT_ID:schedule/*"
+      ]
+    }
+  ]
+}

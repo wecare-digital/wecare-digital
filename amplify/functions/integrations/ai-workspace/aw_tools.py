@@ -7,6 +7,7 @@ flow and tests, and only after the owner approves the individual capability.
 import time
 from typing import Any, Callable, Dict, Optional
 
+import aw_aws_tools as aws_tools
 import aw_exec as ex
 import aw_policy as p
 import aw_providers as providers
@@ -18,7 +19,8 @@ OBJ = {"type": "object", "properties": {}, "additionalProperties": False}
 
 def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Dict[str, str]], probes: Callable[[], Dict[str, Any]],
                 enabled: Callable[[], Dict[str, bool]], usage_rows: Callable[[int], list],
-                audit_rows: Callable[[int], list], budget_view: Optional[Callable[[str, bool], Dict[str, Any]]] = None) -> Dict[str, ex.Tool]:
+                audit_rows: Callable[[int], list], budget_view: Optional[Callable[[str, bool], Dict[str, Any]]] = None,
+                aws_clients: Optional[Callable[[str], Any]] = None) -> Dict[str, ex.Tool]:
     def providers_status(principal, args):
         return {"providers": providers.provider_status(secret_exists, probes(), enabled(), None, secret_ids())}
 
@@ -81,11 +83,16 @@ def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Di
                                    description="AI spend today and this month against the configured limits",
                                    permission="Reads the aiws:budget:* counters (amounts only). Administrators see the global totals; everyone sees their own daily spend."),
                       OBJ, budget_status))
+    if aws_clients is not None:      # read-only AWS tools (aw_aws_tools); absent => not registered
+        tools.extend(aws_tools.build(aws_clients))
     return {pol.name: ex.Tool(pol, schema, fn) for pol, schema, fn in tools}
 # Approved integration scope (platform hub, 23-24 Dec 2026). Excluded integrations and Cloudflare are deliberately absent, and the
 # retired Workspace MCP is not listed. servedBy says which component runs the tools; "planned" means no tool is implemented yet.
+AWS_TOOL_NAMES = aws_tools.tool_names()
 INTEGRATIONS = (
     {"id": "aws", "name": "AWS (this account)", "servedBy": "ai-workspace", "tools": ["ws.providers_status", "ws.ai_usage_summary", "ws.audit_recent", "ws.provider_probes", "ws.ai_budget_status"], "auth": "Lambda execution role"},
+    {"id": "aws-read", "name": "AWS read-only inventory (Lambda, API Gateway, CloudWatch, DynamoDB metadata, S3 metadata, Athena governed queries, Glue, EventBridge, Scheduler)",
+     "servedBy": "ai-workspace", "tools": AWS_TOOL_NAMES, "auth": "Lambda execution role (needs the policy in infra/ai-workspace-aws-tools.policy.json)"},
     {"id": "bedrock", "name": "Amazon Bedrock", "servedBy": "ai-workspace", "tools": ["chat"], "auth": "Lambda execution role"},
     {"id": "google-vertex", "name": "Google Vertex AI (Gemini on Vertex)", "servedBy": "ai-workspace", "tools": ["chat"], "auth": "AWS -> Google Workload Identity Federation"},
     {"id": "ga4", "name": "Google Analytics 4", "servedBy": "google-mcp", "tools": ["ga4_list_properties", "ga4_run_report"], "auth": "owner Google OAuth"},
