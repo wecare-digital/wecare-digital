@@ -185,12 +185,16 @@ def test_github(sm, R):
     out["private"] = (b or {}).get("private") if isinstance(b, dict) else None
     R["github"] = out
 
+def _bing_host(u):
+    """Compare Bing sites by host: ignore scheme, `www.`, case and trailing slash."""
+    h = urllib.parse.urlparse(u if "://" in str(u) else "https://" + str(u)).hostname or ""
+    return h.lower().rstrip(".").removeprefix("www.")
 def test_bing(sm, R):
     d = secret(sm, "wecare/bing/api"); k = isinstance(d, dict) and d.get("api_key")
     if not k: R["bing"] = {"credential": False}; return
     s, b = http("GET", "https://ssl.bing.com/webmaster/api.svc/json/GetUserSites?apikey=" + urllib.parse.quote(k))
     sites = b.get("d") if isinstance(b, dict) else None
-    R["bing"] = {"credential": True, "http": s, "sites": len(sites) if isinstance(sites, list) else None, "configured_site_in_list": bool(isinstance(sites, list) and d.get("site_url") and any(d["site_url"].rstrip("/") == str(x.get("Url", "")).rstrip("/") for x in sites)),
+    R["bing"] = {"credential": True, "http": s, "sites": len(sites) if isinstance(sites, list) else None, "configured_site_in_list": bool(isinstance(sites, list) and d.get("site_url") and any(_bing_host(d["site_url"]) == _bing_host(x.get("Url", "")) for x in sites)),
                  "error": ("%s" % (b or {}).get("Message", ""))[:100] if isinstance(b, dict) and s != 200 else ""}
 
 def test_plivo(sm, R):

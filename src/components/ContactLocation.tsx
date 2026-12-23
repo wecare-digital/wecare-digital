@@ -248,25 +248,42 @@ const ContactLocation: React.FC = () => {
   const [ mapAttempt, setMapAttempt ] = useState( 0 );
   const mapFrame = useRef<HTMLDivElement | null>( null );
   const mapHost = useRef<HTMLDivElement | null>( null );
+  const facadeLoad = useRef<() => void>( () => {} );
 
+  // FACADE. The pin and address card paint first; the Google map (SDK or keyless iframe, plus its
+  // tiles) is requested only after the reserved frame is in view AND the visitor has interacted with
+  // the page (pointer, touch, key, scroll or wheel) or clicked the facade. Google's tiles were the
+  // mobile LCP element (8.4 s in PSI); a visitor who sees the frame has always moved the page, so the
+  // map still appears without an extra click, and an unattended lab load never fetches it.
   // Observe once; leaving and re-entering the viewport must not reload the map.
-  // Older WebViews without IntersectionObserver still load automatically after mount.
+  // Older WebViews without IntersectionObserver load after the first interaction alone.
   useEffect( () => {
     const frame = mapFrame.current;
-    if ( !frame || typeof IntersectionObserver === 'undefined' ) {
-      const raf = window.requestAnimationFrame( () => setMapRequested( true ) );
-      return () => window.cancelAnimationFrame( raf );
-    }
-    let active = true;
-    const observer = new IntersectionObserver( entries => {
-      if ( !active || !entries.some( entry => entry.isIntersecting ) ) return;
-      observer.disconnect();
+    let visible = typeof IntersectionObserver === 'undefined';
+    let touched = false;
+    let done = false;
+    const EVENTS = [ 'pointerdown', 'pointermove', 'touchstart', 'keydown', 'scroll', 'wheel' ];
+    const stop = () => {
+      observer?.disconnect();
+      EVENTS.forEach( name => window.removeEventListener( name, onInput ) );
+    };
+    const maybeLoad = () => {
+      if ( done || !visible || !touched ) return;
+      done = true;
+      stop();
       setMapRequested( true );
-    } );
-    observer.observe( frame );
-    return () => { active = false; observer.disconnect(); };
+    };
+    const onInput = () => { touched = true; maybeLoad(); };
+    const observer = frame && typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver( entries => {
+        if ( entries.some( entry => entry.isIntersecting ) ) { visible = true; maybeLoad(); }
+      } )
+      : null;
+    if ( frame && observer ) observer.observe( frame );
+    EVENTS.forEach( name => window.addEventListener( name, onInput, { passive: true } ) );
+    facadeLoad.current = () => { visible = true; touched = true; maybeLoad(); };
+    return () => { done = true; stop(); facadeLoad.current = () => {}; };
   }, [] );
-
   // Share the gmaps-js bootstrap with Nano Climate across client-side routes.
   // A callback from another route must never be the only way this component
   // initializes. Only actual tiles confirm ready.
@@ -445,10 +462,13 @@ const ContactLocation: React.FC = () => {
         <div className="cl-mapcol">
         <div className="cl-map" ref={ mapFrame } tabIndex={ -1 } data-contact-map-phase={ !mapRequested ? 'deferred' : !MAPS_KEY ? 'basic' : mapStatus }>
           { !mapRequested ? (
+            <>
+            <Button variant="bare" type="button" className="cl-facade" aria-label="Load the interactive map" onClick={ () => facadeLoad.current() } />
             <svg className="cl-pin" width="40" height="52" viewBox="0 0 40 52" aria-hidden="true" focusable="false">
               <path d={ PIN_PATH } fill="#d1f470" stroke="#1a3a2a" strokeWidth="3" />
               <circle cx="20" cy="20" r="6.5" fill="#1a3a2a" />
             </svg>
+            </>
           ) : MAPS_KEY && mapStatus !== 'failed' ? (
             /* KEYED PATH. A plain div the JS API draws into. No overlay is needed here -
                gestureHandling:'none' and disableDefaultUI do natively what the overlay
@@ -670,6 +690,7 @@ const ContactLocation: React.FC = () => {
            on this site is 1px static, 2px interactive, and a map you can pan is
            interactive. The tinted backdrop shows through while the iframe loads, so the
            frame never flashes white. */
+        .cl-facade{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;cursor:pointer}
         .cl-map{
           position:relative;overflow:hidden;
           border:2px solid #d1f470;border-radius:14px;
@@ -684,7 +705,7 @@ const ContactLocation: React.FC = () => {
         .cl-mapcol{min-width:0}
         .cl-map:focus{outline:none}
         .cl-map:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
-        .cl-pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);display:block}
+        .cl-pin{pointer-events:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);display:block}
         .cl-map-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:16px 0 0}
         .cl-map-actions :global(.wc-contextual-feedback){flex-basis:100%;min-inline-size:0;max-inline-size:100%}
         /* bottom:26px leaves Google's attribution strip uncovered and clickable. Raise

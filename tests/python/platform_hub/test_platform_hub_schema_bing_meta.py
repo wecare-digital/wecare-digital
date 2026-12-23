@@ -81,7 +81,8 @@ def test_bing_reads_use_key_in_query_only_and_errors_hide_it():
                     ("GET", ph_bing.WMT + "GetCrawlStats"): (200, {"d": [{"CrawledPages": 5}]})})
     assert a.sites({}) == [{"url": "https://www.wecare.digital/", "verified": True}]
     assert a.crawl_stats({"site_url": "https://wecare.digital/"})[0]["CrawledPages"] == 5
-    assert "siteUrl=https%3A%2F%2Fwecare.digital%2F" in http.calls[1]["url"]
+    # apex requested, Bing only knows the www form: the API's spelling is used
+    assert "siteUrl=https%3A%2F%2Fwww.wecare.digital%2F" in http.calls[-1]["url"]
     a, _ = bing({("GET", ph_bing.WMT): (403, None)})
     with pytest.raises(HubError) as ei:
         a.sites({})
@@ -92,6 +93,23 @@ def test_bing_reads_use_key_in_query_only_and_errors_hide_it():
         a.crawl_stats({"site_url": "https://evil.example/"})
 
 
+def test_site_host_normalises_scheme_www_slash_case():
+    for v in ("wecare.digital", "WWW.wecare.digital/", "http://wecare.digital", "https://www.wecare.digital/x", "sc-domain:wecare.digital"):
+        assert ph_bing.site_host(v) == "wecare.digital"
+    for v in ("", None, "https://evil.example/", "https://wecare.digital.evil.example/", 5):
+        assert ph_bing.site_host(v) is None
+def test_site_resolves_to_verified_api_spelling_and_stale_secret_value_still_works():
+    sites = {"d": [{"Url": "https://wecare.digital/", "IsVerified": False}, {"Url": "https://www.wecare.digital", "IsVerified": True}]}
+    http = FakeHttp({("GET", ph_bing.WMT + "GetUserSites"): (200, sites), ("GET", ph_bing.WMT + "GetFeeds"): (200, {"d": []})})
+    a = ph_bing.BingAdapter(lambda: "BINGKEY", None, http, lambda: "http://WWW.wecare.digital/")  # stale stored value
+    a.sitemaps({})
+    assert "siteUrl=https%3A%2F%2Fwww.wecare.digital" in http.calls[-1]["url"] and "%2F&" not in http.calls[-1]["url"]
+    a.sitemaps({"site_url": "wecare.digital"}); a.sitemaps({"site_url": "wecare.digital"})
+    assert sum("GetUserSites" in c["url"] for c in http.calls) == 1  # resolved once, cached
+def test_site_falls_back_to_canonical_when_api_has_no_match_or_lookup_fails():
+    http = FakeHttp({("GET", ph_bing.WMT + "GetUserSites"): (500, None), ("GET", ph_bing.WMT + "GetFeeds"): (200, {"d": []})})
+    ph_bing.BingAdapter(lambda: "k", None, http).sitemaps({"site_url": "www.wecare.digital"})
+    assert "siteUrl=https%3A%2F%2Fwecare.digital%2F" in http.calls[-1]["url"]
 def test_indexnow_is_dry_run_by_default_allowlisted_and_write_risk():
     a, http = bing({("POST", ph_bing.INDEXNOW): (200, None)})
     assert a.indexnow_submit({"urls": ["https://wecare.digital/a"]})["dryRun"] is True and http.calls == []

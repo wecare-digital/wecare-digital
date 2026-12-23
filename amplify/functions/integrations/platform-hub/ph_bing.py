@@ -18,9 +18,24 @@ _KEY = re.compile(r"^[A-Za-z0-9-]{8,128}$")
 MAX_URLS = 100
 
 
+def site_host(value) -> Optional[str]:
+    """Normalise a site URL to its bare lowercase host without `www.`; None if it is not one of our hosts.
+    Accepts `wecare.digital`, `WWW.wecare.digital/`, `http://wecare.digital`, `https://www.wecare.digital/path`, `sc-domain:wecare.digital`."""
+    if not isinstance(value, str) or not value.strip() or len(value) > 300:
+        return None
+    v = value.strip().lower()
+    if v.startswith("sc-domain:"):
+        v = v[len("sc-domain:"):]
+    if "://" not in v:
+        v = "https://" + v
+    host = (urllib.parse.urlparse(v).hostname or "").rstrip(".")
+    host = host[4:] if host.startswith("www.") else host
+    return host if host in {h.replace("www.", "", 1) for h in HOSTS} else None
 class BingAdapter:
-    def __init__(self, webmaster_key_fn, indexnow_key_fn=None, http: Optional[core.Http] = None):
+    def __init__(self, webmaster_key_fn, indexnow_key_fn=None, http: Optional[core.Http] = None, site_url_fn=None):
         self._wk, self._ik, self.http = webmaster_key_fn, indexnow_key_fn or (lambda: ""), http or core.Http()
+        self._configured = site_url_fn or (lambda: "")  # stored `site_url` in wecare/bing/api; optional, may be stale
+        self._resolved: dict = {}
 
     def _wmt(self, method: str, **query) -> Any:
         key = self._wk()
@@ -34,13 +49,24 @@ class BingAdapter:
             raise HubError("Bing Webmaster request failed (HTTP %s)." % status)
         return body["d"]
 
-    @staticmethod
-    def _site(args) -> str:
-        s = args.get("site_url", SITE_URLS[0])
-        if s not in SITE_URLS:
+    def _site(self, args) -> str:
+        """Return the exact site URL Bing knows. The requested/stored value is normalised (scheme, www, trailing slash,
+        case) and matched against GetUserSites; verified sites win and the API's own spelling is used. When the API
+        has no match, fall back to the canonical form so the call still works."""
+        asked = args.get("site_url")
+        host = site_host(asked) if asked is not None else (site_host(self._configured()) or site_host(SITE_URLS[0]))
+        if host is None:
             raise HubError("site_url must be one of: " + ", ".join(SITE_URLS))
-        return s
-
+        if host not in self._resolved:
+            found = None
+            try:
+                sites = [x for x in self._wmt("GetUserSites") if isinstance(x, dict) and site_host(x.get("Url")) == host]
+                sites.sort(key=lambda x: (not x.get("IsVerified"), x.get("Url") != "https://%s/" % host))
+                found = sites[0]["Url"] if sites else None
+            except HubError:
+                found = None  # lookup is best effort; the real call below reports credential problems
+            self._resolved[host] = found or "https://%s/" % host
+        return self._resolved[host]
     def sites(self, args):
         if args:
             raise HubError("unexpected argument: " + sorted(args)[0])
@@ -90,7 +116,7 @@ class BingAdapter:
         return {"submitted": len(urls), "httpStatus": status}
 
     def tools(self):
-        site = {"site_url": {"type": "string", "enum": list(SITE_URLS)}}
+        site = {"site_url": {"type": "string", "description": "wecare.digital or www.wecare.digital; scheme, www and trailing slash are normalised."}}
         S, R = "bing-webmaster", core.READ
         return [
             ToolSpec("bing_list_sites", S, "List Bing Webmaster sites and verification state.", R, object_schema({}), self.sites),
