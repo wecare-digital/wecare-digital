@@ -131,10 +131,13 @@ class RetryTests(unittest.TestCase):
                 patch.object(self.trigger, "reconcile") as reconcile:
             self.trigger.handler({"source": "reconcile"}, None)
         reconcile.assert_called_once()
-    def _metrics(self, event):
+    def _metrics(self, event, function="wecare-release-automation-trigger"):
         import contextlib, io
         out = io.StringIO()
-        with contextlib.redirect_stdout(out):
+        env = {"AWS_LAMBDA_FUNCTION_NAME": function} if function else {}
+        with patch.dict(os.environ, env), contextlib.redirect_stdout(out):
+            if not function:
+                os.environ.pop("AWS_LAMBDA_FUNCTION_NAME", None)
             self.trigger.handler(event, None)
         lines = [json.loads(l) for l in out.getvalue().splitlines() if l.startswith('{"_aws"')]
         return [m["Name"] for l in lines for m in l["_aws"]["CloudWatchMetrics"][0]["Metrics"]], lines
@@ -145,7 +148,18 @@ class RetryTests(unittest.TestCase):
         self.assertEqual(names, ["Gen3MonitorErrors"])
         self.assertEqual(lines[0]["Gen3MonitorErrors"], 1)
         self.assertEqual(lines[0]["_aws"]["CloudWatchMetrics"][0]["Namespace"], "Wecare/Release")
+        self.assertEqual(lines[0]["_aws"]["CloudWatchMetrics"][0]["Dimensions"], [["Function"]])
+        self.assertEqual(lines[0]["Function"], "wecare-release-automation-trigger")
         reconcile.assert_called_once()
+    def test_no_emf_outside_lambda_so_build_logs_cannot_trip_alarms(self):
+        # The Gen 3 build runs these tests; CloudWatch Logs extracts EMF from any log group.
+        with patch.object(self.trigger, "monitor_gen3", side_effect=RuntimeError("x")), \
+                patch.object(self.trigger, "reconcile") as reconcile:
+            names, lines = self._metrics({"source": "reconcile"}, function=None)
+        self.assertEqual((names, lines), ([], []))
+        reconcile.assert_called_once()
+        with patch.object(self.trigger, "monitor_gen3"), patch.object(self.trigger, "reconcile"):
+            self.assertEqual(self._metrics({"source": "reconcile"}, function=None), ([], []))
     def test_gen3_monitor_success_emits_run_metric_only(self):
         with patch.object(self.trigger, "monitor_gen3"), patch.object(self.trigger, "reconcile"):
             names, _ = self._metrics({"source": "reconcile"})
@@ -160,6 +174,7 @@ class RetryTests(unittest.TestCase):
                          ("Gen3MonitorRuns", 3600, "LessThanThreshold", "breaching"))
         for alarm in (err, miss):
             self.assertEqual(alarm["AlarmActions"], [topic])
+            self.assertEqual(alarm["Dimensions"], [{"Name": "Function", "Value": {"Ref": "TriggerFunction"}}])
     def test_gen3_failed_alert_tolerates_concurrent_claim(self):
         import datetime
         self.aws.deployments = [{"DeploymentId": "race", "Status": "FAILED",

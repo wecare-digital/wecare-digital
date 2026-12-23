@@ -173,11 +173,18 @@ def production_deployment(client, commit):
 
 
 def emit_metric(name):
-    """CloudWatch Embedded Metric Format line: Wecare/Release <name> = 1, no extra IAM."""
+    """CloudWatch Embedded Metric Format line: Wecare/Release <name> = 1 per Function, no extra IAM.
+
+    Only inside the deployed Lambda. CloudWatch Logs extracts EMF from any log group, so the
+    same code run by the Gen 3 build tests must never print it, and the alarms match the
+    Function dimension so stray test output can never count."""
+    function = os.environ.get("AWS_LAMBDA_FUNCTION_NAME")
+    if not function:
+        return
     print(json.dumps({"_aws": {"Timestamp": int(datetime.datetime.now(datetime.timezone.utc).timestamp() * 1000),
-                               "CloudWatchMetrics": [{"Namespace": "Wecare/Release", "Dimensions": [[]],
+                               "CloudWatchMetrics": [{"Namespace": "Wecare/Release", "Dimensions": [["Function"]],
                                                       "Metrics": [{"Name": name, "Unit": "Count"}]}]},
-                      name: 1}))
+                      "Function": function, name: 1}))
 
 
 def monitor_gen3(client):
