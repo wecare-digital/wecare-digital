@@ -139,7 +139,6 @@ const GatedMedia: React.FC<{ messageId: string; url: string; kind: MediaKind; fi
 };
 
 const PLACEHOLDER_BODY = /^\[(image|video|audio|voice|document|sticker)\]$/i;
-const digitsOf = ( v?: string ): string => ( v || '' ).replace( /\D/g, '' );
 
 const InboxView: React.FC = () => {
   const { toast, feedback } = useInlineNotice();
@@ -269,7 +268,7 @@ const InboxView: React.FC = () => {
   // export, api.sendWhatsAppMessage). Everything else stays read-only.
   // Reply target is sensed from the thread itself: the sender's number and the WABA the customer
   // wrote to (awsPhoneNumberId on the latest message), so a reply leaves from the same number.
-  // A thread with no saved contactId is matched to a saved contact by phone / BSUID.
+  // The recipient stays the thread's exact saved contactId; it is never inferred from a phone.
   const replyTarget = (() => {
     let phone = '';
     let bsuid = '';
@@ -288,13 +287,8 @@ const InboxView: React.FC = () => {
       if ( !waba && m.awsPhoneNumberId ) waba = m.awsPhoneNumberId;
       if ( phone && waba && lastInboundWamid ) break;
     }
-    let contactId = selectedConv?.contactId || '';
-    let contact = contactId ? contacts.find( c => c.contactId === contactId ) : undefined;
-    if ( !contact && !directContact ) {
-      const d = digitsOf( phone );
-      contact = contacts.find( c => ( d && digitsOf( c.phone ) === d ) || ( bsuid && c.bsuid === bsuid ) );
-      if ( contact ) contactId = contact.contactId;
-    }
+    const contactId = selectedConv?.contactId || '';
+    const contact = contactId ? contacts.find( c => c.contactId === contactId ) : undefined;
     return { contactId, waba, bsuid: contact?.bsuid || bsuid || undefined, lastInboundWamid, hasWhatsApp };
   })();
   // Native WhatsApp quoted reply: the bubble the agent chose to answer, keyed to its thread.
@@ -317,9 +311,7 @@ const InboxView: React.FC = () => {
     if ( !canSend || !selectedConv || !text || sending ) return;
     setSending( true );
     try {
-      const res = await api.sendWhatsAppMessage( {
-        contactId: replyTarget.contactId,
-        content: text,
+      const res = await api.sendWhatsAppMessage( { contactId: selectedConv.contactId, content: text,
         phoneNumberId: replyTarget.waba || undefined,
         recipientBsuid: replyTarget.bsuid,
         contextMessageId: replyingTo?.whatsappMessageId || undefined,
