@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Provider-free gate for the travel share feature (stdlib only; the CI image has no pytest).
-Runs tests/python/core/test_travel_share*.py and static contracts: flag off by default, no secrets,
+Runs tests/python/core/test_travel_share*.py and static contracts: flag on by default (explicit false kills it), no secrets,
 no template invented, no CRM write, and the page gated by the Lambda's status route."""
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ def main() -> int:
     deploy = (ROOT / "scripts/deploy_travel_share.py").read_text()
     component = (ROOT / "src/components/flight/ShareToWhatsApp.tsx").read_text()
     code = re.sub(r"(?m)^\s*#.*$", "", handler)
-    assert 'os.environ.get("TRAVEL_SHARE_ENABLED", "")' in handler, "flag defaults to off"
+    assert 'os.environ.get("TRAVEL_SHARE_ENABLED")' in handler and 'return True  # live by default' in handler, "flag defaults to on"
     assert 'os.environ.get("TRAVEL_SHARE_TEMPLATE", "")' in handler, "template name comes from env, default empty"
     assert "CRM_WIRED = False" in handler, "no CRM write until the internal path exists"
     assert "secretsmanager" not in code and "SECRET" not in deploy.replace("no secret", ""), "no secrets involved"

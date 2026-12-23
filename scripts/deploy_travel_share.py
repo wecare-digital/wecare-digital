@@ -6,9 +6,9 @@ docs/design/travel-whatsapp-share-build.md.
 
 Usage
   python scripts/deploy_travel_share.py --dry-run     offline: prints every change, makes NO AWS call
-  python scripts/deploy_travel_share.py               deploy with the feature flag kept as it is (OFF on first deploy)
-  python scripts/deploy_travel_share.py --enable      set TRAVEL_SHARE_ENABLED=true (needs TRAVEL_SHARE_TEMPLATE)
-  python scripts/deploy_travel_share.py --disable     set TRAVEL_SHARE_ENABLED=false (the quickest rollback)
+  python scripts/deploy_travel_share.py               deploy; the live flag is preserved (ON on first deploy)
+  python scripts/deploy_travel_share.py --enable      set TRAVEL_SHARE_ENABLED=true explicitly (needs TRAVEL_SHARE_TEMPLATE)
+  python scripts/deploy_travel_share.py --disable     set TRAVEL_SHARE_ENABLED=false (emergency kill switch, the quickest rollback)
 
 The template name is the owner's, taken from the TRAVEL_SHARE_TEMPLATE environment variable of
 this process (or the value already on the live function). Nothing here registers a template.
@@ -84,9 +84,10 @@ def desired_env(existing: Optional[Dict[str, str]], enable: Optional[bool], temp
     Raises ValueError when asked to enable without a template. No value here is secret.
     """
     existing = existing or {}
-    flag = existing.get("TRAVEL_SHARE_ENABLED", "false") if enable is None else ("true" if enable else "false")
+    # Live by default: a first deploy is enabled, a re-run keeps whatever the live function has.
+    flag = existing.get("TRAVEL_SHARE_ENABLED", "true") if enable is None else ("true" if enable else "false")
     name = template or existing.get("TRAVEL_SHARE_TEMPLATE", "")
-    if flag == "true" and not name:
+    if enable is True and not name:
         raise ValueError("refusing --enable: set TRAVEL_SHARE_TEMPLATE to the Meta-approved template name first")
     return {
         "TRAVEL_SHARE_ENABLED": flag,

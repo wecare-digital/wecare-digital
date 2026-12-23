@@ -121,9 +121,13 @@ class TravelShareTest(unittest.TestCase):
         return out["statusCode"], json.loads(out["body"]) if out["body"] else {}
 
     # ---- flag and configuration
-    def test_off_by_default_and_post_is_404_without_reading_anything(self):
+    def test_unset_flag_is_on_when_template_configured(self):
         with mock.patch.dict(os.environ):
             os.environ.pop("TRAVEL_SHARE_ENABLED")
+            self.assertTrue(self.call(event(path="/travel/share/status", method="GET"))[1]["enabled"])
+    def test_explicit_false_is_the_kill_switch_and_post_is_404_without_reading_anything(self):
+        with mock.patch.dict(os.environ):
+            os.environ["TRAVEL_SHARE_ENABLED"] = "false"
             self.assertEqual(self.call(event(path="/travel/share/status", method="GET")),
                              (200, {"enabled": False, "crm": False, "consentVersion": "TRAVEL-SHARE-WA-consent-v1"}))
             self.assertEqual(self.call(event(raw="not json")), (404, {"error": "disabled"}))
@@ -132,6 +136,7 @@ class TravelShareTest(unittest.TestCase):
     def test_flag_on_without_template_still_reports_disabled(self):
         with mock.patch.dict(os.environ):
             os.environ["TRAVEL_SHARE_TEMPLATE"] = ""
+            os.environ.pop("TRAVEL_SHARE_ENABLED", None)
             self.assertFalse(self.call(event(path="/travel/share/status", method="GET"))[1]["enabled"])
             self.assertEqual(self.call(event())[0], 404)
 

@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Flight-only migration. Dry-run by default; do not apply without owner APPLY."""
+"""COMPLETED / HISTORICAL one-off: flight replacement cutover of 2026-12-21. Do not rerun.
+The registry was staged and the Flight trigger is live for audience=all (SystemConfigTable, unchanged here).
+Owner decision 2026-12-22: the manual launch guards (--verified-release, --handset-accepted, restricted
+test audience phase) are retired for new travel features; they stay in this file only as a record.
+Flight-only migration. Dry-run by default; do not apply without owner APPLY."""
 import argparse
 import hashlib
 import json

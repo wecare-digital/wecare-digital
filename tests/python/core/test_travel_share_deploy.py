@@ -32,9 +32,9 @@ class DeployTravelShareTest(unittest.TestCase):
         counters = next(s for s in statements if s.get("Sid") == "DailyCapCounters")
         self.assertEqual(counters["Action"], "dynamodb:UpdateItem")
 
-    def test_first_deploy_is_off_with_no_template_and_no_secret_values(self):
+    def test_first_deploy_is_on_with_no_template_and_no_secret_values(self):
         env = d.desired_env(None, None)
-        self.assertEqual((env["TRAVEL_SHARE_ENABLED"], env["TRAVEL_SHARE_TEMPLATE"]), ("false", ""))
+        self.assertEqual((env["TRAVEL_SHARE_ENABLED"], env["TRAVEL_SHARE_TEMPLATE"]), ("true", ""))
         self.assertEqual((env["TRAVEL_SHARE_IP_DAILY_CAP"], env["TRAVEL_SHARE_PHONE_DAILY_CAP"],
                           env["TRAVEL_SHARE_GLOBAL_DAILY_CAP"]), ("3", "2", "300"))
         self.assertNotRegex(json.dumps(env).lower(), r"secret|token|password|key")
@@ -44,6 +44,8 @@ class DeployTravelShareTest(unittest.TestCase):
         env = d.desired_env(live, None)
         self.assertEqual((env["TRAVEL_SHARE_ENABLED"], env["TRAVEL_SHARE_TEMPLATE"]), ("true", "owner_tpl"))
         self.assertEqual(d.desired_env(live, False)["TRAVEL_SHARE_ENABLED"], "false")
+        off = {"TRAVEL_SHARE_ENABLED": "false", "TRAVEL_SHARE_TEMPLATE": "owner_tpl"}
+        self.assertEqual(d.desired_env(off, None)["TRAVEL_SHARE_ENABLED"], "false")  # never silently flips
 
     def test_enable_needs_a_template(self):
         with self.assertRaises(ValueError):
