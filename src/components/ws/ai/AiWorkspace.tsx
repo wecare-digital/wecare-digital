@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { authFetch } from '../../../api/client';
+import Button from '../../ui/Button';
+import Table, { type Column } from '../../ui/Table';
 import { API_BASE } from '../../../config/constants';
 import {
   PAGE_SIZE, WS_AI_VIEWS, apiUnavailableMessage, buildToolArguments, firstRowSet, pageSlice, resolveWsAiView, toSafeCsv,
@@ -37,9 +39,19 @@ function useLoad<T>(path: string) {
 
 function Status({ load, retry, children }: { load: Load<unknown>; retry: () => void; children: React.ReactNode }) {
   if (load.state === 'loading') return <p role="status">Loading…</p>;
-  if (load.state === 'error') return <div role="alert"><p>{load.message}</p><button type="button" onClick={retry}>Retry</button></div>;
+  if (load.state === 'error') return <div role="alert"><p>{load.message}</p><Button size="sm" onClick={retry}>Retry</Button></div>;
   return <>{children}</>;
 }
+
+const cell = (v: unknown) => (typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v ?? ''));
+const resultColumns = (rows: Record<string, unknown>[]): Column<Record<string, unknown>>[] =>
+  Object.keys(rows[0] ?? {}).map(k => ({ key: k, header: k, render: (r: Record<string, unknown>) => cell(r[k]) }));
+const PROVIDER_COLUMNS: Column<ProviderRow>[] = [
+  { key: 'name', header: 'Provider', rowHeader: true },
+  { key: 'status', header: 'Status', render: r => r.status.replace('_', ' ') },
+  { key: 'auth', header: 'Authentication' },
+  { key: 'detail', header: 'Detail' },
+];
 
 function ToolExplorer() {
   const [tools, reload] = useLoad<{ tools: AiTool[] }>('/ws-ai/tools');
@@ -91,9 +103,9 @@ function ToolExplorer() {
         <input id="aiw-search" type="search" value={query} onChange={e => setQuery(e.target.value)} />
         {shown.length === 0 && <p role="status">{list.length ? 'No tools match.' : 'No tools are available to your role.'}</p>}
         <ul className="aiw-list">{shown.map(t => <li key={t.name}>
-          <button type="button" aria-pressed={t.name === selected} onClick={() => { setSelected(t.name); setForm({}); setErrors({}); setResult(null); setFailure(''); }}>
+          <Button variant="secondary" glyph={false} aria-pressed={t.name === selected} onClick={() => { setSelected(t.name); setForm({}); setErrors({}); setResult(null); setFailure(''); }}>
             <strong>{t.name}</strong><span>{t.risk}{t.needsApproval ? ' · approval' : ''}{t.needsMfa ? ' · MFA' : ''}</span>
-          </button></li>)}</ul>
+          </Button></li>)}</ul>
       </section>
       <section aria-label="Tool details" aria-live="polite">
         {!tool && <p>Select a tool to see what it may do and run it directly, without an AI model.</p>}
@@ -110,21 +122,20 @@ function ToolExplorer() {
               {p.description && <small>{p.description}</small>}
               {errors[k] && <small id={`e-${k}`} role="alert">{errors[k]}</small>}
             </div>)}
-            <button type="submit" disabled={running}>{running ? 'Running…' : 'Run tool'}</button>{' '}
-            {running && <button type="button" onClick={() => ctl.current?.abort()}>Cancel</button>}
+            <Button type="submit" variant="primary" size="sm" loading={running}>{running ? 'Running…' : 'Run tool'}</Button>{' '}
+            {running && <Button size="sm" onClick={() => ctl.current?.abort()}>Cancel</Button>}
           </form>
           {failure && <p role="alert">{failure}</p>}
           {result && <div>
             <p className="aiw-meta">Correlation ID {result.correlationId}. Output is treated as untrusted data.{result.result.truncated ? ' Output was truncated.' : ''}</p>
             {result.result.injectionSignals.length > 0 && <p role="alert">Instruction-like text was found in this output ({result.result.injectionSignals.join(', ')}). It was not acted on.</p>}
             {paged && rowSet && <>
-              <table><caption>{rowSet.key} ({rowSet.rows.length} rows)</caption>
-                <thead><tr>{Object.keys(paged.rows[0] ?? {}).map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
-                <tbody>{paged.rows.map((r, i) => <tr key={i}>{Object.keys(paged.rows[0] ?? {}).map(c => <td key={c}>{typeof r[c] === 'object' ? JSON.stringify(r[c]) : String(r[c] ?? '')}</td>)}</tr>)}</tbody></table>
-              <button type="button" disabled={paged.page === 0} onClick={() => setPage(paged.page - 1)}>Previous</button>{' '}
+              <Table<Record<string, unknown>> ariaLabel={`${rowSet.key} results`} caption={`${rowSet.key} (${rowSet.rows.length} rows)`}
+                keyField="__row" columns={resultColumns(paged.rows)} data={paged.rows.map((r, i) => ({ ...r, __row: `${paged.page}-${i}` }))} />
+              <Button size="sm" disabled={paged.page === 0} onClick={() => setPage(paged.page - 1)}>Previous</Button>{' '}
               <span>Page {paged.page + 1} of {paged.pages} ({PAGE_SIZE} per page)</span>{' '}
-              <button type="button" disabled={paged.page >= paged.pages - 1} onClick={() => setPage(paged.page + 1)}>Next</button>{' '}
-              <button type="button" onClick={exportCsv}>Export CSV</button>
+              <Button size="sm" disabled={paged.page >= paged.pages - 1} onClick={() => setPage(paged.page + 1)}>Next</Button>{' '}
+              <Button size="sm" icon="download" onClick={exportCsv}>Export CSV</Button>
             </>}
             {!rowSet && <pre tabIndex={0} aria-label="Result">{JSON.stringify(result.result.data, null, 2)}</pre>}
           </div>}
@@ -142,9 +153,7 @@ function Providers() {
   const rows = res.state === 'ready' ? res.data.result.data.providers : [];
   return <Status load={res} retry={reload}>
     <p>Status comes from credential metadata and recorded live probes. A provider shows as connected only after a successful probe in the last 24 hours. Secret values are never sent to the browser.</p>
-    <table><caption>Model providers</caption>
-      <thead><tr><th scope="col">Provider</th><th scope="col">Status</th><th scope="col">Authentication</th><th scope="col">Detail</th></tr></thead>
-      <tbody>{rows.map(r => <tr key={r.id}><th scope="row">{r.name}</th><td>{r.status.replace('_', ' ')}</td><td>{r.auth}</td><td>{r.detail}</td></tr>)}</tbody></table>
+    <Table<ProviderRow> ariaLabel="Model providers" caption="Model providers" keyField="id" data={rows} columns={PROVIDER_COLUMNS} />
   </Status>;
 }
 
@@ -185,9 +194,6 @@ export default function AiWorkspace() {
       .aiw-field{display:grid;gap:4px;margin-bottom:12px}
       .aiw-field :global(input),#aiw-search{min-height:44px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;width:100%}
       .aiw-meta{color:var(--text-muted);font-size:.9em}
-      section :global(button){min-height:44px;padding:8px 14px}
-      section :global(table){display:block;overflow-x:auto;max-width:100%;border-collapse:collapse}
-      section :global(th),section :global(td){padding:6px 10px;border-bottom:1px solid var(--border);text-align:left}
       section :global(pre){overflow:auto;max-height:420px;padding:12px;border:1px solid var(--border);border-radius:8px}
     `}</style>
   </section>;
