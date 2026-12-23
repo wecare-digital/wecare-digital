@@ -74,6 +74,26 @@ class OauthDiscovery(unittest.TestCase):
             self.assertIn(target.replace("/integrations/google", ""), handler)
     def test_behavior_count_within_cloudfront_default_limit(self):
         self.assertLessEqual(len(self.behaviors()), 25)
+class WwwAndWaf(unittest.TestCase):
+    def test_www_redirects_to_apex_keeping_path_and_query(self):
+        src = code("SiteRequestFunction")
+        r = run_js(src, request("/x", {"a": {"value": "1"}}, {"host": {"value": "www.wecare.digital"}}))
+        self.assertEqual((r["statusCode"], r["headers"]["location"]["value"]), (301, "https://wecare.digital/x?a=1"))
+        r = run_js(src, request("/", headers={"host": {"value": "www.wecare.digital"}}))
+        self.assertEqual(r["headers"]["location"]["value"], "https://wecare.digital/")
+    def test_apex_is_not_redirected_to_itself(self):
+        r = run_js(code("SiteRequestFunction"), request("/auth/", headers={"host": {"value": "wecare.digital"}}))
+        self.assertNotIn("statusCode", r)
+    def test_www_alias_only_on_the_production_hostname(self):
+        self.assertEqual(TEMPLATE["Conditions"]["AttachWww"]["Fn::And"][1], {"Fn::Equals": [{"Ref": "Hostname"}, "wecare.digital"]})
+    def test_web_acl_is_optional_and_empty_by_default(self):
+        self.assertEqual(TEMPLATE["Parameters"]["WebAclArn"]["Default"], "")
+        cfg = RES["Distribution"]["Properties"]["DistributionConfig"]
+        self.assertEqual(cfg["WebACLId"], {"Fn::If": ["HasWebAcl", {"Ref": "WebAclArn"}, {"Ref": "AWS::NoValue"}]})
+        pattern = TEMPLATE["Parameters"]["WebAclArn"]["AllowedPattern"]
+        self.assertIsNotNone(re.fullmatch(pattern, ""))
+        self.assertIsNotNone(re.fullmatch(pattern, "arn:aws:wafv2:us-east-1:775261844268:global/webacl/wecare-front-door/0a1b2c3d-1111-2222-3333-444455556666"))
+        self.assertIsNone(re.fullmatch(pattern, "arn:aws:wafv2:eu-west-1:775261844268:regional/webacl/x/1"))
 class FrontDoor(unittest.TestCase):
     def test_only_our_gen3_site_origin(self):
         pattern = TEMPLATE["Parameters"]["SiteOriginDomain"]["AllowedPattern"]
@@ -99,7 +119,8 @@ class FrontDoor(unittest.TestCase):
     def test_price_class_and_hostname(self):
         cfg = RES["Distribution"]["Properties"]["DistributionConfig"]
         self.assertEqual(cfg["PriceClass"], "PriceClass_200")
-        self.assertEqual(cfg["Aliases"], {"Fn::If": ["Attach", [{"Ref": "Hostname"}], {"Ref": "AWS::NoValue"}]})
+        self.assertEqual(cfg["Aliases"], {"Fn::If": ["Attach", {"Fn::If": ["AttachWww", [{"Ref": "Hostname"}, "www.wecare.digital"], [{"Ref": "Hostname"}]]},
+                                                      {"Ref": "AWS::NoValue"}]})
         self.assertEqual(cfg["DefaultCacheBehavior"]["AllowedMethods"], ["GET", "HEAD", "OPTIONS"])
 
     def test_proxy_behaviours_match_classic_rules(self):

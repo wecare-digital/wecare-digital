@@ -39,6 +39,12 @@
       ],
       "Description": "false builds the distribution without the alias or certificate, reachable on its *.cloudfront.net name. Use it to pre-stage the production hostname while classic Amplify still owns the alias."
     },
+    "WebAclArn": {
+      "Type": "String",
+      "Default": "",
+      "Description": "CLOUDFRONT-scope WAFv2 web ACL ARN (stack wecare-front-door-waf, output WebAclArn). Empty: no web ACL attached.",
+      "AllowedPattern": "^(arn:aws:wafv2:us-east-1:[0-9]{12}:global/webacl/[A-Za-z0-9_-]+/[0-9a-f-]+)?$"
+    },
     "CreateDnsRecord": {
       "Type": "String",
       "Default": "true",
@@ -56,6 +62,38 @@
           "Ref": "AttachAlias"
         },
         "true"
+      ]
+    },
+    "AttachWww": {
+      "Fn::And": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AttachAlias"
+            },
+            "true"
+          ]
+        },
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "Hostname"
+            },
+            "wecare.digital"
+          ]
+        }
+      ]
+    },
+    "HasWebAcl": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "WebAclArn"
+            },
+            ""
+          ]
+        }
       ]
     },
     "CreateDns": {
@@ -227,7 +265,7 @@
           "Comment": "Slash redirect",
           "Runtime": "cloudfront-js-2.0"
         },
-        "FunctionCode": "var CSP = \"default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://api.razorpay.com https://*.plivo.com https://www.googletagmanager.com https://connect.facebook.net https://bzrcdn.openai.com https://maps.googleapis.com https://googleads.g.doubleclick.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://img.icons8.com https://*.cloudfront.net https://images.holibob.tech https://wecare-digital-get.s3.amazonaws.com https://wecare-digital-get.s3.us-east-1.amazonaws.com https://www.googletagmanager.com https://www.facebook.com https://maps.googleapis.com https://maps.gstatic.com https://connect.facebook.net https://www.google.com https://www.google.co.in https://googleads.g.doubleclick.net https://ad.doubleclick.net; connect-src 'self' https://wecare.digital https://*.execute-api.us-east-1.amazonaws.com https://cognito-idp.us-east-1.amazonaws.com https://cognito-identity.us-east-1.amazonaws.com https://api.razorpay.com https://lumberjack.razorpay.com https://*.plivo.com wss://*.plivo.com https://*.cloudfront.net https://www.googletagmanager.com https://www.facebook.com https://api.frankfurter.dev https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.google.com https://stats.g.doubleclick.net https://ad.doubleclick.net https://maps.googleapis.com https://weather.googleapis.com https://airquality.googleapis.com https://api.open-meteo.com https://*.openai.com; media-src 'self' blob: https://*.cloudfront.net https://wecare-digital-get.s3.amazonaws.com https://wecare-digital-get.s3.us-east-1.amazonaws.com; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://www.googletagmanager.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'\";\nvar CSP_BY_NAME = {\"nano\": \"default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://api.razorpay.com https://*.plivo.com https://www.googletagmanager.com https://connect.facebook.net https://bzrcdn.openai.com https://maps.googleapis.com https://googleads.g.doubleclick.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://img.icons8.com https://*.cloudfront.net https://www.googletagmanager.com https://www.facebook.com https://maps.googleapis.com https://maps.gstatic.com https://connect.facebook.net https://www.google.com https://www.google.co.in https://googleads.g.doubleclick.net https://ad.doubleclick.net; connect-src 'self' https://wecare.digital https://*.execute-api.us-east-1.amazonaws.com https://cognito-idp.us-east-1.amazonaws.com https://cognito-identity.us-east-1.amazonaws.com https://api.razorpay.com https://lumberjack.razorpay.com https://*.plivo.com wss://*.plivo.com https://*.cloudfront.net https://www.googletagmanager.com https://www.facebook.com https://api.frankfurter.dev https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.google.com https://stats.g.doubleclick.net https://ad.doubleclick.net https://maps.googleapis.com https://weather.googleapis.com https://airquality.googleapis.com https://api.open-meteo.com https://*.openai.com; media-src 'self' blob: https://*.cloudfront.net; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://www.googletagmanager.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'\", \"asset\": \"object-src 'none'; base-uri 'self'; frame-ancestors 'self'\"};\nvar CSP_VARIANTS = [[\"^/atmos/nano\\\\-climate[^/]*$|^/nano\\\\-climate\\\\-globe\\\\.html$\", \"nano\"], [\"^/_next/static/(?:.*/)?[^/]*$|^/fonts/InterVariable\\\\-4\\\\.1\\\\.woff2$|^/fonts/MaterialSymbolsRounded\\\\-v392\\\\-95258bc5\\\\.woff2$|^/vendor/global\\\\-public\\\\.[^/]*\\\\.css$\", \"asset\"]];\nvar PLAIN = {\"x-frame-options\": \"SAMEORIGIN\", \"x-content-type-options\": \"nosniff\", \"referrer-policy\": \"strict-origin-when-cross-origin\", \"permissions-policy\": \"camera=(), microphone=(self), geolocation=()\", \"strict-transport-security\": \"max-age=31536000; includeSubDomains\"};\nfunction cspFor(uri) {\n  for (var i = 0; i < CSP_VARIANTS.length; i++) { if (new RegExp(CSP_VARIANTS[i][0]).test(uri)) { return CSP_BY_NAME[CSP_VARIANTS[i][1]]; } }\n  return CSP;\n}\n// Only the production host may be indexed; any other host name and any *.cloudfront.net name are copies.\nfunction setSecurity(headers, uri, host) {\n  if (host !== 'wecare.digital') { headers['x-robots-tag'] = { value: 'noindex, nofollow' }; }\n  if (CSP !== null) { headers['content-security-policy'] = { value: cspFor(uri) }; }\n  for (var k in PLAIN) { headers[k] = { value: PLAIN[k] }; }\n}\nvar REDIRECTS = {};\nfunction qs(request) {\n  var parts = [];\n  for (var k in request.querystring) {\n    var e = request.querystring[k];\n    if (e.multiValue) { for (var i = 0; i < e.multiValue.length; i++) { parts.push(k + '=' + e.multiValue[i].value); } }\n    else { parts.push(e.value === '' ? k : k + '=' + e.value); }\n  }\n  return parts.length ? '?' + parts.join('&') : '';\n}\nfunction redirect(location, json, uri, host) {\n  var h = { location: { value: location } };\n  setSecurity(h, uri, host);\n  if (json) { h['content-type'] = { value: 'application/json' }; }\n  return { statusCode: 301, statusDescription: 'Moved Permanently', headers: h };\n}\nfunction handler(event) {\n  var request = event.request;\n  var uri = request.uri;\n  var host = request.headers.host ? request.headers.host.value : '';\n  if (REDIRECTS[uri]) { return redirect(REDIRECTS[uri] + qs(request), false, uri, host); }\n  if (uri.charAt(uri.length - 1) !== '/' && uri.substring(uri.lastIndexOf('/') + 1).indexOf('.') === -1) {\n    return redirect(uri + '/' + qs(request), false, uri, host);\n  }\n  return request;\n}\n"
+        "FunctionCode": "var CSP = \"default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://api.razorpay.com https://*.plivo.com https://www.googletagmanager.com https://connect.facebook.net https://bzrcdn.openai.com https://maps.googleapis.com https://googleads.g.doubleclick.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://img.icons8.com https://*.cloudfront.net https://images.holibob.tech https://wecare-digital-get.s3.amazonaws.com https://wecare-digital-get.s3.us-east-1.amazonaws.com https://www.googletagmanager.com https://www.facebook.com https://maps.googleapis.com https://maps.gstatic.com https://connect.facebook.net https://www.google.com https://www.google.co.in https://googleads.g.doubleclick.net https://ad.doubleclick.net; connect-src 'self' https://wecare.digital https://*.execute-api.us-east-1.amazonaws.com https://cognito-idp.us-east-1.amazonaws.com https://cognito-identity.us-east-1.amazonaws.com https://api.razorpay.com https://lumberjack.razorpay.com https://*.plivo.com wss://*.plivo.com https://*.cloudfront.net https://www.googletagmanager.com https://www.facebook.com https://api.frankfurter.dev https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.google.com https://stats.g.doubleclick.net https://ad.doubleclick.net https://maps.googleapis.com https://weather.googleapis.com https://airquality.googleapis.com https://api.open-meteo.com https://*.openai.com; media-src 'self' blob: https://*.cloudfront.net https://wecare-digital-get.s3.amazonaws.com https://wecare-digital-get.s3.us-east-1.amazonaws.com; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://www.googletagmanager.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'\";\nvar CSP_BY_NAME = {\"nano\": \"default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://api.razorpay.com https://*.plivo.com https://www.googletagmanager.com https://connect.facebook.net https://bzrcdn.openai.com https://maps.googleapis.com https://googleads.g.doubleclick.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://img.icons8.com https://*.cloudfront.net https://www.googletagmanager.com https://www.facebook.com https://maps.googleapis.com https://maps.gstatic.com https://connect.facebook.net https://www.google.com https://www.google.co.in https://googleads.g.doubleclick.net https://ad.doubleclick.net; connect-src 'self' https://wecare.digital https://*.execute-api.us-east-1.amazonaws.com https://cognito-idp.us-east-1.amazonaws.com https://cognito-identity.us-east-1.amazonaws.com https://api.razorpay.com https://lumberjack.razorpay.com https://*.plivo.com wss://*.plivo.com https://*.cloudfront.net https://www.googletagmanager.com https://www.facebook.com https://api.frankfurter.dev https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.google.com https://stats.g.doubleclick.net https://ad.doubleclick.net https://maps.googleapis.com https://weather.googleapis.com https://airquality.googleapis.com https://api.open-meteo.com https://*.openai.com; media-src 'self' blob: https://*.cloudfront.net; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://www.googletagmanager.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'\", \"asset\": \"object-src 'none'; base-uri 'self'; frame-ancestors 'self'\"};\nvar CSP_VARIANTS = [[\"^/atmos/nano\\\\-climate[^/]*$|^/nano\\\\-climate\\\\-globe\\\\.html$\", \"nano\"], [\"^/_next/static/(?:.*/)?[^/]*$|^/fonts/InterVariable\\\\-4\\\\.1\\\\.woff2$|^/fonts/MaterialSymbolsRounded\\\\-v392\\\\-95258bc5\\\\.woff2$|^/vendor/global\\\\-public\\\\.[^/]*\\\\.css$\", \"asset\"]];\nvar PLAIN = {\"x-frame-options\": \"SAMEORIGIN\", \"x-content-type-options\": \"nosniff\", \"referrer-policy\": \"strict-origin-when-cross-origin\", \"permissions-policy\": \"camera=(), microphone=(self), geolocation=()\", \"strict-transport-security\": \"max-age=31536000; includeSubDomains\"};\nfunction cspFor(uri) {\n  for (var i = 0; i < CSP_VARIANTS.length; i++) { if (new RegExp(CSP_VARIANTS[i][0]).test(uri)) { return CSP_BY_NAME[CSP_VARIANTS[i][1]]; } }\n  return CSP;\n}\n// Only the production host may be indexed; any other host name and any *.cloudfront.net name are copies.\nfunction setSecurity(headers, uri, host) {\n  if (host !== 'wecare.digital') { headers['x-robots-tag'] = { value: 'noindex, nofollow' }; }\n  if (CSP !== null) { headers['content-security-policy'] = { value: cspFor(uri) }; }\n  for (var k in PLAIN) { headers[k] = { value: PLAIN[k] }; }\n}\nvar REDIRECTS = {};\nfunction qs(request) {\n  var parts = [];\n  for (var k in request.querystring) {\n    var e = request.querystring[k];\n    if (e.multiValue) { for (var i = 0; i < e.multiValue.length; i++) { parts.push(k + '=' + e.multiValue[i].value); } }\n    else { parts.push(e.value === '' ? k : k + '=' + e.value); }\n  }\n  return parts.length ? '?' + parts.join('&') : '';\n}\nfunction redirect(location, json, uri, host) {\n  var h = { location: { value: location } };\n  setSecurity(h, uri, host);\n  if (json) { h['content-type'] = { value: 'application/json' }; }\n  return { statusCode: 301, statusDescription: 'Moved Permanently', headers: h };\n}\nfunction handler(event) {\n  var request = event.request;\n  var uri = request.uri;\n  var host = request.headers.host ? request.headers.host.value : '';\n  if (host === 'www.wecare.digital') { return redirect('https://wecare.digital' + uri + qs(request), false, uri, host); }\n  if (REDIRECTS[uri]) { return redirect(REDIRECTS[uri] + qs(request), false, uri, host); }\n  if (uri.charAt(uri.length - 1) !== '/' && uri.substring(uri.lastIndexOf('/') + 1).indexOf('.') === -1) {\n    return redirect(uri + '/' + qs(request), false, uri, host);\n  }\n  return request;\n}\n"
       }
     },
     "ProxyRequestFunction": {
@@ -475,11 +513,33 @@
           "Aliases": {
             "Fn::If": [
               "Attach",
-              [
-                {
-                  "Ref": "Hostname"
-                }
-              ],
+              {
+                "Fn::If": [
+                  "AttachWww",
+                  [
+                    {
+                      "Ref": "Hostname"
+                    },
+                    "www.wecare.digital"
+                  ],
+                  [
+                    {
+                      "Ref": "Hostname"
+                    }
+                  ]
+                ]
+              },
+              {
+                "Ref": "AWS::NoValue"
+              }
+            ]
+          },
+          "WebACLId": {
+            "Fn::If": [
+              "HasWebAcl",
+              {
+                "Ref": "WebAclArn"
+              },
               {
                 "Ref": "AWS::NoValue"
               }
