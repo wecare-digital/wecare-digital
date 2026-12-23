@@ -11,6 +11,7 @@ import re
 import urllib.parse
 from typing import List
 import ph_core as core
+import ph_meta
 from ph_capability import Evidence
 from ph_probes import ProbeContext, _ev, _need, _run
 
@@ -44,6 +45,16 @@ def _graph(ctx, token, proof, path):
                 "Graph " + path.split("?")[0].split("/")[-1])
 
 
+def _adapter(ctx):
+    return ph_meta.MetaAdsAdapter(lambda: ctx.secret("wecare/meta-system-user-token") or {}, ctx.http)
+def _business_ids(ad):
+    return [b["id"] for b in ad.businesses({})["rows"]]
+def _assets(ad, asset):
+    """Ids of one asset type across every visible Business Portfolio (first 50 per portfolio)."""
+    ids = []
+    for b in _business_ids(ad):
+        ids += [r["id"] for r in ad.business_assets({"business_id": b, "asset": asset})[asset]["rows"] if r.get("id")]
+    return list(dict.fromkeys(ids))
 def probe_meta_devtools(ctx: ProbeContext) -> List[Evidence]:
     """debug_token: validity, token type, expiry and granted scopes (names only)."""
     out: List[Evidence] = []
@@ -59,6 +70,10 @@ def probe_meta_devtools(ctx: ProbeContext) -> List[Evidence]:
     detail = _run(ctx, "meta-devtools", "permissions", debug, out)
     if detail:
         out.append(_ev(ctx, "meta-devtools", "authenticated", True, "", detail))
+        ad = _adapter(ctx)
+        _run(ctx, "meta-devtools", "businesses", lambda: _need(ad.businesses({})["rows"], "no Business Portfolio visible"), out)
+        _run(ctx, "meta-devtools", "business_assets", lambda: _need(
+            sum(v["count"] for b in _business_ids(ad) for v in ad.business_assets({"business_id": b}).values()), "no assets listed"), out)
     return out
 
 
@@ -81,9 +96,47 @@ def probe_whatsapp(ctx: ProbeContext) -> List[Evidence]:
         out.append(_ev(ctx, "whatsapp-business", "authenticated", True, "", "%d WABA, numbers %s" % (len(wabas), ",".join(st))))
     _run(ctx, "whatsapp-business", "templates_read",
          lambda: [_graph(ctx, token, proof, w + "/message_templates?limit=1&fields=status") for w in wabas], out)
+    ad = _adapter(ctx)
+    _run(ctx, "whatsapp-business", "flows_read", lambda: [ad.waba_flows({"waba_id": w, "limit": 5}) for w in wabas], out)
+    _run(ctx, "whatsapp-business", "waba_health", lambda: [_need(ad.waba_overview({"waba_id": w})["can_send_message"], "no health status") for w in wabas], out)
+    def calling():
+        rows = [p for w in wabas for p in ad.waba_phone_numbers({"waba_id": w})["rows"]]
+        return _need([p for p in rows if (p.get("calling") or {}).get("status")], "no phone number returned calling settings")
+    _run(ctx, "whatsapp-business", "calling_settings", calling, out)
     return out
 
 
+# ---- Pages, Instagram, catalogs, pixel/CAPI (reads through the Business Portfolio) --------------------
+def _probe_assets(ctx, svc, asset, listed_probe, calls):
+    """List the asset ids, then run each (probe name, fn(adapter, first_id)). Reads only."""
+    out: List[Evidence] = []
+    ad = _adapter(ctx)
+    if not (ctx.secret("wecare/meta-system-user-token") or {}).get("access_token"):
+        return [_ev(ctx, svc, "tested", False, listed_probe, "token missing")]
+    ids = _run(ctx, svc, listed_probe, lambda: _need(_assets(ad, asset), "no %s visible" % asset), out)
+    if not ids:
+        return out
+    out.append(_ev(ctx, svc, "authenticated", True, "", "%d %s listed" % (len(ids), asset)))
+    for name, fn in calls:
+        _run(ctx, svc, name, lambda fn=fn: fn(ad, ids[0]), out)
+    return out
+def probe_facebook_pages(ctx):
+    return _probe_assets(ctx, "facebook-pages", "owned_pages", "pages_listed", (
+        ("page_info", lambda ad, i: ad.page_info({"page_id": i})),
+        ("page_posts", lambda ad, i: ad.page_posts({"page_id": i, "limit": 3}))))
+def probe_instagram(ctx):
+    return _probe_assets(ctx, "instagram", "owned_instagram_accounts", "accounts_listed", (
+        ("account_read", lambda ad, i: ad.instagram_account({"instagram_id": i})),
+        ("media_read", lambda ad, i: ad.instagram_media({"instagram_id": i, "limit": 3})),
+        ("insights_read", lambda ad, i: _need(ad.instagram_insights({"instagram_id": i, "metric": "reach"})["rows"], "no insight returned"))))
+def probe_catalogs(ctx):
+    return _probe_assets(ctx, "meta-catalogs", "owned_product_catalogs", "catalogs_listed", (
+        ("feeds_read", lambda ad, i: ad.catalog_feeds({"catalog_id": i})),
+        ("diagnostics_read", lambda ad, i: ad.catalog_diagnostics({"catalog_id": i}))))
+def probe_pixel_capi(ctx):
+    return _probe_assets(ctx, "meta-pixel-capi", "owned_pixels", "pixels_listed", (
+        ("pixel_stats", lambda ad, i: ad.pixel_stats({"pixel_id": i, "aggregation": "event_source"})),
+        ("pixel_diagnostics", lambda ad, i: _need(ad.pixel_diagnostics({"pixel_id": i})["rows"], "no diagnostics returned"))))
 # ---- messaging, travel --------------------------------------------------------
 def probe_plivo(ctx: ProbeContext) -> List[Evidence]:
     out: List[Evidence] = []
@@ -235,5 +288,6 @@ PROBES = {
     "amadeus": probe_amadeus, "google-search-console": probe_search_console, "google-ga4": probe_ga4,
     "google-bigquery": probe_bigquery, "google-vertex": probe_vertex, "google-merchant": probe_merchant,
     "google-business-profile": probe_business_profile, "google-pagespeed": probe_pagespeed,
-    "amazon-bedrock": probe_bedrock,
+    "amazon-bedrock": probe_bedrock, "facebook-pages": probe_facebook_pages, "instagram": probe_instagram,
+    "meta-catalogs": probe_catalogs, "meta-pixel-capi": probe_pixel_capi,
 }

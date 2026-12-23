@@ -204,11 +204,26 @@ def probe_meta(ctx: ProbeContext) -> List[Evidence]:
 
     if _run(ctx, "meta-ads", "permissions", perms, out):
         out.append(_ev(ctx, "meta-ads", "authenticated", True, "", "system-user token accepted"))
-    _run(ctx, "meta-ads", "ad_accounts", lambda: _need(get("me/adaccounts?limit=1").get("data"), "no ad account visible"), out)
+    accounts = _run(ctx, "meta-ads", "ad_accounts", lambda: _need(get("me/adaccounts?limit=1").get("data"), "no ad account visible"), out)
+    if not accounts:
+        return out
+    import datetime
+    import ph_meta
+    ad = ph_meta.MetaAdsAdapter(lambda: sec, ctx.http)
+    act = accounts[0]["id"]
+    today = datetime.datetime.fromtimestamp(ctx.now, datetime.timezone.utc).date()
+    since, until = str(today - datetime.timedelta(days=29)), str(today)
+    def assets():
+        found = ad.businesses({})
+        rows = _need(found["rows"], "no Business Portfolio visible to the system user")
+        total = sum(v["count"] for r in rows for v in ad.business_assets({"business_id": r["id"]}).values())
+        return _need(total, "Business Portfolio lists no assets")
+    # Reads that may legitimately return zero rows (no campaigns yet) still prove the permission: they pass on HTTP 200.
+    _run(ctx, "meta-ads", "business_assets", assets, out)
+    _run(ctx, "meta-ads", "campaigns_read", lambda: ad.ads_list({"ad_account_id": act, "kind": "campaigns", "limit": 5}), out)
+    _run(ctx, "meta-ads", "insights_read", lambda: ad.insights({"ad_account_id": act, "since": since, "until": until, "level": "account"}), out)
+    _run(ctx, "meta-ads", "ctwa_read", lambda: ad.ctwa_ads({"ad_account_id": act, "since": since, "until": until}), out)
     return out
-
-
-
 def _probe_ai_key(ctx, svc, secret, fields, url, headers):
     """Free GET /v1/models: proves the stored key authenticates and lists models. No tokens are spent."""
     out: List[Evidence] = []
