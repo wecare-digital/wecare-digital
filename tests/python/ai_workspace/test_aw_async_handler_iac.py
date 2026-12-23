@@ -153,7 +153,9 @@ def test_provisioner_gives_the_function_the_long_timeout_and_no_async_retries():
     plan = type("P", (), {"apply": True, "add": lambda self, *a: None})()
     mod.ensure_async_settings(Lam(), plan)
     assert calls == [("update", {"FunctionName": mod.FUNCTION_NAME, "Timeout": 300}),
-                     ("event", {"FunctionName": mod.FUNCTION_NAME, "MaximumRetryAttempts": 0, "MaximumEventAgeInSeconds": 300})]
+                     ("event", {"FunctionName": mod.FUNCTION_NAME, "MaximumRetryAttempts": 0, "MaximumEventAgeInSeconds": 300}),
+                     ("event", {"FunctionName": mod.FUNCTION_NAME, "Qualifier": mod.ALIAS_NAME, "MaximumRetryAttempts": 0,
+                                "MaximumEventAgeInSeconds": 300})]
     calls.clear()
     plan.apply = False
     mod.ensure_async_settings(Lam(), plan)
