@@ -7,6 +7,7 @@ import PublicNotice from '../public/PublicNotice';
 import { restoreSession } from '../../lib/customerAuth';
 import { withBrowserDeadline } from '../../lib/browserDeadline';
 import { searchReference } from '../../lib/searchReference';
+import ProductBuyBox from '../ProductBuyBox';
 import ReferenceId from './ReferenceId';
 import { assistanceSummary } from './assistance';
 import type { Offer } from './types';
@@ -67,7 +68,9 @@ export default function AssistedBooking( { offer, search, reference: rawReferenc
         <p>No ticket is reserved and no payment is taken here.</p>
         { error && <PublicNotice mode="inline" tone="error" message={ error } /> }
         { requestId ? <><div role="status"><ReferenceId label="Booking request ID" value={ requestId } focusRef={ confirmation } /></div>
-          <Button type="button" onClick={ continueWhatsApp }>Continue to WhatsApp</Button></>
+          <Button type="button" onClick={ continueWhatsApp }>Continue to WhatsApp</Button>
+          { /* Existing catalogue checkout for the assistance fee; the server stays the price authority. */ }
+          <ProductBuyBox slug="elsewhere-flight" offerNote="Assistance fee, excluding fares" /></>
           : <Button type="submit" disabled={ busy || !reference || offerIndex < 0 } loading={ busy }>Submit booking request</Button> }
       </form>
       <style jsx>{`

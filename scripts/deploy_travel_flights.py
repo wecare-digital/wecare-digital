@@ -43,7 +43,7 @@ RATE_LIMIT = 10.0
 BURST_LIMIT = 20
 ROUTE_KEYS = ["POST /travel/intent", "GET /travel/places", "GET /travel/flights", "POST /travel/click",
               "GET /travel/nearest-airports", "POST /travel/search", "POST /travel/booking-request",
-              "GET /travel/my-records", "GET /travel/staff-records", "OPTIONS /travel/{proxy+}"]
+              "GET /travel/my-records", "GET /travel/staff-records", "POST /travel/staff-records/status", "OPTIONS /travel/{proxy+}"]
 LANDING_PAGE = "search_results"  # passenger_details | search_results | home_page
 
 DRY_RUN = "--dry-run" in sys.argv
@@ -117,7 +117,7 @@ def role_policy(secret_arn: str, key_arn: str | None) -> dict:
          "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/{FUNCTION_NAME}"},
         {"Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
          "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/{FUNCTION_NAME}:*"},
-        {"Sid": "TravelRecords", "Effect": "Allow", "Action": ["dynamodb:PutItem", "dynamodb:GetItem"],
+        {"Sid": "TravelRecords", "Effect": "Allow", "Action": ["dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:UpdateItem"],
          "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-TravelCommerce"},
         {"Sid": "TravelRecordIndexes", "Effect": "Allow", "Action": "dynamodb:Query",
          "Resource": [f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-TravelCommerce/index/{index}"
