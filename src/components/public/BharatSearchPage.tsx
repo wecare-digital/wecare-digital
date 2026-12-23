@@ -125,3 +125,7 @@ export default function BharatSearchPage({ page }: { page: BharatPage }) {
     `}</style>
   </>;
 }
+
+// DELIBERATE CI FAILURE (release gate test, never merge)
+const releaseGateTestMustFail: number = "not a number";
+void releaseGateTestMustFail;
