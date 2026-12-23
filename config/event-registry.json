@@ -1,0 +1,353 @@
+{
+  "registry": "wecare.business-events",
+  "registryVersion": "1.0.0",
+  "updated": "2026-12-23",
+  "status": "contract",
+  "statusNote": "Design contract. Only the rows marked implemented=true in each event's providers entry reflect code that exists today. Nothing here changes runtime behaviour.",
+  "docs": "docs/platform-hub/EVENT-REGISTRY.md",
+  "principles": [
+    "purchase is a captured Razorpay payment only. A created order, a redirect to the success page or a checkout click is never a purchase.",
+    "A refund is a separate event that references the original payment; it never edits or deletes the original purchase.",
+    "Every event carries a dedup key. Browser and server copies of one event share the same key.",
+    "No raw PII leaves the platform. Ad providers receive SHA-256 hashes of normalised identifiers only, and only with consent. GA4 receives no PII.",
+    "An event is mapped to a provider only where that provider documents a matching schema. An empty mapping is deliberate."
+  ],
+  "envelope": {
+    "eventId": { "type": "string", "required": true, "description": "Unique id of this event occurrence (ULID or UUID). Stable across retries." },
+    "eventName": { "type": "string", "required": true, "description": "One of the keys under events." },
+    "eventVersion": { "type": "integer", "required": true, "description": "Version of that event's contract (events.<name>.version)." },
+    "registryVersion": { "type": "string", "required": true, "description": "Semver of this registry when the event was produced." },
+    "source": { "type": "enum", "required": true, "enum": ["browser", "server", "webhook", "workspace", "whatsapp", "batch"] },
+    "occurredAt": { "type": "string", "required": true, "description": "ISO 8601 UTC time the business fact happened (payment capture time for payments), not the send time." },
+    "tenant": { "type": "string", "required": true, "description": "Tenant or business account id. 'wecare' for the public site." },
+    "consent": {
+      "type": "object",
+      "required": true,
+      "fields": {
+        "analytics": { "enum": ["granted", "denied", "unknown"] },
+        "adStorage": { "enum": ["granted", "denied", "unknown"] },
+        "adUserData": { "enum": ["granted", "denied", "unknown"] },
+        "adPersonalization": { "enum": ["granted", "denied", "unknown"] },
+        "whatsappOptIn": { "enum": ["opted_in", "opted_out", "unknown"] }
+      },
+      "description": "Consent state captured when the event happened. 'unknown' is treated as denied for ad providers."
+    },
+    "currency": { "type": "string", "required": "when value present", "pattern": "^[A-Z]{3}$" },
+    "value": { "type": "integer", "required": "per event", "unit": "minor units (paise for INR)", "description": "Integer minor units internally. Converted per provider: GA4/Meta/Google Ads take a decimal major-unit value derived from paise, OpenAI takes integer minor units." },
+    "orderId": { "type": "string", "required": "per event" },
+    "paymentId": { "type": "string", "required": "per event", "description": "Razorpay payment id (pay_...). Present on payment_captured, purchase, refund." },
+    "refundId": { "type": "string", "required": "refund only", "description": "Razorpay refund id (rfnd_...)." },
+    "attribution": {
+      "type": "object",
+      "required": false,
+      "fields": ["gclid", "gbraid", "wbraid", "msclkid", "fbclid", "fbp", "fbc", "ctwa_clid", "oppref", "obref", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "ga_client_id", "ga_session_id"],
+      "description": "Click and browser identifiers captured at first touch and stored with the lead or order. Passed only to the provider each belongs to, and only under that provider's consent rule."
+    },
+    "dedupKey": { "type": "string", "required": true, "description": "Deterministic key from events.<name>.dedupKey. Reused as event_id/transaction_id/id at every provider." },
+    "processing": {
+      "type": "object",
+      "required": true,
+      "fields": {
+        "status": { "enum": ["pending", "sent", "partially_sent", "failed_retryable", "failed_permanent", "suppressed_no_consent", "not_mapped"] },
+        "attempts": { "type": "integer" },
+        "lastAttemptAt": { "type": "string" },
+        "nextAttemptAt": { "type": "string" },
+        "providerResults": { "type": "object", "description": "Per provider: status, http status class, provider event id. Never the request body or secrets." }
+      }
+    }
+  },
+  "forbiddenFields": ["email", "phone", "name", "address", "pan", "aadhaar", "card", "upi_vpa", "document_number", "free_text_message", "ip_address_to_ga4"],
+  "retryPolicy": {
+    "default": { "maxAttempts": 6, "backoff": "exponential", "baseSeconds": 30, "maxSeconds": 3600, "jitter": true, "retryOn": ["network_error", "http_429", "http_5xx"], "doNotRetryOn": ["http_400", "http_401", "http_403", "validation_error"] },
+    "paymentPath": { "note": "Tracking must never block or fail a payment, webhook or invoice. Send best-effort after the payment state is committed, then retry from the queue.", "blocking": false },
+    "providerWindows": {
+      "openai_ads": { "maxEventAgeDays": 7, "note": "Conversions API rejects timestamp_ms older than 7 days or more than 10 minutes in the future. Give up as failed_permanent before 7 days." },
+      "meta_capi": { "maxEventAgeDays": 7, "note": "Meta accepts events up to 7 days old for web events. Confirm in Events Manager before relying on longer." },
+      "ga4_measurement_protocol": { "maxEventAgeHours": 72, "note": "Measurement Protocol timestamp_micros accepts up to 72 hours back." },
+      "google_ads": { "note": "Offline and adjustment uploads have their own windows; check at implementation time." },
+      "microsoft_uet": { "note": "Offline conversion import has a 90 day window from the click; check at implementation time." }
+    },
+    "idempotency": "Retries reuse eventId and dedupKey unchanged. A retry must never mint a new key."
+  },
+  "providers": {
+    "ga4": {
+      "label": "Google Analytics 4",
+      "measurementId": "G-6GW8JXKKT7",
+      "delivery": ["gtm_web", "measurement_protocol"],
+      "dedup": "transaction_id on purchase and refund; GA4 deduplicates purchase by transaction_id per property.",
+      "piiRule": "No PII, no email, no phone, no names in any parameter or user_id. user_id, if ever set, is an opaque internal id and requires its own owner decision.",
+      "consentRule": "analytics_storage must be granted for browser events. Server events send only when analytics consent was captured as granted.",
+      "installedToday": "GTM tags for GA4 (tags 29, 30) are paused in published container version 14, so GA4 receives no events today."
+    },
+    "google_ads": {
+      "label": "Google Ads",
+      "accountTag": "AW-18396505964",
+      "delivery": ["gtm_web", "enhanced_conversions", "offline_import"],
+      "dedup": "transaction_id on purchase conversions.",
+      "consentRule": "ad_storage and ad_user_data must be granted. Enhanced conversions send hashed data only with ad_user_data granted.",
+      "installedToday": "The container's Google tag (AW-18396505964) is active. No conversion action tags are present in version 14."
+    },
+    "meta_capi": {
+      "label": "Meta Pixel and Conversions API",
+      "pixelId": "3411484995761247",
+      "datasetId": "4554612361454941",
+      "delivery": ["browser_pixel", "capi_server", "capi_business_messaging"],
+      "dedup": "event_name + event_id, identical on pixel and server copy, within 48 hours.",
+      "consentRule": "Browser pixel and CAPI both require ad consent. Click-to-WhatsApp events use action_source business_messaging with ctwa_clid.",
+      "installedToday": "Browser pixel in src/pages/_document.tsx. Server Purchase for Click-to-WhatsApp orders from the Razorpay webhook."
+    },
+    "openai_ads": {
+      "label": "OpenAI Ads Measurement Pixel and Conversions API",
+      "pixelIds": ["SeJnm9pfoyex1LyNkDzsbM", "RQbAvk8osPsNoQvWJBtJWE"],
+      "primaryPixelId": "SeJnm9pfoyex1LyNkDzsbM",
+      "delivery": ["browser_pixel", "capi_server"],
+      "dedup": "Pixel ID + event name + event id. Browser event_id equals CAPI id. Server sends to one pixel only, so use measureSingle in the browser for events that must dedupe against it.",
+      "consentRule": "Browser: call oaiq('consent', false) before init until consent is granted. Server: send only with ad consent. Owner decision of 2026-12-17 runs the browser pixel without a consent gate; see CONSENT-GOVERNANCE.md.",
+      "installedToday": "Loader and SeJnm9 init in src/pages/_document.tsx. GTM tag 36 inits RQbAvk8 and sends page_viewed. Server CAPI purchase from the Razorpay webhook is built; its secret is not provisioned.",
+      "docs": ["https://developers.openai.com/ads/measurement-pixel", "https://developers.openai.com/ads/multiple-pixels", "https://developers.openai.com/ads/supported-events", "https://developers.openai.com/ads/conversions-api"]
+    },
+    "microsoft_uet": {
+      "label": "Microsoft Advertising UET",
+      "delivery": ["uet_tag", "offline_import"],
+      "dedup": "Offline import keyed by msclkid and conversion time; the UET tag has no purchase-id dedup, so fire it once per payment_captured only.",
+      "consentRule": "Requires ad_storage granted; UET consent mode must be set before the tag loads.",
+      "installedToday": "Not installed. No UET tag in the site or in GTM version 14. Mappings below are a plan."
+    }
+  },
+  "events": {
+    "page_view": {
+      "version": 1,
+      "description": "A visitor views an indexable public page.",
+      "sources": ["browser"],
+      "required": ["eventId", "source", "occurredAt", "tenant", "consent", "pageUrl"],
+      "optional": ["attribution", "pageTitle", "referrer"],
+      "dedupKey": "page_view:{pageViewId}",
+      "providers": {
+        "ga4": { "event": "page_view", "implemented": false, "note": "GA4 tags are paused in GTM v14." },
+        "google_ads": null,
+        "meta_capi": { "event": "PageView", "dest": "browser_pixel", "implemented": true },
+        "openai_ads": { "event": "page_viewed", "dest": "browser_pixel", "data": { "type": "contents" }, "implemented": true, "note": "Sent by GTM tag 36." },
+        "microsoft_uet": { "event": "pageLoad", "implemented": false, "note": "UET sends page loads automatically once installed." }
+      },
+      "serverRetry": false
+    },
+    "view_item": {
+      "version": 1,
+      "description": "A visitor views a catalogue item (shop or visa product page).",
+      "sources": ["browser"],
+      "required": ["eventId", "source", "occurredAt", "tenant", "consent", "itemId"],
+      "optional": ["itemName", "currency", "value", "attribution"],
+      "dedupKey": "view_item:{pageViewId}:{itemId}",
+      "providers": {
+        "ga4": { "event": "view_item", "implemented": false },
+        "google_ads": null,
+        "meta_capi": { "event": "ViewContent", "dest": "browser_pixel", "implemented": true },
+        "openai_ads": { "event": "contents_viewed", "dest": "browser_pixel", "data": { "type": "contents" }, "implemented": true },
+        "microsoft_uet": null
+      },
+      "serverRetry": false
+    },
+    "search": {
+      "version": 1,
+      "description": "A visitor runs a site search. The query text is not sent to ad providers.",
+      "sources": ["browser"],
+      "required": ["eventId", "source", "occurredAt", "tenant", "consent"],
+      "optional": ["searchTerm"],
+      "dedupKey": "search:{pageViewId}:{sequence}",
+      "providers": {
+        "ga4": { "event": "search", "params": ["search_term"], "implemented": false, "note": "search_term only if the term contains no PII; truncate and drop terms that look like emails or phone numbers." },
+        "google_ads": null,
+        "meta_capi": null,
+        "openai_ads": null,
+        "microsoft_uet": null
+      },
+      "serverRetry": false
+    },
+    "generate_lead": {
+      "version": 1,
+      "description": "A visitor submits a request or contact form. Not yet a qualified lead.",
+      "sources": ["browser", "server"],
+      "required": ["eventId", "source", "occurredAt", "tenant", "consent", "leadId"],
+      "optional": ["attribution", "currency", "value", "formId"],
+      "dedupKey": "generate_lead:{leadId}",
+      "providers": {
+        "ga4": { "event": "generate_lead", "implemented": false },
+        "google_ads": { "event": "conversion action: Submit lead form", "implemented": false },
+        "meta_capi": { "event": "Lead", "dest": "browser_pixel+capi_server", "implemented": false },
+        "openai_ads": { "event": "lead_created", "dest": "browser_pixel+capi_server", "data": { "type": "customer_action" }, "implemented": false },
+        "microsoft_uet": { "event": "custom goal: lead", "implemented": false }
+      },
+      "serverRetry": true
+    },
+    "contact_whatsapp": {
+      "version": 1,
+      "description": "A visitor opens WhatsApp from the site, or an inbound WhatsApp conversation starts. WhatsApp opt-in is a separate consent field.",
+      "sources": ["browser", "whatsapp"],
+      "required": ["eventId", "source", "occurredAt", "tenant", "consent"],
+      "optional": ["attribution", "entryPoint"],
+      "dedupKey": "contact_whatsapp:{conversationId|pageViewId:sequence}",
+      "providers": {
+        "ga4": { "event": "contact_whatsapp", "custom": true, "implemented": false, "note": "Custom event; GA4 has no standard WhatsApp event." },
+        "google_ads": null,
+        "meta_capi": { "event": "Contact", "dest": "browser_pixel", "implemented": false, "note": "Click-to-WhatsApp ad conversations use business-messaging CAPI with ctwa_clid instead." },
+        "openai_ads": null,
+        "microsoft_uet": null
+      },
+      "serverRetry": false
+    },
+    "qualified_lead": {
+      "version": 1,
+      "description": "A person on the team marked a lead as qualified in the workspace. Server-side fact, never a browser event.",
+      "sources": ["workspace"],
+      "required": ["eventId", "source", "occurredAt", "tenant", "consent", "leadId"],
+      "optional": ["attribution", "currency", "value"],
+      "dedupKey": "qualified_lead:{leadId}",
+      "providers": {
+        "ga4": { "event": "qualify_lead", "implemented": false, "note": "GA4 recommended lead-lifecycle event, sent by Measurement Protocol with the stored client_id." },
+        "google_ads": { "event": "offline conversion import (gclid, gbraid or wbraid)", "implemented": false },
+        "meta_capi": null,
+        "openai_ads": null,
+        "microsoft_uet": { "event": "offline conversion import (msclkid)", "implemented": false }
+      },
+      "serverRetry": true
+    },
+    "add_to_cart": {
+      "version": 1,
+      "description": "A visitor adds an item to the cart.",
+      "sources": ["browser"],
+      "required": ["eventId", "source", "occurredAt", "tenant", "consent", "itemId", "currency", "value"],
+      "optional": ["quantity", "itemName"],
+      "dedupKey": "add_to_cart:{cartId}:{itemId}:{sequence}",
+      "providers": {
+        "ga4": { "event": "add_to_cart", "implemented": false },
+        "google_ads": null,
+        "meta_capi": { "event": "AddToCart", "dest": "browser_pixel", "implemented": true },
+        "openai_ads": { "event": "items_added", "dest": "browser_pixel", "data": { "type": "contents" }, "implemented": true },
+        "microsoft_uet": null
+      },
+      "serverRetry": false
+    },
+    "begin_checkout": {
+      "version": 1,
+      "description": "A visitor reaches the checkout page with a non-empty order.",
+      "sources": ["browser"],
+      "required": ["eventId", "source", "occurredAt", "tenant", "consent", "currency", "value"],
+      "optional": ["orderId", "itemIds"],
+      "dedupKey": "begin_checkout:{checkoutSessionId}",
+      "providers": {
+        "ga4": { "event": "begin_checkout", "implemented": false },
+        "google_ads": null,
+        "meta_capi": { "event": "InitiateCheckout", "dest": "browser_pixel", "implemented": false },
+        "openai_ads": { "event": "checkout_started", "dest": "browser_pixel", "data": { "type": "contents" }, "implemented": false },
+        "microsoft_uet": null
+      },
+      "serverRetry": false
+    },
+    "payment_captured": {
+      "version": 1,
+      "description": "Razorpay reported the payment as captured and the webhook signature was verified. Internal ledger fact; the source of truth for purchase.",
+      "sources": ["webhook"],
+      "required": ["eventId", "source", "occurredAt", "tenant", "consent", "orderId", "paymentId", "currency", "value"],
+      "optional": ["attribution", "paymentMethodClass"],
+      "dedupKey": "payment_captured:{paymentId}",
+      "providers": {
+        "ga4": null,
+        "google_ads": null,
+        "meta_capi": null,
+        "openai_ads": null,
+        "microsoft_uet": null
+      },
+      "internalOnly": true,
+      "serverRetry": true,
+      "note": "Not sent to ad providers directly. It triggers exactly one purchase event."
+    },
+    "purchase": {
+      "version": 1,
+      "description": "Marketing projection of one payment_captured. Exactly one purchase per captured payment id. Created orders, authorised-only or failed payments never produce it.",
+      "sources": ["webhook", "browser"],
+      "required": ["eventId", "source", "occurredAt", "tenant", "consent", "orderId", "paymentId", "currency", "value"],
+      "optional": ["attribution", "items", "invoiceId"],
+      "dedupKey": "purchase:{paymentAttemptId}",
+      "dedupNote": "The live pixel and the OpenAI server sender already use purchase:<paymentAttemptId>. Keep that value as the key; paymentId is stored beside it for reconciliation.",
+      "providers": {
+        "ga4": { "event": "purchase", "params": ["transaction_id", "value", "currency", "items"], "implemented": false },
+        "google_ads": { "event": "conversion action: Purchase", "transactionId": "orderId or paymentId", "implemented": false },
+        "meta_capi": { "event": "Purchase", "dest": "browser_pixel+capi_server", "implemented": true, "note": "Server copy exists for Click-to-WhatsApp orders only." },
+        "openai_ads": { "event": "order_created", "dest": "browser_pixel+capi_server", "data": { "type": "contents" }, "implemented": true, "note": "Browser fires on the checkout success state; server sender is built, its API key secret is not yet provisioned." },
+        "microsoft_uet": { "event": "purchase goal with revenue_value and currency", "implemented": false }
+      },
+      "serverRetry": true
+    },
+    "refund": {
+      "version": 1,
+      "description": "Razorpay reported a processed refund for a captured payment. Reconciles against the original purchase.",
+      "sources": ["webhook"],
+      "required": ["eventId", "source", "occurredAt", "tenant", "consent", "orderId", "paymentId", "refundId", "currency", "value"],
+      "optional": ["reason", "partial"],
+      "dedupKey": "refund:{refundId}",
+      "reconciliation": "value is the refunded amount. Sum of refunds for a paymentId must not exceed the captured amount. A full refund marks the purchase 'refunded' in the ledger; the original purchase event is never deleted.",
+      "providers": {
+        "ga4": { "event": "refund", "params": ["transaction_id", "value", "currency"], "implemented": false },
+        "google_ads": { "event": "conversion adjustment: retraction or restatement", "implemented": false, "note": "Needs the original transaction_id and adjustment time." },
+        "meta_capi": null,
+        "openai_ads": null,
+        "microsoft_uet": null
+      },
+      "serverRetry": true,
+      "note": "Meta, OpenAI and Microsoft document no refund event for their pixel or conversion APIs, so none is mapped. Report refunds in the ledger."
+    },
+    "subscription_started": {
+      "version": 1,
+      "description": "A paid subscription's first payment was captured.",
+      "sources": ["webhook"],
+      "required": ["eventId", "source", "occurredAt", "tenant", "consent", "orderId", "paymentId", "subscriptionId", "planId", "currency", "value"],
+      "optional": ["attribution"],
+      "dedupKey": "subscription_started:{subscriptionId}",
+      "providers": {
+        "ga4": null,
+        "google_ads": null,
+        "meta_capi": { "event": "Subscribe", "dest": "capi_server", "implemented": false },
+        "openai_ads": { "event": "subscription_created", "dest": "capi_server", "data": { "type": "plan_enrollment" }, "implemented": false },
+        "microsoft_uet": null
+      },
+      "serverRetry": true,
+      "note": "The first payment still produces its own purchase. Subscription renewals are not purchases for ad optimisation."
+    },
+    "subscription_renewed": {
+      "version": 1,
+      "description": "A recurring payment on an existing subscription was captured.",
+      "sources": ["webhook"],
+      "required": ["eventId", "source", "occurredAt", "tenant", "consent", "orderId", "paymentId", "subscriptionId", "currency", "value"],
+      "optional": ["cycle"],
+      "dedupKey": "subscription_renewed:{paymentId}",
+      "providers": {
+        "ga4": null,
+        "google_ads": null,
+        "meta_capi": null,
+        "openai_ads": null,
+        "microsoft_uet": null
+      },
+      "internalOnly": true,
+      "serverRetry": true,
+      "note": "Revenue reporting only. Not sent to ad platforms: a renewal is not a new acquisition and no provider schema maps it."
+    },
+    "service_completed": {
+      "version": 1,
+      "description": "A fulfilled service request, marked complete by the team in the workspace.",
+      "sources": ["workspace"],
+      "required": ["eventId", "source", "occurredAt", "tenant", "consent", "orderId"],
+      "optional": ["serviceCode", "paymentId"],
+      "dedupKey": "service_completed:{orderId}",
+      "providers": {
+        "ga4": null,
+        "google_ads": null,
+        "meta_capi": null,
+        "openai_ads": null,
+        "microsoft_uet": null
+      },
+      "internalOnly": true,
+      "serverRetry": true,
+      "note": "Internal fulfilment metric. No ad provider documents a matching event."
+    }
+  }
+}

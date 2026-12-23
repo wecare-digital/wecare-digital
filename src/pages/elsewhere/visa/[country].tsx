@@ -13,6 +13,7 @@ import ProductBuyBox from '../../../components/ProductBuyBox';
 import products from '../../../content/visaProducts.json';
 import officialSources from '../../../content/visaOfficialSources.json';
 import styles from '../visa.module.css';
+import { visaGuideSchema } from '../../../lib/schema';
 
 function questionTone(index:number) {
   const {fill,accent}=PUBLIC_SHELF_CARD_PALETTE[index % PUBLIC_SHELF_CARD_PALETTE.length];
@@ -49,17 +50,7 @@ function Guide({product:p,tone,official}:Props) {
   return <main data-visa-hero="" className={styles.page}>
     <div className={`${styles.flow} ${styles.country}`}>
     <Head><meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" /></Head>
-    <PageMeta title={p.title} description={description} path={p.path} jsonLd={[{
-      '@context':'https://schema.org','@type':'Service',name,description,
-      url:'https://wecare.digital'+p.path,identifier:p.sku,provider:{'@type':'Organization',name:'WECARE.DIGITAL'},
-    },{
-      '@context':'https://schema.org','@type':'BreadcrumbList',
-      itemListElement:[
-        {'@type':'ListItem',position:1,name:'Home',item:'https://wecare.digital/'},
-        {'@type':'ListItem',position:2,name:'Visa',item:'https://wecare.digital/elsewhere/visa/'},
-        {'@type':'ListItem',position:3,name:p.name,item:'https://wecare.digital'+p.path},
-      ],
-    }]} />
+    <PageMeta title={p.title} description={description} path={p.path} jsonLd={visaGuideSchema({path:p.path,name,description,sku:p.sku,country:p.name})} />
 
     <Breadcrumbs backLabel="All destinations" items={[
       {label:'Home',href:'/'},{label:'Visa',href:'/elsewhere/visa/'},{label:p.name}
