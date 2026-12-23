@@ -27,6 +27,17 @@ SECRET_TTL = 300
 class SecretCache:
     def __init__(self, client=None):
         self._client, self._cache = client, {}
+    def get_text(self, name: str) -> str:
+        """A secret stored as a bare string (not JSON), e.g. the Amadeus key. Empty when absent. Never logged."""
+        if self._client is None:
+            import boto3
+            self._client = boto3.client("secretsmanager")
+        try:
+            return (self._client.get_secret_value(SecretId=name).get("SecretString") or "").strip()
+        except Exception as e:  # noqa: BLE001
+            if type(e).__name__ == "ResourceNotFoundException":
+                return ""
+            raise HubError("secret %s unavailable" % name)
 
     def get(self, name: str) -> Optional[Dict[str, Any]]:
         hit = self._cache.get(name)
@@ -111,6 +122,8 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
             gw.register(t)
         for t in ph_razorpay.RazorpayAdapter(lambda: secrets.get("wecare/razorpay/api") or {}, http).tools():
             gw.register(t)
+        import ph_business  # Sinch, Plivo, Amadeus, eCourts, SEO tools, GitHub, GitLab
+        ph_business.mount(gw, secrets, http, env, writes_on)
     return gw
 
 
