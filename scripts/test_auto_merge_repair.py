@@ -27,7 +27,7 @@ class DecideTest(unittest.TestCase):
     def test_protected_paths_escalate(self):
         for f in ["amplify/functions/ecommerce/checkout/handler.py", "src/lib/paymentState.ts",
                   ".github/workflows/ci.yml", "package-lock.json", "scripts/check_ci_minimal.cjs",
-                  "src/lib/razorpayWebhook.ts", "src/pages/checkout/status.tsx", "amplify.yml"]:
+                  "src/lib/razorpayWebhook.ts", "src/pages/checkout/status.tsx", "amplify.jsonc", "scripts/gen3_build.sh"]:
             self.assertEqual(r.decide(1, [f], [])["action"], "escalate", f)
 
     def test_attempt_budget_is_per_fingerprint(self):
@@ -214,7 +214,7 @@ class GuardSelfProtectTest(unittest.TestCase):
         self.assertIsNotNone(m)
         policy = re.compile(m.group(1))
         for f in (".github/workflows/ci.yml", "amplify/infra/release-automation.json",
-                  "amplify/infra/release-automation-trigger.py", "amplify.yml", "buildspec.yml",
+                  "amplify/infra/release-automation-trigger.py", "amplify.jsonc", "scripts/gen3_build.sh", "buildspec.yml",
                   "amplify/infra/buildspec-release.yml", "scripts/auto_release.py",
                   "scripts/require_release_ci.py", "scripts/checkout_release_check.py",
                   "scripts/deploy_all_lambdas.py", "scripts/post_deploy_health.py",

@@ -5,7 +5,8 @@
 1. Require the **Verify (typecheck, lint, test)** GitHub Actions check for PRs to
    `wecare.digital`; restrict bypasses and direct production branch writes.
    This is a repository ruleset setting. The workflow file alone does not set it.
-2. The production Amplify build now checks the exact `AWS_COMMIT_ID` for a
+2. The release CodeBuild (`scripts/auto_release.py` -> `scripts/deploy_all_lambdas.py`
+   -> `require_release_ci.wait_for_release`) checks the exact release commit for a
    successful `push` run of `.github/workflows/ci.yml` on `wecare.digital`.
    A green pull-request or third-party check is not accepted instead. The check
    waits for the final CI job up to five minutes and blocks if it cannot obtain
@@ -17,7 +18,7 @@
    `NEXT_PUBLIC_*` variable or place the token in the repository.
    The CodeBuild release project reads it from Secrets Manager secret
    `wecare/github/actions-read`; setup is in `docs/runbooks/ONCALL-RELEASE-RUNBOOK.md` section 8.
-3. Both GitHub and Amplify run `python scripts/check_release_contracts.py`.
+3. Both GitHub and the Gen 3 build (`scripts/gen3_build.sh`) run `python scripts/check_release_contracts.py`.
    Amplify still owns the static-export, credential and other environment-specific
    checks. Verify blocks new lint warnings above the committed per-rule,
    per-file budget. After first adoption, PR CI also checks that the PR does not
