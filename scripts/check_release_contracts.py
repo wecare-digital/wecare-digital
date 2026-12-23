@@ -80,6 +80,7 @@ CHECKS = (
     "check_travel_share_ui.mjs",
     "check_flight_alerts.mjs",
     "check_flight_resume.mjs",
+    "check_activities_foundation.mjs",
     "check_travel_records_ui.mjs",
     "check_flight_reference.mjs",
     "check_flight_fallbacks.mjs",

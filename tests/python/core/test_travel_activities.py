@@ -12,9 +12,21 @@ import pytest
 HANDLER = pathlib.Path(__file__).resolve().parents[3] / "amplify/functions/core/travel-activities/handler.py"
 
 
+OWNER = "11111111-2222-4333-8444-555555555555"
+STRANGER = "99999999-2222-4333-8444-555555555555"
+class FakeLedger:
+    def __init__(self):
+        self.items = {}
+    def put_item(self, Item, ConditionExpression):
+        from botocore.exceptions import ClientError
+        if Item["referenceId"] in self.items:
+            raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "PutItem")
+        self.items[Item["referenceId"]] = Item
+    def get_item(self, Key, ConsistentRead):
+        return {"Item": self.items.get(Key["referenceId"])}
 @pytest.fixture
 def mod(monkeypatch):
-    fake_boto3 = types.SimpleNamespace(client=lambda *a, **k: mock.MagicMock())
+    fake_boto3 = types.SimpleNamespace(client=lambda *a, **k: mock.MagicMock(), resource=lambda *a, **k: mock.MagicMock())
     monkeypatch.setitem(sys.modules, "boto3", fake_boto3)
     monkeypatch.setenv("TRAVEL_DAILY_CAP_ENFORCE", "true")
     monkeypatch.setenv("TRAVEL_DAILY_IP_CAP", "3")
@@ -39,6 +51,12 @@ def mod(monkeypatch):
         return m.reply
 
     m._ddb_client = FakeDDB()
+    monkeypatch.syspath_prepend(str(HANDLER.parents[3] / "shared"))
+    m._real_customer = m._customer
+    m._customer = lambda event: types.SimpleNamespace(customer_id=OWNER)  # signed-in by default
+    from lambda_utils.ecommerce import travel_records
+    m.ledger = FakeLedger()
+    m._records_table = lambda: (travel_records, m.ledger)
     m._upstream = fake_upstream
     m._cache.clear()
     return m
@@ -296,3 +314,79 @@ def test_logs_have_no_query_values_or_ips(mod, caplog):
         mod.handler(ev("/travel/activities", query={"cityName": "SecretTown"}, ip="203.0.113.9"), types.SimpleNamespace(aws_request_id="rid"))
     text = " ".join(r.getMessage() for r in caplog.records)
     assert '"route": "activities"' in text and "SecretTown" not in text and "203.0.113.9" not in text
+
+# ---- customer-owned search and request -------------------------------------------------------
+PRODUCTS = [{"productId": 11, "title": "Old city walk", "minPrice": 1200.5, "priceCurrency": "INR",
+             "description": "<p>private</p>", "bookingUrl": "https://example.com/book"},
+            {"productId": 12, "title": "Spice tour", "minPrice": 900, "priceCurrency": "INR"}]
+def post(path, body, **kw):
+    return ev(path, "POST", body=body, **kw)
+def test_search_and_request_routes_need_a_verified_customer(mod):
+    mod._customer = mod._real_customer  # no bearer token on the event
+    for route in ("search", "request", "recommend"):
+        reply = mod.handler(post("/travel/activities/" + route, {"mode": "top", "cityName": "Jaipur"}), None)
+        assert reply["statusCode"] == 401 and json.loads(reply["body"]) == {"error": "VERIFICATION_REQUIRED"}
+    assert mod.handler(ev("/travel/activities", query={"cityName": "Jaipur"}), None)["statusCode"] == 401
+    assert mod.calls == [] and mod.ledger.items == {}
+    # Public routes stay public: city typeahead and product detail.
+    mod.reply = (200, {"data": []})
+    assert mod.handler(ev("/travel/cities", query={"keyword": "Jaipur"}), None)["statusCode"] == 200
+def test_search_issues_uuid_and_stores_owned_summary_only(mod):
+    mod.reply = (200, PRODUCTS)
+    reply = mod.handler(post("/travel/activities/search", {"mode": "recommend", "cityName": "Jaipur",
+                        "interests": ["food and drink"], "travelerType": "couple", "currency": "inr"}), None)
+    body = json.loads(reply["body"])
+    search_id = body["activitySearchId"]
+    assert reply["statusCode"] == 200 and mod_valid(search_id) and len(body["activities"]) == 2
+    row = mod.ledger.items[search_id]
+    assert row["customerId"] == OWNER and row["kind"] == "activity_search" and row["product"] == "activities"
+    assert row["criteria"] == {"mode": "recommend", "place": "city:jaipur", "currency": "INR",
+                               "interest": "food and drink", "travelerType": "couple"}
+    assert row["offerSummaries"][0] == {"productId": 11, "title": "Old city walk", "displayPrice": "INR 1200.5"}
+    stored = json.dumps(row)
+    for secret in ("private", "example.com", "Bearer", "description"):
+        assert secret not in stored
+def test_search_modes_validate_and_never_store_seed_title(mod):
+    mod.reply = (200, PRODUCTS)
+    top = mod.handler(post("/travel/activities/search", {"mode": "top", "iataCode": "jai", "currency": "INR"}), None)
+    assert top["statusCode"] == 200 and mod.calls[-1][0] == "GET"
+    similar = mod.handler(post("/travel/activities/search", {"mode": "similar", "cityName": "Jaipur",
+                          "title": "Seed secret title", "excludeProductId": 11}), None)
+    stored = mod.ledger.items[json.loads(similar["body"])["activitySearchId"]]
+    assert stored["criteria"]["seedProductId"] == 11 and "secret" not in json.dumps(stored)
+    for bad in ({"mode": "x", "cityName": "Jaipur"}, {"cityName": "Jaipur"}, {"mode": "top", "cityName": "Jaipur", "interests": ["a"]},
+                {"mode": "recommend", "cityName": "Jaipur", "owner": OWNER}, {"mode": "similar", "cityName": "Jaipur"},
+                {"mode": "recommend", "cityName": "Jaipur", "title": "t"}, {"mode": "top"}):
+        assert mod.handler(post("/travel/activities/search", bad), None)["statusCode"] == 400, bad
+    assert len(mod.ledger.items) == 2
+def test_failed_or_empty_search_is_not_recorded_as_results(mod):
+    mod.reply = (200, [])
+    empty = json.loads(mod.handler(post("/travel/activities/search", {"mode": "top", "cityName": "Jaipur"}), None)["body"])
+    assert mod.ledger.items[empty["activitySearchId"]]["status"] == "no_results"
+    mod.reply = (404, {"errors": [{"code": "6025"}]})
+    before = len(mod.ledger.items)
+    assert mod.handler(post("/travel/activities/search", {"mode": "top", "cityName": "Nowhere"}), None)["statusCode"] == 404
+    assert len(mod.ledger.items) == before
+def test_request_is_owner_bound_idempotent_and_allowlisted(mod):
+    mod.reply = (200, PRODUCTS)
+    sid = json.loads(mod.handler(post("/travel/activities/search", {"mode": "top", "cityName": "Jaipur"}), None)["body"])["activitySearchId"]
+    ask = {"activitySearchId": sid, "productId": 11, "preference": "Arrange this activity for me"}
+    first = json.loads(mod.handler(post("/travel/activities/request", ask), None)["body"])
+    again = json.loads(mod.handler(post("/travel/activities/request", ask), None)["body"])
+    assert first == again and first["status"] == "requested" and first["requestId"] != sid
+    row = mod.ledger.items[first["requestId"]]
+    assert row["kind"] == "activity_request" and row["product"] == "activities" and row["customerId"] == OWNER
+    assert row["activitySearchId"] == sid and row["selection"]["productId"] == 11
+    assert not ({"orderId", "paymentStatus", "bookingUrl"} & set(row))
+    for bad in ({**ask, "productId": 99}, {**ask, "preference": "free text"}, {**ask, "productId": "11"},
+                {**ask, "note": "x"}, {"activitySearchId": "nope", "productId": 11, "preference": ask["preference"]}):
+        assert mod.handler(post("/travel/activities/request", bad), None)["statusCode"] == 400, bad
+    mod._customer = lambda event: types.SimpleNamespace(customer_id=STRANGER)
+    assert mod.handler(post("/travel/activities/request", ask), None)["statusCode"] == 404
+    flight = {"referenceId": "aaaaaaaa-2222-4333-8444-555555555555", "customerId": OWNER, "kind": "search", "expiresAt": 2 ** 40}
+    mod.ledger.items[flight["referenceId"]] = flight
+    mod._customer = lambda event: types.SimpleNamespace(customer_id=OWNER)
+    assert mod.handler(post("/travel/activities/request", {**ask, "activitySearchId": flight["referenceId"]}), None)["statusCode"] == 404
+def mod_valid(value):
+    from lambda_utils.ecommerce.reference_ids import valid_uuid
+    return valid_uuid(value)

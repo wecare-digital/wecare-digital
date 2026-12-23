@@ -37,6 +37,8 @@ ROUTE_KEYS = [
     "GET /travel/cities",
     "GET /travel/activities",
     "POST /travel/activities/recommend",
+    "POST /travel/activities/search",
+    "POST /travel/activities/request",
     "GET /travel/activities/{productId}",
 ]
 
@@ -52,6 +54,9 @@ def role_policy(secret_arn: str, key_arn: str | None) -> dict:
          "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/{FUNCTION_NAME}"},
         {"Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
          "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/{FUNCTION_NAME}:*"},
+        # Customer-owned activity searches and requests share the flight ledger table; no new index.
+        {"Sid": "TravelRecords", "Effect": "Allow", "Action": ["dynamodb:PutItem", "dynamodb:GetItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-TravelCommerce"},
         {"Sid": "DailyCapCounters", "Effect": "Allow", "Action": "dynamodb:UpdateItem",
          "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-RateLimitTable"},
     ]
@@ -102,6 +107,9 @@ def package() -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.write(HANDLER, "handler.py")
+        # The shared customer-pool verifier and ledger, as packaged for travel-flights.
+        for name in ("customer_auth.py", "customer_session_config.py", "ecommerce/travel_records.py", "ecommerce/reference_ids.py"):
+            archive.write(f"amplify/functions/shared/lambda_utils/{name}", f"lambda_utils/{name}")
     return buffer.getvalue()
 
 
@@ -215,7 +223,7 @@ def main() -> None:
     time.sleep(8)  # IAM role propagation
     deploy_lambda(package())
     ensure_api_routes(ensure_alias())
-    print("=== done ===\nEndpoints: https://wecare.digital/api/travel/{cities,activities,activities/recommend,activities/{productId}}")
+    print("=== done ===\nEndpoints: https://wecare.digital/api/travel/{cities,activities,activities/{recommend,search,request},activities/{productId}}")
 
 
 if __name__ == "__main__":

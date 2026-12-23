@@ -1,10 +1,13 @@
 import { API_BASE } from '../config/constants';
 import { searchReference } from './searchReference';
 import { withBrowserDeadline } from './browserDeadline';
+export type TravelKind = 'search' | 'booking_request' | 'activity_search' | 'activity_request';
 export type TravelRecord = {
-  referenceId: string; flightSearchId?: string; kind: 'search' | 'booking_request'; channel: 'website' | 'whatsapp';
+  activitySearchId?: string;
+  referenceId: string; flightSearchId?: string; product: 'flight' | 'activities'; kind: TravelKind; channel: 'website' | 'whatsapp';
   createdAt: string; status: string; route: string; dates: string; offerCount?: number; preference?: string;
 };
+const KINDS: TravelKind[] = [ 'search', 'booking_request', 'activity_search', 'activity_request' ];
 const text = ( value: unknown, max: number ) => typeof value === 'string' ? value.slice( 0, max ) : '';
 /** Keeps only fields the Orders section displays. The server already limits rows to the verified owner. */
 export function parseTravelRecords( body: unknown ): TravelRecord[] {
@@ -12,16 +15,21 @@ export function parseTravelRecords( body: unknown ): TravelRecord[] {
   if ( !Array.isArray( rows ) ) return [];
   return rows.slice( 0, 50 ).flatMap( ( row: Record<string, unknown> | null ) => {
     const referenceId = searchReference( row?.referenceId );
-    const kind = row?.kind === 'search' || row?.kind === 'booking_request' ? row.kind : undefined;
+    const kind = KINDS.includes( row?.kind as TravelKind ) ? row!.kind as TravelKind : undefined;
     const created = typeof row?.createdAt === 'string' && Number.isFinite( Date.parse( row.createdAt ) ) ? row.createdAt : '';
     if ( !row || !referenceId || !kind || !created ) return [];
     const itinerary = ( row.itinerary || {} ) as Record<string, unknown>;
+    const criteria = ( row.criteria || {} ) as Record<string, unknown>;
+    const activity = kind === 'activity_search' || kind === 'activity_request';
     return [ {
-      referenceId, kind, createdAt: created, status: text( row.status, 24 ),
+      referenceId, kind, product: activity ? 'activities' as const : 'flight' as const, createdAt: created, status: text( row.status, 24 ),
       channel: row.channel === 'whatsapp' ? 'whatsapp' as const : 'website' as const,
       flightSearchId: searchReference( row.flightSearchId ),
-      route: [ text( itinerary.origins, 40 ), text( itinerary.destinations, 40 ) ].filter( Boolean ).join( ' → ' ),
-      dates: text( itinerary.dates, 80 ).replace( /,/g, ' · ' ),
+      activitySearchId: searchReference( row.activitySearchId ),
+      route: activity ? text( criteria.place, 80 ).replace( /^[a-z]+:/, '' )
+        : [ text( itinerary.origins, 40 ), text( itinerary.destinations, 40 ) ].filter( Boolean ).join( ' → ' ),
+      dates: activity ? [ text( criteria.interest, 40 ), text( criteria.travelerType, 12 ) ].filter( Boolean ).join( ' · ' )
+        : text( itinerary.dates, 80 ).replace( /,/g, ' · ' ),
       offerCount: typeof row.offerCount === 'number' ? row.offerCount : undefined,
       preference: text( row.preference, 60 ) || undefined,
     } ];

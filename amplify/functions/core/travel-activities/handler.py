@@ -3,16 +3,18 @@
 Routes (API Gateway HTTP API, https://wecare.digital/api):
   GET  /travel/cities?keyword=&countryCode=      city-search with include=AIRPORTS
   GET  /travel/activities?cityName=|iataCode=|lat&lon&currency=   top-activities
-  POST /travel/activities/recommend              recommendation/v1/products
+  POST /travel/activities/recommend              recommendation/v1/products (customer sign-in)
+  POST /travel/activities/search                 customer sign-in: search + owned ledger row + search id
+  POST /travel/activities/request                customer sign-in: assistance request on an owned search
   GET  /travel/activities/{productId}            product detail
 
 The Amadeus API key lives in Secrets Manager (wecare/amadeus-travel-builder, a plain
 string) and is read at runtime. It never reaches the browser, a log line or an env var.
 Every route requires an allowlisted Origin (or Sec-Fetch-Site: same-origin). That does not
-authenticate anyone; it stops casual hotlinking of a metered API. API Gateway per-route
+authenticate anyone, so activity search and request also need a verified customer token; it stops casual hotlinking of a metered API. API Gateway per-route
 throttles cap the rate and fail-closed daily counters cap spend.
-Responses are projected to the fields the UI renders. Only handler.py is packaged, so HTTP
-goes through urllib from the standard library.
+Responses are projected to the fields the UI renders. Besides handler.py only the shared customer
+verifier and ledger modules are packaged, so HTTP goes through urllib from the standard library.
 """
 import base64
 import datetime as dt
@@ -94,7 +96,7 @@ def _response(event: Dict[str, Any], status: int, body: Any, cache: str = "no-st
         "headers": {
             "Content-Type": "application/json; charset=utf-8",
             "Access-Control-Allow-Origin": _cors_origin(event),
-            "Access-Control-Allow-Headers": "Content-Type, Accept-Language, X-Wecare-Client",
+            "Access-Control-Allow-Headers": "Content-Type, Accept-Language, X-Wecare-Client, Authorization",
             "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
             "Vary": "Origin, Accept-Language",
             "Cache-Control": cache,
@@ -606,11 +608,11 @@ def _busy(event: Dict[str, Any]) -> Dict[str, Any]:
 
 
 # ---- GET /travel/activities -----------------------------------------------------------
-def _activities(event: Dict[str, Any]) -> Dict[str, Any]:
-    params = _query(event)
+def _activities(event: Dict[str, Any], params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    params = _query(event) if params is None else params
     currency = _currency(params)
     lat, lon = _float(params, "lat", -90, 90), _float(params, "lon", -180, 180)
-    iata, city = params.get("iataCode", ""), params.get("cityName", "")
+    iata, city = str(params.get("iataCode") or ""), str(params.get("cityName") or "")
     radius = _float(params, "radius", 0.1, 100)
     if (lat is None) != (lon is None):
         raise BadRequest("lat and lon go together")
@@ -743,8 +745,8 @@ def build_recommend_body(params: Dict[str, Any]) -> Tuple[Dict[str, Any], str, O
     return {"maxRecommendations": max_results, "recommendationFilters": filters}, currency, drop_id
 
 
-def _recommend(event: Dict[str, Any]) -> Dict[str, Any]:
-    body, currency, drop_id = build_recommend_body(_json_body(event))
+def _recommend(event: Dict[str, Any], params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    body, currency, drop_id = build_recommend_body(_json_body(event) if params is None else params)
     language = _accept_language(event)
     cache_key = "rec:" + json.dumps(body, sort_keys=True) + f":{drop_id}:{language}"
     cached = _cache_get(cache_key)
@@ -784,6 +786,84 @@ def _product(event: Dict[str, Any], product_id: str) -> Dict[str, Any]:
     return _response(event, 200, result, cache="private, max-age=300")
 
 
+# ---- customer-owned search and request ----------------------------------------------------
+SEARCH_KEYS = {"mode", "iataCode", "cityName", "lat", "lon", "radius", "currency",
+               "interests", "travelerType", "title", "excludeProductId"}
+TOP_KEYS = {"mode", "iataCode", "cityName", "lat", "lon", "radius", "currency"}
+def _customer(event: Dict[str, Any]) -> Optional[Any]:
+    """The customer-pool verifier is the authority; the Origin check proves nothing about who calls."""
+    from lambda_utils.customer_auth import authenticate, CustomerNotAuthenticated
+    try:
+        identity = authenticate(event)
+    except CustomerNotAuthenticated:
+        return None
+    return identity if identity.customer_id else None
+def _unauthenticated(event: Dict[str, Any]) -> Dict[str, Any]:
+    return _response(event, 401, {"error": "VERIFICATION_REQUIRED"})
+def _records_table() -> Any:
+    from lambda_utils.ecommerce import travel_records
+    return travel_records, boto3.resource("dynamodb", region_name=REGION).Table(travel_records.TABLE_NAME)
+def _criteria(mode: str, params: Dict[str, Any], upstream: Dict[str, Any]) -> Dict[str, Any]:
+    """The normalized, validated search shape only. The seed title and any free text are dropped."""
+    if mode == "recommend" or mode == "similar":
+        filters = upstream["recommendationFilters"]
+        place = (f"iata:{filters['iataCode']}" if "iataCode" in filters else f"city:{filters['city'].casefold()}" if "city" in filters
+                 else "geo:%.3f,%.3f" % (filters["geoLocation"]["latitude"], filters["geoLocation"]["longitude"]))
+        out: Dict[str, Any] = {"mode": mode, "place": place}
+        if filters.get("currency"):
+            out["currency"] = filters["currency"]
+        if filters.get("interests"):
+            out["interest"] = filters["interests"][0]
+        if filters.get("travelerType"):
+            out["travelerType"] = filters["travelerType"]
+        return out
+    lat = _float(params, "lat", -90, 90)
+    iata, city = str(params.get("iataCode") or ""), _fold(str(params.get("cityName") or ""))
+    place = ("geo:%.3f,%.3f" % (lat, _float(params, "lon", -180, 180)) if lat is not None
+             else f"iata:{iata.upper()}" if iata else f"city:{city.casefold()}")
+    out = {"mode": "top", "place": place}
+    if _currency(params):
+        out["currency"] = _currency(params)
+    return out
+def _search(event: Dict[str, Any], identity: Any) -> Dict[str, Any]:
+    from lambda_utils.ecommerce.reference_ids import new_reference
+    body = _json_body(event)
+    mode = body.get("mode") if body.get("mode") in ("top", "recommend", "similar") else None
+    if mode is None or set(body) - (TOP_KEYS if mode == "top" else SEARCH_KEYS):
+        raise BadRequest("invalid search")
+    params = {k: v for k, v in body.items() if k != "mode"}
+    if mode == "top":
+        reply = _activities(event, params)
+        upstream = {}
+    else:
+        if mode == "similar" and not (params.get("title") and params.get("excludeProductId") not in (None, "")):
+            raise BadRequest("invalid search")
+        if mode == "recommend" and (params.get("title") or params.get("excludeProductId") not in (None, "")):
+            raise BadRequest("invalid search")
+        upstream, _currency_sent, _drop = build_recommend_body(params)
+        reply = _recommend(event, params)
+    if reply["statusCode"] != 200:
+        return reply
+    value = json.loads(reply["body"])
+    criteria = _criteria(mode, params, upstream)
+    if mode == "similar":
+        criteria["seedProductId"] = int(params["excludeProductId"])
+    search_id = new_reference()
+    records, table = _records_table()
+    records.save_activity_search(table, identity.customer_id, search_id, criteria, value["activities"])
+    return _response(event, 200, {**value, "activitySearchId": search_id})
+def _request(event: Dict[str, Any], identity: Any) -> Dict[str, Any]:
+    body = _json_body(event)
+    if set(body) != {"activitySearchId", "productId", "preference"}:
+        raise BadRequest("invalid request")
+    records, table = _records_table()
+    try:
+        row = records.request_activity(table, identity.customer_id, body["activitySearchId"], body["productId"], body["preference"])
+    except PermissionError:
+        return _response(event, 404, {"error": "search_unavailable"})
+    except ValueError:
+        raise BadRequest("invalid request")
+    return _response(event, 200, {"requestId": row["referenceId"], "activitySearchId": row["activitySearchId"], "status": row["status"]})
 # ---- dispatch -----------------------------------------------------------------------------
 def _route(path: str, method: str) -> str:
     path = path.rstrip("/")
@@ -793,6 +873,10 @@ def _route(path: str, method: str) -> str:
         return "activities"
     if method == "POST" and path.endswith("/travel/activities/recommend"):
         return "recommend"
+    if method == "POST" and path.endswith("/travel/activities/search"):
+        return "search"
+    if method == "POST" and path.endswith("/travel/activities/request"):
+        return "request"
     match = re.search(r"/travel/activities/([^/]+)$", path)
     if method == "GET" and match and match.group(1) != "recommend":
         return "product"
@@ -825,10 +909,18 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             response = _response(event, 403, {"error": "Not allowed from this origin"})
         elif route == "cities":
             response = _cities(event)
-        elif route == "activities":
-            response = _activities(event)
-        elif route == "recommend":
-            response = _recommend(event)
+        elif route in ("activities", "recommend", "search", "request"):
+            identity = _customer(event)
+            if identity is None:
+                response = _unauthenticated(event)
+            elif route == "activities":
+                response = _activities(event)
+            elif route == "recommend":
+                response = _recommend(event)
+            elif route == "search":
+                response = _search(event, identity)
+            else:
+                response = _request(event, identity)
         else:
             response = _product(event, urllib.parse.unquote(path.rstrip("/").rsplit("/", 1)[-1]))
     except BadRequest as exc:

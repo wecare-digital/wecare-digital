@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import Button from '../ui/Button';
 import { fetchTravelPage, type TravelRecord } from '../../lib/customerTravelRecords';
-const STATUS: Record<string, string> = { results: 'Results shown', no_results: 'No fares found', requested: 'Request received' };
-/** The signed-in customer's own flight searches and booking requests. Renders nothing when there are none. */
+const STATUS: Record<string, string> = { results: 'Results shown', no_results: 'No results found', requested: 'Request received' };
+const LABEL: Record<TravelRecord['kind'], string> = { search: 'Flight search', booking_request: 'Booking request',
+  activity_search: 'Activity search', activity_request: 'Activity request' };
+/** The signed-in customer's own flight and activity searches and requests. Renders nothing when there are none. */
 export default function CustomerTravelRecords ( { token }: { token: string } ): React.ReactElement | null {
   const [ loaded, setLoaded ] = useState<{ token: string; rows: TravelRecord[]; next?: string }>();
   const [ busy, setBusy ] = useState( false );
@@ -28,15 +30,16 @@ export default function CustomerTravelRecords ( { token }: { token: string } ): 
   const next = loaded?.token === token ? loaded.next : undefined;
   if ( rows.length === 0 ) return null;
   return <details className="ord-trips">
-    <summary>Flight searches and booking requests</summary>
+    <summary>Travel searches and requests</summary>
     <ul>
       { rows.map( row => <li key={ row.referenceId }>
         <div className="ord-trip-head">
           <strong className="ord-trip-id" data-wc-no-translate>{ row.referenceId }</strong>
-          <span>{ row.kind === 'booking_request' ? 'Booking request' : 'Flight search' } · { STATUS[ row.status ] || 'Status unavailable' }</span>
+          <span>{ LABEL[ row.kind ] } · { STATUS[ row.status ] || 'Status unavailable' }</span>
         </div>
         { row.route && <div>{ row.route }{ row.dates ? ' · ' + row.dates : '' }</div> }
         { row.kind === 'booking_request' && row.flightSearchId && <div>Flight search ID: <span className="ord-trip-id" data-wc-no-translate>{ row.flightSearchId }</span></div> }
+        { row.kind === 'activity_request' && row.activitySearchId && <div>Activity search ID: <span className="ord-trip-id" data-wc-no-translate>{ row.activitySearchId }</span></div> }
         <div>{ row.channel === 'whatsapp' ? 'WhatsApp' : 'Website' } · <time dateTime={ row.createdAt }>{ new Date( row.createdAt ).toLocaleString( [], { dateStyle: 'medium', timeStyle: 'short' } ) }</time></div>
       </li> ) }
     </ul>
