@@ -1,6 +1,12 @@
 # wecare-google-mcp: OAuth discovery outside `/api`
 
-Status: NOT implemented. Static files were deliberately not added. This records why and what is needed.
+Status (24 Dec 2026): implemented in the template, NOT deployed. `OAUTH_DISCOVERY` in `tools/gen3-front-door/generate.py` and `amplify/infra/gen3-front-door.json` (merged in #4033) add the three path-inserted behaviors below. The live stack `wecare-gen3-front-door-prod` still has the previous template, so the probes still return 301 then 404. Deploying needs the owner (see "Owner deploy"). Static files were deliberately not added.
+
+## What MCP clients actually need (spec 2025-11-25, Authorization)
+- Resource metadata (RFC 9728): the client MUST use the `resource_metadata` URL from the `WWW-Authenticate` header of the 401 when present. Only without it does it probe `/.well-known/oauth-protected-resource/<mcp path>` and then the root `/.well-known/oauth-protected-resource`.
+- Live check (24 Dec 2026): an unauthenticated `POST /api/integrations/google/mcp` returns 401 with `WWW-Authenticate: Bearer resource_metadata="https://wecare.digital/api/integrations/google/.well-known/oauth-protected-resource"`, and that URL returns 200 JSON (`resource` `https://wecare.digital/api/integrations/google/mcp`, `authorization_servers` `["https://wecare.digital/api/integrations/google"]`). A spec-conforming client therefore never needs the root URL.
+- Authorization server metadata (RFC 8414): the issuer has a path, so clients try path insertion first, then OIDC path insertion, then OIDC path appending. Only the third works today (200). The path-inserted behaviors make the first two work too, for clients that stop after the first probe.
+- No root `/.well-known/oauth-protected-resource` or `/.well-known/oauth-authorization-server` is added, on purpose. RFC 9728 requires the `resource` value to equal the identifier the client built the URL from, and RFC 8414 requires `issuer` to equal the issuer URL. A root document would have to say `https://wecare.digital`, which this gateway is not, and it would claim the whole site's identity. A client that rejects a mismatch fails either way, and one that accepts it works without root.
 
 ## What clients probe
 
@@ -41,3 +47,25 @@ Preferred (no static files, no drift between two copies of the metadata): in `to
 Then regenerate `amplify/infra/gen3-front-door.json`, run `tools/gen3-front-door/test_generate.py`, and deploy the front door. No new API Gateway routes are required.
 
 Alternative (static): add the three files plus a `JSON_PATHS` entry for each, and exempt them from the slash redirect in the request function. This needs the same front-door deploy and duplicates the metadata, so it needs a test that the files equal the Lambda output.
+## Owner deploy
+The live template differs from the repository only by the new `OauthDiscoveryFunction`, three behaviors, and a `DependsOn` change on `GetStripFunction` (compared with `get-template` on 24 Dec 2026). Use the change-set procedure in `docs/runbooks/gen3-cutover.md` ("Changing the front door"), never a direct update:
+```bash
+aws cloudformation get-template --stack-name wecare-gen3-front-door-prod --query TemplateBody > /tmp/front-door-before.json   # rollback copy
+B=cdk-hnb659fds-assets-775261844268-us-east-1
+aws s3 cp amplify/infra/gen3-front-door.json s3://$B/wecare-gen3-front-door/prod-template.json
+CS=chg-discovery-$(date +%Y%m%d%H%M)
+aws cloudformation create-change-set --stack-name wecare-gen3-front-door-prod --change-set-name $CS \
+  --template-url https://$B.s3.us-east-1.amazonaws.com/wecare-gen3-front-door/prod-template.json --capabilities CAPABILITY_IAM \
+  --parameters ParameterKey=Hostname,UsePreviousValue=true ParameterKey=SiteOriginDomain,UsePreviousValue=true ParameterKey=AttachAlias,UsePreviousValue=true ParameterKey=CreateDnsRecord,UsePreviousValue=true ParameterKey=ViewerOriginRewrite,UsePreviousValue=true ParameterKey=HostedZoneId,UsePreviousValue=true ParameterKey=CertificateArn,UsePreviousValue=true
+aws cloudformation describe-change-set --stack-name wecare-gen3-front-door-prod --change-set-name $CS --query 'Changes[].ResourceChange.[Action,LogicalResourceId,Replacement]'
+# expect: Add OauthDiscoveryFunction, Modify Distribution, Modify GetStripFunction (no Replacement=True)
+aws cloudformation execute-change-set --stack-name wecare-gen3-front-door-prod --change-set-name $CS
+```
+Verify afterwards (each must be 200 `application/json`, not 301):
+```bash
+for p in /.well-known/oauth-authorization-server/api/integrations/google /.well-known/openid-configuration/api/integrations/google /.well-known/oauth-protected-resource/api/integrations/google/mcp; do
+  curl -s -o /dev/null -w "%{http_code} %{content_type} $p\n" https://wecare.digital$p; done
+python3 scripts/google_mcp_acceptance.py   # the path-inserted checks should now pass
+python3 scripts/verify_deployed_headers.py --url https://wecare.digital/
+```
+Rollback: upload `/tmp/front-door-before.json` in place of the repository template and run the same change-set steps.
