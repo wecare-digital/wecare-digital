@@ -1,0 +1,158 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Storage, key and execution role for wecare-google-mcp, the owner-only READ-ONLY
+  Google MCP connector (GA4, Search Console, Google Ads reporting). This is not the
+  retired Workspace MCP. The Lambda function and its API Gateway routes are created
+  by scripts/provision_google_mcp.py, not by this stack.
+Metadata:
+  com.aws.cloudformation.Context:
+    must:
+      - Table encrypted with the dedicated CMK, PITR on, TTL on expiresAt, deletion protection on, retained on stack delete
+      - Role limited to its own log group, its own table, two Secrets Manager name prefixes and the dedicated CMK
+      - CMK Encrypt/Decrypt for the role only with EncryptionContext purpose=google-refresh-token
+Parameters:
+  SecretsKmsKeyArn:
+    Type: String
+    Default: arn:aws:kms:us-east-1:775261844268:key/9b5b8734-9968-4464-90a9-329dad12c1a9
+    Description: CMK that encrypts the wecare/google/* secrets (read via Secrets Manager only).
+Resources:
+  Key:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: wecare-google-mcp. Seals Google refresh tokens and encrypts the wecare-google-mcp table.
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AccountRootAdministration
+            Effect: Allow
+            Principal: {AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'}
+            Action: 'kms:*'
+            Resource: '*'
+          - Sid: RoleSealsRefreshTokensOnly
+            Effect: Allow
+            Principal: {AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'}
+            Action: [kms:Encrypt, kms:Decrypt]
+            Resource: '*'
+            Condition:
+              ArnEquals:
+                aws:PrincipalArn: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/wecare-google-mcp-role'
+              StringEquals:
+                kms:EncryptionContext:purpose: google-refresh-token
+          - Sid: RoleTableEncryptionViaDynamoDb
+            Effect: Allow
+            Principal: {AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'}
+            Action: [kms:Encrypt, kms:Decrypt, kms:GenerateDataKey, kms:ReEncryptFrom, kms:ReEncryptTo, kms:DescribeKey]
+            Resource: '*'
+            Condition:
+              ArnEquals:
+                aws:PrincipalArn: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/wecare-google-mcp-role'
+              StringEquals:
+                kms:ViaService: !Sub 'dynamodb.${AWS::Region}.amazonaws.com'
+  KeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: alias/wecare-google-mcp
+      TargetKeyId: !Ref Key
+  Table:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: wecare-google-mcp
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+      SSESpecification:
+        SSEEnabled: true
+        SSEType: KMS
+        KMSMasterKeyId: !GetAtt Key.Arn
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+      DeletionProtectionEnabled: true
+      Tags:
+        - {Key: Project, Value: WECARE.DIGITAL}
+        - {Key: Purpose, Value: GoogleMcp}
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      LogGroupName: /aws/lambda/wecare-google-mcp
+      RetentionInDays: 30
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: wecare-google-mcp-role
+      Description: Execution role for wecare-google-mcp only.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/AWSXRayDaemonWriteAccess'
+      Policies:
+        - PolicyName: google-mcp-runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: OwnLogs
+                Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wecare-google-mcp'
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wecare-google-mcp:*'
+              - Sid: OwnTable
+                Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem]
+                Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/wecare-google-mcp'
+              - Sid: GoogleSecrets
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/google/mcp-oauth-*'
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/google/ads-*'
+              - Sid: DecryptGoogleSecretsViaSecretsManager
+                Effect: Allow
+                Action: kms:Decrypt
+                Resource: !Ref SecretsKmsKeyArn
+                Condition:
+                  StringEquals:
+                    kms:ViaService: !Sub 'secretsmanager.${AWS::Region}.amazonaws.com'
+              - Sid: SealRefreshTokens
+                Effect: Allow
+                Action: [kms:Encrypt, kms:Decrypt]
+                Resource: !GetAtt Key.Arn
+                Condition:
+                  StringEquals:
+                    kms:EncryptionContext:purpose: google-refresh-token
+              - Sid: TableEncryptionViaDynamoDb
+                Effect: Allow
+                Action: [kms:Encrypt, kms:Decrypt, kms:GenerateDataKey, kms:ReEncryptFrom, kms:ReEncryptTo, kms:DescribeKey]
+                Resource: !GetAtt Key.Arn
+                Condition:
+                  StringEquals:
+                    kms:ViaService: !Sub 'dynamodb.${AWS::Region}.amazonaws.com'
+Outputs:
+  RoleArn:
+    Value: !GetAtt Role.Arn
+  KeyArn:
+    Value: !GetAtt Key.Arn
+  TableName:
+    Value: !Ref Table
+  TableArn:
+    Value: !GetAtt Table.Arn
+  LogGroupName:
+    Value: !Ref LogGroup

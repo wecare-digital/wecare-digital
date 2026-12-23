@@ -262,6 +262,28 @@ def rule_for(fn: str, method: str, path: str, rk: str) -> dict:  # noqa: C901
                     ("auth/email-verification/handler.py", r"otp_throttle\.check_and_consume")],
                    notes="Handler comment says the route is listed in AUTH_SKIP_PATHS; the live value is "
                          "empty and the handler never calls require_auth, so the comment is stale.")
+    if f == "wecare-google-mcp":
+        # Owner-only read-only Google connector with its own OAuth 2.1 server; NOT the
+        # retired Workspace MCP. Gateway auth is NONE by design: the Lambda enforces it.
+        gm = "integrations/google-mcp/"
+        if path.endswith("/mcp"):
+            return res(PUBLIC, ["self-authenticating MCP endpoint: opaque OAuth bearer token (sha256 lookup, "
+                                "1h expiry) mapped to the owner; 401 + WWW-Authenticate resource_metadata otherwise",
+                                "read-only tools only; Origin pinned to chatgpt.com / wecare.digital"],
+                       [(gm + "gm_mcp.py", r"resource_metadata=")])
+        if "/.well-known/" in path:
+            return res(PUBLIC, ["static RFC 8414 / RFC 9728 discovery metadata; no caller data"],
+                       [(gm + "gm_oauth.py", r"code_challenge_methods_supported")])
+        if path.endswith("/oauth/callback"):
+            return res(PUBLIC, ["Google redirect: one-use server state, PKCE, verified Google email must be in "
+                                "OWNER_EMAILS and all required scopes granted, else 403 and nothing stored"],
+                       [(gm + "gm_common.py", r"OWNER_EMAILS")],
+                       replay="one-use state record deleted on first read")
+        return res(PUBLIC, ["own OAuth 2.1 authorization server: client + redirect-URI allowlist, PKCE S256 "
+                            "mandatory, one-use auth codes, rotating refresh tokens with family revocation"],
+                   [(gm + "gm_oauth.py", r"code_challenge_method"),
+                    (gm + "gm_oauth.py", r"hmac\.compare_digest\(_s256\(verifier\)")],
+                   replay="one-use auth codes and pending state")
     if f == "wecare-faq-handler":
         return staff("Viewer", [("core/faq-handler/handler.py", r"_auth = require_auth\(event\)")])
     if f == "wecare-inbound-whatsapp":
@@ -523,6 +545,7 @@ MAIN = {
     "wecare-contacts": H.format("contacts"), "wecare-customer-profile": "auth/customer-profile/handler.py",
     "wecare-customer-registration": "auth/customer-registration/handler.py",
     "wecare-email-verification": "auth/email-verification/handler.py",
+    "wecare-google-mcp": "integrations/google-mcp/handler.py",
     "wecare-marketing-ads": "messaging/marketing-ads/handler.py",
     "wecare-partner-onboarding": "messaging/partner-onboarding/handler.py",
     "wecare-rcs-send": "messaging/rcs-send/handler.py", "wecare-site-language": "core/site-language/handler.py",

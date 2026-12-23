@@ -446,6 +446,12 @@ SPECS: List[Spec] = [
     Spec("wecare-scheduled-messages", "messaging/scheduled-messages"),
     # --- messaging / ads + analytics ---
     Spec("wecare-marketing-ads", "messaging/marketing-ads"),
+    # --- integrations ---
+    # Owner-only READ-ONLY Google MCP connector (GA4, Search Console, Ads reporting).
+    # Not the retired Workspace MCP. Created by the provisioner, then code-deployed here.
+    Spec("wecare-google-mcp", "integrations/google-mcp",
+         extra_files=["gm_aws.py", "gm_common.py", "gm_google.py", "gm_mcp.py", "gm_oauth.py", "gm_tools.py"],
+         provisioned_by="python scripts/provision_google_mcp.py --apply --owner-email <owner>"),
     # --- operations ---
     Spec("wecare-billing", "operations/billing"),
     Spec("wecare-bulk-job-create", "operations/bulk-job-create"),

@@ -218,7 +218,26 @@ if set(PUBLIC_ROUTE_TARGETS) != set(EXPECTED_PUBLIC_ROUTES):
     raise RuntimeError("Every expected-public route needs an explicit handler target")
 
 # Public by protocol on one function only; none remain.
-EXPECTED_PUBLIC_BY_FUNCTION: dict[str, dict[str, str]] = {}
+# wecare-google-mcp is the owner-only READ-ONLY Google connector for a private ChatGPT
+# connector. It is NOT the Workspace MCP retired in PR #2569 and shares nothing with it.
+# It runs its own OAuth 2.1 authorization server, so the gateway cannot hold a Cognito
+# authorizer: the MCP route requires our opaque bearer token (sha256 lookup, 1h expiry) and
+# every authorize/callback/token step is PKCE- and one-use-state-bound. Only the owner
+# Google account in OWNER_EMAILS can complete authorization. Bound to this one function.
+_GOOGLE_MCP_FN = "wecare-google-mcp"
+EXPECTED_PUBLIC_BY_FUNCTION: dict[str, dict[str, str]] = {
+    _GOOGLE_MCP_FN: {
+        "POST /integrations/google/mcp": "MCP JSON-RPC; handler returns 401 with WWW-Authenticate unless a valid unexpired bearer token (stored only as sha256) maps to the owner; read-only tools",
+        "GET /integrations/google/mcp": "answers 405 only; no SSE stream and no data",
+        "GET /integrations/google/.well-known/oauth-protected-resource": "RFC 9728 public metadata; static document, no data",
+        "GET /integrations/google/.well-known/oauth-authorization-server": "RFC 8414 public metadata; static document, no data",
+        "GET /integrations/google/.well-known/openid-configuration": "same public metadata document as the RFC 8414 route",
+        "POST /integrations/google/oauth/register": "RFC 7591 dynamic client registration; only redirect URIs on the ALLOWED_CLIENT_REDIRECTS allowlist, public client with PKCE S256; grants nothing by itself",
+        "GET /integrations/google/oauth/authorize": "starts the OAuth flow; validates client, redirect URI, PKCE S256 and state, then redirects to Google; owner identity is enforced at the callback",
+        "GET /integrations/google/oauth/callback": "Google redirect URI; one-use server state, PKCE, verified Google email must equal OWNER_EMAILS and every required scope must be granted, else 403 and nothing stored",
+        "POST /integrations/google/oauth/token": "authorization_code and refresh_token grants; one-use codes, PKCE verified, rotating refresh tokens with family revocation on reuse",
+    },
+}
 
 
 def packaged_sources() -> dict[str, list[pathlib.Path]]:
