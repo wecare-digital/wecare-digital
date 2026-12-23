@@ -7,8 +7,9 @@ refuses to run as the account root user or in another account. Each step is skip
          aws cloudformation deploy --stack-name wecare-ai-workspace --template-file infra/ai-workspace.yml \\
              --capabilities CAPABILITY_NAMED_IAM
   2. create the Lambda (python3.15, arm64) from the repo packager when missing. An existing function is
-     never reconfigured here; ordinary updates use `python scripts/deploy_all_lambdas.py wecare-ai-workspace`.
-     Reserved concurrency 5.
+     never reconfigured here (except the timeout and the async invoke config below); ordinary updates use
+     `python scripts/deploy_all_lambdas.py wecare-ai-workspace`. Reserved concurrency 5 (one slot per streaming
+     chat turn plus the HTTP calls). Timeout 300 s, async invoke config: 0 retries, 300 s event age.
   3. publish a version and create the `live` alias when missing.
   4. add one lambda:InvokeFunction permission per exact route, scoped to that route's execute-api ARN.
   5. create the AWS_PROXY integration and the routes (AuthorizationType NONE: the Lambda enforces the
@@ -39,7 +40,7 @@ ROLE_NAME = "wecare-ai-workspace-role"
 LOG_GROUP = "/aws/lambda/wecare-ai-workspace"
 RUNTIME = "python3.15"
 HANDLER = "handler.lambda_handler"
-TIMEOUT = 29
+TIMEOUT = 300   # chat turns run asynchronously (self-invoked Event) and stream for up to ~270 s; HTTP routes stay at the 29 s API limit
 MEMORY = 512
 ROLE_ARN = f"arn:aws:iam::{ACCOUNT}:role/{ROLE_NAME}"
 ALIAS_ARN = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:{FUNCTION_NAME}:{ALIAS_NAME}"
@@ -56,6 +57,7 @@ ROUTE_THROTTLES = {
     "POST /ws-ai/tools/call": (5.0, 10),
     "POST /ws-ai/approvals/decide": (2.0, 5),
     "POST /ws-ai/chat/cancel": (2.0, 5),
+    "GET /ws-ai/chat/status": (10.0, 20),   # the UI polls about once a second while a reply streams
     **{"GET " + p: (5.0, 10) for p in _ROUTE_PATHS if p not in _POST},
 }
 REQUIRED_OUTPUTS = ("RoleArn", "LogGroupName")
@@ -150,6 +152,7 @@ def ensure_function(lam, plan: Plan) -> bool:
         plan.add("skip", f"function {FUNCTION_NAME} exists with the expected role, handler and runtime "
                          "(not reconfigured; use deploy_all_lambdas.py for code)")
         ensure_concurrency(lam, plan)
+        ensure_async_settings(lam, plan)
         return True
     payload = build_package()
     plan.add("create", f"function {FUNCTION_NAME} {RUNTIME} arm64 {HANDLER} {MEMORY}MB {TIMEOUT}s "
@@ -174,7 +177,22 @@ def ensure_function(lam, plan: Plan) -> bool:
     )
     lam.get_waiter("function_active_v2").wait(FunctionName=FUNCTION_NAME)
     ensure_concurrency(lam, plan)
+    ensure_async_settings(lam, plan)
     return True
+def ensure_async_settings(lam, plan: Plan) -> None:
+    """Chat turns are self-invoked Events: the function needs the long timeout, and Lambda must not retry a turn
+    (a retry would be a second billable provider call; the worker's queued->running claim also blocks it)."""
+    cur = lam.get_function_configuration(FunctionName=FUNCTION_NAME).get("Timeout")
+    if cur != TIMEOUT:
+        plan.add("update", f"timeout {cur}s -> {TIMEOUT}s on {FUNCTION_NAME}")
+        if plan.apply:
+            lam.update_function_configuration(FunctionName=FUNCTION_NAME, Timeout=TIMEOUT)
+            lam.get_waiter("function_updated_v2").wait(FunctionName=FUNCTION_NAME)
+    else:
+        plan.add("skip", f"timeout already {TIMEOUT}s")
+    plan.add("update" if plan.apply else "create", f"async invoke config on {FUNCTION_NAME}: 0 retries, 300 s max event age")
+    if plan.apply:
+        lam.put_function_event_invoke_config(FunctionName=FUNCTION_NAME, MaximumRetryAttempts=0, MaximumEventAgeInSeconds=300)
 
 
 def ensure_concurrency(lam, plan: Plan) -> None:

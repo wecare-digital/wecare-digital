@@ -3,31 +3,32 @@
  "region": "us-east-1",
  "account": "775261844268",
  "summary": {
-  "routes": 391,
+  "routes": 415,
   "byApi": {
    "rcjr7v32bd": 2,
-   "zllr9lrg7j": 389
+   "zllr9lrg7j": 413
   },
   "byGatewayAuth": {
    "JWT": 1,
-   "NONE": 390
+   "NONE": 414
   },
   "byClass": {
-   "PUBLIC": 61,
-   "STAFF": 292,
+   "PUBLIC": 72,
+   "STAFF": 304,
    "CUSTOMER-OWNER": 25,
    "INTERNAL": 0,
-   "PROVIDER-SIGNED": 13
+   "PROVIDER-SIGNED": 14
   },
   "publicBreakdown": {
-   "cors-preflight": 26,
-   "anonymous": 35
+   "cors-preflight": 38,
+   "anonymous": 34
   },
   "gaps": 0,
   "gapRoutes": []
  },
  "lambdaAuthSkipPaths": {
   "stack-wecare-url-shortener": "",
+  "wecare-ai-workspace": "",
   "wecare-auth-middleware": "",
   "wecare-automation-rules": "",
   "wecare-billing": "",
@@ -2540,7 +2541,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/google-mcp/gm_mcp.py",
-     "line": 12,
+     "line": 13,
      "marker": "resource_metadata="
     }
    ]
@@ -2609,7 +2610,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/google-mcp/gm_common.py",
-     "line": 63,
+     "line": 65,
      "marker": "OWNER_EMAILS"
     }
    ]
@@ -6715,6 +6716,270 @@
   {
    "api": "zllr9lrg7j",
    "apiName": "wecare-digital-api",
+   "routeKey": "GET /ws-ai/approvals",
+   "routeId": "jrwex51",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/ws-ai/approvals",
+   "class": "STAFF",
+   "minStaffRole": "Viewer",
+   "roleDetail": "any staff group reaches the route; every tool is then authorised per role, MFA, argument schema, rate limit and (non-read) a recorded approval by a different Admin",
+   "controls": [
+    "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
+    "staff group >= Viewer",
+    "Admin MFA enrolment re-checked in handler"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Partner and customer tokens are refused by the staff authorizer. The execution mode is chosen by the server, never by the request body.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 246,
+     "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /ws-ai/chat/status",
+   "routeId": "mx02ac2",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/ws-ai/chat/status",
+   "class": "STAFF",
+   "minStaffRole": "Viewer",
+   "roleDetail": "any staff group reaches the route; every tool is then authorised per role, MFA, argument schema, rate limit and (non-read) a recorded approval by a different Admin",
+   "controls": [
+    "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
+    "staff group >= Viewer",
+    "Admin MFA enrolment re-checked in handler"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Partner and customer tokens are refused by the staff authorizer. The execution mode is chosen by the server, never by the request body.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 246,
+     "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /ws-ai/conversation",
+   "routeId": "0drspuf",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/ws-ai/conversation",
+   "class": "STAFF",
+   "minStaffRole": "Viewer",
+   "roleDetail": "any staff group reaches the route; every tool is then authorised per role, MFA, argument schema, rate limit and (non-read) a recorded approval by a different Admin",
+   "controls": [
+    "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
+    "staff group >= Viewer",
+    "Admin MFA enrolment re-checked in handler"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Partner and customer tokens are refused by the staff authorizer. The execution mode is chosen by the server, never by the request body.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 246,
+     "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /ws-ai/conversations",
+   "routeId": "omgi0s6",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/ws-ai/conversations",
+   "class": "STAFF",
+   "minStaffRole": "Viewer",
+   "roleDetail": "any staff group reaches the route; every tool is then authorised per role, MFA, argument schema, rate limit and (non-read) a recorded approval by a different Admin",
+   "controls": [
+    "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
+    "staff group >= Viewer",
+    "Admin MFA enrolment re-checked in handler"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Partner and customer tokens are refused by the staff authorizer. The execution mode is chosen by the server, never by the request body.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 246,
+     "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /ws-ai/executions",
+   "routeId": "nm8iq87",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/ws-ai/executions",
+   "class": "STAFF",
+   "minStaffRole": "Viewer",
+   "roleDetail": "any staff group reaches the route; every tool is then authorised per role, MFA, argument schema, rate limit and (non-read) a recorded approval by a different Admin",
+   "controls": [
+    "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
+    "staff group >= Viewer",
+    "Admin MFA enrolment re-checked in handler"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Partner and customer tokens are refused by the staff authorizer. The execution mode is chosen by the server, never by the request body.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 246,
+     "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /ws-ai/models",
+   "routeId": "sfrcjkj",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/ws-ai/models",
+   "class": "STAFF",
+   "minStaffRole": "Viewer",
+   "roleDetail": "any staff group reaches the route; every tool is then authorised per role, MFA, argument schema, rate limit and (non-read) a recorded approval by a different Admin",
+   "controls": [
+    "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
+    "staff group >= Viewer",
+    "Admin MFA enrolment re-checked in handler"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Partner and customer tokens are refused by the staff authorizer. The execution mode is chosen by the server, never by the request body.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 246,
+     "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /ws-ai/providers",
+   "routeId": "rcnmxd7",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/ws-ai/providers",
+   "class": "STAFF",
+   "minStaffRole": "Viewer",
+   "roleDetail": "any staff group reaches the route; every tool is then authorised per role, MFA, argument schema, rate limit and (non-read) a recorded approval by a different Admin",
+   "controls": [
+    "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
+    "staff group >= Viewer",
+    "Admin MFA enrolment re-checked in handler"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Partner and customer tokens are refused by the staff authorizer. The execution mode is chosen by the server, never by the request body.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 246,
+     "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /ws-ai/tools",
+   "routeId": "fo582fh",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/ws-ai/tools",
+   "class": "STAFF",
+   "minStaffRole": "Viewer",
+   "roleDetail": "any staff group reaches the route; every tool is then authorised per role, MFA, argument schema, rate limit and (non-read) a recorded approval by a different Admin",
+   "controls": [
+    "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
+    "staff group >= Viewer",
+    "Admin MFA enrolment re-checked in handler"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Partner and customer tokens are refused by the staff authorizer. The execution mode is chosen by the server, never by the request body.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 246,
+     "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
    "routeKey": "OPTIONS /auth/customer-registration",
    "routeId": "1odtrtr",
    "target": "wecare-customer-registration:live",
@@ -7540,6 +7805,390 @@
     {
      "file": "amplify/functions/core/vayulok-environment/handler.py",
      "line": 964,
+     "marker": "['\"]OPTIONS['\"]"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "OPTIONS /ws-ai/approvals",
+   "routeId": "r23hzas",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "OPTIONS",
+   "path": "/ws-ai/approvals",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "CORS preflight answered before any auth or data access"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "OPTIONS carries no data and cannot be authenticated by a browser.",
+   "gap": false,
+   "publicKind": "cors-preflight",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 244,
+     "marker": "['\"]OPTIONS['\"]"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "OPTIONS /ws-ai/approvals/decide",
+   "routeId": "sdd1l8d",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "OPTIONS",
+   "path": "/ws-ai/approvals/decide",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "CORS preflight answered before any auth or data access"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "OPTIONS carries no data and cannot be authenticated by a browser.",
+   "gap": false,
+   "publicKind": "cors-preflight",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 244,
+     "marker": "['\"]OPTIONS['\"]"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "OPTIONS /ws-ai/chat",
+   "routeId": "211si2h",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "OPTIONS",
+   "path": "/ws-ai/chat",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "CORS preflight answered before any auth or data access"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "OPTIONS carries no data and cannot be authenticated by a browser.",
+   "gap": false,
+   "publicKind": "cors-preflight",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 244,
+     "marker": "['\"]OPTIONS['\"]"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "OPTIONS /ws-ai/chat/cancel",
+   "routeId": "ggo2y26",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "OPTIONS",
+   "path": "/ws-ai/chat/cancel",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "CORS preflight answered before any auth or data access"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "OPTIONS carries no data and cannot be authenticated by a browser.",
+   "gap": false,
+   "publicKind": "cors-preflight",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 244,
+     "marker": "['\"]OPTIONS['\"]"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "OPTIONS /ws-ai/chat/status",
+   "routeId": "x5x5650",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "OPTIONS",
+   "path": "/ws-ai/chat/status",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "CORS preflight answered before any auth or data access"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "OPTIONS carries no data and cannot be authenticated by a browser.",
+   "gap": false,
+   "publicKind": "cors-preflight",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 244,
+     "marker": "['\"]OPTIONS['\"]"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "OPTIONS /ws-ai/conversation",
+   "routeId": "jex4va7",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "OPTIONS",
+   "path": "/ws-ai/conversation",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "CORS preflight answered before any auth or data access"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "OPTIONS carries no data and cannot be authenticated by a browser.",
+   "gap": false,
+   "publicKind": "cors-preflight",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 244,
+     "marker": "['\"]OPTIONS['\"]"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "OPTIONS /ws-ai/conversations",
+   "routeId": "jtjw0rq",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "OPTIONS",
+   "path": "/ws-ai/conversations",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "CORS preflight answered before any auth or data access"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "OPTIONS carries no data and cannot be authenticated by a browser.",
+   "gap": false,
+   "publicKind": "cors-preflight",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 244,
+     "marker": "['\"]OPTIONS['\"]"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "OPTIONS /ws-ai/executions",
+   "routeId": "lj4y6tr",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "OPTIONS",
+   "path": "/ws-ai/executions",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "CORS preflight answered before any auth or data access"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "OPTIONS carries no data and cannot be authenticated by a browser.",
+   "gap": false,
+   "publicKind": "cors-preflight",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 244,
+     "marker": "['\"]OPTIONS['\"]"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "OPTIONS /ws-ai/models",
+   "routeId": "q7ywhbh",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "OPTIONS",
+   "path": "/ws-ai/models",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "CORS preflight answered before any auth or data access"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "OPTIONS carries no data and cannot be authenticated by a browser.",
+   "gap": false,
+   "publicKind": "cors-preflight",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 244,
+     "marker": "['\"]OPTIONS['\"]"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "OPTIONS /ws-ai/providers",
+   "routeId": "tpz912t",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "OPTIONS",
+   "path": "/ws-ai/providers",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "CORS preflight answered before any auth or data access"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "OPTIONS carries no data and cannot be authenticated by a browser.",
+   "gap": false,
+   "publicKind": "cors-preflight",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 244,
+     "marker": "['\"]OPTIONS['\"]"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "OPTIONS /ws-ai/tools",
+   "routeId": "yr1hcj7",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "OPTIONS",
+   "path": "/ws-ai/tools",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "CORS preflight answered before any auth or data access"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "OPTIONS carries no data and cannot be authenticated by a browser.",
+   "gap": false,
+   "publicKind": "cors-preflight",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 244,
+     "marker": "['\"]OPTIONS['\"]"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "OPTIONS /ws-ai/tools/call",
+   "routeId": "ooc3cjt",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "OPTIONS",
+   "path": "/ws-ai/tools/call",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "CORS preflight answered before any auth or data access"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "OPTIONS carries no data and cannot be authenticated by a browser.",
+   "gap": false,
+   "publicKind": "cors-preflight",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 244,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -8632,7 +9281,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/google-mcp/gm_mcp.py",
-     "line": 12,
+     "line": 13,
      "marker": "resource_metadata="
     }
    ]
@@ -9876,27 +10525,31 @@
    "authorizerIssuer": null,
    "method": "POST",
    "path": "/razorpay-abandoned-checkout",
-   "class": "PUBLIC",
+   "class": "PROVIDER-SIGNED",
    "minStaffRole": null,
    "roleDetail": null,
    "controls": [
-    "anonymous Razorpay notification; X-Razorpay-Signature is checked when present and the record tagged verified/unverified/unsigned, never rejected on it (the Dashboard subscription has no secret)",
+    "Razorpay X-Razorpay-Signature (HMAC-SHA256 over the raw body) is required: a missing or wrong signature is 401, an unreadable or unset secret is 503 (fails closed)",
     "informational only: never changes payment state; PII-safe summary, one conditional PutItem per delivery, TTL, body <= 32 KB"
    ],
    "replayProtection": null,
    "alsoServes": [],
-   "notes": "Anyone can add a tagged, TTL-bound record to the WebhookDedup table. Accepted by the owner on 18 Dec 2026 (see the handler's trust-model note).",
+   "notes": "Signature enforcement added in PR #4042 (previously tagged and never rejected).",
    "gap": false,
-   "publicKind": "anonymous",
    "evidence": [
     {
      "file": "amplify/functions/payments/razorpay-abandoned-checkout/handler.py",
-     "line": 140,
-     "marker": "sig_state = \"unsigned\""
+     "line": 142,
+     "marker": "abandoned_signature_missing"
     },
     {
      "file": "amplify/functions/payments/razorpay-abandoned-checkout/handler.py",
-     "line": 171,
+     "line": 153,
+     "marker": "hmac\\.compare_digest\\(expected"
+    },
+    {
+     "file": "amplify/functions/payments/razorpay-abandoned-checkout/handler.py",
+     "line": 176,
      "marker": "ConditionExpression=\"attribute_not_exists\\(eventId\\)\""
     }
    ]
@@ -13178,6 +13831,138 @@
      "file": "amplify/functions/messaging/whatsapp-calling/handler.py",
      "line": 303,
      "marker": "require_auth\\(event, required_role='Admin'\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /ws-ai/approvals/decide",
+   "routeId": "jqpln8q",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/ws-ai/approvals/decide",
+   "class": "STAFF",
+   "minStaffRole": "Viewer",
+   "roleDetail": "any staff group reaches the route; every tool is then authorised per role, MFA, argument schema, rate limit and (non-read) a recorded approval by a different Admin",
+   "controls": [
+    "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
+    "staff group >= Viewer",
+    "Admin MFA enrolment re-checked in handler"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Partner and customer tokens are refused by the staff authorizer. The execution mode is chosen by the server, never by the request body.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 246,
+     "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /ws-ai/chat",
+   "routeId": "w1hj5gg",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/ws-ai/chat",
+   "class": "STAFF",
+   "minStaffRole": "Viewer",
+   "roleDetail": "any staff group reaches the route; every tool is then authorised per role, MFA, argument schema, rate limit and (non-read) a recorded approval by a different Admin",
+   "controls": [
+    "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
+    "staff group >= Viewer",
+    "Admin MFA enrolment re-checked in handler"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Partner and customer tokens are refused by the staff authorizer. The execution mode is chosen by the server, never by the request body.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 246,
+     "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /ws-ai/chat/cancel",
+   "routeId": "czequtk",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/ws-ai/chat/cancel",
+   "class": "STAFF",
+   "minStaffRole": "Viewer",
+   "roleDetail": "any staff group reaches the route; every tool is then authorised per role, MFA, argument schema, rate limit and (non-read) a recorded approval by a different Admin",
+   "controls": [
+    "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
+    "staff group >= Viewer",
+    "Admin MFA enrolment re-checked in handler"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Partner and customer tokens are refused by the staff authorizer. The execution mode is chosen by the server, never by the request body.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 246,
+     "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /ws-ai/tools/call",
+   "routeId": "fqa5d80",
+   "target": "wecare-ai-workspace:live",
+   "function": "wecare-ai-workspace",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/ws-ai/tools/call",
+   "class": "STAFF",
+   "minStaffRole": "Viewer",
+   "roleDetail": "any staff group reaches the route; every tool is then authorised per role, MFA, argument schema, rate limit and (non-read) a recorded approval by a different Admin",
+   "controls": [
+    "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
+    "staff group >= Viewer",
+    "Admin MFA enrolment re-checked in handler"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "Partner and customer tokens are refused by the staff authorizer. The execution mode is chosen by the server, never by the request body.",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/ai-workspace/handler.py",
+     "line": 246,
+     "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
   },

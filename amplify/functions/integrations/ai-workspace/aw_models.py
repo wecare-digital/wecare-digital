@@ -15,8 +15,10 @@ adapter (the Vertex generateContent endpoint, Workload Identity Federation token
 DISABLED until the provider is enabled in configuration AND a successful live probe is recorded (`verified`):
 nothing here proves that the federation works from the Lambda role, so the gateway refuses until someone has.
 """
+import contextlib
 import json
 import re
+import time
 import unicodedata
 import urllib.error
 import urllib.request
@@ -35,11 +37,13 @@ HOSTS = {"openai": "https://api.openai.com/v1/chat/completions",
          "anthropic": "https://api.anthropic.com/v1/messages"}
 SUPPORTED = ("bedrock", "openai", "anthropic", "vertex", "gemini")
 REQUIRES_VERIFICATION = ("vertex", "gemini")   # refused until a live probe has succeeded
-_VERTEX_HOST = re.compile(r"https://[a-z0-9-]{3,30}-aiplatform\.googleapis\.com/v1/projects/[a-z][a-z0-9-]{4,60}/locations/[a-z0-9-]{3,30}/publishers/google/models/[A-Za-z0-9._-]{1,80}:generateContent")
+_VERTEX_HOST = re.compile(r"https://(?:[a-z0-9-]{3,30}-)?aiplatform\.googleapis\.com/v1/projects/[a-z][a-z0-9-]{4,60}/locations/[a-z0-9-]{3,30}/publishers/google/models/[A-Za-z0-9._-]{1,80}:generateContent")
 _PROJECT = re.compile(r"[a-z][a-z0-9-]{4,60}")
 _LOCATION = re.compile(r"[a-z0-9-]{3,30}")
 _MODEL_ID = re.compile(r"[A-Za-z0-9._-]{1,80}")
 HTTP_TIMEOUT = 25
+STREAM_DEADLINE = 270          # seconds a single streamed turn may run (the Lambda timeout is 300)
+MAX_STREAM_BYTES = 4_000_000
 # Ordered least to most sensitive. The effective class of a call is the higher of what the caller asks for
 # and the floor that the authorization context sets (for example "customer" on a customer record page).
 _ORDER = {c: i for i, c in enumerate(DATA_CLASSES)}
@@ -76,6 +80,7 @@ class Result:
     provider: str
     model: str
     warnings: List[str] = field(default_factory=list)
+    stopped: bool = False        # the caller stopped a stream early; token counts are then estimates
 
 
 def validate_request(messages: Any, max_tokens: Any, data_class: Any) -> None:
@@ -211,8 +216,9 @@ def vertex_adapter(get_token: Callable[[], str], project: str, location: str, po
     def call(model, system, messages, max_tokens):
         if not (_PROJECT.fullmatch(project or "") and _LOCATION.fullmatch(location or "") and _MODEL_ID.fullmatch(model or "")):
             raise GatewayError("provider_unconfigured", "Google project, location or model id is invalid", 503)
-        url = ("https://%s-aiplatform.googleapis.com/v1/projects/%s/locations/%s/publishers/google/models/%s:generateContent"
-               % (location, project, location, model))
+        host = "aiplatform.googleapis.com" if location == "global" else "%s-aiplatform.googleapis.com" % location  # global has no region prefix
+        url = ("https://%s/v1/projects/%s/locations/%s/publishers/google/models/%s:generateContent"
+               % (host, project, location, model))
         body = {"contents": [{"role": "user" if m["role"] == "user" else "model", "parts": [{"text": m["content"]}]} for m in messages],
                 "generationConfig": {"maxOutputTokens": max_tokens}}
         if system:
@@ -227,6 +233,154 @@ def vertex_adapter(get_token: Callable[[], str], project: str, location: str, po
             return text, int(u["promptTokenCount"]), int(u.get("candidatesTokenCount", 0))
         except (KeyError, IndexError, TypeError, ValueError, AttributeError):
             raise GatewayError("bad_provider_response", "provider response was malformed", 502)
+    return call
+# ---- streaming adapters: (model, system, messages, max_tokens, on_delta) -> (in_tokens|None, out_tokens|None) ----
+# on_delta(text) -> False asks the adapter to stop reading and close the connection. Usage is None when the provider
+# had not reported it yet (an early stop); the gateway then bills a conservative estimate.
+def _stream_deadline_check(started: float, clock: Callable[[], float] = time.monotonic) -> None:
+    if clock() - started > STREAM_DEADLINE:
+        raise GatewayError("provider_timeout", "provider stream exceeded the time limit", 504)
+def _http_stream(url: str, headers: Dict[str, str], body: Dict[str, Any]):
+    """POST and yield decoded response lines (server-sent events). Same host allow-list and no-redirect rule as
+    _http_post. Closing the generator closes the connection. Total size and elapsed time are bounded."""
+    if url not in HOSTS.values() and not _VERTEX_HOST.fullmatch(url):
+        raise GatewayError("host_not_allowed", "provider host is not allow-listed", 500)
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
+    started, total = time.monotonic(), 0
+    try:
+        with _OPENER.open(req, timeout=HTTP_TIMEOUT) as resp:
+            for raw in resp:
+                total += len(raw)
+                if total > MAX_STREAM_BYTES:
+                    raise GatewayError("too_large", "provider stream exceeded the size limit", 502)
+                _stream_deadline_check(started)
+                yield raw.decode("utf-8", "replace").rstrip("\r\n")
+    except urllib.error.HTTPError as e:  # status only: the body can echo request content
+        raise _map_failure(str(e.code))
+    except GatewayError:
+        raise
+    except Exception as e:  # noqa: BLE001
+        raise GatewayError("provider_unreachable", "provider call failed (%s)" % type(e).__name__, 502)
+@contextlib.contextmanager
+def _closing(it):
+    try:
+        yield it
+    finally:
+        close = getattr(it, "close", None)
+        if close:
+            close()
+def _sse_events(lines):
+    """(event, parsed JSON) pairs from server-sent-event lines; '[DONE]' ends the stream."""
+    event = None
+    for line in lines:
+        if line.startswith("event:"):
+            event = line[6:].strip()
+        elif line.startswith("data:"):
+            data = line[5:].strip()
+            if data == "[DONE]":
+                return
+            try:
+                yield event, json.loads(data)
+            except ValueError:
+                raise GatewayError("bad_provider_response", "provider stream was malformed", 502)
+            event = None
+def bedrock_stream_adapter(client_factory: Callable[[], Any]):
+    def call(model, system, messages, max_tokens, on_delta):
+        kwargs = {"modelId": model,
+                  "messages": [{"role": m["role"], "content": [{"text": m["content"]}]} for m in messages],
+                  "inferenceConfig": {"maxTokens": max_tokens}}
+        if system:
+            kwargs["system"] = [{"text": system}]
+        tin = tout = None
+        started = time.monotonic()
+        stream = None
+        try:
+            stream = client_factory().converse_stream(**kwargs)["stream"]
+            for ev in stream:
+                _stream_deadline_check(started)
+                if "contentBlockDelta" in ev:
+                    t = (ev["contentBlockDelta"].get("delta") or {}).get("text")
+                    if t and on_delta(t) is False:
+                        return tin, tout
+                elif "messageStop" in ev:
+                    if ev["messageStop"].get("stopReason") in ("guardrail_intervened", "content_filtered"):
+                        raise GatewayError("blocked", "the provider blocked this request", 422)
+                elif "metadata" in ev:
+                    u = ev["metadata"].get("usage") or {}
+                    tin, tout = int(u["inputTokens"]), int(u["outputTokens"])
+        except GatewayError:
+            raise
+        except (KeyError, TypeError, ValueError):
+            raise GatewayError("bad_provider_response", "provider response was malformed", 502)
+        except Exception as e:  # noqa: BLE001 - type only: ClientError text carries ARNs and account ids
+            name = getattr(getattr(e, "response", None), "get", lambda *_: None)("Error", {})
+            c = name.get("Code", "") if isinstance(name, dict) else ""
+            raise _map_failure(c or type(e).__name__)
+        finally:
+            with contextlib.suppress(Exception):
+                if stream is not None:
+                    stream.close()
+        return tin, tout
+    return call
+def openai_stream_adapter(get_key: Callable[[], str], stream_post: Callable = _http_stream):
+    def call(model, system, messages, max_tokens, on_delta):
+        msgs = ([{"role": "system", "content": system}] if system else []) + list(messages)
+        lines = stream_post(HOSTS["openai"], {"Authorization": "Bearer " + _key(get_key), "Content-Type": "application/json"},
+                            {"model": model, "messages": msgs, "max_completion_tokens": max_tokens, "stream": True,
+                             "stream_options": {"include_usage": True}})
+        tin = tout = None
+        with _closing(lines):
+            for _ev, obj in _sse_events(lines):
+                try:
+                    if obj.get("usage"):
+                        tin, tout = int(obj["usage"]["prompt_tokens"]), int(obj["usage"]["completion_tokens"])
+                    for ch in obj.get("choices") or []:
+                        if ch.get("finish_reason") == "content_filter":
+                            raise GatewayError("blocked", "the provider blocked this request", 422)
+                        t = (ch.get("delta") or {}).get("content")
+                        if t and on_delta(t) is False:
+                            return tin, tout
+                except (KeyError, TypeError, ValueError, AttributeError):
+                    raise GatewayError("bad_provider_response", "provider response was malformed", 502)
+        return tin, tout
+    return call
+def anthropic_stream_adapter(get_key: Callable[[], str], stream_post: Callable = _http_stream):
+    def call(model, system, messages, max_tokens, on_delta):
+        body = {"model": model, "max_tokens": max_tokens, "messages": list(messages), "stream": True}
+        if system:
+            body["system"] = system
+        lines = stream_post(HOSTS["anthropic"], {"x-api-key": _key(get_key), "anthropic-version": "2023-06-01",
+                                                 "Content-Type": "application/json"}, body)
+        tin = tout = None
+        with _closing(lines):
+            for ev, obj in _sse_events(lines):
+                try:
+                    kind = obj.get("type") or ev
+                    if kind == "message_start":
+                        tin = int(obj["message"]["usage"]["input_tokens"])
+                    elif kind == "content_block_delta":
+                        d = obj.get("delta") or {}
+                        if d.get("type") == "text_delta" and d.get("text") and on_delta(d["text"]) is False:
+                            return tin, tout
+                    elif kind == "message_delta":
+                        tout = int((obj.get("usage") or {})["output_tokens"])
+                        if (obj.get("delta") or {}).get("stop_reason") == "refusal":
+                            raise GatewayError("blocked", "the provider blocked this request", 422)
+                    elif kind == "error":
+                        raise GatewayError("provider_error", "provider call failed", 502)
+                    elif kind == "message_stop":
+                        break
+                except (KeyError, TypeError, ValueError, AttributeError):
+                    raise GatewayError("bad_provider_response", "provider response was malformed", 502)
+        return tin, tout
+    return call
+def whole_reply_as_stream(adapter: Callable):
+    """Providers without a streaming adapter (Vertex/Gemini) deliver their whole reply as one delta."""
+    def call(model, system, messages, max_tokens, on_delta):
+        text, tin, tout = adapter(model, system, messages, max_tokens)
+        if text:
+            on_delta(text)
+        return tin, tout
     return call
 @dataclass
 class Config:
@@ -246,13 +400,33 @@ class Gateway:
     It returns a reservation id. ledger.settle(reservation_id, row) replaces the reservation with the actual
     cost, or keeps the full estimate when row["failed"] is true (the provider may have billed)."""
 
-    def __init__(self, adapters: Dict[str, Callable], config: Callable[[], Config], ledger: Any):
+    def __init__(self, adapters: Dict[str, Callable], config: Callable[[], Config], ledger: Any,
+                 stream_adapters: Optional[Dict[str, Callable]] = None):
         self.adapters, self.config, self.ledger = adapters, config, ledger
-
-    def chat(self, actor: str, provider: str, model: str, messages: Any, max_tokens: Any = 1024,
-             data_class: Any = "internal", system: Optional[str] = None, context_class: str = "internal") -> Result:
-        """context_class is the floor set by the server-side authorization context (never by request input).
-        The call is judged at the more sensitive of data_class and context_class."""
+        self.stream_adapters = stream_adapters or {}
+    def precheck(self, provider: str, model: str, data_class: Any = "internal", context_class: str = "internal") -> None:
+        """The policy checks of a call (provider, enablement, model and data-class allow-lists, adapter) without reserving
+        budget, so an asynchronous start can refuse a request that could never run. The worker repeats every check."""
+        if provider not in SUPPORTED:
+            raise GatewayError("provider_unsupported", "provider %r is not available through this gateway" % provider, 400)
+        if data_class not in DATA_CLASSES or context_class not in _ORDER:
+            raise GatewayError("bad_data_class", "dataClass must be one of: " + ", ".join(DATA_CLASSES))
+        effective = max(data_class, context_class, key=_ORDER.__getitem__)
+        cfg = self.config()
+        if not cfg.enabled.get(provider):
+            raise GatewayError("provider_disabled", "provider is disabled by policy", 403)
+        if provider in REQUIRES_VERIFICATION and not (cfg.verified or {}).get(provider):
+            raise GatewayError("provider_unverified", "provider has no successful live probe yet; it stays disabled", 403)
+        if model not in cfg.allow.get(provider, []):
+            raise GatewayError("model_not_allowed", "model is not on the allow-list for this provider", 403)
+        if effective not in cfg.data_classes.get(provider, []):
+            raise GatewayError("data_class_blocked", "provider is not approved for %s data" % effective, 403)
+        if self.adapters.get(provider) is None:
+            raise GatewayError("provider_unconfigured", "no adapter is configured for this provider", 503)
+        if cfg.daily_limit_micro is None:
+            raise GatewayError("budget_exhausted", "no daily AI spending limit configured; set one before enabling AI calls", 403)
+    def _begin(self, actor, provider, model, messages, max_tokens, data_class, system, context_class):
+        """Every check and the budget reservation, shared by chat() and chat_stream(). Returns the call context."""
         if provider not in SUPPORTED:
             raise GatewayError("provider_unsupported",
                                "provider %r is not available through this gateway" % provider, 400)
@@ -271,33 +445,75 @@ class Gateway:
             raise GatewayError("model_not_allowed", "model is not on the allow-list for this provider", 403)
         if effective not in cfg.data_classes.get(provider, []):
             raise GatewayError("data_class_blocked", "provider is not approved for %s data" % effective, 403)
-        adapter = self.adapters.get(provider)
-        if adapter is None:
+        if self.adapters.get(provider) is None:
             raise GatewayError("provider_unconfigured", "no adapter is configured for this provider", 503)
         clean = [{"role": m["role"], "content": scrub(m["content"])} for m in messages]
         clean_system = scrub(system) if system else None
         warnings = sorted({s for m in clean for s in safety.injection_signals(m["content"])})
         try:
             sys_tokens = (len(clean_system.encode("utf-8")) + 2) // 3 if clean_system else 0
-            worst = budget.estimate_micro_usd(cfg.prices, model, estimate_input_tokens(clean) + sys_tokens, max_tokens)
+            in_est = estimate_input_tokens(clean) + sys_tokens
+            worst = budget.estimate_micro_usd(cfg.prices, model, in_est, max_tokens)
             rid = self.ledger.reserve(actor, worst, cfg.daily_limit_micro)
         except budget.BudgetError as e:
             raise GatewayError("budget_exhausted", str(e), 403)
         row = {"actor": actor, "provider": provider, "model": model, "dataClass": effective, "failed": True,
                "inputTokens": 0, "outputTokens": 0, "costMicroUsd": worst}
+        return cfg, clean, clean_system, warnings, rid, row, in_est
+    def _settle(self, rid, row):
         try:
-            text, tin, tout = adapter(model, clean_system, clean, max_tokens)
+            self.ledger.settle(rid, row)  # failures keep the full estimate: it may have been billed
+        except Exception:  # noqa: BLE001 - a ledger write failure must not discard a paid completion
+            pass
+    def chat(self, actor: str, provider: str, model: str, messages: Any, max_tokens: Any = 1024,
+             data_class: Any = "internal", system: Optional[str] = None, context_class: str = "internal") -> Result:
+        """context_class is the floor set by the server-side authorization context (never by request input).
+        The call is judged at the more sensitive of data_class and context_class."""
+        cfg, clean, clean_system, warnings, rid, row, _in_est = self._begin(
+            actor, provider, model, messages, max_tokens, data_class, system, context_class)
+        try:
+            text, tin, tout = self.adapters[provider](model, clean_system, clean, max_tokens)
             row.update(failed=False, inputTokens=tin, outputTokens=tout,
                        costMicroUsd=budget.estimate_micro_usd(cfg.prices, model, tin, tout))
         finally:
-            try:
-                self.ledger.settle(rid, row)  # failures keep the full estimate: it may have been billed
-            except Exception:  # noqa: BLE001 - a ledger write failure must not discard a paid completion
-                pass
+            self._settle(rid, row)
         if not text:
             raise GatewayError("empty", "the provider returned no text", 502)
         return Result(scrub(text), tin, tout, row["costMicroUsd"], provider, model, warnings)
-
+    def chat_stream(self, actor: str, provider: str, model: str, messages: Any, max_tokens: Any = 1024,
+                    data_class: Any = "internal", system: Optional[str] = None, context_class: str = "internal",
+                    on_delta: Callable[[str], Any] = lambda _t: True) -> Result:
+        """Same checks, redaction and budget as chat(). The provider's text is passed to on_delta(raw_piece) as it
+        arrives; on_delta returning False stops the stream (cancel). Settlement:
+          completed          actual provider usage
+          stopped early      usage the provider had reported, else an estimate: the full input estimate plus the
+                             output tokens of the text received (1 per 3 bytes, rounded up, at most maxTokens)
+          error mid-stream   the whole reservation is kept, because the provider may have billed the turn"""
+        cfg, clean, clean_system, warnings, rid, row, in_est = self._begin(
+            actor, provider, model, messages, max_tokens, data_class, system, context_class)
+        stream = self.stream_adapters.get(provider) or whole_reply_as_stream(self.adapters[provider])
+        parts: List[str] = []
+        state = {"stopped": False}
+        def sink(piece: str) -> bool:
+            parts.append(piece)
+            if on_delta(piece) is False:
+                state["stopped"] = True
+                return False
+            return True
+        try:
+            tin, tout = stream(model, clean_system, clean, max_tokens, sink)
+            text = "".join(parts)
+            if tin is None:
+                tin = in_est
+            if tout is None:
+                tout = min(max_tokens, (len(text.encode("utf-8")) + 2) // 3 + (1 if text else 0))
+            row.update(failed=False, inputTokens=tin, outputTokens=tout,
+                       costMicroUsd=min(row["costMicroUsd"], budget.estimate_micro_usd(cfg.prices, model, tin, tout)))
+        finally:
+            self._settle(rid, row)
+        if not text and not state["stopped"]:
+            raise GatewayError("empty", "the provider returned no text", 502)
+        return Result(scrub(text), tin, tout, row["costMicroUsd"], provider, model, warnings, state["stopped"])
 def _str_list_map(raw: Any, allowed: Optional[tuple] = None) -> Dict[str, List[str]]:
     out: Dict[str, List[str]] = {}
     if isinstance(raw, dict):

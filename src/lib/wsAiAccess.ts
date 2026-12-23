@@ -35,6 +35,25 @@ export function approvalStatusLabel(status: string): string {
 }
 export const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
 export const MAX_CHAT_CHARS = 8000;
+/** One poll of GET /ws-ai/chat/status. `delta` is the text after the offset the client sent; `text` is the final text. */
+export interface ChatTurnStatus {
+  requestId: string; status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'; done: boolean; offset: number; delta: string; text?: string;
+  conversationId?: string | null; saved?: boolean | null; error?: string | null; errorMessage?: string | null; model?: string | null;
+  inputTokens?: number; outputTokens?: number; costMicroUsd?: number; pollAfterMs?: number;
+}
+export const CHAT_POLL_MIN_MS = 500;
+export const CHAT_POLL_MAX_MS = 3000;
+export const CHAT_POLL_GIVE_UP_MS = 6 * 60 * 1000;
+/** Back-off between polls: the server hint, stretched by 1.25x after each poll that brought no new text, capped. */
+export function nextPollDelay(quietPolls: number, hintMs?: number): number {
+  const base = Math.min(CHAT_POLL_MAX_MS, Math.max(CHAT_POLL_MIN_MS, Number.isFinite(hintMs) ? (hintMs as number) : 800));
+  return Math.min(CHAT_POLL_MAX_MS, Math.round(base * Math.pow(1.25, Math.max(0, Math.min(quietPolls, 12)))));
+}
+/** Text to show after a poll: the final text when the turn is done and succeeded, else what is shown plus the new delta. */
+export function applyChatStatus(shown: string, s: Pick<ChatTurnStatus, 'done' | 'status' | 'delta' | 'text'>): string {
+  if (s.done && typeof s.text === 'string') return s.text;
+  return shown + (s.delta || '');
+}
 export interface ModelProvider { id: string; name: string; status: string; detail: string; enabled: boolean; selectable: boolean; models: string[]; dataClasses: string[] }
 /** Pick the first selectable provider/model, or null when none is available (no guessing a model name). */
 export function firstSelectable(providers: ReadonlyArray<ModelProvider>): { provider: string; model: string } | null {
