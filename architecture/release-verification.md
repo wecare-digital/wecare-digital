@@ -5,8 +5,8 @@
 1. Require the **Verify (typecheck, lint, test)** GitHub Actions check for PRs to
    `wecare.digital`; restrict bypasses and direct production branch writes.
    This is a repository ruleset setting. The workflow file alone does not set it.
-2. The release CodeBuild (`scripts/require_release_ci.py`, run by
-   `scripts/auto_release.py`) checks the exact release commit for a
+2. The release CodeBuild (`scripts/auto_release.py` -> `scripts/deploy_all_lambdas.py`
+   -> `require_release_ci.wait_for_release`) checks the exact release commit for a
    successful `push` run of `.github/workflows/ci.yml` on `wecare.digital`.
    A green pull-request or third-party check is not accepted instead. The check
    waits for the final CI job up to five minutes and blocks if it cannot obtain
