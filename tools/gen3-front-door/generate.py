@@ -158,6 +158,7 @@ function handler(event) {
   var request = event.request;
   var uri = request.uri;
   var host = request.headers.host ? request.headers.host.value : '';
+  if (host === 'www.wecare.digital') { return redirect('https://wecare.digital' + uri + qs(request), false, uri, host); }
   if (REDIRECTS[uri]) { return redirect(REDIRECTS[uri] + qs(request), false, uri, host); }
   if (uri.charAt(uri.length - 1) !== '/' && uri.substring(uri.lastIndexOf('/') + 1).indexOf('.') === -1) {
     return redirect(uri + '/' + qs(request), false, uri, host);
@@ -405,7 +406,9 @@ def build() -> dict:
                                "OriginReadTimeout": 30}}
     resources["Distribution"] = {"Type": "AWS::CloudFront::Distribution", "Properties": {"DistributionConfig": {
         "Enabled": True, "Comment": {"Fn::Sub": "WECARE.DIGITAL Gen 3 front door (${Hostname})"},
-        "Aliases": {"Fn::If": ["Attach", [{"Ref": "Hostname"}], {"Ref": "AWS::NoValue"}]}, "IPV6Enabled": True, "HttpVersion": "http2and3", "PriceClass": "PriceClass_200",
+        "Aliases": {"Fn::If": ["Attach", {"Fn::If": ["AttachWww", [{"Ref": "Hostname"}, "www.wecare.digital"], [{"Ref": "Hostname"}]]},
+                               {"Ref": "AWS::NoValue"}]},
+        "WebACLId": {"Fn::If": ["HasWebAcl", {"Ref": "WebAclArn"}, {"Ref": "AWS::NoValue"}]}, "IPV6Enabled": True, "HttpVersion": "http2and3", "PriceClass": "PriceClass_200",
         "ViewerCertificate": {"Fn::If": ["Attach",
             {"AcmCertificateArn": {"Ref": "CertificateArn"}, "SslSupportMethod": "sni-only", "MinimumProtocolVersion": "TLSv1.2_2021"},
             {"CloudFrontDefaultCertificate": True}]},
@@ -454,11 +457,17 @@ def build() -> dict:
                                     "Description": "Origin/Referer the proxied API sees. Empty at cut-over, when Hostname is wecare.digital itself."},
             "AttachAlias": {"Type": "String", "Default": "true", "AllowedValues": ["true", "false"],
                             "Description": "false builds the distribution without the alias or certificate, reachable on its *.cloudfront.net name. Use it to pre-stage the production hostname while classic Amplify still owns the alias."},
+            "WebAclArn": {"Type": "String", "Default": "",
+                          "Description": "CLOUDFRONT-scope WAFv2 web ACL ARN (stack wecare-front-door-waf, output WebAclArn). Empty: no web ACL attached.",
+                          "AllowedPattern": "^(arn:aws:wafv2:us-east-1:[0-9]{12}:global/webacl/[A-Za-z0-9_-]+/[0-9a-f-]+)?$"},
             "CreateDnsRecord": {"Type": "String", "Default": "true", "AllowedValues": ["true", "false"],
                                 "Description": "false: never write the Route 53 record (the apex already has one; the cut-over runbook UPSERTs it)."},
         },
         "Conditions": {
             "Attach": {"Fn::Equals": [{"Ref": "AttachAlias"}, "true"]},
+            "AttachWww": {"Fn::And": [{"Fn::Equals": [{"Ref": "AttachAlias"}, "true"]},
+                                      {"Fn::Equals": [{"Ref": "Hostname"}, "wecare.digital"]}]},
+            "HasWebAcl": {"Fn::Not": [{"Fn::Equals": [{"Ref": "WebAclArn"}, ""]}]},
             "CreateDns": {"Fn::And": [{"Fn::Equals": [{"Ref": "CreateDnsRecord"}, "true"]},
                                       {"Fn::Equals": [{"Ref": "AttachAlias"}, "true"]}]},
         },

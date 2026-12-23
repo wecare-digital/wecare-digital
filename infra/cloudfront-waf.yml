@@ -24,7 +24,7 @@ Resources:
     Type: AWS::WAFv2::WebACL
     Properties:
       Name: wecare-front-door
-      Description: WECARE front door (E3S985W8REDBY8). Managed rules plus /api/* rate limit.
+      Description: WECARE front door E3S985W8REDBY8, managed rules plus API rate limit
       Scope: CLOUDFRONT
       DefaultAction: {Allow: {}}
       VisibilityConfig:
