@@ -11,6 +11,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "amplify/functions/shared"))
 from lambda_utils import flight_search_response as flight
+# The handler's 'today' is India time (flight.clean); a UTC date is yesterday between 00:00 and 05:30 IST.
+IST = flight.timezone(timedelta(minutes=330))
 
 TODAY = date(2030, 1, 1)
 BASE = dict(flow_key="wd_f009_flight", schema_version="1", trip="One-way",
@@ -132,7 +134,7 @@ def test_inbound_projection(monkeypatch):
     """Exercise the actual inbound handler in isolation from other Lambda imports."""
     import importlib.util
     import time
-    from datetime import datetime, timezone
+    from datetime import datetime
     from unittest.mock import patch
 
     path = ROOT / "amplify/functions/messaging/inbound-whatsapp-handler"
@@ -150,7 +152,7 @@ def test_inbound_projection(monkeypatch):
         handler.put_message = Mock()
         handler._flight_session_reply = Mock()
         monkeypatch.setattr(handler.message_dedup, "should_skip_duplicate", Mock(side_effect=[False, True]))
-        data = dict(BASE, date_1=datetime.now(timezone.utc).date().isoformat())
+        data = dict(BASE, date_1=datetime.now(IST).date().isoformat())
         msg = {"id": "wamid.mock", "from": "919999999999", "type": "interactive",
                "timestamp": int(time.time()), "interactive": {"type": "nfm_reply",
                "nfm_reply": {"response_json": json.dumps(data)}}}
@@ -319,7 +321,7 @@ def test_journey_to_inbound(monkeypatch, trip, count):
     journey.verify_launch(token, db, "123")
     with pytest.raises(ValueError):
         journey.verify_launch(token, db, "456")
-    day = flight.datetime.now(flight.timezone.utc).date().isoformat()
+    day = flight.datetime.now(IST).date().isoformat()
     history = "[]"
     for i in range(count):
         src, dst = ("DEL", "CCU") if i % 2 else ("CCU", "DEL")
@@ -425,7 +427,7 @@ def test_describe_review_and_ambiguity(monkeypatch):
     from lambda_utils import flight_journey as j
     monkeypatch.setattr(j.boto3, "client", Mock())
     monkeypatch.setattr(j, "_places", lambda c, d, p: [{"id": p.upper()}])
-    day = flight.datetime.now(flight.timezone.utc).strftime("%d %b %Y")
+    day = flight.datetime.now(IST).strftime("%d %b %Y")
     query = f"CCU to DEL {day}, 2 adults, business"
     result = j._describe(query, "digest")
     assert result["screen"] == "PREFILL"
@@ -453,7 +455,7 @@ def test_first_screen_through_editable_itinerary(monkeypatch, returning):
     monkeypatch.setattr(j.boto3, "resource", Mock())
     monkeypatch.setattr(j, "verify_launch", lambda *args: "approved")
     monkeypatch.setattr(j, "_places", lambda c, d, p: [{"id": p.upper()}])
-    day = flight.datetime.now(flight.timezone.utc).strftime("%d %b %Y")
+    day = flight.datetime.now(IST).strftime("%d %b %Y")
     query = f"DEL to BOM {day}, " + ("back " if returning else "then CCU ") + day
     filled = j.route("data_exchange", "TRIP", {"query": query}, "test")
     assert filled["screen"] == "PREFILL"
@@ -469,7 +471,7 @@ def test_first_screen_through_editable_itinerary(monkeypatch, returning):
 def test_review_repeat_edits_preserve_other_section(monkeypatch, trip, count):
     from lambda_utils import flight_journey as j
     monkeypatch.setattr(j, "_AIRPORT_NAMES", {"DEL": "Delhi", "BOM": "Mumbai", "CCU": "Kolkata"})
-    day = flight.datetime.now(flight.timezone.utc).date()
+    day = flight.datetime.now(IST).date()
     legs = [[*(("DEL", "BOM") if i % 2 == 0 else ("BOM", "DEL")), day.isoformat()] for i in range(count)]
     form = j._form(trip, legs, dict(j.DEFAULTS, adults="2", children="1", infants="1", infant_seats="1"))
     review = j._review(form, trip, legs)["data"]
@@ -578,7 +580,7 @@ def test_invalid_prefilled_code_keeps_other_inputs(monkeypatch):
     monkeypatch.setattr(j, "_verify_codes", lambda *args: False)
     monkeypatch.setattr(j, "_SELECTIONS", {})
     data = dict(j.DEFAULTS, trip="One-way", count="1", from1="XXX", to1="DEL",
-                date1=flight.datetime.now(flight.timezone.utc).date().isoformat())
+                date1=flight.datetime.now(IST).date().isoformat())
     result = j._edited(data, "test")
     assert result["screen"] == "PREFILL" and result["data"]["notice"]
     assert result["data"]["to1"] == "DEL" and result["data"]["date1"] == data["date1"]
@@ -592,7 +594,7 @@ def test_whatsapp_emphasis():
 
 def test_trip_switch_restores_dates_legs_and_passengers():
     from lambda_utils import flight_journey as j
-    day = flight.datetime.now(flight.timezone.utc).date()
+    day = flight.datetime.now(IST).date()
     dates = [(day + timedelta(days=i+1)).isoformat() for i in range(7)]
     codes = "DEL BOM CCU BLR HYD MAA DEL".split()
     legs = [[codes[i], codes[i+1], dates[i]] for i in range(6)]
@@ -629,7 +631,7 @@ def test_new_multicity_leg_and_edit_description_with_airport_choice(monkeypatch)
     monkeypatch.setattr(j.boto3, "client", Mock())
     monkeypatch.setattr(j, "_places", lambda c, d, p: (
         [{"id": "BOM"}, {"id": "NMI"}] if p.lower() == "mumbai" else [{"id": p.upper()}]))
-    day = flight.datetime.now(flight.timezone.utc).date()
+    day = flight.datetime.now(IST).date()
     query = f"DEL to Mumbai {day:%d %b %Y}"
     pick = j._describe(query, "digest")["data"]
     assert [r["id"] for r in pick["matches"]] == ["BOM", "NMI"]
@@ -706,7 +708,7 @@ def test_continue_and_terminal_review_keep_edits(monkeypatch):
     for text in ("", "not a route", "DEL to BOM 28 Jan, back 4 Feb"):
         retry = send("TRIP", entry="unified", trip="One-way" if text else "", query=text)
         assert retry["screen"] == "TRIP" and retry["data"]["notice"]
-    day = flight.datetime.now(flight.timezone.utc).date().isoformat()
+    day = flight.datetime.now(IST).date().isoformat()
     review = send("TRAVELLERS", trip="One-way", history=json.dumps([["DEL","BOM",day]]),
                   single_review=True, **j.DEFAULTS)
     assert review["screen"] == "REVIEW"
@@ -732,7 +734,7 @@ def test_five_step_manual_return_swap_and_confirmation(monkeypatch):
     monkeypatch.setattr(j, "_AIRPORT_NAMES", {"DEL": "Delhi", "BOM": "Mumbai"})
     monkeypatch.setattr(j, "_SELECTIONS", {})
     monkeypatch.setattr(j, "airports", lambda _, a, b: ([{"id": a}], [{"id": b}]))
-    day = flight.datetime.now(flight.timezone.utc).date()
+    day = flight.datetime.now(IST).date()
     def send(screen, **data):
         return j.route("data_exchange", screen, data, "test")
     manual = send("TRIP", entry="itinerary")
