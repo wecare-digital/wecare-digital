@@ -36,6 +36,20 @@ class PilotTests(unittest.TestCase):
             self.assertIn('#c < :cap',update['ConditionExpression'])
         self.assertEqual(items[-1]['Put']['ConditionExpression'],'attribute_not_exists(pk)')
 
+    def test_server_reference(self):
+        db, bedrock = Mock(), Mock()
+        bedrock.converse.return_value={'output':{'message':{'content':[{'text':'ok'}]}},'stopReason':'end_turn',
+                                       'usage':{'inputTokens':1,'outputTokens':2}}
+        with patch.dict('os.environ',USAGE_TABLE='T'), patch('boto3.client',side_effect=lambda n,**k:db if n=='dynamodb' else bedrock):
+            first=json.loads(self.module['process'](self.body,'customer')['body'])
+            again=json.loads(self.module['process'](self.body,'customer')['body'])
+            other=json.loads(self.module['process'](self.body,'someone')['body'])
+        self.assertTrue(self.module['valid_uuid'](first['reference']))
+        self.assertNotEqual(first['reference'],self.body['requestId'])
+        self.assertEqual(first['reference'],again['reference'])
+        self.assertNotEqual(first['reference'],other['reference'])
+        with self.assertRaises(ValueError):
+            self.module['prepare']({**self.body,'requestId':self.body['requestId'].upper()})
     def test_no_model_on_refusal(self):
         db = Mock()
         db.transact_write_items.side_effect=self.module['ClientError'](

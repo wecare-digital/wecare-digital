@@ -16,9 +16,10 @@ def code():
     client = re.search(r'^CUSTOMER_APP_CLIENT_ID = "([a-z0-9]+)"',
                        (SHARED/'customer_session_config.py').read_text(), re.M)[0]
     auth = auth.replace('from lambda_utils.customer_session_config import CUSTOMER_APP_CLIENT_ID', client)
-    handler = re.sub('^from lambda_utils.customer_auth import .*$', '',
+    handler = re.sub('^from lambda_utils.(?:customer_auth|ecommerce.reference_ids) import .*$', '',
                      (ROOT/'handler.py').read_text(), flags=re.M)
-    source = auth+'\n'+handler
+    refs = (SHARED/'ecommerce/reference_ids.py').read_text()
+    source = auth+'\n'+refs+'\n'+handler
     compile(source, 'index.py', 'exec')
     return source
 

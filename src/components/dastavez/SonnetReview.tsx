@@ -1,6 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
-import {getSession,restoreSession} from '../../lib/customerAuth';
+import {customerSearchAccess} from '../../lib/customerSearchAccess';
+import {searchReference} from '../../lib/searchReference';
+import ReferenceId from '../flight/ReferenceId';
 import Button from '../ui/Button';
 import Checkbox from '../ui/Checkbox';
 
@@ -16,7 +18,7 @@ type Props={lock:(busy:boolean)=>void;source:string;choices:string[];summaryOnly
 export default function SonnetReview({source,choices,summaryOnly,write,lock}:Props){
   const [summary,setSummary]=useState(''),[reviewed,review]=useState(false);
   const [consent,agree]=useState(''),[busy,setBusy]=useState(false),[status,say]=useState('');
-  const [login,setLogin]=useState(false),[done,finish]=useState('');
+  const [login,setLogin]=useState(false),[done,finish]=useState(''),[reference,setReference]=useState('');
   const current=useRef(true),pending=useRef(false);
   useEffect(()=>{current.current=true;return ()=>{current.current=false;};},[]);
   const text=summary||source,action=summary?'clauses':'summary';
@@ -28,12 +30,13 @@ export default function SonnetReview({source,choices,summaryOnly,write,lock}:Pro
     if(!enabled||pending.current||consent!==selection||done)return;
     pending.current=true;lock(true);setBusy(true);agree('');say('');setLogin(false);
     try{
-      const session=getSession()||await restoreSession();
+      const access=await customerSearchAccess();
       if(!current.current)return;
-      if(!session){setLogin(true);return;}
+      if(access.kind==='auth'){setLogin(true);return;}
+      if(access.kind==='failed')return say('We could not check your sign-in. No text was sent. Try again.');
       const response=await fetch(api+'/dastavez/legal/ai',{
         method:'POST',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
-        headers:{Authorization:'Bearer '+session.accessToken,'Content-Type':'application/json'},
+        headers:{Authorization:'Bearer '+access.accessToken,'Content-Type':'application/json'},
         body:JSON.stringify({action,text,choices:summary?choices:[],requestId:crypto.randomUUID(),consent:'us-sonnet-4-6-v1'}),
       });
       if(!current.current)return;
@@ -41,8 +44,9 @@ export default function SonnetReview({source,choices,summaryOnly,write,lock}:Pro
       if(response.status===409)return say('The daily limit is reached, the summary has expired or this request was already used. No new call was made.');
       if(!response.ok)throw Error();
       const result=await response.json();
-      if(!current.current||getSession()?.accessToken!==session.accessToken)return;
+      if(!current.current)return;
       if(!result.text||!result.usage)throw Error();
+      setReference(searchReference(result.reference)||'');
       if(summary){
         const copy='Attachment summary\n'+readable(summary)+'\n\nProposed clauses\n'+readable(result.text);
         finish(copy);
@@ -55,7 +59,7 @@ export default function SonnetReview({source,choices,summaryOnly,write,lock}:Pro
   }
   return <section style={{marginBlock:24,borderBlockStart:'1px solid #adcaba',paddingBlock:12}}>
     <h3>Claude Sonnet 4.6 · Optional</h3>
-    <p>Sign in before using this pilot. You pay ₹0. WECARE.DIGITAL covers up to two requests per customer and 100 overall each UTC day. An unsuccessful attempt can count.</p>
+    <p>Sign in and complete your profile before using this pilot. You pay ₹0. WECARE.DIGITAL covers up to two requests per customer and 100 overall each UTC day. An unsuccessful attempt can count.</p>
     {!summary?<details><summary>Review the exact text to send</summary>
       <p style={{whiteSpace:'pre-wrap',maxHeight:280,overflow:'auto'}}>{source}</p></details>:
       <><h4>Attachment summary</h4><p style={{whiteSpace:'pre-wrap'}}>{readable(summary)}</p><details><summary>Exact summary for the clause request</summary><p style={{whiteSpace:'pre-wrap'}}>{summary}</p></details>
@@ -71,6 +75,7 @@ export default function SonnetReview({source,choices,summaryOnly,write,lock}:Pro
     {done&&<><p>Review the proposed clauses in the working copy below. Restore replaces any edits with the original result.</p>
       <Button variant="secondary" onClick={()=>write(done)}>Restore generated copy</Button></>}
     {login&&<p role="alert"><Link href={signIn}>Sign in to continue</Link>. Leaving clears your files and working copy.</p>}
+    <ReferenceId label="Review ID" value={reference}/>
     <p role="status">{status}</p>
   </section>;
 }
