@@ -99,7 +99,7 @@ def test_request_body_cannot_choose_execution_mode(monkeypatch):
             return {"ok": True}
     monkeypatch.setattr(h, "_pipeline", lambda: P())
     monkeypatch.setattr(h.middleware, "require_auth", lambda e, r=None, **k: e.setdefault("_auth", {"username": "u", "role": "Viewer"}) and None)
-    ev = {"requestContext": {"http": {"method": "POST", "path": "/ws-ai/tools/call"}}, "headers": {},
+    ev = {"requestContext": {"apiId": "zllr9lrg7j", "http": {"method": "POST", "path": "/ws-ai/tools/call"}}, "headers": {},
           "body": json.dumps({"tool": "ws.audit_recent", "mode": "ai"})}
     assert h.lambda_handler(ev, None)["statusCode"] == 200 and seen["mode"] == "direct"
 
@@ -109,7 +109,7 @@ def test_oversized_and_invalid_json_bodies(monkeypatch):
     h = _load_handler()
     monkeypatch.setattr(h, "_pipeline", lambda: None)
     monkeypatch.setattr(h.middleware, "require_auth", lambda e, r=None, **k: e.setdefault("_auth", {"username": "u", "role": "Viewer"}) and None)
-    base = {"requestContext": {"http": {"method": "POST", "path": "/ws-ai/tools/call"}}, "headers": {}}
+    base = {"requestContext": {"apiId": "zllr9lrg7j", "http": {"method": "POST", "path": "/ws-ai/tools/call"}}, "headers": {}}
     assert h.lambda_handler(dict(base, body="é" * 40000), None)["statusCode"] == 413  # bytes, not characters
     assert h.lambda_handler(dict(base, body="{nope"), None)["statusCode"] == 400
 

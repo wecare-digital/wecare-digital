@@ -41,3 +41,13 @@ Priority: P1 act soon, P2 plan, P3 housekeeping.
 - Sinch SMS has no safe read endpoint.
 - Whether Budget alert actions, Backup plan targets and CloudTrail data-event selectors are configured.
 - The dastavez Lambda source.
+
+## Status update 2026-12-24 (PR hardening batch; nothing applied live)
+| Gap | Status |
+|---|---|
+| G-04 | Code: unverified mode limited to status updates on existing rows, no contact writes, `RCS_DLR_REQUIRE_SIGNATURE` fail-closed switch, register corrected. Open: owner sets the Sinch webhook secret and deploys `wecare-rcs-dlr`. See `RCS-DLR-WEBHOOK-AUTH.md` |
+| G-06 | Template `infra/cloudfront-waf.yml` (COUNT mode) with cost and rollout, not deployed. The API Gateway `AuthorizationType=NONE` point is unchanged. See `WAF-CLOUDFRONT-ROLLOUT.md` |
+| G-07 | Scoped policies in the three role templates behind `KeepWildcardTables` (default `true`); owner applies in two phases. See `DYNAMODB-LEAST-PRIVILEGE.md` |
+| G-08 | Cost-benefit and commands only, not enabled. See `SECURITY-SERVICES-COST-BENEFIT.md` |
+| G-12 | Register corrected for the Sinch note (the Google rows are already present). |
+| G-13 | Correction: source exists in `scripts/dastavez_pilot/`; the live code is byte-identical to its rendering. Open: publish version + `live` alias (owner). See `DASTAVEZ-LEGAL-AI-LIVE-ALIAS.md` |

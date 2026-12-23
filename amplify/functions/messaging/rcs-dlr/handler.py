@@ -21,7 +21,7 @@ import json
 import time
 import boto3
 import boto3.dynamodb.conditions
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 from decimal import Decimal
 
 from lambda_utils.logging import get_logger
@@ -42,11 +42,14 @@ logger = get_logger(__name__)
 _webhook_secret_cache: Dict[str, Any] = {'loaded': False, 'value': ''}
 
 
-def _load_webhook_secret() -> str:
+def _load_webhook_secret() -> Optional[str]:
     """Read the Sinch webhook signing secret from Secrets Manager.
 
-    Returns '' when no secret is configured, which the caller must treat as
-    "cannot verify" rather than "no verification needed".
+    Returns '' when the secret exists but has no `webhook_secret` (unverified
+    mode: the caller must treat it as "cannot verify" rather than "no
+    verification needed"), and None when the secret could not be read at all.
+    None is never treated as "no secret configured": a transient Secrets
+    Manager error must not downgrade a configured webhook to unverified mode.
     """
     if _webhook_secret_cache['loaded']:
         return _webhook_secret_cache['value']
@@ -66,7 +69,7 @@ def _load_webhook_secret() -> str:
         }))
         # Do not cache a failed load: a transient Secrets Manager error must not
         # pin this sandbox into permanent 503s.
-        return ''
+        return None
 
     _webhook_secret_cache['value'] = value
     _webhook_secret_cache['loaded'] = True
@@ -87,6 +90,28 @@ SINCH_RCS_SECRET_ID = os.environ.get('SINCH_RCS_SECRET_ID', 'wecare/sinch/rcs')
 # canonical message store or trigger an outbound send. See the rationale at the
 # point of use in handler().
 _UNVERIFIED_ALLOWED_EVENTS = frozenset({'MESSAGE_DELIVERY'})
+# Fail-closed switch. While `wecare/sinch/rcs` has no `webhook_secret`, delivery
+# receipts keep flowing in the limited unverified mode below. Once the owner has
+# set the secret at Sinch and in Secrets Manager, set RCS_DLR_REQUIRE_SIGNATURE=true
+# on the function: from then on a missing secret refuses every POST with a
+# retryable 503 instead of falling back to unverified processing.
+_TRUTHY = frozenset({'1', 'true', 'yes', 'on'})
+def _signature_required() -> bool:
+    return os.environ.get('RCS_DLR_REQUIRE_SIGNATURE', '').strip().lower() in _TRUTHY
+def _emit_metric(name: str, event_type: str = 'unknown') -> None:
+    """CloudWatch Embedded Metric Format line; CloudWatch extracts it from the log."""
+    print(json.dumps({
+        '_aws': {
+            'Timestamp': int(time.time() * 1000),
+            'CloudWatchMetrics': [{
+                'Namespace': 'WECARE/RcsDlr',
+                'Dimensions': [['EventType']],
+                'Metrics': [{'Name': name, 'Unit': 'Count'}],
+            }],
+        },
+        'EventType': event_type,
+        name: 1,
+    }))
 MESSAGES_TABLE = os.environ.get('MESSAGES_TABLE', 'stack-wecare-digital-MessagesTable')
 CONTACTS_TABLE = os.environ.get('CONTACTS_TABLE', 'stack-wecare-digital-ContactsTable')
 
@@ -122,9 +147,18 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
 
     if via_http:
         secret = _load_webhook_secret()
+        if secret is None:
+            # Cannot tell whether a secret is configured. Never guess "unverified".
+            _emit_metric('SecretUnavailable')
+            return {
+                'statusCode': 503,
+                'headers': cors_headers(origin),
+                'body': json.dumps({'success': False, 'error': 'verification_unavailable'}),
+            }
         if secret:
             ok, reason = sinch_signature.verify(event, secret)
             if not ok:
+                _emit_metric('SignatureRejected')
                 logger.warning(json.dumps({
                     'event': 'rcs_dlr_signature_rejected',
                     'reason': reason,
@@ -145,8 +179,16 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             logger.error(json.dumps({
                 'event': 'rcs_dlr_unverified_callback',
                 'detail': 'no webhook_secret in wecare/sinch/rcs',
+                'failClosed': _signature_required(),
                 'requestId': request_id,
             }))
+            if _signature_required():
+                _emit_metric('UnverifiedRefused')
+                return {
+                    'statusCode': 503,
+                    'headers': cors_headers(origin),
+                    'body': json.dumps({'success': False, 'error': 'verification_unavailable'}),
+                }
 
     try:
         body = event.get('body', '{}')
@@ -183,9 +225,12 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     #
     # 503 rather than 401: Sinch retries 5xx with exponential backoff, so if those
     # event types ever do start arriving they queue rather than vanish, and the
-    # error is visible in the logs. No flag to forget either - the moment a
+    # error is visible in the logs. The moment a
     # webhook_secret is configured, `verified` is true and this branch is dead.
+    if not verified:
+        _emit_metric('UnverifiedCallback', event_type)
     if not verified and event_type not in _UNVERIFIED_ALLOWED_EVENTS:
+        _emit_metric('UnverifiedRefused', event_type)
         logger.error(json.dumps({
             'event': 'rcs_dlr_unverified_event_refused',
             'type': event_type,
@@ -199,7 +244,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         }
 
     if event_type == 'MESSAGE_DELIVERY':
-        _process_delivery(data, request_id)
+        _process_delivery(data, request_id, verified=verified)
     elif event_type == 'MESSAGE_INBOUND':
         _process_inbound(data, request_id)
     elif event_type in ('OPT_IN', 'OPT_OUT'):
@@ -244,8 +289,14 @@ def _get_event_type(data: Dict) -> str:
     return data.get('event_type', 'UNKNOWN')
 
 
-def _process_delivery(data: Dict, request_id: str):
-    """Process delivery report and UPDATE message status in DynamoDB."""
+def _process_delivery(data: Dict, request_id: str, verified: bool = True):
+    """Process delivery report and UPDATE message status in DynamoDB.
+
+    When `verified` is False (no webhook secret configured) the report may only
+    advance the status of a message row that already exists, under the monotonic
+    guard. It never touches the contacts table: a forged FAILED must not be able
+    to mark a reachable customer as RCS-unreachable and suppress their alerts.
+    """
     report = data.get('message_delivery_report', {})
     message_id = report.get('message_id', '')
     sinch_status = report.get('status', '')
@@ -364,6 +415,13 @@ def _process_delivery(data: Dict, request_id: str):
     # Only for a report that was applied: a stale FAILED refused by the monotonic guard
     # (a later DELIVERED already won) must not mark a reachable contact. Never raises.
     if out_of_order or not identity:
+        return
+    if not verified:
+        logger.info(json.dumps({
+            'event': 'rcs_contact_marker_skipped_unverified',
+            'messageId': message_id,
+            'requestId': request_id,
+        }))
         return
     if unreachable:
         rcs_reachability.mark_unreachable(

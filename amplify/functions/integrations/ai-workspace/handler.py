@@ -71,6 +71,18 @@ def _config(key, default):
         return json.loads(item["value"]) if item and "value" in item else default
     except Exception:  # noqa: BLE001
         return default
+def _config_strict(key, default):
+    """Like _config, but a read failure raises: restrictive settings (roles, caps) must never fall open."""
+    if not key.startswith("ai."):
+        raise ValueError("only ai.* settings are readable")
+    try:
+        item = _ddb.Table(CONFIG).get_item(Key={"id": key}, ConsistentRead=True).get("Item")
+    except Exception as e:  # noqa: BLE001
+        raise StoreUnavailable(type(e).__name__)
+    try:
+        return json.loads(item["value"]) if item and "value" in item else default
+    except (ValueError, TypeError) as e:
+        raise StoreUnavailable(type(e).__name__)
 def _scan(table, limit, fields):
     """Projected scan: only the named attributes ever leave DynamoDB. An error is raised, never shown as zero rows."""
     names = {"#f%d" % i: f for i, f in enumerate(fields)}
@@ -93,6 +105,8 @@ def _claim(prefix, key, ttl):
         raise ex.ExecError("store_unavailable", "approval store unavailable", 503)
     except Exception:  # noqa: BLE001
         raise ex.ExecError("store_unavailable", "approval store unavailable", 503)
+READ_ROUTES = ("/ws-ai/executions", "/ws-ai/approvals", "/ws-ai/conversations", "/ws-ai/conversation", "/ws-ai/models")
+READ_PER_MINUTE = 60
 def _rate_ok(bucket, subject, per_minute):
     """Atomic per-minute counter on the existing RateLimit table. Fails closed."""
     now = int(time.time())
@@ -124,12 +138,12 @@ def _verified():
     rows = aw_providers.provider_status(lambda _s: None, probes if isinstance(probes, dict) else {}, {}, None, {})
     return {r["id"]: r["status"] == "connected" for r in rows}
 def _gateway_config():
-    return models.config_from_settings(_config("ai.models", {}), _config("ai.prices", {}), _config("ai.budget", {}),
+    return models.config_from_settings(_config("ai.models", {}), _config("ai.prices", {}), _config_strict("ai.budget", {}),
                                        _config("ai.providersEnabled", {}), _verified())
 def _api_key(provider):
     def get():
         sid = (_config("ai.providerSecrets", {}) or {}).get(provider)
-        if not isinstance(sid, str) or not sid.startswith("wecare/ai/"):
+        if not isinstance(sid, str) or not (sid == "wecare/ai/" + provider or sid.startswith("wecare/ai/" + provider + "-")):
             raise LookupError("no credential registered")
         return _sm.get_secret_value(SecretId=sid)["SecretString"].strip()
     return get
@@ -160,11 +174,14 @@ def _gateway(per_user_limit):
     }   # Vertex/Gemini has no streaming adapter: the gateway delivers its whole reply as one chunk
     return models.Gateway(adapters, _gateway_config, store.Ledger(_ddb.Table(RATE), per_user_limit), streams)
 def _chat_service(pipe):
-    chat_cfg = _config("ai.chat", {}) or {}
+    chat_cfg = _config_strict("ai.chat", {}) or {}
+    if not isinstance(chat_cfg, dict):
+        raise StoreUnavailable("ai.chat malformed")
     roles = [r for r in chat_cfg.get("roles", ["Admin", "Operator"]) if r in ("Admin", "Operator")] if isinstance(chat_cfg.get("roles", []), list) else ["Admin"]
     rpm = chat_cfg.get("ratePerMinute", 10)
     rpm = rpm if isinstance(rpm, int) and 1 <= rpm <= 60 else 10
-    per_user = (_config("ai.budget", {}) or {}).get("perUserDailyMicro")
+    budget_cfg = _config_strict("ai.budget", {}) or {}
+    per_user = budget_cfg.get("perUserDailyMicro") if isinstance(budget_cfg, dict) else None
     per_user = per_user if isinstance(per_user, int) and not isinstance(per_user, bool) and per_user >= 0 else None
     return aw_chat.ChatService(_gateway(per_user), store.DynStore(_ddb.Table(AI_TABLE), "id", ""), pipe, _rate_ok, _audit, roles, rpm,
                                invoke=_invoke_turn)
@@ -220,7 +237,7 @@ def _principal(event):
     a = event.get("_auth") or {}
     role = a.get("role")
     mfa = a.get("mfaEnrolled")
-    if role == "Admin" and mfa is None:
+    if role in ("Admin", "Operator") and mfa is None:
         mfa = middleware._has_enrolled_mfa(a.get("username", ""))  # noqa: SLF001
     return policy.Principal(a.get("username", ""), role or "", mfa is True, None, None)
 def _hdr(event, name):
@@ -280,7 +297,13 @@ def lambda_handler(event, context):
     wf = run_workflow(event)
     if wf is not None:
         return wf
+    # Identity only ever comes from require_auth below. A caller-supplied `_auth` (possible on a direct Lambda
+    # invoke) is discarded, and an event without an API Gateway context is refused: require_auth skips such
+    # events as "internal", which would otherwise let a forged principal through.
+    event.pop("_auth", None)
     origin = extract_origin(event)
+    if not (event.get("requestContext") or {}).get("apiId"):
+        return cors_response(401, {"error": "unauthorized"}, origin)
     http = (event.get("requestContext") or {}).get("http") or {}
     method, path = http.get("method", "").upper(), (http.get("path") or "").rstrip("/")
     if method == "OPTIONS":
@@ -288,8 +311,12 @@ def lambda_handler(event, context):
     denied = middleware.require_auth(event, "Viewer")
     if denied is not None:
         return denied
+    if not isinstance(event.get("_auth"), dict):
+        return cors_response(401, {"error": "unauthorized"}, origin)
     principal = _principal(event)
     route = path[path.rfind("/ws-ai/"):] if "/ws-ai/" in path else ""
+    if method == "GET" and route in READ_ROUTES and not _rate_ok("read", principal.subject, READ_PER_MINUTE):
+        return _out(429, {"error": "rate_limited"}, origin)
     qs = event.get("queryStringParameters") or {}
     cid = _hdr(event, "x-correlation-id")
     try:
