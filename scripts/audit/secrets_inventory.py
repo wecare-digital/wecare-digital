@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Secrets Manager inventory: metadata and JSON key NAMES only. Values are never printed or saved."""
 import json
-from _common import *
+from audit_common import *
 
 def main():
     a = parser(__doc__).parse_args()

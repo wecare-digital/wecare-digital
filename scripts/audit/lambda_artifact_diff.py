@@ -4,7 +4,7 @@ handler committed in this checkout. Downloads the AWS-provided presigned artifac
 compares file contents in memory (handler.py, plus any bundled file that exists in the repo directory).
 Read-only. Output: <out>/artifact_diff.json"""
 import io, pathlib, urllib.request, zipfile
-from _common import *
+from audit_common import *
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 MAP = {

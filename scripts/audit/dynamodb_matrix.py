@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """DynamoDB reuse matrix (read-only describe calls only; no Scan/Query/GetItem). Output: <out>/dynamodb.json"""
-from _common import *
+from audit_common import *
 
 def main():
     p = parser(__doc__); a = p.parse_args()

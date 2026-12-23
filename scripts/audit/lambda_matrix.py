@@ -2,7 +2,7 @@
 """Lambda reuse matrix (read-only): config, concurrency, aliases/versions, live vs $LATEST sha,
 role policy reach (secrets/tables) and API routes. Output: <out>/lambda.json"""
 import re
-from _common import *
+from audit_common import *
 
 DEFAULT = ["wecare-waba-management", "wecare-outbound-whatsapp", "wecare-inbound-whatsapp",
            "wecare-conversation-meta", "wecare-whatsapp-template-management",

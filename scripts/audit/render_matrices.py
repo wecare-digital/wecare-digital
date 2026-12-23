@@ -2,7 +2,7 @@
 """Render docs/platform-hub/audit/LAMBDA-REUSE-MATRIX.md and DYNAMODB-REUSE-MATRIX.md from the JSON written by
 lambda_matrix.py, lambda_artifact_diff.py and dynamodb_matrix.py (run those first). Offline: no AWS calls."""
 import json, os, pathlib
-from _common import parser
+from audit_common import parser
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 OUT = REPO / "docs/platform-hub/audit"

@@ -5,7 +5,7 @@ counts, non-secret ids, permission names and expiry dates. GET/list calls only: 
 no inference. Output: <out>/providers.json
   --only meta,razorpay,openai,anthropic,bedrock,github,bing,plivo,sinch,amadeus"""
 import base64, hashlib, hmac, json, time, urllib.parse, urllib.request, urllib.error
-from _common import *
+from audit_common import *
 
 GRAPH = "https://graph.facebook.com/v21.0"
 WABAS = {"waba1": "2094615664435155", "waba2": "2513394156072604"}  # ids documented in repo memory/docs

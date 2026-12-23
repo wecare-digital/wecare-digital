@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """API Gateway HTTP API routes (read-only). Lists routes by AuthorizationType and their target function.
 Output: <out>/api_routes.json"""
-from _common import *
+from audit_common import *
 
 def main():
     a = parser(__doc__).parse_args()

@@ -2,7 +2,7 @@
 """Read-only snapshot of security services, budgets, anomaly monitors, Athena workgroup, EventBridge Scheduler
 schedules and last-30-day cost by service. Output: <out>/security_cost.json"""
 import datetime, json
-from _common import *
+from audit_common import *
 
 def guard(fn):
     try: return fn()

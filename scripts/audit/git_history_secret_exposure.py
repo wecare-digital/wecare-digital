@@ -5,7 +5,7 @@ except secret NAME, field NAME, and whether/where (short commit hash + path) the
 Read-only. Output: <out>/git_exposure.json
 Scope: scalar fields of >=12 chars in the watch list below (names and ids are skipped)."""
 import json, subprocess, re
-from _common import *
+from audit_common import *
 
 WATCH = {  # secret -> fields to test
     "wecare/razorpay-webhook": ["webhook_secret"],

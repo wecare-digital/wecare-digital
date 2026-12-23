@@ -4,7 +4,7 @@ for routes that must reject anonymous callers. Never sends credentials. Does not
 POST /razorpay-abandoned-checkout (known to accept unsigned requests; it writes a dedup row).
 Output: <out>/api_probes.json"""
 import json, urllib.request, urllib.error
-from _common import *
+from audit_common import *
 
 BASE = "https://wecare.digital/api"
 PROBES = [  # (method, path, accepted statuses)

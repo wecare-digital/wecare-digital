@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render docs/platform-hub/audit/SECURITY-AND-COST-SNAPSHOT.md from secrets.json and security_cost.json (offline)."""
 import json, pathlib
-from _common import parser
+from audit_common import parser
 OUT = pathlib.Path(__file__).resolve().parents[2] / "docs/platform-hub/audit/SECURITY-AND-COST-SNAPSHOT.md"
 J = lambda n: json.load(open("/tmp/audit-out/" + n))
 

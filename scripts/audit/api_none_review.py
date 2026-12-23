@@ -4,7 +4,7 @@
 this checkout. Read-only: no route is ever called. Output: <out>/api_none_review.json
 Routes absent from the register are labelled UNREGISTERED (needs a handler read)."""
 import json, pathlib, re
-from _common import *
+from audit_common import *
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 REG = REPO / "docs/continuity/API-AUTHORIZATION-REGISTER.json"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render docs/platform-hub/audit/API-AUTH-NONE-REVIEW.md from api_none_review.json, api_probes.json (offline)."""
 import json, pathlib, collections
-from _common import parser
+from audit_common import parser
 OUT = pathlib.Path(__file__).resolve().parents[2] / "docs/platform-hub/audit/API-AUTH-NONE-REVIEW.md"
 # Findings that override the committed register after reading handler source / live config in this audit.
 OVERRIDE = {
