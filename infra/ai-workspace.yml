@@ -11,7 +11,7 @@ Description: >-
 Metadata:
   com.aws.cloudformation.Context:
     must:
-      - GetSecretValue only on wecare/ai/openai-*, wecare/ai/anthropic-* and wecare/ai/gemini-*; DescribeSecret on the same three
+      - GetSecretValue only on wecare/ai/openai-* and wecare/ai/anthropic-*; DescribeSecret on the same two
       - Item access limited by dynamodb:LeadingKeys to aiappr#/aiidem# (AgentApprovals), aiws# (AIInteractions) and aiws: (RateLimit)
       - AgentApprovals and AuditLogs Scans are limited to named attributes by dynamodb:Attributes. The AIInteractions Scan and the userId-updatedAt-index Query are limited to the ten attributes the code projects (id, kind, userId, title, messages, msgCount, updatedAt, status, model, costMicroUsd)
       - SystemConfig is read-only and only ai.* keys, except one write grant limited to the single key ai.providerProbes (live probe evidence)
@@ -161,14 +161,12 @@ Resources:
                 Resource:
                   - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/ai/openai-*'
                   - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/ai/anthropic-*'
-                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/ai/gemini-*'
               - Sid: ProviderApiKeysForTheGatewayOnly
                 Effect: Allow
                 Action: secretsmanager:GetSecretValue
                 Resource:
                   - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/ai/openai-*'
                   - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/ai/anthropic-*'
-                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/ai/gemini-*'
               - Sid: BedrockConverse
                 Effect: Allow
                 Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]

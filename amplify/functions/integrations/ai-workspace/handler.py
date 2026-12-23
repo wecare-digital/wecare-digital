@@ -201,8 +201,7 @@ def _gateway_config():
     return models.config_from_settings(_config("ai.models", {}), _config("ai.prices", {}), _config_strict("ai.budget", {}),
                                        _config("ai.providersEnabled", {}), _verified())
 # Field names the platform hub already reads from these secrets (ph_registry.py), so one secret serves both.
-_SECRET_FIELDS = {"openai": ("OPENAI_API_KEY", "api_key"), "anthropic": ("ANTHROPIC_API_KEY", "api_key"),
-                  "gemini": ("GEMINI_API_KEY", "GOOGLE_API_KEY", "api_key")}
+_SECRET_FIELDS = {"openai": ("OPENAI_API_KEY", "api_key"), "anthropic": ("ANTHROPIC_API_KEY", "api_key")}
 def _secret_key(provider, raw):
     """The API key from a secret string: plain text, or the JSON object the hub uses ({"OPENAI_API_KEY": ...}). Errors never
     include the secret text."""

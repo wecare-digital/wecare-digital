@@ -36,9 +36,9 @@ def test_role_template_is_least_privilege():
     for guarded in ("aiappr#*", "aiidem#*", "aiws:*", "aiws#*", "ai.*"):
         assert guarded in text
     assert "ainonce#" not in text                                    # signed-token approvals are gone
-def test_secret_values_are_readable_only_for_the_three_named_provider_keys():
+def test_secret_values_are_readable_only_for_the_two_named_provider_keys():
     block = _statement("ProviderApiKeysForTheGatewayOnly")
-    assert block.count("secret:wecare/ai/") == 3 and "GetSecretValue" in block
+    assert block.count("secret:wecare/ai/") == 2 and "GetSecretValue" in block
     assert "GetSecretValue" not in text_without(block)
 def test_bedrock_is_invoke_only():
     block = _statement("BedrockConverse")

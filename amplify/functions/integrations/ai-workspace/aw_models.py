@@ -38,7 +38,6 @@ HOSTS = {"openai": "https://api.openai.com/v1/chat/completions",
 SUPPORTED = ("bedrock", "openai", "anthropic", "vertex", "gemini")
 REQUIRES_VERIFICATION = ("vertex", "gemini")   # refused until a live probe has succeeded
 _VERTEX_HOST = re.compile(r"https://(?:[a-z0-9-]{3,30}-)?aiplatform\.googleapis\.com/v1/projects/[a-z][a-z0-9-]{4,60}/locations/[a-z0-9-]{3,30}/publishers/google/models/[A-Za-z0-9._-]{1,80}:generateContent")
-_GEMINI_HOST = re.compile(r"https://generativelanguage\.googleapis\.com/v1beta/models/[A-Za-z0-9._-]{1,80}:generateContent")
 _PROJECT = re.compile(r"[a-z][a-z0-9-]{4,60}")
 _LOCATION = re.compile(r"[a-z0-9-]{3,30}")
 _MODEL_ID = re.compile(r"[A-Za-z0-9._-]{1,80}")
@@ -155,7 +154,7 @@ _OPENER = urllib.request.build_opener(_NoRedirect)
 
 
 def _http_post(url: str, headers: Dict[str, str], body: Dict[str, Any]) -> Dict[str, Any]:
-    if url not in HOSTS.values() and not _VERTEX_HOST.fullmatch(url) and not _GEMINI_HOST.fullmatch(url):
+    if url not in HOSTS.values() and not _VERTEX_HOST.fullmatch(url):
         raise GatewayError("host_not_allowed", "provider host is not allow-listed", 500)
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
     try:
@@ -220,7 +219,7 @@ def _gemini_body(system, messages, max_tokens):
         body["systemInstruction"] = {"parts": [{"text": system}]}
     return body
 def _gemini_reply(r):
-    """generateContent response -> (text, input_tokens, output_tokens); shared by Vertex AI and the Gemini Developer API."""
+    """generateContent response -> (text, input_tokens, output_tokens); Vertex AI only."""
     try:
         cand = r["candidates"][0]
         if cand.get("finishReason") in ("SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "RECITATION") or r.get("promptFeedback", {}).get("blockReason"):
@@ -264,7 +263,7 @@ def _stream_deadline_check(started: float, clock: Callable[[], float] = time.mon
 def _http_stream(url: str, headers: Dict[str, str], body: Dict[str, Any]):
     """POST and yield decoded response lines (server-sent events). Same host allow-list and no-redirect rule as
     _http_post. Closing the generator closes the connection. Total size and elapsed time are bounded."""
-    if url not in HOSTS.values() and not _VERTEX_HOST.fullmatch(url) and not _GEMINI_HOST.fullmatch(url):
+    if url not in HOSTS.values() and not _VERTEX_HOST.fullmatch(url):
         raise GatewayError("host_not_allowed", "provider host is not allow-listed", 500)
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
     started, total = time.monotonic(), 0

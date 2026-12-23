@@ -166,8 +166,6 @@ def test_model_catalog_reads_the_allow_list_from_config_and_hides_unverified_goo
     assert rows["openai"]["models"] == [] and all(r["status"] != "connected" for r in rows.values())
     assert env.call(VIEW, "GET", "/ws-ai/models")[0] == 403
     env.tables.config("ai.providerProbes", {"gemini": {"ok": True, "at": __import__("time").time()}})
-    env.tables.config("ai.providerSecrets", {"gemini": "wecare/ai/gemini"})   # the Developer API is key-based, so a probe alone is not enough
-    env.h._secret_exists = lambda name: name == "wecare/ai/gemini"
     rows = {r["id"]: r for r in env.call(OPER, "GET", "/ws-ai/models")[1]["providers"]}
     assert rows["gemini"]["selectable"] and rows["gemini"]["status"] == "connected"
 # ---- scheduled / event-driven entry point -----------------------------------------------------------------
