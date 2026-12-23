@@ -2,22 +2,25 @@
 
 This is an engineering description of what the site does and what is missing. It is not legal advice and makes no claim that the site complies with any law, including India's Digital Personal Data Protection Act, 2023 (DPDP Act) and its rules. A lawyer must review the notice, the consent flow and retention before the owner makes any compliance statement.
 
-## What exists today (verified on the live site, 23 Dec 2026)
-
+## What exists today (consent banner added 24 Dec 2026)
 | Control | State |
 |---|---|
-| Google Consent Mode v2 defaults | Present in `src/pages/_document.tsx`. `ad_storage`, `ad_user_data`, `ad_personalization` and `analytics_storage` are all `denied`, with `wait_for_update: 500`. The script runs before the GTM loader (checked in the live HTML). |
-| Consent UI | None. Nothing calls `gtag('consent','update',…)`, so the Google tag sends nothing for any visitor. Measured 2026-10-27 per the comment in `_document.tsx`. |
-| Override | `NEXT_PUBLIC_ANALYTICS_CONSENT_DEFAULT=granted` flips all four to granted at build time. Do not set it without a lawful basis. |
-| Meta Pixel | Loads and fires `PageView` with no consent gate. Consent Mode governs Google tags only. |
-| OpenAI Pixel | Loads and inits with no consent gate (owner decision 2026-12-17, overriding #3443). OpenAI's pixel supports `oaiq("consent", false)` before `init` and `oaiq("consent", true)` after a grant; with `false` it sends no measurement events and removes `__oppref` and `__obref`. Blocked events are not replayed. |
+| Consent banner | `src/components/CookieConsent.tsx`, mounted in `_app.tsx`. Small fixed card at the bottom, shown after the page `load` event. Accept all, Reject non-essential, Preferences (Analytics and Advertising switches). Never shown on `/workspace`, `/ws`, `/auth`, `/vault` (they load no trackers). Re-open from the "Cookie settings" button on `/privacy/`; the footer is deliberately unchanged. |
+| Stored choice | First-party `localStorage` key `wc-consent`: `{ v, t, analytics, advertising }` (version, ISO timestamp, two booleans). No PII. Bump `CONSENT_VERSION` in `src/lib/consent.ts` when categories or wording change; an older version is ignored and the banner asks again. |
+| Google Consent Mode v2 | Defaults stay `denied` for all four signals. A choice calls `gtag('consent','update',…)`: Analytics maps to `analytics_storage`; Advertising maps to `ad_storage`, `ad_user_data`, `ad_personalization`. A returning visitor's stored choice is applied synchronously after the defaults, before GTM loads. Each choice also pushes `{event:'wc_consent_update'}` to the dataLayer. |
+| Meta Pixel | The whole snippet (stub, `init`, `PageView`, `fbevents.js`) runs only after Advertising consent. Revoke calls `fbq('consent','revoke')`; a re-grant on the same page calls `fbq('consent','grant')`. The `<noscript>` image is removed. |
+| OpenAI Pixel | Loader and `oaiq("init")` run only after Advertising consent. Before that `window.oaiq` is a no-op stub (`__wcStub`), so the GTM tag that needs `window.oaiq` cannot throw and nothing is queued or replayed. Revoke calls `oaiq('consent', false)`. One loader, one init (`check_openai_pixel_single_install.py` passes). |
+| GTM noscript iframe | Removed: without JavaScript there is no consent default and no consent UI. |
+| Override | `NEXT_PUBLIC_ANALYTICS_CONSENT_DEFAULT=granted` still flips the Google defaults at build time. Do not set it without a lawful basis. |
+| Server-side record | None. No existing endpoint stores visitor cookie consent (the consent fields in the contacts, registration and profile handlers are form and WhatsApp opt-ins). The choice stays in the browser. Adding a provenance store is new infrastructure and needs an owner decision. |
+| Contract check | `scripts/check_consent_contracts.cjs` runs the real exported HTML in a fake browser: fresh visitor (denied, no pixel), returning granted, returning rejected, later grant (loads once), older record version. |
 | Untracked routes | `/workspace`, `/ws`, `/auth`, `/vault` load no GTM, Meta or OpenAI code. |
 | PII to GA4 | None found. The page has no `user_id`, no email or phone in the dataLayer, and GA4 tags are paused in GTM v14. |
-
+Limits to know: GTM itself still loads for every visitor (Consent Mode governs its Google tags); any other GTM tag that does not honour Consent Mode would still fire, so check the container. Blocked events are not replayed after a grant. Withdrawal stops future loading and calls the providers' revoke APIs, but already-set provider cookies are not deleted. GA4 tags are still paused in GTM; the owner turns them on.
 ## Gaps the owner has to decide
 
-1. **No consent banner.** Until one exists, Google measurement is off and Meta and OpenAI are on. That is inconsistent. Options: (a) build a consent banner that drives Consent Mode, `fbq('consent','grant'|'revoke')` and `oaiq('consent', …)`; (b) keep ad pixels off until it exists. The banner changes how the site looks, so it needs design sign-off. It is not part of this change.
-2. **Meta consent API.** `fbq('consent','revoke')` before `fbq('init')` and `grant` after consent is Meta's documented mechanism. It is not wired.
+1. **Banner wording and design.** The banner shipped on owner instruction ("fix all"); a lawyer still has to review the wording and categories.
+2. **Meta consent API.** Wired: the pixel does not initialise before consent, and revoke/grant are called on later changes.
 3. **Server events.** The Razorpay webhook sends OpenAI and Meta conversions without reading a consent flag. The event envelope (`config/event-registry.json`) defines a `consent` object so each event can carry the state captured at the time. Until the site captures consent, the safe default for a sender is: events with `consent` unknown are `suppressed_no_consent` for advertising providers. Today's senders predate this rule; the owner decides whether to enforce it before enabling the OpenAI server key.
 4. **Region.** Consent Mode `region` scoping is not used. All regions get `denied`.
 

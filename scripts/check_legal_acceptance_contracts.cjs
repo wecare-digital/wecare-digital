@@ -73,7 +73,8 @@ for (const surface of ['src/pages/auth.tsx', 'src/components/public/AuthCustomer
 // OpenAI Pixel re-enabled on owner decision (overrides #3443). It must stay on tracked routes only,
 // with debug off, and no Conversions API key may reach browser code.
 const documentSource = read('src/pages/_document.tsx');
-assert.match(documentSource, /UNTRACKED_ROUTE_PREFIXES = \[ '\/workspace', '\/ws', '\/auth', '\/vault' \]/, 'Untracked route list keeps workspace, ws, auth, vault');
+assert.match(read('src/lib/consent.ts'), /UNTRACKED_ROUTE_PREFIXES = \[ '\/workspace', '\/ws', '\/auth', '\/vault' \]/, 'Untracked route list (shared with _document) keeps workspace, ws, auth, vault');
+assert.match(documentSource, /isUntrackedRoute \} from '\.\.\/lib\/consent'/, '_document uses the shared untracked-route list');
 assert.match(documentSource, /const openaiPixelId = tracked \? OPENAI_PIXEL_ID : ''/, 'OpenAI Pixel id resolves only on tracked routes');
 assert.match(documentSource, /\{ openaiPixelId \? \(\s*<script dangerouslySetInnerHTML=\{ \{ __html: openaiPixelBootstrap \} \} \/>/, 'OpenAI Pixel renders only when the route is tracked');
 assert.match(documentSource, /oaiq\("init",\{pixelId:"\$\{OPENAI_PIXEL_ID\}",debug:false\}\)/, 'OpenAI Pixel debug is false');

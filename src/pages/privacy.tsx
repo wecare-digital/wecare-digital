@@ -3,6 +3,8 @@ import PageMeta from '../components/PageMeta';
 import Breadcrumbs from '../components/Breadcrumbs';
 import RotatingHero, { type CycleWord } from '../components/RotatingHero';
 import { homeHeroWords } from '../lib/publicHeroRotation';
+import Button from '../components/ui/Button';
+import { CONSENT_OPEN_EVENT } from '../lib/consent';
 import LegalDocument from '../components/LegalDocument';
 import { PRIVACY_SECTIONS, PRIVACY_INTRO } from '../content/legal/privacy';
 const CYCLE_WORDS: CycleWord[] = homeHeroWords( ['choice', 'control', 'consent', 'rights'] );
@@ -32,6 +34,8 @@ const PrivacyPage: React.FC = () => (
           or a privacy grievance, contact{ ' ' }
           <a href="mailto:one@wecare.digital">one@wecare.digital</a>.
           We may verify your identity or authority before acting on a request.
+          { ' ' }
+          <Button variant="ghost" size="sm" onClick={ () => window.dispatchEvent( new Event( CONSENT_OPEN_EVENT ) ) }>Cookie settings</Button>
         </> }
       />
     </RotatingHero>

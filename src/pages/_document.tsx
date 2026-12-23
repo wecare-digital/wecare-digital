@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { META } from '../config/analytics';
+import { CONSENT_STORAGE_KEY, CONSENT_VERSION, isUntrackedRoute } from '../lib/consent';
 import { MATERIAL_SYMBOLS_STYLESHEET, USE_PINNED_MATERIAL_SYMBOLS } from '../config/materialSymbols';
 
 /**
@@ -38,16 +39,12 @@ const MATERIAL_SYMBOLS_FACE = USE_PINNED_MATERIAL_SYMBOLS
   : '';
 
 /**
- * Routes that get no Google Tag Manager and no Meta Pixel, with their sub-paths. The staff apps
+ * Routes that get no Google Tag Manager, Meta Pixel or OpenAI pixel (list: UNTRACKED_ROUTE_PREFIXES in lib/consent.ts), with their sub-paths. The staff apps
  * keep Cognito tokens and customer data in the page, and /auth and /vault are customer sign-in
  * and file hand-off screens. The export renders this document once per route, so the decision
  * is made here from the route pattern. A link from a tracked page into one of these routes must
  * be a full page load (a plain <a>), or the already-loaded trackers stay in the document.
  */
-const UNTRACKED_ROUTE_PREFIXES = [ '/workspace', '/ws', '/auth', '/vault' ];
-const isUntrackedRoute = ( page: string ): boolean =>
-  UNTRACKED_ROUTE_PREFIXES.some( ( prefix ) => page === prefix || page.startsWith( `${prefix}/` ) );
-
 /**
  * GOOGLE TAG GATEWAY (first-party serving) — OPT-IN, OFF BY DEFAULT.
  *
@@ -72,11 +69,10 @@ const GTM_GATEWAY_PATH = ( process.env.NEXT_PUBLIC_GTM_GATEWAY_PATH ?? '' ).repl
  *
  * MEASURED 2026-10-27: while all four signals are denied, the container's Google
  * tag (AW-18396505964, which also carries GA4 G-6GW8JXKKT7) sends NOTHING, not
- * even cookieless pings. Granting any one signal makes it send. The site has no
- * consent UI, so today GA4 and Google Ads receive no data from any visitor.
- * Grant it by calling, from your consent UI:
- *
- *   gtag('consent', 'update', { analytics_storage: 'granted', ... })
+ * even cookieless pings. Granting any one signal makes it send.
+ * The consent banner (components/CookieConsent.tsx, state in lib/consent.ts) calls
+ * gtag('consent', 'update', ...) on a visitor's choice; for a returning visitor the
+ * stored choice is applied right after the defaults below, before the container loads.
  *
  * Override the default with NEXT_PUBLIC_ANALYTICS_CONSENT_DEFAULT=granted
  * only if you have established a lawful basis for doing so.
@@ -94,6 +90,25 @@ gtag('consent', 'default', {
   analytics_storage: '${CONSENT_DEFAULT}',
   wait_for_update: 500
 });
+(function(c){if(!c)return;var a=c.analytics?'granted':'denied',d=c.advertising?'granted':'denied';
+gtag('consent','update',{analytics_storage:a,ad_storage:d,ad_user_data:d,ad_personalization:d});})(window.__wcConsent);
+`.trim();
+/**
+ * CONSENT CORE: runs first in <head> on every tracked route, before any tracker.
+ * Reads the stored choice (lib/consent.ts documents the record) into window.__wcConsent, and
+ * exposes window.wcAds(fn): the Meta and OpenAI loaders below register through it, so they run
+ * only once ADVERTISING consent is granted: immediately for a returning visitor who granted it,
+ * otherwise when the banner calls window.wcGrantAds(). Until then neither pixel is initialised,
+ * downloaded or fired. Blocked events are not replayed after a later grant.
+ */
+const consentCore = `
+(function(w){var s=null;
+try{var r=JSON.parse(w.localStorage.getItem('${CONSENT_STORAGE_KEY}'));
+if(r&&r.v===${CONSENT_VERSION}&&typeof r.t==='string'&&typeof r.analytics==='boolean'&&typeof r.advertising==='boolean')s=r}catch(e){}
+w.__wcConsent=s;var on=!!(s&&s.advertising),q=[];
+w.wcAds=function(f){on?f():q.push(f)};
+w.wcGrantAds=function(){if(on)return;on=true;var f=q.splice(0);for(var i=0;i<f.length;i++){try{f[i]()}catch(e){}}};
+})(window);
 `.trim();
 
 // When the gateway is on, src becomes '<path>?id=<container>&l=<layer>' on this origin;
@@ -140,10 +155,15 @@ d.readyState==='complete'?arm():w.addEventListener('load',arm,{once:true});})(wi
  * destination and must never appear in browser code or be passed to fbq().
  *
  * Set NEXT_PUBLIC_META_PIXEL_ID to '' to disable the Pixel at build time.
+ *
+ * Gated behind advertising consent (see consentCore): the whole snippet below runs inside wcAds(),
+ * so the stub, init and PageView wait for the grant. There is no <noscript> image fallback: without
+ * JavaScript a visitor cannot give consent, so nothing may load for them.
  */
 // Deferred like the GTM loader: the fbq stub, init and PageView run now and queue, and only the
 // fbevents.js download waits (first interaction or 5 s after `load`), so no queued event is lost.
 const pixelBootstrap = `
+wcAds(function(){
 !function(f,b,e,v,n,t,s)
 {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
 n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -159,6 +179,7 @@ b.readyState==='complete'?arm():f.addEventListener('load',arm,{once:!0})}(window
 'https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', '${META.pixelId}');
 fbq('track', 'PageView');
+});
 `.trim();
 
 /**
@@ -170,10 +191,14 @@ fbq('track', 'PageView');
  * must never appear in this repo or in browser code.
  * Set NEXT_PUBLIC_OPENAI_PIXEL_ID to '' to disable it at build time.
  *
- * Re-enabled on owner decision 2026-12-17, overriding #3443; no consent gate yet.
+ * Re-enabled on owner decision 2026-12-17, overriding #3443. Gated behind advertising consent
+ * (see consentCore): until it is granted window.oaiq is a no-op stub, so the GTM tag that needs
+ * window.oaiq cannot throw and nothing is queued. The grant swaps the stub for the real loader.
  */
 const OPENAI_PIXEL_ID = process.env.NEXT_PUBLIC_OPENAI_PIXEL_ID ?? 'SeJnm9pfoyex1LyNkDzsbM';
 const openaiPixelBootstrap = `
+window.oaiq=function(){};window.oaiq.__wcStub=1;
+wcAds(function(){window.oaiq=void 0;
 !function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;
 function go(){var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f)}
 function idle(){'requestIdleCallback' in w?w.requestIdleCallback(go,{timeout:3000}):setTimeout(go,1)}
@@ -182,6 +207,7 @@ ev.forEach(function(e){w.removeEventListener(e,fire,true)});idle()}
 ev.forEach(function(e){w.addEventListener(e,fire,{capture:true,passive:true})});setTimeout(fire,${ TAG_FALLBACK_MS })}
 d.readyState==='complete'?arm():w.addEventListener('load',arm,{once:!0})}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");
 oaiq("init",{pixelId:"${OPENAI_PIXEL_ID}",debug:false});
+});
 `.trim();
 /**
  * dir IS DECLARED, not left to the user agent. SupportWidget rewrites it to "rtl" when a
@@ -299,6 +325,7 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
             <link href={ MATERIAL_SYMBOLS_STYLESHEET } rel="stylesheet" />
           </>
         ) }
+        { tracked ? <script dangerouslySetInnerHTML={ { __html: consentCore } } /> : null }
         { gtmId ? (
           <>
             {/* Consent Mode v2 must run BEFORE the container loads. */ }
@@ -322,28 +349,7 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
         ) : null }
       </Head>
       <body>
-        { gtmId ? (
-          <noscript
-            dangerouslySetInnerHTML={ {
-              __html:
-                `<iframe src="${
-                  GTM_GATEWAY_PATH
-                    ? `${GTM_GATEWAY_PATH}/ns.html?id=${GTM_ID}`
-                    : `https://www.googletagmanager.com/ns.html?id=${GTM_ID}`
-                }"` +
-                ` height="0" width="0" style="display:none;visibility:hidden"></iframe>`,
-            } }
-          />
-        ) : null }
-        { pixelId ? (
-          <noscript
-            dangerouslySetInnerHTML={ {
-              __html:
-                `<img height="1" width="1" style="display:none" alt=""` +
-                ` src="https://www.facebook.com/tr?id=${META.pixelId}&ev=PageView&noscript=1" />`,
-            } }
-          />
-        ) : null }
+        {/* No <noscript> GTM iframe or Meta image: without JavaScript there is no consent UI and no Consent Mode default. */}
         <Main />
         <NextScript />
       </body>

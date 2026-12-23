@@ -89,6 +89,7 @@ import { CheckoutPolicyProvider } from '../components/public/CheckoutPolicy';
 import PublicShare from '../components/PublicShare';
 import PublicPageFoundation from '../components/public/PublicPageFoundation';
 import PublicOfflineStatus from '../components/public/PublicOfflineStatus';
+import CookieConsent from '../components/CookieConsent';
 // Page-specific disclosures use the dynamically split renderer with SSR enabled.
 // Home is intentionally excluded from the policy tail.
 const PublicPolicyDetails = dynamic( () => import( '../components/public/PublicPolicyDetails' ) );
@@ -1044,6 +1045,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
             makes that safe. Three mounts total: here, AuthGate in AuthShell.tsx, and the
             authenticated branch. */}
         { !focusedCheckout && <ErrorBoundary fallback={ null }><SupportWidget /></ErrorBoundary> }
+        <ErrorBoundary fallback={ null }><CookieConsent /></ErrorBoundary>
       </ErrorBoundary>
     );
   }
