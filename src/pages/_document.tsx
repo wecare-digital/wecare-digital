@@ -2,7 +2,7 @@ import { Html, Head, Main, NextScript, type DocumentProps } from 'next/document'
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { META } from '../config/analytics';
+import { googleConsentRestoreSnippet, isUntrackedRoute } from '../lib/consent';
 import { MATERIAL_SYMBOLS_STYLESHEET, USE_PINNED_MATERIAL_SYMBOLS } from '../config/materialSymbols';
 
 /**
@@ -44,9 +44,7 @@ const MATERIAL_SYMBOLS_FACE = USE_PINNED_MATERIAL_SYMBOLS
  * is made here from the route pattern. A link from a tracked page into one of these routes must
  * be a full page load (a plain <a>), or the already-loaded trackers stay in the document.
  */
-const UNTRACKED_ROUTE_PREFIXES = [ '/workspace', '/ws', '/auth', '/vault' ];
-const isUntrackedRoute = ( page: string ): boolean =>
-  UNTRACKED_ROUTE_PREFIXES.some( ( prefix ) => page === prefix || page.startsWith( `${prefix}/` ) );
+// isUntrackedRoute lives in lib/consent.ts, shared with the consent banner.
 
 /**
  * GOOGLE TAG GATEWAY (first-party serving) — OPT-IN, OFF BY DEFAULT.
@@ -72,9 +70,9 @@ const GTM_GATEWAY_PATH = ( process.env.NEXT_PUBLIC_GTM_GATEWAY_PATH ?? '' ).repl
  *
  * MEASURED 2026-10-27: while all four signals are denied, the container's Google
  * tag (AW-18396505964, which also carries GA4 G-6GW8JXKKT7) sends NOTHING, not
- * even cookieless pings. Granting any one signal makes it send. The site has no
- * consent UI, so today GA4 and Google Ads receive no data from any visitor.
- * Grant it by calling, from your consent UI:
+ * even cookieless pings. Granting any one signal makes it send. The consent banner
+ * (components/ConsentBanner.tsx, lib/consent.ts) sends the update on Accept and Reject, and the
+ * snippet appended below re-applies a stored grant before the container loads:
  *
  *   gtag('consent', 'update', { analytics_storage: 'granted', ... })
  *
@@ -94,6 +92,7 @@ gtag('consent', 'default', {
   analytics_storage: '${CONSENT_DEFAULT}',
   wait_for_update: 500
 });
+${googleConsentRestoreSnippet}
 `.trim();
 
 // When the gateway is on, src becomes '<path>?id=<container>&l=<layer>' on this origin;
@@ -127,62 +126,14 @@ d.readyState==='complete'?arm():w.addEventListener('load',arm,{once:true});})(wi
 `.trim();
 
 /**
- * META PIXEL — the ONE browser Pixel on this property.
+ * META PIXEL and OPENAI PIXEL: NOT LOADED HERE, on purpose.
  *
- * Same argument as the GOOGLE TAGS note above: a second loader anywhere would
- * double-count every PageView, so the base code lives here and nowhere else. Do not add
- * an fbq snippet to a page or a component.
- *
- * The Facebook JS SDK (FB.init) that _app.tsx used to load on staff pages is removed; it was a
- * different asset and sent no pixel events.
- *
- * Only META.pixelId is interpolated. META.datasetId is the server-side Conversions API
- * destination and must never appear in browser code or be passed to fbq().
- *
- * Set NEXT_PUBLIC_META_PIXEL_ID to '' to disable the Pixel at build time.
+ * Both load from src/lib/consent.ts (loadAdPixels), only after the visitor accepts in the consent
+ * banner, with one init each. Nothing in this document may call fbq() or oaiq(), or add an
+ * fbevents.js / oaiq.min.js loader or the Meta noscript image, because those would run before any
+ * choice exists. scripts/check_consent_gated_pixels.mjs enforces this. Do not re-add a loader
+ * to a page or component either: a second loader double-counts every PageView.
  */
-// Deferred like the GTM loader: the fbq stub, init and PageView run now and queue, and only the
-// fbevents.js download waits (first interaction or 5 s after `load`), so no queued event is lost.
-const pixelBootstrap = `
-!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];function go(){t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}
-function idle(){'requestIdleCallback' in f?f.requestIdleCallback(go,{timeout:3000}):setTimeout(go,1)}
-function arm(){var done=0,ev=['pointerdown','keydown','touchstart','scroll'];function fire(){if(done)return;done=1;
-ev.forEach(function(e){f.removeEventListener(e,fire,true)});idle()}
-ev.forEach(function(e){f.addEventListener(e,fire,{capture:true,passive:true})});setTimeout(fire,${ TAG_FALLBACK_MS })}
-b.readyState==='complete'?arm():f.addEventListener('load',arm,{once:!0})}(window,document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '${META.pixelId}');
-fbq('track', 'PageView');
-`.trim();
-
-/**
- * OPENAI PIXEL — one browser Pixel, same single-loader rule as the Meta Pixel above.
- *
- * The snippet is OpenAI's own, with debug off, deferred like the Meta Pixel: the oaiq stub and init queue
- * now, and only the oaiq.min.js download waits (first interaction or 5 s after `load`). It loads from bzrcdn.openai.com, so no DNS
- * record is needed. The pixel id is public. The Conversions API key is a server-side secret and
- * must never appear in this repo or in browser code.
- * Set NEXT_PUBLIC_OPENAI_PIXEL_ID to '' to disable it at build time.
- *
- * Re-enabled on owner decision 2026-12-17, overriding #3443; no consent gate yet.
- */
-const OPENAI_PIXEL_ID = process.env.NEXT_PUBLIC_OPENAI_PIXEL_ID ?? 'SeJnm9pfoyex1LyNkDzsbM';
-const openaiPixelBootstrap = `
-!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;
-function go(){var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f)}
-function idle(){'requestIdleCallback' in w?w.requestIdleCallback(go,{timeout:3000}):setTimeout(go,1)}
-function arm(){var done=0,ev=['pointerdown','keydown','touchstart','scroll'];function fire(){if(done)return;done=1;
-ev.forEach(function(e){w.removeEventListener(e,fire,true)});idle()}
-ev.forEach(function(e){w.addEventListener(e,fire,{capture:true,passive:true})});setTimeout(fire,${ TAG_FALLBACK_MS })}
-d.readyState==='complete'?arm():w.addEventListener('load',arm,{once:!0})}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");
-oaiq("init",{pixelId:"${OPENAI_PIXEL_ID}",debug:false});
-`.trim();
 /**
  * dir IS DECLARED, not left to the user agent. SupportWidget rewrites it to "rtl" when a
  * visitor picks Arabic, Persian, Hebrew, Urdu, Pashto or Sindhi, and back to "ltr"
@@ -254,8 +205,6 @@ const deploySkewGuard = `
 export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
   const tracked = !isUntrackedRoute( __NEXT_DATA__.page );
   const gtmId = tracked ? GTM_ID : '';
-  const pixelId = tracked ? META.pixelId : '';
-  const openaiPixelId = tracked ? OPENAI_PIXEL_ID : '';
   return (
     <Html lang="en" dir="ltr">
       <Head>
@@ -310,16 +259,6 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
             <script dangerouslySetInnerHTML={ { __html: gtmLoader } } />
           </>
         ) : null }
-        {/* After the GTM block on purpose, so Consent Mode still runs first. */ }
-        { pixelId ? (
-          <>
-            <link rel="preconnect" href="https://connect.facebook.net" />
-            <script dangerouslySetInnerHTML={ { __html: pixelBootstrap } } />
-          </>
-        ) : null }
-        { openaiPixelId ? (
-          <script dangerouslySetInnerHTML={ { __html: openaiPixelBootstrap } } />
-        ) : null }
       </Head>
       <body>
         { gtmId ? (
@@ -332,15 +271,6 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
                     : `https://www.googletagmanager.com/ns.html?id=${GTM_ID}`
                 }"` +
                 ` height="0" width="0" style="display:none;visibility:hidden"></iframe>`,
-            } }
-          />
-        ) : null }
-        { pixelId ? (
-          <noscript
-            dangerouslySetInnerHTML={ {
-              __html:
-                `<img height="1" width="1" style="display:none" alt=""` +
-                ` src="https://www.facebook.com/tr?id=${META.pixelId}&ev=PageView&noscript=1" />`,
             } }
           />
         ) : null }

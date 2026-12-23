@@ -298,8 +298,11 @@ export const shopMetaDescription = ( product: ShopProduct ): string => {
  * which with the name and suffix runs to 96 against the 75-character title
  * ceiling. The longest of the seven as written is 62.
  */
-export const shopPageTitle = ( product: ShopProduct ): string =>
-  buildPageTitle( product.name + ' — price and what it includes' );
+export const shopPageTitle = ( product: ShopProduct ): string => {
+  const full = product.name + ' — price and what it includes';
+  // Shorter descriptor only when the standard one would push the title past 60 characters.
+  return buildPageTitle( full.length > 60 ? product.name + ' — price and inclusions' : full );
+};
 
 /** The route a product renders on: '/shop/kiosk/'. trailingSlash is on, so it carries one. */
 export const shopRoutePath = ( product: ShopProduct ): string => '/shop/' + product.slug + '/';

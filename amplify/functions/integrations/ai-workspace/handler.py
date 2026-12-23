@@ -24,6 +24,7 @@ Uses only existing resources: AuditLogs, RateLimit (rate limit + daily spend led
 AIInteractions (conversations, request/usage rows), AgentApprovals (approvals, idempotency claims). Secrets Manager:
 DescribeSecret for status; GetSecretValue only inside the gateway for the two named provider API keys.
 """
+import base64
 import hashlib
 import json
 import os
@@ -105,6 +106,37 @@ def _claim(prefix, key, ttl):
         raise ex.ExecError("store_unavailable", "approval store unavailable", 503)
     except Exception:  # noqa: BLE001
         raise ex.ExecError("store_unavailable", "approval store unavailable", 503)
+STEP_UP_DEFAULT_SECONDS = 900
+STEP_UP_MIN_SECONDS, STEP_UP_MAX_SECONDS = 60, 3600
+def _token_auth_time(event):
+    """Epoch seconds of the sign-in that produced the caller's access token: `auth_time`, else `iat`. The token was already
+    verified by require_auth (Cognito GetUser, pool and client pin), so its payload is read here WITHOUT re-verifying the
+    signature and is used only to age the sign-in. Returns None when absent or unreadable (callers treat that as stale)."""
+    raw = _hdr(event, "authorization") or ""
+    token = raw[7:] if raw[:7].lower() == "bearer " else raw
+    parts = token.split(".")
+    if len(parts) != 3:
+        return None
+    try:
+        claims = json.loads(base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4)))
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(claims, dict):
+        return None
+    for k in ("auth_time", "iat"):
+        v = claims.get(k)
+        if isinstance(v, int) and not isinstance(v, bool) and v > 0:
+            return v
+    return None
+def _require_recent_sign_in(event):
+    """Step-up for deciding approvals: the sign-in must be at most `ai.approvals.stepUpSeconds` old (default 900 s;
+    values outside 60..3600 use the default). A store failure raises (503), never lets the decision through."""
+    window = _config_strict("ai.approvals.stepUpSeconds", STEP_UP_DEFAULT_SECONDS)
+    if not isinstance(window, int) or isinstance(window, bool) or not STEP_UP_MIN_SECONDS <= window <= STEP_UP_MAX_SECONDS:
+        window = STEP_UP_DEFAULT_SECONDS
+    at, now = _token_auth_time(event), int(time.time())
+    if at is None or at > now + 60 or now - at > window:
+        raise ex.ExecError("step_up_required", "Sign in again to approve or reject: this action needs a sign-in from the last %d minutes." % max(1, window // 60), 401)
 READ_ROUTES = ("/ws-ai/executions", "/ws-ai/approvals", "/ws-ai/conversations", "/ws-ai/conversation", "/ws-ai/models")
 READ_PER_MINUTE = 60
 def _rate_ok(bucket, subject, per_minute):
@@ -127,7 +159,7 @@ def _pipeline():
     tools = aw_tools.build_tools(
         _secret_exists, lambda: _config("ai.providerSecrets", {}), lambda: _config("ai.providerProbes", {}),
         lambda: _config("ai.providersEnabled", {}),
-        lambda n: _scan(AI_TABLE, n, ("model", "costMicroUsd", "kind")),
+        lambda n: _scan(AI_TABLE, n, ("model", "costMicroUsd", "kind", "userId")),
         lambda n: _scan(AUDIT, n, ("timestamp", "action", "userId", "resourceType", "resourceId")))
     deps = ex.Deps(rate_ok=_rate_ok, audit=_audit, claim_idempotency=lambda k: _claim("aiidem#", k, 86400),
                    approvals=_approvals(), env=ENV)
@@ -140,12 +172,31 @@ def _verified():
 def _gateway_config():
     return models.config_from_settings(_config("ai.models", {}), _config("ai.prices", {}), _config_strict("ai.budget", {}),
                                        _config("ai.providersEnabled", {}), _verified())
+# Field names the platform hub already reads from these secrets (ph_registry.py), so one secret serves both.
+_SECRET_FIELDS = {"openai": ("OPENAI_API_KEY", "api_key"), "anthropic": ("ANTHROPIC_API_KEY", "api_key")}
+def _secret_key(provider, raw):
+    """The API key from a secret string: plain text, or the JSON object the hub uses ({"OPENAI_API_KEY": ...}). Errors never
+    include the secret text."""
+    text = raw.strip() if isinstance(raw, str) else ""
+    if text[:1] not in ("{", "["):
+        if text:
+            return text
+        raise LookupError("credential is empty")
+    try:
+        obj = json.loads(text)
+    except ValueError:
+        raise LookupError("credential is malformed")
+    for field in _SECRET_FIELDS.get(provider, ("api_key",)):
+        v = obj.get(field) if isinstance(obj, dict) else None
+        if isinstance(v, str) and v.strip():
+            return v.strip()
+    raise LookupError("credential has no usable key field")
 def _api_key(provider):
     def get():
         sid = (_config("ai.providerSecrets", {}) or {}).get(provider)
         if not isinstance(sid, str) or not (sid == "wecare/ai/" + provider or sid.startswith("wecare/ai/" + provider + "-")):
             raise LookupError("no credential registered")
-        return _sm.get_secret_value(SecretId=sid)["SecretString"].strip()
+        return _secret_key(provider, _sm.get_secret_value(SecretId=sid)["SecretString"])
     return get
 def _google_token():
     # Workload Identity Federation from the Lambda role has not been proven. Until a live probe is recorded and
@@ -157,7 +208,7 @@ def _invoke_turn(turn_key):
     if not arn:
         raise RuntimeError("no function to invoke")
     _lambda.invoke(FunctionName=arn, InvocationType="Event", Payload=json.dumps({"source": CHAT_TURN_SOURCE, "turnKey": turn_key}).encode())
-def _gateway(per_user_limit):
+def _gateway(per_user_limit, monthly_limit=None):
     google = _config("ai.google", {}) or {}
     bedrock = {}
     adapters = {
@@ -172,7 +223,7 @@ def _gateway(per_user_limit):
         "openai": models.openai_stream_adapter(_api_key("openai")),
         "anthropic": models.anthropic_stream_adapter(_api_key("anthropic")),
     }   # Vertex/Gemini has no streaming adapter: the gateway delivers its whole reply as one chunk
-    return models.Gateway(adapters, _gateway_config, store.Ledger(_ddb.Table(RATE), per_user_limit), streams)
+    return models.Gateway(adapters, _gateway_config, store.Ledger(_ddb.Table(RATE), per_user_limit, monthly_limit_micro=monthly_limit), streams)
 def _chat_service(pipe):
     chat_cfg = _config_strict("ai.chat", {}) or {}
     if not isinstance(chat_cfg, dict):
@@ -183,7 +234,9 @@ def _chat_service(pipe):
     budget_cfg = _config_strict("ai.budget", {}) or {}
     per_user = budget_cfg.get("perUserDailyMicro") if isinstance(budget_cfg, dict) else None
     per_user = per_user if isinstance(per_user, int) and not isinstance(per_user, bool) and per_user >= 0 else None
-    return aw_chat.ChatService(_gateway(per_user), store.DynStore(_ddb.Table(AI_TABLE), "id", ""), pipe, _rate_ok, _audit, roles, rpm,
+    monthly = budget_cfg.get("monthlyMicro") if isinstance(budget_cfg, dict) else None
+    monthly = monthly if isinstance(monthly, int) and not isinstance(monthly, bool) and monthly >= 0 else None
+    return aw_chat.ChatService(_gateway(per_user, monthly), store.DynStore(_ddb.Table(AI_TABLE), "id", ""), pipe, _rate_ok, _audit, roles, rpm,
                                invoke=_invoke_turn)
 def _model_catalog(principal):
     cfg = _gateway_config()
@@ -358,6 +411,8 @@ def lambda_handler(event, context):
             return _out(200, {"approvals": pipe.deps.approvals.inbox(principal)}, origin)
         if (method, route) == ("POST", "/ws-ai/approvals/decide"):
             body = _json_body(event)
+            if principal.valid() and principal.role == "Admin":   # other roles get the normal 403 from decide()
+                _require_recent_sign_in(event)
             # Record the intent first: a decision is never applied when the audit store cannot take the record.
             if not _audit({"action": "ai_workspace.approval", "actor": principal.subject, "tool": "approval", "approvalId": str(body.get("approvalId"))[:80],
                            "decision": str(body.get("decision"))[:16], "mode": "direct", "outcome": "pending"}):

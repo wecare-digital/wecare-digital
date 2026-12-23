@@ -463,8 +463,12 @@ class Gateway:
     def _settle(self, rid, row):
         try:
             self.ledger.settle(rid, row)  # failures keep the full estimate: it may have been billed
-        except Exception:  # noqa: BLE001 - a ledger write failure must not discard a paid completion
-            pass
+        except Exception as e:  # noqa: BLE001 - a ledger write failure must not discard a paid completion
+            # The day's counter keeps the worst-case reservation. Structured, content-free event so a metric filter can alarm.
+            print(json.dumps({"event": "ai_ledger_settle_failed", "errorType": type(e).__name__,
+                              "provider": str(row.get("provider", ""))[:40], "model": str(row.get("model", ""))[:80],
+                              "providerCallFailed": bool(row.get("failed")),
+                              "costMicroUsd": row.get("costMicroUsd") if isinstance(row.get("costMicroUsd"), int) else None}))
     def chat(self, actor: str, provider: str, model: str, messages: Any, max_tokens: Any = 1024,
              data_class: Any = "internal", system: Optional[str] = None, context_class: str = "internal") -> Result:
         """context_class is the floor set by the server-side authorization context (never by request input).

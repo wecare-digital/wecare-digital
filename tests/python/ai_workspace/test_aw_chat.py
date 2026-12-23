@@ -86,7 +86,9 @@ def test_role_list_is_configurable_but_never_admits_viewers_or_partners():
 def test_allow_list_provider_and_data_class_are_enforced_before_any_call(kw, code):
     e = Env()
     assert err(lambda: e.say(**kw)) == code and e.calls == []
-    assert [r["status"] for k, r in e.ai.rows.items() if k.startswith("aiws#req#")] == ["failed"]
+    stored = [r["status"] for k, r in e.ai.rows.items() if k.startswith("aiws#req#")]
+    # provider/model/class refusals store nothing (no caller-controlled strings in rows); only bad_max_tokens reaches the gateway
+    assert stored == (["failed"] if code == "bad_max_tokens" else [])
 def test_unknown_fields_bad_ids_and_oversized_messages_rejected():
     e = Env()
     assert err(lambda: e.say(mode="ai")) == "bad_request"

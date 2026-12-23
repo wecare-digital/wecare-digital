@@ -87,14 +87,12 @@ Done and verified, no approval needed:
 | Monitoring stack `wecare-platform-hub-monitoring` (4 alarms, 2 metric filters on `wecare-alarm-notifications`) | deployed 23 Dec; template in `infra/platform-hub-monitoring.yml` equals the deployed template; all 4 alarms OK |
 | Live read tests through the operator service account: Search Console (2 sites), GA4 runReport, BigQuery (2 datasets), PageSpeed (mobile 86), Plivo, Amadeus, Bedrock (catalog, entitlement, IAM simulation) | `python scripts/platform_hub.py --profile wecare-admin probe`; `CAPABILITY_MATRIX.md` |
 Needs you, in priority order:
-1. **Razorpay abandoned-checkout is rejecting genuine deliveries since 23 Dec 17:05 UTC** (gap G-23). Razorpay Dashboard > Webhooks > the abandoned-checkout URL: set a new secret; then store it:
-   `aws secretsmanager put-secret-value --secret-id wecare/razorpay-webhook --secret-string file:///dev/stdin --profile wecare-admin` (paste the full JSON with the new `webhook_secret`; keep the other keys). The main payment webhook uses the same secret field, so set the same new value on both Razorpay webhooks in one sitting.
-   If you prefer to stop the rejections first: `aws lambda update-alias --function-name wecare-razorpay-abandoned-checkout --name live --function-version 3 --profile wecare-admin`.
+1. Done 23 Dec: Razorpay abandoned-checkout webhook secret set via the Razorpay API (G-23 resolved). Rotating the shared webhook secret (G-01) remains: change both Razorpay webhooks and `wecare/razorpay-webhook` together.
 2. **Remove roles/owner from `automation@wecaredigitalbw`** (gap G-21):
    `gcloud projects remove-iam-policy-binding wecaredigitalbw --member=serviceAccount:automation@wecaredigitalbw.iam.gserviceaccount.com --role=roles/owner`
    then grant only what SEO tooling needs, and plan to delete its key once WIF is used. Locate and delete the untracked `gtm-admin@` key (G-22):
    `gcloud iam service-accounts keys list --iam-account=gtm-admin@wecaredigitalbw.iam.gserviceaccount.com --managed-by=user`
-3. Front-door deploy (section 2) and `ALLOWED_CLIENT_REDIRECTS` `loopback` token: both needed for Claude Code, MCP Inspector and other non-ChatGPT clients (`MCP-CONNECT.md`).
+3. Done 23 Dec: front door discovery paths deployed and the `loopback` redirect token enabled on `wecare-google-mcp` (G-24 resolved).
 4. Google provider access: add `wecare-google-mcp@` as a read user in Merchant Center (Merchant API returns 404 today); submit the Business Profile API access request (project quota is 0, HTTP 429).
 5. Vertex AI prediction: grant `roles/aiplatform.user` to `wecare-google-mcp@` only when a Vertex model call is approved (it has `aiplatform.viewer`).
 6. Sinch RCS credential type (G-15) and webhook secret (G-04); IndexNow key (`wecare/indexnow`); Microsoft Advertising (no credential exists, see `SETUP-MICROSOFT.md`).

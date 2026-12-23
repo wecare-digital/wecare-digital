@@ -9,6 +9,7 @@ the index when it exists and falls back to a bounded, filtered Scan when it does
 code works before and after the indexes are created. The Scan is correct for one team's volume only.
 """
 import hashlib
+from decimal import Decimal
 import time
 import uuid
 from typing import Any, Dict, List, Optional
@@ -16,6 +17,16 @@ from botocore.exceptions import ClientError
 import aw_budget as budget
 class StoreUnavailable(Exception):
     pass
+def plain(obj: Any) -> Any:
+    """boto3 returns every DynamoDB number as Decimal. Turn them back into int (when whole) or float, recursively, so
+    request validation (`isinstance(x, int)`) and JSON output (`default=str` would render a Decimal as a string) behave."""
+    if isinstance(obj, Decimal):
+        return int(obj) if obj == obj.to_integral_value() else float(obj)
+    if isinstance(obj, dict):
+        return {k: plain(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [plain(v) for v in obj]
+    return obj
 def _failed(e: Exception) -> bool:
     return isinstance(e, ClientError) and e.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException"
 def build_transition(key_attr: str, key: str, require: Dict[str, Any], live_at: Optional[int], updates: Dict[str, Any],
@@ -53,7 +64,7 @@ class DynStore:
         return self.prefix + ident
     def get(self, ident: str) -> Optional[Dict[str, Any]]:
         try:
-            return self.table.get_item(Key={self.key_attr: self._key(ident)}, ConsistentRead=True).get("Item")
+            return plain(self.table.get_item(Key={self.key_attr: self._key(ident)}, ConsistentRead=True).get("Item"))
         except Exception as e:  # noqa: BLE001
             raise StoreUnavailable(type(e).__name__)
     def transition(self, ident: str, require: Dict[str, Any], live_at: Optional[int], updates: Dict[str, Any],
@@ -84,7 +95,7 @@ class DynStore:
                 kw["ExclusiveStartKey"] = page["LastEvaluatedKey"]
         except Exception as e:  # noqa: BLE001
             raise StoreUnavailable(type(e).__name__)
-        return out[:limit]
+        return plain(out[:limit])
     def query_index(self, index: str, hash_attr: str, hash_value: Any, fields: tuple, limit: int, prefix: Optional[str] = None,
                     max_pages: int = 10) -> List[Dict[str, Any]]:
         """Newest-first Query on a GSI (hash_attr = value), optionally narrowed to keys starting with prefix. Raises
@@ -107,7 +118,7 @@ class DynStore:
                 kw["ExclusiveStartKey"] = page["LastEvaluatedKey"]
         except Exception as e:  # noqa: BLE001
             raise StoreUnavailable(type(e).__name__)
-        return out[:limit]
+        return plain(out[:limit])
     def indexed_or_scan(self, index: str, hash_attr: str, hash_value: Any, fields: tuple, limit: int, prefix: Optional[str] = None,
                         scan_filter: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
         try:
@@ -118,7 +129,7 @@ INDEX_CONVERSATIONS = "userId-updatedAt-index"   # AIInteractions: hash userId, 
 INDEX_AUDIT_USER = "userId-timestamp-index"      # AuditLogs: hash userId, range timestamp, projection INCLUDE resourceType,resourceId,action,details
 INDEX_APPROVALS = "kind-createdAt-index"         # AgentApprovals: hash kind, range createdAt, projection ALL
 APPROVAL_FIELDS = ("id", "kind", "status", "requester", "tenant", "tool", "risk", "argsSha256", "resources", "createdAt",
-                   "expiresAt", "approver", "decidedAt", "consumedAt", "summary")
+                   "expiresAt", "approver", "decidedAt", "consumedAt", "summary", "argsView")
 class ApprovalStore(DynStore):
     """AgentApprovals: ids are passed without the aiappr# prefix by ApprovalService."""
     def __init__(self, table: Any):
@@ -133,14 +144,14 @@ class Ledger:
     """Daily spend counters on RateLimit (keys aiws:budget:*). reserve() is two conditional ADDs (global, then
     per user) and rolls the first back if the second fails. settle() corrects the reservation to the actual
     cost; a failed provider call keeps the whole estimate because the provider may have billed it."""
-    def __init__(self, table: Any, per_user_limit_micro: Optional[int], now=time.time):
-        self.table, self.per_user, self.now = table, per_user_limit_micro, now
+    def __init__(self, table: Any, per_user_limit_micro: Optional[int], now=time.time, monthly_limit_micro: Optional[int] = None):
+        self.table, self.per_user, self.now, self.monthly = table, per_user_limit_micro, now, monthly_limit_micro
     def _key(self, scope: str, day: str) -> str:
         return "aiws:budget:%s:%s" % (scope, day)
-    def _add(self, key: str, delta: int, ceiling: Optional[int]) -> bool:
+    def _add(self, key: str, delta: int, ceiling: Optional[int], ttl_days: int = 3) -> bool:
         if ceiling is not None and delta > ceiling:
             return False  # a first write to an empty counter must not slip past the limit via attribute_not_exists
-        ttl = int(self.now()) + 3 * 86400
+        ttl = int(self.now()) + ttl_days * 86400
         kw = {"Key": {"id": key}, "UpdateExpression": "ADD spentMicro :d SET lastUpdatedAt = :ttl",
               "ExpressionAttributeValues": {":d": int(delta), ":ttl": ttl}}
         if ceiling is not None:
@@ -158,12 +169,19 @@ class Ledger:
             raise budget.BudgetError("no daily AI spending limit configured; set one before enabling AI calls")
         day = time.strftime("%Y%m%d", time.gmtime(self.now()))
         who = hashlib.sha256(actor.encode()).hexdigest()[:24]
+        done = []   # (key, ttl_days) counters already incremented, undone in reverse if a later cap refuses
+        def take(key, cap, message, ttl_days=3):
+            if not self._add(key, estimate, cap, ttl_days):
+                for k, d in reversed(done):
+                    self._add(k, -estimate, None, d)
+                raise budget.BudgetError(message)
+            done.append((key, ttl_days))
         try:
-            if not self._add(self._key("all", day), estimate, limit):
-                raise budget.BudgetError("daily AI spending limit would be exceeded")
-            if self.per_user is not None and not self._add(self._key("u:" + who, day), estimate, self.per_user):
-                self._add(self._key("all", day), -estimate, None)
-                raise budget.BudgetError("your daily AI spending limit would be exceeded")
+            take(self._key("all", day), limit, "daily AI spending limit would be exceeded")
+            if self.monthly is not None:   # calendar month (UTC); the counter outlives the 3-day daily TTL
+                take("aiws:budget:month:" + day[:6], self.monthly, "monthly AI spending limit would be exceeded", 40)
+            if self.per_user is not None:
+                take(self._key("u:" + who, day), self.per_user, "your daily AI spending limit would be exceeded")
         except StoreUnavailable:
             raise budget.BudgetError("spend ledger unavailable; refusing an uncounted call")
         return "%s|%s|%d|%s" % (day, who, estimate, uuid.uuid4().hex[:8])
@@ -172,5 +190,7 @@ class Ledger:
         delta = 0 if row.get("failed") else int(row.get("costMicroUsd", 0)) - int(est)
         if delta:
             self._add(self._key("all", day), delta, None)
+            if self.monthly is not None:
+                self._add("aiws:budget:month:" + day[:6], delta, None, 40)
             if self.per_user is not None:
                 self._add(self._key("u:" + who, day), delta, None)

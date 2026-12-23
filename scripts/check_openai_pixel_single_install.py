@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LOADER = re.compile(r"""["']https://[^"']*oaiq\.min\.js["']""")  # the quoted script URL, not comments
 INIT = re.compile(r"""oaiq\(\s*["']init["']\s*,\s*\{(?P<body>(?:\$\{\w+\}|[^}])*)\}""", re.S)
-PIXEL = re.compile(r"""pixelId\s*:\s*["'](?P<v>[^"']+)["']""")  # ids are quoted; ${CONST} template refs allowed
+PIXEL = re.compile(r"""pixelId\s*:\s*(?:["'](?P<v>[^"']+)["']|(?P<ident>[A-Za-z_]\w*))""")  # or a bare constant name  # ids are quoted; ${CONST} template refs allowed
 CONST = re.compile(r"""const\s+(?P<name>OPENAI_PIXEL_ID\w*)\s*=\s*[^;]*?\?\?\s*['"](?P<id>[A-Za-z0-9_-]*)['"]\s*;""")
 GTM_ERRORS = {"OPENAI_SITE_AND_GTM_BOTH", "OPENAI_DUPLICATE_INIT"}
 
@@ -41,7 +41,7 @@ def check_source(text: str) -> list:
         if not pm:
             problems.append("oaiq init without a pixelId")
             continue
-        v = pm.group("v")
+        v = pm.group("v") or "${%s}" % pm.group("ident")
         ref = re.fullmatch(r"\$\{(\w+)\}", v)
         resolved.append(consts.get(ref.group(1), "") if ref else v)
         if ref and ref.group(1) not in consts:
@@ -62,9 +62,14 @@ def check_gtm_audit(audit: dict) -> list:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--document", default=str(ROOT / "src" / "pages" / "_document.tsx"))
+    p.add_argument("--loader", default=str(ROOT / "src" / "lib" / "consent.ts"),
+                   help="consent-gated loader; the document and this file together must hold one install")
     p.add_argument("--gtm-audit")
     a = p.parse_args(argv)
-    problems = check_source(Path(a.document).read_text(encoding="utf-8"))
+    text = Path(a.document).read_text(encoding="utf-8")
+    if Path(a.loader).exists():
+        text += "\n" + Path(a.loader).read_text(encoding="utf-8")
+    problems = check_source(text)
     if a.gtm_audit:
         problems += check_gtm_audit(json.loads(Path(a.gtm_audit).read_text()))
     for line in problems:
