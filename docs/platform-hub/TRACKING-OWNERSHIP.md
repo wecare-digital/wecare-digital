@@ -33,7 +33,7 @@ A source change would add `RQbAvk8…` or delete the loader. The first would dou
 ## Risks to settle with the owner
 
 1. **Which pixel is primary.** Browser `measure` calls go to every initialised pixel. The server sender posts to one pixel (`SeJnm9…`). OpenAI dedupes on pixel ID + event name + id, so `RQbAvk8…` receives browser `order_created` with no server twin. If both pixels feed one campaign, purchases can be counted twice in Ads Manager. If only `SeJnm9…` should count purchases, change `measure` in `openaiPixel.ts` to `measureSingle` for it. That is a source change and is not made here until the owner confirms the pixel roles.
-2. **Consent.** See `CONSENT-GOVERNANCE.md`. The OpenAI pixel runs without a gate by owner decision of 2026-12-17.
+2. **Consent.** See `CONSENT-GOVERNANCE.md`. The Meta and OpenAI pixels load only after Advertising consent from the banner (24 Dec 2026).
 3. **Server key.** `wecare/openai-conversions-api` does not exist and the webhook role needs `GetSecretValue` on it. Until then no server purchase is sent. See `OPENAI-TRACKING-MIGRATION.md`.
 4. **GA4 is paused.** Tags 29 and 30 are paused, so GA4 receives no data today.
 
@@ -44,7 +44,7 @@ Nothing in the live container is wrong enough to need a change today. Do these o
 1. In the GTM workspace, confirm tag 36 fires once per page load. Preview in Tag Assistant and confirm one `init` per pixel and one `page_viewed` per page.
 2. Delete the paused tags 32 and 34 (they are redundant with tag 36 and with the source loader). Creating a new version and publishing it needs explicit owner approval. Keep version 14 for rollback.
 3. If the owner prefers one place for all OpenAI initialisation, the alternative is: add `oaiq("init",{pixelId:"RQbAvk8osPsNoQvWJBtJWE"})` to `_document.tsx`, and in the same release window pause tag 36's init. That must be sequenced (source deploy and GTM publish together), so it is not done here.
-4. Reconnect GA4 only when the consent UI exists (tags 29 and 30 are paused; with every consent signal denied the Google tag sends nothing anyway).
+4. Reconnect GA4 now that the consent UI exists, when the owner is ready (tags 29 and 30 are paused; with every consent signal denied the Google tag sends nothing anyway).
 
 ## Guards
 
