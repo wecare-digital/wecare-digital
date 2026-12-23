@@ -4,6 +4,18 @@ Description: >-
   for this one function. Scoped to the AWS calls in the function's import closure
   (129 modules, traced 2026-11-30 at origin d4c2450da). Attaching it is a versioned
   step; rollback is moving the live alias back.
+Parameters:
+  KeepWildcardTables:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'true'
+    Description: >-
+      'true' keeps the legacy inline Tables statement (table/stack-wecare-digital-*) next to the scoped
+      managed policies, so the first deploy changes nothing at runtime. After the scoped policies are
+      attached and the function has been exercised, update with 'false' to drop the wildcard.
+      Rollback is setting it back to 'true'.
+Conditions:
+  KeepWildcard: !Equals [!Ref KeepWildcardTables, 'true']
 Resources:
   Role:
     Type: AWS::IAM::Role
@@ -33,12 +45,17 @@ Resources:
                 Resource:
                   - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wecare-whatsapp-business-api'
                   - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wecare-whatsapp-business-api:*'
-              - Sid: Tables
-                Effect: Allow
-                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem, dynamodb:Query, dynamodb:Scan, dynamodb:ConditionCheckItem]
-                Resource:
-                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-*'
-                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-*/index/*'
+              # Legacy wildcard (G-07). Dropped by KeepWildcardTables=false once the scoped managed
+              # policies (scripts/audit/dynamodb_least_privilege_trace.py --policy) are attached.
+              - !If
+                - KeepWildcard
+                - Sid: Tables
+                  Effect: Allow
+                  Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem, dynamodb:Query, dynamodb:Scan, dynamodb:ConditionCheckItem]
+                  Resource:
+                    - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-*'
+                    - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-*/index/*'
+                - !Ref AWS::NoValue
               - Sid: MediaReadWriteSecure
                 Effect: Allow
                 Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
@@ -100,6 +117,167 @@ Resources:
                 Effect: Allow
                 Action: lambda:InvokeFunction
                 Resource: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:wecare-travel-flights:live'
+  TablesPolicy1:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: wecare-whatsapp-business-api-dynamodb-1
+      Description: Scoped DynamoDB access for wecare-whatsapp-business-api (part 1 of 4).
+      Roles: [!Ref Role]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: TablesReadWrite1
+            Effect: Allow
+            Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:Query, dynamodb:ConditionCheckItem]
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AIProviderPolicyTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AIProviderPolicyTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CartTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CartTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CommerceKeys'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CommerceKeys/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-ContactsTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-ContactsTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CrmActivities'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CrmActivities/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CrmLeads'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CrmLeads/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CrmOpportunities'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CrmOpportunities/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CrmPipelines'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CrmPipelines/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CrmStages'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CrmStages/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CustomerSessionsTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CustomerSessionsTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-DocumentTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-DocumentTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-DownloadGrantsTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-DownloadGrantsTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-FlowDraftTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-FlowDraftTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-FlowLogTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-FlowLogTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-FlowRegistryTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-FlowRegistryTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-FlowSubmissionTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-FlowSubmissionTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-IdentityClaimsTable'
+  TablesPolicy2:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: wecare-whatsapp-business-api-dynamodb-2
+      Description: Scoped DynamoDB access for wecare-whatsapp-business-api (part 2 of 4).
+      Roles: [!Ref Role]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: TablesReadWrite2
+            Effect: Allow
+            Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:Query, dynamodb:ConditionCheckItem]
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-IdentityClaimsTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-InvoiceAssetsTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-InvoiceAssetsTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-InvoiceDeliveryLogTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-InvoiceDeliveryLogTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-InvoiceItemsTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-InvoiceItemsTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-InvoiceSequenceTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-InvoiceSequenceTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-InvoicesTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-InvoicesTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-MessagesTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-MessagesTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-OrderTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-OrderTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-PaymentAttemptsTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-PaymentAttemptsTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-PaymentsTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-PaymentsTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-ProductsTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-ProductsTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-RateLimitTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-RateLimitTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-RazorpayWebhookLogTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-RazorpayWebhookLogTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-RequestStatusHistoryTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-RequestStatusHistoryTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-SecureFilesTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-SecureFilesTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-ServiceRequestsTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-ServiceRequestsTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-SystemConfigTable'
+  TablesPolicy3:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: wecare-whatsapp-business-api-dynamodb-3
+      Description: Scoped DynamoDB access for wecare-whatsapp-business-api (part 3 of 4).
+      Roles: [!Ref Role]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: TablesReadWrite3
+            Effect: Allow
+            Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:Query, dynamodb:ConditionCheckItem]
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-SystemConfigTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-SystemEventTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-SystemEventTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-WhatsAppOutboundTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-WhatsAppOutboundTable/index/*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-WhatsAppTemplateFlowMappingTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-WhatsAppTemplateFlowMappingTable/index/*'
+          - Sid: TablesScan3
+            Effect: Allow
+            Action: dynamodb:Scan
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AIProviderPolicyTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CommerceKeys'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-ContactsTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-FlowLogTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-FlowRegistryTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-FlowSubmissionTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-MessagesTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-ProductsTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-RequestStatusHistoryTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-SystemConfigTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-WhatsAppOutboundTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-WhatsAppTemplateFlowMappingTable'
+          - Sid: TablesDelete3
+            Effect: Allow
+            Action: dynamodb:DeleteItem
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AIProviderPolicyTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-CommerceKeys'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-ContactsTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-DocumentTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-DownloadGrantsTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-FlowLogTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-FlowRegistryTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-FlowSubmissionTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-IdentityClaimsTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-MessagesTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-ProductsTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-RequestStatusHistoryTable'
+  TablesPolicy4:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: wecare-whatsapp-business-api-dynamodb-4
+      Description: Scoped DynamoDB access for wecare-whatsapp-business-api (part 4 of 4).
+      Roles: [!Ref Role]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: TablesDelete4
+            Effect: Allow
+            Action: dynamodb:DeleteItem
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-SecureFilesTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-ServiceRequestsTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-SystemConfigTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-WhatsAppOutboundTable'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-WhatsAppTemplateFlowMappingTable'
 Outputs:
   RoleArn:
     Value: !GetAtt Role.Arn

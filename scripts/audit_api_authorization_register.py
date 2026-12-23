@@ -425,13 +425,20 @@ def rule_for(fn: str, method: str, path: str, rk: str) -> dict:  # noqa: C901
             return res(PUBLIC, ["health probe returns a fixed {status: ok} body; no data"],
                        [("messaging/rcs-dlr/handler.py", r"if http_method == 'GET'")])
         return res(PROVIDER, ["Sinch HMAC-SHA256 over body + nonce + timestamp with a bounded "
-                              "timestamp window"],
+                              "timestamp window, enforced ONLY when wecare/sinch/rcs has a "
+                              "webhook_secret (UNVERIFIED today: the key is absent)",
+                              "without a secret: only MESSAGE_DELIVERY is processed, status "
+                              "update on an existing row only, no contact writes, other event "
+                              "types 503; RCS_DLR_REQUIRE_SIGNATURE=true makes it fail closed"],
                    [("messaging/rcs-dlr/handler.py", r"sinch_signature\.verify\(event, secret\)"),
                     ("shared/lambda_utils/sinch_signature.py", r"timestamp_outside_window")],
                    replay="timestamp window; no nonce store",
-                   notes="Owner-accepted (2026-12-15): the Sinch webhook secret is not set. In that state "
-                         "only MESSAGE_DELIVERY events are processed unverified; every other type "
-                         "returns 503 (_UNVERIFIED_ALLOWED_EVENTS).")
+                   notes="WEAKENED: HMAC is NOT verifying anything today because the Sinch webhook "
+                         "secret is not set (owner-accepted 2026-12-15). Unverified mode processes "
+                         "MESSAGE_DELIVERY only (status on an existing row, no contact writes) and "
+                         "emits WECARE/RcsDlr UnverifiedCallback metrics; every other type returns "
+                         "503 (_UNVERIFIED_ALLOWED_EVENTS). After the owner sets webhook_secret, set "
+                         "RCS_DLR_REQUIRE_SIGNATURE=true on wecare-rcs-dlr to fail closed.")
     if f == "wecare-rcs-send":
         return staff("Viewer" if m == "GET" else "Operator",
                      [("messaging/rcs-send/handler.py", REQ + r"event, required_role='Viewer'\)"),
