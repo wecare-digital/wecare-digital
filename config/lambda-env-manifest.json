@@ -1,8 +1,8 @@
 {
   "_comment": "Recorded state of live Lambda environment variables, including tracked immutable alias configuration. Not deployed by anything - this is the source of truth to diff against. Regenerate with scripts/env_manifest.py --export; verify with no arguments.",
   "_region": "us-east-1",
-  "_functions": 66,
-  "_variables": 452,
+  "_functions": 67,
+  "_variables": 461,
   "_aliases": 0,
   "_alias_variables": 0,
   "_fingerprinted": 12,
@@ -230,6 +230,17 @@
     },
     "wecare-faq-handler": {},
     "wecare-get-miss-redirect": {},
+    "wecare-google-mcp": {
+      "ALLOWED_CLIENT_REDIRECTS": "https://chatgpt.com/connector_platform_oauth_redirect,https://chatgpt.com/connector/oauth/{id}",
+      "GOOGLE_ADS_API_VERSION": "v21",
+      "GOOGLE_ADS_SECRET": "wecare/google/ads",
+      "GOOGLE_CLIENT_ID": "sha256:f619bab68dcc",
+      "GOOGLE_OAUTH_SECRET": "wecare/google/mcp-oauth",
+      "GOOGLE_REDIRECT_URI": "https://wecare.digital/api/integrations/google/oauth/callback",
+      "KMS_KEY_ID": "alias/wecare-google-mcp",
+      "OWNER_EMAILS": "wecare.digital.bw@gmail.com",
+      "TABLE_NAME": "wecare-google-mcp"
+    },
     "wecare-inbound-whatsapp": {
       "COEXISTENCE_INGEST_ENABLED": "true",
       "CONTACTS_TABLE": "stack-wecare-digital-ContactsTable",

@@ -4,14 +4,14 @@ Project `wecaredigitalbw` (number `756034744787`), AWS account `775261844268`. R
 
 ## 1. Workload Identity Federation for the hub Lambda
 Pool `wecare-platform-pool` and service account `wecare-google-mcp@wecaredigitalbw.iam.gserviceaccount.com` already exist.
-Provider `aws-prod` accepts only `arn:aws:sts::775261844268:assumed-role/wecare-google-mcp-role/*`.
+Provider `aws-lambda` accepts only `arn:aws:sts::775261844268:assumed-role/wecare-google-mcp-role/*`.
 ```bash
 scripts/setup_google_wif.sh           # dry run
 scripts/setup_google_wif.sh --apply   # idempotent: provider, exact-role condition, impersonation binding
 ```
 Lambda environment (no secrets; set by `scripts/provision_google_mcp.py`):
 ```
-GOOGLE_WIF_AUDIENCE=//iam.googleapis.com/projects/756034744787/locations/global/workloadIdentityPools/wecare-platform-pool/providers/aws-prod
+GOOGLE_WIF_AUDIENCE=//iam.googleapis.com/projects/756034744787/locations/global/workloadIdentityPools/wecare-platform-pool/providers/aws-lambda
 GOOGLE_WIF_SERVICE_ACCOUNT=wecare-google-mcp@wecaredigitalbw.iam.gserviceaccount.com
 GTM_ACCOUNT_ID=6372080304
 ```

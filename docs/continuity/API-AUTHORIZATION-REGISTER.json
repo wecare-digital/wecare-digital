@@ -3,25 +3,25 @@
  "region": "us-east-1",
  "account": "775261844268",
  "summary": {
-  "routes": 355,
+  "routes": 365,
   "byApi": {
    "rcjr7v32bd": 2,
-   "zllr9lrg7j": 353
+   "zllr9lrg7j": 363
   },
   "byGatewayAuth": {
    "JWT": 1,
-   "NONE": 354
+   "NONE": 364
   },
   "byClass": {
-   "PUBLIC": 38,
+   "PUBLIC": 48,
    "STAFF": 290,
    "CUSTOMER-OWNER": 15,
    "INTERNAL": 0,
    "PROVIDER-SIGNED": 12
   },
   "publicBreakdown": {
-   "cors-preflight": 24,
-   "anonymous": 14
+   "cors-preflight": 25,
+   "anonymous": 23
   },
   "gaps": 0,
   "gapRoutes": []
@@ -50,6 +50,7 @@
   "wecare-docs-scraper": "",
   "wecare-email-verification": "",
   "wecare-faq-handler": "",
+  "wecare-google-mcp": "",
   "wecare-inbound-whatsapp": "",
   "wecare-marketing-ads": "",
   "wecare-mattercount": "",
@@ -2405,6 +2406,204 @@
      "file": "amplify/functions/core/conversation-meta/handler.py",
      "line": 66,
      "marker": "require_auth\\(event, required_role='Viewer' if method == 'GET'"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /integrations/google/.well-known/oauth-authorization-server",
+   "routeId": "73p3sdi",
+   "target": "wecare-google-mcp:live",
+   "function": "wecare-google-mcp",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/integrations/google/.well-known/oauth-authorization-server",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "static RFC 8414 / RFC 9728 discovery metadata; no caller data"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/google-mcp/gm_oauth.py",
+     "line": 59,
+     "marker": "code_challenge_methods_supported"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /integrations/google/.well-known/oauth-protected-resource",
+   "routeId": "2qjzgle",
+   "target": "wecare-google-mcp:live",
+   "function": "wecare-google-mcp",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/integrations/google/.well-known/oauth-protected-resource",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "static RFC 8414 / RFC 9728 discovery metadata; no caller data"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/google-mcp/gm_oauth.py",
+     "line": 59,
+     "marker": "code_challenge_methods_supported"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /integrations/google/.well-known/openid-configuration",
+   "routeId": "x1aaeo5",
+   "target": "wecare-google-mcp:live",
+   "function": "wecare-google-mcp",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/integrations/google/.well-known/openid-configuration",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "static RFC 8414 / RFC 9728 discovery metadata; no caller data"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/google-mcp/gm_oauth.py",
+     "line": 59,
+     "marker": "code_challenge_methods_supported"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /integrations/google/mcp",
+   "routeId": "d9boe2l",
+   "target": "wecare-google-mcp:live",
+   "function": "wecare-google-mcp",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/integrations/google/mcp",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "self-authenticating MCP endpoint: opaque OAuth bearer token (sha256 lookup, 1h expiry) mapped to the owner; 401 + WWW-Authenticate resource_metadata otherwise",
+    "read-only tools only; Origin pinned to chatgpt.com / wecare.digital"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/google-mcp/gm_mcp.py",
+     "line": 13,
+     "marker": "resource_metadata="
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /integrations/google/oauth/authorize",
+   "routeId": "qlivg09",
+   "target": "wecare-google-mcp:live",
+   "function": "wecare-google-mcp",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/integrations/google/oauth/authorize",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "own OAuth 2.1 authorization server: client + redirect-URI allowlist, PKCE S256 mandatory, one-use auth codes, rotating refresh tokens with family revocation"
+   ],
+   "replayProtection": "one-use auth codes and pending state",
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/google-mcp/gm_oauth.py",
+     "line": 59,
+     "marker": "code_challenge_method"
+    },
+    {
+     "file": "amplify/functions/integrations/google-mcp/gm_oauth.py",
+     "line": 233,
+     "marker": "hmac\\.compare_digest\\(_s256\\(verifier\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "GET /integrations/google/oauth/callback",
+   "routeId": "hi470qr",
+   "target": "wecare-google-mcp:live",
+   "function": "wecare-google-mcp",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "GET",
+   "path": "/integrations/google/oauth/callback",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "Google redirect: one-use server state, PKCE, verified Google email must be in OWNER_EMAILS and all required scopes granted, else 403 and nothing stored"
+   ],
+   "replayProtection": "one-use state record deleted on first read",
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/google-mcp/gm_common.py",
+     "line": 65,
+     "marker": "OWNER_EMAILS"
     }
    ]
   },
@@ -6340,6 +6539,38 @@
   {
    "api": "zllr9lrg7j",
    "apiName": "wecare-digital-api",
+   "routeKey": "OPTIONS /integrations/google/{proxy+}",
+   "routeId": "rkcfe7m",
+   "target": "wecare-google-mcp:live",
+   "function": "wecare-google-mcp",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "OPTIONS",
+   "path": "/integrations/google/{proxy+}",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "CORS preflight answered before any auth or data access"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": "OPTIONS carries no data and cannot be authenticated by a browser.",
+   "gap": false,
+   "publicKind": "cors-preflight",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/google-mcp/handler.py",
+     "line": 58,
+     "marker": "['\"]OPTIONS['\"]"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
    "routeKey": "OPTIONS /marketing-ads",
    "routeId": "gyq7z7m",
    "target": "wecare-marketing-ads:live",
@@ -7864,6 +8095,113 @@
      "file": "amplify/functions/core/conversation-meta/handler.py",
      "line": 66,
      "marker": "require_auth\\(event, required_role='Viewer' if method == 'GET'"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /integrations/google/mcp",
+   "routeId": "hah7k7g",
+   "target": "wecare-google-mcp:live",
+   "function": "wecare-google-mcp",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/integrations/google/mcp",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "self-authenticating MCP endpoint: opaque OAuth bearer token (sha256 lookup, 1h expiry) mapped to the owner; 401 + WWW-Authenticate resource_metadata otherwise",
+    "read-only tools only; Origin pinned to chatgpt.com / wecare.digital"
+   ],
+   "replayProtection": null,
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/google-mcp/gm_mcp.py",
+     "line": 13,
+     "marker": "resource_metadata="
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /integrations/google/oauth/register",
+   "routeId": "11e53ld",
+   "target": "wecare-google-mcp:live",
+   "function": "wecare-google-mcp",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/integrations/google/oauth/register",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "own OAuth 2.1 authorization server: client + redirect-URI allowlist, PKCE S256 mandatory, one-use auth codes, rotating refresh tokens with family revocation"
+   ],
+   "replayProtection": "one-use auth codes and pending state",
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/google-mcp/gm_oauth.py",
+     "line": 59,
+     "marker": "code_challenge_method"
+    },
+    {
+     "file": "amplify/functions/integrations/google-mcp/gm_oauth.py",
+     "line": 233,
+     "marker": "hmac\\.compare_digest\\(_s256\\(verifier\\)"
+    }
+   ]
+  },
+  {
+   "api": "zllr9lrg7j",
+   "apiName": "wecare-digital-api",
+   "routeKey": "POST /integrations/google/oauth/token",
+   "routeId": "0lz8rmg",
+   "target": "wecare-google-mcp:live",
+   "function": "wecare-google-mcp",
+   "gatewayAuth": "NONE",
+   "authorizer": null,
+   "authorizerAudience": null,
+   "authorizerIssuer": null,
+   "method": "POST",
+   "path": "/integrations/google/oauth/token",
+   "class": "PUBLIC",
+   "minStaffRole": null,
+   "roleDetail": null,
+   "controls": [
+    "own OAuth 2.1 authorization server: client + redirect-URI allowlist, PKCE S256 mandatory, one-use auth codes, rotating refresh tokens with family revocation"
+   ],
+   "replayProtection": "one-use auth codes and pending state",
+   "alsoServes": [],
+   "notes": null,
+   "gap": false,
+   "publicKind": "anonymous",
+   "evidence": [
+    {
+     "file": "amplify/functions/integrations/google-mcp/gm_oauth.py",
+     "line": 59,
+     "marker": "code_challenge_method"
+    },
+    {
+     "file": "amplify/functions/integrations/google-mcp/gm_oauth.py",
+     "line": 233,
+     "marker": "hmac\\.compare_digest\\(_s256\\(verifier\\)"
     }
    ]
   },

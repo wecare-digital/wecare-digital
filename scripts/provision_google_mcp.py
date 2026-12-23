@@ -118,7 +118,7 @@ def static_env(owner_emails: str) -> dict[str, str]:
         "GOOGLE_ADS_SECRET": "wecare/google/ads",
         "GOOGLE_ADS_API_VERSION": "v21",
         # Production Google path: AWS role -> Workload Identity Federation -> service-account impersonation.
-        "GOOGLE_WIF_AUDIENCE": "//iam.googleapis.com/projects/756034744787/locations/global/workloadIdentityPools/wecare-platform-pool/providers/aws-prod",
+        "GOOGLE_WIF_AUDIENCE": "//iam.googleapis.com/projects/756034744787/locations/global/workloadIdentityPools/wecare-platform-pool/providers/aws-lambda",
         "GOOGLE_WIF_SERVICE_ACCOUNT": "wecare-google-mcp@wecaredigitalbw.iam.gserviceaccount.com",
         "GTM_ACCOUNT_ID": "6372080304",
         "ALLOWED_CLIENT_REDIRECTS": (
