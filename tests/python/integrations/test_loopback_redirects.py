@@ -7,7 +7,9 @@ GOOD = ["http://127.0.0.1:33418/callback", "http://localhost:6274/oauth/callback
 BAD = ["http://evil.example:8080/cb", "http://127.0.0.1/callback", "http://127.0.0.1:80/cb", "http://127.0.0.1:99999/cb",
        "http://localhost.evil.example:8080/cb", "http://127.0.0.1:8080/cb?x=1", "http://127.0.0.1:8080/cb#f",
        "http://user@127.0.0.1:8080/cb", "http://127.0.0.1:8080/../x", "http://127.0.0.1:8080/%2e%2e",
-       "http://127.0.0.2:8080/cb", "http://0.0.0.0:8080/cb", "https://127.0.0.1:8080/cb", "javascript:alert(1)"]
+       "http://127.0.0.2:8080/cb", "http://0.0.0.0:8080/cb", "https://127.0.0.1:8080/cb", "javascript:alert(1)",
+       "HTTP://127.0.0.1:8080/cb", "http://127.0.0.1:08080/cb", "http://127.0.0.1:1023/cb", "http://127.0.0.1:8080/cb\n",
+       "http://[::ffff:127.0.0.1]:8080/cb", "http://127.0.0.1:65536/cb"]
 
 
 def test_loopback_off_by_default(monkeypatch):

@@ -5,6 +5,7 @@ when PLATFORM_HUB_WRITES=enabled, an approval key is present and a Workload Iden
 service account is configured, and each call also needs a signed one-use approval.
 """
 import os
+import urllib.parse
 import sys
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -41,8 +42,16 @@ class GmHttp(ph_core.Http):
         return c.call_json(method, url, headers=headers, payload=json_body, form=form, timeout=timeout)
 
 
+def _site_url(url):
+    """The site 301-redirects every extensionless path to its trailing-slash form. Outbound HTTP no longer
+    follows redirects, so ask for the canonical form directly (same host, so nothing leaves the allowlist)."""
+    parts = urllib.parse.urlsplit(url)
+    last = parts.path.rsplit("/", 1)[-1]
+    if parts.path and not parts.path.endswith("/") and "." not in last:
+        parts = parts._replace(path=parts.path + "/")
+    return urllib.parse.urlunsplit(parts)
 def _fetch_site(url):
-    status, raw = c.http_request("GET", url, {"User-Agent": "wecare-google-mcp/1.0"}, None, 15)
+    status, raw = c.http_request("GET", _site_url(url), {"User-Agent": "wecare-google-mcp/1.0"}, None, 15)
     if status != 200:
         raise ph_core.HubError("site fetch failed (HTTP %s)" % status)
     return raw.decode("utf-8", "replace")

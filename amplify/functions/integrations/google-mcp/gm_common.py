@@ -73,13 +73,10 @@ _FORBIDDEN_URI_CHARS = ("..", "?", "#", "\\", "%", "@")
 # VS Code, SDK scripts). Literal loopback hosts only, explicit port, plain path. Off unless the
 # allowlist contains the token below, so the ChatGPT-only default is unchanged.
 LOOPBACK_TOKEN = "loopback"
-LOOPBACK_RE = re.compile(r"http://(?:127\.0\.0\.1|localhost|\[::1\]):(?:[1-9][0-9]{0,4})(?:/[A-Za-z0-9._~-]*)*", re.ASCII)
+LOOPBACK_RE = re.compile(r"http://(?:127\.0\.0\.1|localhost|\[::1\]):(?P<port>[1-9][0-9]{0,4})(?:/[A-Za-z0-9._~-]*)*", re.ASCII)
 def _loopback_ok(uri):
     m = LOOPBACK_RE.fullmatch(uri)
-    if not m:
-        return False
-    port = int(uri.split("]:")[-1].split(":")[-1].split("/")[0])
-    return 1024 <= port <= 65535
+    return bool(m) and 1024 <= int(m.group("port")) <= 65535
 def redirect_allowed(uri):
     """Exact match against the allowlist; `{id}` entries must fully match one path segment.
     The `loopback` entry admits RFC 8252 loopback redirects (see LOOPBACK_RE)."""

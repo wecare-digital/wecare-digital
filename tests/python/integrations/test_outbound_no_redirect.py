@@ -48,3 +48,16 @@ def test_non_https_is_refused(url):
         gm_common.http_request("GET", url)
     with pytest.raises(ph_core.HubError):
         ph_core.Http().request("GET", url)
+
+
+@pytest.mark.parametrize("url,expected", [
+    ("https://wecare.digital/visa", "https://wecare.digital/visa/"),
+    ("https://wecare.digital/visa/", "https://wecare.digital/visa/"),
+    ("https://wecare.digital/", "https://wecare.digital/"),
+    ("https://wecare.digital", "https://wecare.digital"),
+    ("https://wecare.digital/index.html", "https://wecare.digital/index.html"),
+    ("https://wecare.digital/blog?x=1", "https://wecare.digital/blog/?x=1"),
+])
+def test_site_fetch_asks_for_canonical_trailing_slash(url, expected):
+    import gm_hub
+    assert gm_hub._site_url(url) == expected
