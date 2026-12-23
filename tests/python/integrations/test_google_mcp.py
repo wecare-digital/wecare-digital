@@ -234,12 +234,15 @@ def test_cors_preflight(table):
     assert call("OPTIONS", P + "/mcp", headers={"origin": "https://evil.example"})["statusCode"] == 403
 
 
-def test_tools_list_six_readonly(net, table):
+def test_tools_list_readonly_google_and_gtm(net, table):
     _, t = full_flow(net)
     tools = body(rpc(t["access_token"], "tools/list"))["result"]["tools"]
     assert sorted(x["name"] for x in tools) == sorted([
         "ga4_list_properties", "ga4_run_report", "gsc_list_sites",
-        "gsc_search_analytics", "ads_list_customers", "ads_search"])
+        "gsc_search_analytics", "ads_list_customers", "ads_search",
+        "gtm_list_accounts", "gtm_list_containers", "gtm_get_container", "gtm_list_workspaces",
+        "gtm_workspace_status", "gtm_list_entities", "gtm_get_entity", "gtm_list_versions",
+        "gtm_get_version", "gtm_live_version", "gtm_audit_tracking"])
     assert all(x["annotations"]["readOnlyHint"] is True for x in tools)
 
 
@@ -559,4 +562,20 @@ def test_template_key_policy_root_has_admin_actions_only():
     for st in stmts:  # nothing but admin/grant may name crypto actions without the role condition
         acts = st["Action"] if isinstance(st["Action"], list) else [st["Action"]]
         if any(a.split(":")[1].startswith(("Encrypt", "Decrypt", "GenerateDataKey", "ReEncrypt")) for a in acts):
-            assert "aws:PrincipalArn" in st["Condition"]["ArnEquals"], st["Sid"]
+            cond = st["Condition"]
+            assert "aws:PrincipalArn" in {**cond.get("ArnEquals", {}), **cond.get("ArnLike", {})}, st["Sid"]
+            if st["Sid"] == "DeployerTableCreationViaDynamoDbOnly":  # the deployer exception is ViaService-only
+                assert "kms:ViaService" in cond["StringEquals"] and "kms:EncryptionContext:purpose" not in cond["StringEquals"]
+
+
+def test_deployer_exception_cannot_open_sealed_tokens_directly():
+    yaml = pytest.importorskip("yaml")
+    from pathlib import Path
+
+    class L(yaml.SafeLoader):
+        pass
+    L.add_multi_constructor("!", lambda loader, suffix, node: "<%s>" % suffix)
+    tpl = yaml.load((Path(__file__).resolve().parents[3] / "infra" / "google-mcp.yml").read_text(), Loader=L)
+    st = {x["Sid"]: x for x in tpl["Resources"]["Key"]["Properties"]["KeyPolicy"]["Statement"]}["DeployerTableCreationViaDynamoDbOnly"]
+    assert "kms:ViaService" in st["Condition"]["StringEquals"]            # unmatched by any direct kms:Decrypt call
+    assert "kms:Encrypt" not in st["Action"] and "kms:ReEncrypt*" not in st["Action"]

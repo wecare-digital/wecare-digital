@@ -450,7 +450,10 @@ SPECS: List[Spec] = [
     # Owner-only READ-ONLY Google MCP connector (GA4, Search Console, Ads reporting).
     # Not the retired Workspace MCP. Created by the provisioner, then code-deployed here.
     Spec("wecare-google-mcp", "integrations/google-mcp",
-         extra_files=["gm_aws.py", "gm_common.py", "gm_google.py", "gm_mcp.py", "gm_oauth.py", "gm_tools.py"],
+         extra_files=["gm_aws.py", "gm_common.py", "gm_google.py", "gm_hub.py", "gm_mcp.py", "gm_oauth.py", "gm_tools.py"],
+         # Platform hub modules (Google Tag Manager tools) ship flat in the same function: no second MCP server.
+         external_files=tuple(("integrations/platform-hub/%s.py" % m, "%s.py" % m) for m in (
+             "ph_core", "ph_google_auth", "ph_gtm", "ph_hub", "ph_openai_ads", "ph_razorpay", "ph_tracking_audit")),
          provisioned_by="python scripts/provision_google_mcp.py --apply --owner-email <owner>"),
     # --- operations ---
     Spec("wecare-billing", "operations/billing"),
