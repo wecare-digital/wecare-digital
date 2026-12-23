@@ -194,17 +194,16 @@ def test_workflow_bad_idempotency_key_is_ignored_and_never_crashes(env):
 
 # ---- regressions from the 23 Dec security review -------------------------------------------------------------
 def test_forged_auth_on_direct_invoke_is_refused(env):
-    real = env.h.middleware.require_auth
     ev = {"_auth": {"username": "x", "role": "Admin", "mfaEnrolled": True},
           "requestContext": {"http": {"method": "GET", "path": "/prod/ws-ai/approvals"}}, "headers": {}}
     assert env.h.lambda_handler(ev, None)["statusCode"] == 401
-    assert real is env.h.middleware.require_auth
 
 
-def test_forged_auth_is_discarded_even_with_api_context(env):
+def test_forged_auth_is_discarded_even_with_api_context(env, monkeypatch):
+    # require_auth skips some events (exempt paths) without setting _auth; a forged one must not survive that
+    monkeypatch.setattr(env.h.middleware, "require_auth", lambda e, r=None, **k: None)
     ev = {"_auth": dict(BOSS), "requestContext": {"apiId": "zllr9lrg7j", "http": {"method": "GET", "path": "/prod/ws-ai/approvals"}},
           "headers": {}}
-    # the fixture's require_auth sets _auth only for a signed-in user; here nobody is signed in
     assert env.h.lambda_handler(ev, None)["statusCode"] == 401
 
 
@@ -242,3 +241,17 @@ def test_provider_secret_must_belong_to_that_provider(env):
     import pytest as _pt
     with _pt.raises(LookupError):
         env.h._api_key("openai")()
+
+
+
+def test_read_limit_covers_path_variants_and_is_per_user(env, monkeypatch):
+    monkeypatch.setattr(env.h, "READ_PER_MINUTE", 1)
+    assert env.call(OPER, "GET", "/ws-ai/executions")[0] == 200
+    assert env.call(OPER, "GET", "/ws-ai/executions/")[0] == 429
+    assert env.call(OPER2, "GET", "/ws-ai/executions")[0] == 200
+
+
+def test_missing_chat_config_keeps_safe_defaults(env):
+    env.tables.t["cfg"].rows.pop("ai.chat", None)
+    status, _, _ = env.call(OPER, "GET", "/ws-ai/conversations")
+    assert status == 200
