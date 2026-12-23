@@ -3,7 +3,8 @@
 
   platform_hub.py probe  [--service ID ...] [--profile wecare-prod]   run LIVE read-only probes, record evidence
   platform_hub.py matrix [--run-unit]                                  render docs/platform-hub/CAPABILITY_MATRIX.md
-  platform_hub.py approve --tool NAME --args '{...}' --approver NAME   mint a one-use approval (needs the approval key)
+  platform_hub.py approve --tool NAME --args '{...}' --approver NAME --owner EMAIL --env prod
+                                                                      mint a one-use approval (kms:Sign, operator SSO credentials only)
 
 Evidence is the only thing that moves a service past "registered". Secret VALUES are never printed.
 """
@@ -72,11 +73,8 @@ def secret_fn(session):
 def cmd_probe(a):
     session = aws_session(a.profile)
     get = secret_fn(session)
-    sa = get("wecare/seo/google-oauth") or {}
-    tokens = None
-    if a.google_auth == "local" and sa.get("private_key"):
-        key = json.dumps({k: sa[k] for k in ("type", "project_id", "private_key_id", "private_key", "client_email", "client_id", "token_uri") if k in sa})
-        tokens = ga.LocalGcloudTokenProvider(key)
+    # No long-lived service-account key is ever loaded. Google probes use the caller's own gcloud ADC / WIF credentials.
+    tokens = ga.GcloudCallerTokenProvider() if a.google_auth == "local" else None
     ctx = probes.ProbeContext(get, tokens, session)
     new = []
     for d in reg.DESCRIPTORS:
@@ -87,7 +85,7 @@ def cmd_probe(a):
             new.append(cfg)
         if d.id in probes.PROBES:
             if d.id == "google-tag-manager" and tokens is None:
-                new.append(cap.Evidence(d.id, "tested", False, ctx.now, "live", "list_containers", "no Google token provider (use --google-auth local or configure WIF)"))
+                new.append(cap.Evidence(d.id, "tested", False, ctx.now, "live", "list_containers", "no Google credentials: run `gcloud auth application-default login --scopes=https://www.googleapis.com/auth/tagmanager.readonly,https://www.googleapis.com/auth/cloud-platform` and use --google-auth local"))
                 continue
             new += probes.PROBES[d.id](ctx)
     save_evidence(load_evidence() + new)
@@ -125,14 +123,45 @@ def cmd_matrix(a):
     print((DOCS / "CAPABILITY_MATRIX.md").read_text())
 
 
+def registered_tools():
+    """Every tool the hub can register (writes and extra services on), by name -> ToolSpec. Offline, no secrets."""
+    import ph_hub
+    class _Unused:
+        def verify(self, *_a, **_k):  # pragma: no cover - never called
+            raise core.HubError("unused")
+    gw = ph_hub.build_gateway({"PLATFORM_HUB_WRITES": "enabled", "PLATFORM_HUB_ENV": "cli"}, secrets=ph_hub.SecretCache(client=object()),
+                              reader_tokens=ga.StaticTokenProvider("x"), writer_tokens=ga.StaticTokenProvider("x"),
+                              verifier=_Unused(), nonce_store=core.NonceStore(), extra_services=True)
+    return gw.tools
+def check_approval_request(tools, tool, args):
+    """Validate what the operator is about to sign. Returns the ToolSpec; raises HubError otherwise."""
+    spec = tools.get(tool)
+    if spec is None:
+        raise core.HubError("unknown tool %r; refusing to mint" % tool)
+    if spec.risk == core.READ:
+        raise core.HubError("%s is a READ tool and needs no approval; refusing to mint" % tool)
+    if not isinstance(args, dict):
+        raise core.HubError("--args must be a JSON object")
+    if "dry_run" in spec.input_schema.get("properties", {}) and args.get("dry_run") is not False:
+        raise core.HubError("%s supports dry_run: args must include \"dry_run\": false, otherwise the approved call would run as a dry run" % tool)
+    return spec
 def cmd_approve(a):
-    args = json.loads(a.args)
-    key = (secret_fn(aws_session(a.profile))(a.key_secret) or {}).get("key", "")
-    if len(key) < 32:
-        sys.exit("approval key secret %s is missing or shorter than 32 characters (deploy infra/platform-hub.yml)" % a.key_secret)
-    print(core.mint_approval(key.encode(), a.tool, args, a.approver, a.ttl))
-
-
+    """Mint an approval with kms:Sign. Only the operator's SSO administrator role can sign; the Lambda cannot."""
+    try:
+        args = json.loads(a.args)
+        spec = check_approval_request(registered_tools(), a.tool, args)
+    except (ValueError, core.HubError) as e:
+        sys.exit("approve: %s" % e)
+    if not a.kms_key.startswith("arn:"):
+        sys.exit("approve: --kms-key must be the key ARN (stack output ApprovalSigningKeyArn), not an alias")
+    print("Tool   : %s (risk: %s)" % (spec.name, spec.risk), file=sys.stderr)
+    print("Owner  : %s   Env: %s   TTL: %ss   Approver: %s" % (a.owner, a.env, a.ttl, a.approver), file=sys.stderr)
+    print("Args   : %s" % core.canonical(args), file=sys.stderr)
+    typed = input("Type the tool name to sign this approval: ")
+    if typed.strip() != spec.name:
+        sys.exit("approve: confirmation did not match the tool name; nothing signed")
+    signer = core.KmsSigner(aws_session(a.profile).client("kms"), a.kms_key)
+    print(core.mint_approval(signer, a.tool, args, a.approver, a.owner, a.env, a.ttl))
 def cmd_record(a):
     """Operator-attested evidence for a connection that is not probed by code (e.g. the aws-mcp server)."""
     at = a.at if a.at else int(time.time())
@@ -151,7 +180,10 @@ def main():
     s = sub.add_parser("matrix"); s.add_argument("--run-unit", action="store_true"); s.set_defaults(fn=cmd_matrix)
     s = sub.add_parser("approve"); s.add_argument("--tool", required=True); s.add_argument("--args", required=True)
     s.add_argument("--approver", required=True); s.add_argument("--ttl", type=int, default=300)
-    s.add_argument("--key-secret", default="wecare/platform-hub/approval-key"); s.set_defaults(fn=cmd_approve)
+    s.add_argument("--owner", required=True, help="authenticated MCP user (email) the approval is valid for")
+    s.add_argument("--env", required=True, help="must equal PLATFORM_HUB_ENV on the function, e.g. prod")
+    s.add_argument("--kms-key", default=os.environ.get("PLATFORM_HUB_APPROVAL_KMS_KEY_ID", ""), help="key ARN (stack output ApprovalSigningKeyArn)")
+    s.set_defaults(fn=cmd_approve)
     s = sub.add_parser("record"); s.add_argument("--service", required=True); s.add_argument("--stage", required=True, choices=("configured", "authenticated", "tested"))
     s.add_argument("--probe", default=""); s.add_argument("--detail", required=True)
     s.add_argument("--path", choices=("operator", "production"), default="operator",

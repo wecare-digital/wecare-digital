@@ -23,14 +23,14 @@ BASE = "https://tagmanager.googleapis.com/tagmanager/v2/"
 DEFAULT_ACCOUNT = "6372080304"
 DEFAULT_CONTAINERS = ("accounts/6372080304/containers/261596462",   # web    GTM-TXZ8JT78
                       "accounts/6372080304/containers/266564216")   # server GTM-NPR6TB98
-_ACCOUNT = re.compile(r"^\d{1,15}$")
-_CONTAINER = re.compile(r"^accounts/\d{1,15}/containers/\d{1,15}$")
-_WORKSPACE = re.compile(r"^accounts/\d{1,15}/containers/\d{1,15}/workspaces/\d{1,10}$")
-_TAG = re.compile(r"^accounts/\d{1,15}/containers/\d{1,15}/workspaces/\d{1,10}/tags/\d{1,10}$")
-_ENTITY_ID = re.compile(r"^\d{1,10}$")
-_VERSION = re.compile(r"^accounts/\d{1,15}/containers/\d{1,15}/versions/\d{1,10}$")
-_VERSION_SEL = re.compile(r"^(live|latest|\d{1,10})$")
-_SITE = re.compile(r"^https://[A-Za-z0-9.-]{1,253}(/[^\s]{0,200})?$")
+_ACCOUNT = re.compile(r"^\d{1,15}$", re.ASCII)
+_CONTAINER = re.compile(r"^accounts/\d{1,15}/containers/\d{1,15}$", re.ASCII)
+_WORKSPACE = re.compile(r"^accounts/\d{1,15}/containers/\d{1,15}/workspaces/\d{1,10}$", re.ASCII)
+_TAG = re.compile(r"^accounts/\d{1,15}/containers/\d{1,15}/workspaces/\d{1,10}/tags/\d{1,10}$", re.ASCII)
+_ENTITY_ID = re.compile(r"^\d{1,10}$", re.ASCII)
+_VERSION = re.compile(r"^accounts/\d{1,15}/containers/\d{1,15}/versions/\d{1,10}$", re.ASCII)
+_VERSION_SEL = re.compile(r"^(live|latest|\d{1,10})$", re.ASCII)
+_SITE = re.compile(r"^https://[A-Za-z0-9.-]{1,253}(/[^\s]{0,200})?$", re.ASCII)
 SITE_HOSTS = ("wecare.digital", "www.wecare.digital")  # fetch allowlist: stops the tool being an SSRF proxy
 ENTITY_KINDS = ("tags", "triggers", "variables", "folders", "templates", "built_in_variables",
                 "clients", "transformations", "zones")  # clients/transformations/zones: server containers
@@ -38,23 +38,72 @@ WRITE_KINDS = ("tags", "triggers", "variables")
 _JSON_KEY = {"built_in_variables": "builtInVariable", "tags": "tag", "triggers": "trigger", "variables": "variable",
              "folders": "folder", "templates": "template", "clients": "client",
              "transformations": "transformation", "zones": "zone"}
-_SENSITIVE_PARAM = re.compile(r"token|secret|password|passwd|credential|api[_-]?key|authorization|bearer|private", re.I)
+REDACTED = "[redacted]"
+# Key/name patterns that mark a value as a credential. "pat" and "sas" are matched as whole words only
+# (plain substring matching would hide "path", "pattern", "message", ...).
+_SENSITIVE_PARAM = re.compile(
+    r"token|secret|password|passwd|api[ _.-]?key|access[ _.-]?key|auth|bearer|signature|jwt|private|credential"
+    r"|client[ _.-]?secret", re.I)
+# case-sensitive whole-word forms: pat, sas, PAT, SAS, and camel-case tails (accessPat, sasUrl, storageSas)
+_SENSITIVE_CAMEL = re.compile(r"(?<![A-Za-z])(?:pat|sas)(?![a-z])|(?<=[a-z0-9])(?:Pat|Sas)(?![a-z])|(?<![A-Za-z])(?:PAT|SAS)(?![A-Z])")
+# Variable types whose `value` is the payload: constant, lookup table, custom JS, regex table.
+_SECRET_VARIABLE_TYPES = ("c", "smm", "jsm", "remm")
+# Strings that look like credentials, wherever they appear (also inside html tag bodies).
+_CREDENTIAL_VALUE = re.compile(
+    r"EAA[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}"
+    r"|gh[ousr]_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|AIza[A-Za-z0-9_-]{30,}|ya29\.[A-Za-z0-9_.-]{20,}"
+    r"|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"
+    r"|(?<![A-Za-z0-9_-])(?=[A-Za-z0-9+_-]*[A-Za-z])(?=[A-Za-z0-9+_-]*\d)[A-Za-z0-9+_-]{40,}={0,2}"
+    r"|(?<![A-Fa-f0-9])[A-Fa-f0-9]{32,}(?![A-Fa-f0-9])")
 MAX_BODY_BYTES = 50_000
 MAX_ITEMS = 200
-
-
-def redact_gtm(obj: Any) -> Any:
-    """Mask the value of any GTM parameter whose key looks like a credential."""
+def _sensitive_name(name: Any) -> bool:
+    return isinstance(name, str) and bool(_SENSITIVE_PARAM.search(name) or _SENSITIVE_CAMEL.search(name))
+def _blank(obj: Any) -> Any:
+    """Keep the structure (keys, types) and drop every `value` below obj."""
     if isinstance(obj, dict):
-        out = {k: redact_gtm(v) for k, v in obj.items()}
-        if isinstance(out.get("key"), str) and _SENSITIVE_PARAM.search(out["key"]) and "value" in out:
-            out["value"] = "[redacted]"
-        return out
+        return {k: (REDACTED if k == "value" and not isinstance(v, (dict, list)) else _blank(v)) for k, v in obj.items()}
     if isinstance(obj, list):
-        return [redact_gtm(v) for v in obj]
+        return [_blank(v) for v in obj]
     return obj
-
-
+def _mask_strings(obj: Any) -> Any:
+    if isinstance(obj, str):
+        return _CREDENTIAL_VALUE.sub(REDACTED, obj)
+    if isinstance(obj, dict):
+        return {k: _mask_strings(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_mask_strings(v) for v in obj]
+    return obj
+def _redact_all_values(entity: Dict[str, Any]) -> bool:
+    """True when every parameter value of this entity must be hidden (not just credential-looking ones)."""
+    etype = str(entity.get("type", ""))
+    if "clientId" in entity or "transformationId" in entity:  # server container clients and transformations
+        return True
+    if etype.startswith("cvt_"):  # custom template tag or variable
+        return True
+    if "variableId" in entity and etype in _SECRET_VARIABLE_TYPES:
+        return True
+    if etype != "html" and _sensitive_name(entity.get("name")):
+        return True
+    return False
+def redact_gtm(obj: Any) -> Any:
+    """Redact GTM output by default. Hides: parameter values of Constant/Lookup/Custom JS/Regex-table variables,
+    of custom-template tags and variables, of server clients and transformations, of any entity whose name looks
+    like a credential, and of any parameter whose key looks like one. Html tag bodies stay readable but credential-
+    looking strings are masked."""
+    return _mask_strings(_redact(obj))
+def _redact(obj: Any) -> Any:
+    if isinstance(obj, list):
+        return [_redact(v) for v in obj]
+    if not isinstance(obj, dict):
+        return obj
+    if isinstance(obj.get("parameter"), list) and "type" in obj and _redact_all_values(obj):
+        out = {k: _redact(v) for k, v in obj.items() if k != "parameter"}
+        out["parameter"] = _blank(obj["parameter"])
+        return out
+    if _sensitive_name(obj.get("key")) and isinstance(obj.get("key"), str):
+        return _blank({k: v for k, v in obj.items()}) if any(k in obj for k in ("value", "list", "map")) else {k: _redact(v) for k, v in obj.items()}
+    return {k: _redact(v) for k, v in obj.items()}
 def _need(args, allowed, required=()):
     if not isinstance(args, dict):
         raise HubError("arguments must be an object")
@@ -66,7 +115,19 @@ def _need(args, allowed, required=()):
             raise HubError("missing argument: " + r)
 
 
+def _insufficient_scope(data: Any) -> bool:
+    """True for Google's 403 caused by a token that lacks the Tag Manager scope (consent predates tagmanager.readonly)."""
+    err = data.get("error") if isinstance(data, dict) else None
+    if not isinstance(err, dict):
+        return False
+    text = str(err.get("message", "")).lower()
+    reasons = [str(d.get("reason", "")) for d in err.get("details", []) if isinstance(d, dict)]
+    reasons += [str(e.get("reason", "")) for e in err.get("errors", []) if isinstance(e, dict)]
+    return "ACCESS_TOKEN_SCOPE_INSUFFICIENT" in reasons or "insufficient authentication scopes" in text or "insufficientpermissions" in text.replace(" ", "")
+
+
 class _Base:
+    OWNER_TOKEN = False  # True when the token is the owner's OAuth token (re-consent can fix a scope error)
     def __init__(self, tokens: ga.TokenProvider, http: Optional[core.Http] = None,
                  containers: Iterable[str] = DEFAULT_CONTAINERS, accounts: Iterable[str] = (DEFAULT_ACCOUNT,)):
         self.tokens, self.http = tokens, http or core.Http()
@@ -75,13 +136,13 @@ class _Base:
     # -- validation against the allowlist
     def _account(self, args) -> str:
         acct = args.get("account_id", self.accounts[0])
-        if not isinstance(acct, str) or not _ACCOUNT.match(acct) or acct not in self.accounts:
+        if not isinstance(acct, str) or not _ACCOUNT.fullmatch(acct) or acct not in self.accounts:
             raise HubError("account_id is not allowed")
         return acct
 
     def _path(self, args, key, rx) -> str:
         v = args.get(key)
-        if not isinstance(v, str) or not rx.match(v):
+        if not isinstance(v, str) or not rx.fullmatch(v):
             raise HubError("invalid %s" % key)
         if "/".join(v.split("/")[:4]) not in self.containers:
             raise HubError("container is not in the allowlist")
@@ -92,6 +153,8 @@ class _Base:
         status, data = self.http.request(
             method, BASE + path + query,
             headers={"Authorization": "Bearer " + self.tokens.token(scopes)}, json_body=body)
+        if status == 403 and self.OWNER_TOKEN and _insufficient_scope(data):
+            raise HubError("Reconnect the connector to grant Tag Manager access")
         if status == 403:
             raise HubError("Tag Manager denied access (HTTP 403). The identity lacks permission on this container.")
         if status == 404:
@@ -103,6 +166,7 @@ class _Base:
 
 class GtmReader(_Base):
     """Read-only. Scope: tagmanager.readonly."""
+    OWNER_TOKEN = True
 
     def __init__(self, *a, site_fetch=None, **k):
         super().__init__(*a, **k)
@@ -168,7 +232,7 @@ class GtmReader(_Base):
         kind, eid = args["kind"], args["id"]
         if kind not in ENTITY_KINDS or kind == "built_in_variables":
             raise HubError("kind must be one of " + ", ".join(k for k in ENTITY_KINDS if k != "built_in_variables"))
-        if not isinstance(eid, str) or not _ENTITY_ID.match(eid):
+        if not isinstance(eid, str) or not _ENTITY_ID.fullmatch(eid):
             raise HubError("invalid id")
         return redact_gtm(self._read("%s/%s/%s" % (ws, kind, eid)))
 
@@ -182,7 +246,7 @@ class GtmReader(_Base):
         _need(args, ("container_path", "version"), ("container_path", "version"))
         cp = self._path(args, "container_path", _CONTAINER)
         sel = args["version"]
-        if not isinstance(sel, str) or not _VERSION_SEL.match(sel):
+        if not isinstance(sel, str) or not _VERSION_SEL.fullmatch(sel):
             raise HubError("version must be 'live', 'latest' or a number")
         path = {"live": cp + "/versions:live", "latest": cp + "/version_headers:latest"}.get(sel, "%s/versions/%s" % (cp, sel))
         v = self._read(path)
@@ -209,7 +273,7 @@ class GtmReader(_Base):
         site = None
         if args.get("site_url"):
             url = args["site_url"]
-            if not isinstance(url, str) or not _SITE.match(url):
+            if not isinstance(url, str) or not _SITE.fullmatch(url):
                 raise HubError("site_url must be an https URL")
             if urllib.parse.urlparse(url).hostname not in SITE_HOSTS:
                 raise HubError("site_url host must be one of: " + ", ".join(SITE_HOSTS))
@@ -378,7 +442,7 @@ class GtmWriter(_Base):
         _need(args, ("workspace_path", "kind", "id", "patch", "dry_run"), ("workspace_path", "kind", "id", "patch"))
         ws = self._path(args, "workspace_path", _WORKSPACE)
         kind, eid, patch = args["kind"], args["id"], args["patch"]
-        if kind not in WRITE_KINDS or not isinstance(eid, str) or not _ENTITY_ID.match(eid):
+        if kind not in WRITE_KINDS or not isinstance(eid, str) or not _ENTITY_ID.fullmatch(eid):
             raise HubError("invalid kind or id")
         if not isinstance(patch, dict) or not patch or len(core.canonical(patch)) > MAX_BODY_BYTES:
             raise HubError("patch must be a non-empty object under 50 KB")
@@ -437,7 +501,7 @@ class GtmWriter(_Base):
         _need(args, ("container_path", "version_id", "dry_run"), ("container_path", "version_id"))
         cp = self._path(args, "container_path", _CONTAINER)
         vid = args["version_id"]
-        if not isinstance(vid, str) or not _ENTITY_ID.match(vid):
+        if not isinstance(vid, str) or not _ENTITY_ID.fullmatch(vid):
             raise HubError("invalid version_id")
         path = "%s/versions/%s" % (cp, vid)
         self._call("GET", path, [ga.SCOPE_GTM_READ])
@@ -452,7 +516,7 @@ class GtmWriter(_Base):
     def delete_entity(self, args):
         _need(args, ("workspace_path", "kind", "id", "dry_run"), ("workspace_path", "kind", "id"))
         ws = self._path(args, "workspace_path", _WORKSPACE)
-        if args["kind"] not in WRITE_KINDS or not isinstance(args["id"], str) or not _ENTITY_ID.match(args["id"]):
+        if args["kind"] not in WRITE_KINDS or not isinstance(args["id"], str) or not _ENTITY_ID.fullmatch(args["id"]):
             raise HubError("invalid kind or id")
         path = "%s/%s/%s" % (ws, args["kind"], args["id"])
         if self._dry(args):

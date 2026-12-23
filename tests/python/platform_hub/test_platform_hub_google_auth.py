@@ -73,4 +73,4 @@ def test_bad_audience_or_service_account_rejected():
 def test_local_provider_refuses_inside_lambda(monkeypatch):
     monkeypatch.setenv("AWS_LAMBDA_FUNCTION_NAME", "x")
     with pytest.raises(HubError, match="Lambda"):
-        ga.LocalGcloudTokenProvider("{}")
+        ga.GcloudCallerTokenProvider()

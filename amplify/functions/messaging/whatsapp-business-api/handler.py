@@ -7388,6 +7388,18 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             response['headers']['Cache-Control'] = 'no-store'
             return response
 
+        elif path in ('/wa-business/ops-dashboard', '/prod/wa-business/ops-dashboard'):
+            # Read-only business dashboard. Staff middleware above authenticated the HTTP user; Partner
+            # accounts hold no staff role and are refused there and again inside ops_dashboard.handle.
+            if _is_internal_invoke(event):
+                return _resp(403, {'error': 'Staff HTTP request required'})
+            from lambda_utils import ops_dashboard
+            code, result = ops_dashboard.handle(
+                method, params, event.get('_auth'), ops_dashboard.default_tables(dynamodb),
+                dynamodb.Table(SYSTEM_CONFIG_TABLE))
+            response = _resp(code, result)
+            response['headers']['Cache-Control'] = 'no-store'
+            return response
         elif '/profile' in path:
             phone_id = params.get('phoneId') or body.get('phoneId')
             if not phone_id:

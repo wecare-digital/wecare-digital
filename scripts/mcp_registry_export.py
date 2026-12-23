@@ -64,9 +64,12 @@ def _stub_gateway():
         def token(self, scopes):  # pragma: no cover - never called
             raise RuntimeError("registry export never calls a provider")
 
-    return ph_hub.build_gateway(environ={"PLATFORM_HUB_WRITES": "enabled"}, secrets=Secrets(), http=object(),
-                                reader_tokens=Tokens(), writer_tokens=Tokens(), extra_services=True,
-                                google_services=True)
+    class Verifier:  # never called: the export only lists tools
+        def verify(self, message, signature):  # pragma: no cover
+            return False
+    return ph_hub.build_gateway(environ={"PLATFORM_HUB_WRITES": "enabled", "PLATFORM_HUB_ENV": "registry-export"}, secrets=Secrets(),
+                                http=object(), reader_tokens=Tokens(), writer_tokens=Tokens(), extra_services=True,
+                                google_services=True, verifier=Verifier(), nonce_store=core.NonceStore())
 
 
 def _service_index():

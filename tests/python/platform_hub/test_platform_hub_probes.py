@@ -35,7 +35,7 @@ def test_openai_probe_with_key_authenticates_via_validate_only():
     ev = pr.probe_openai(c)
     assert any(e.stage == "authenticated" and e.ok for e in ev)
     sent = c.http.calls[0]["json"]
-    assert sent["validate_only"] is True and sent["events"][0]["id"].startswith("purchase:hubprobe-")
+    assert sent["validate_only"] is True and sent["events"][0]["id"].startswith("probe:hubprobe-") and sent["events"][0]["type"] == "page_viewed"
 
 
 def test_razorpay_probe_success_and_failure():

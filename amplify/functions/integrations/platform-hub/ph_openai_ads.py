@@ -1,6 +1,10 @@
 """OpenAI Ads conversion tracking: Conversions API validation, send, and pixel audit.
 
 Source of truth for field rules: https://developers.openai.com/ads/conversions-api
+`validate_only` (same page, request table): "Validates events without saving them when `true`". It is a
+server-side check only. It does not make an event a test event, so an `order_created` sent with it is still
+a purchase payload. That is why probes use `page_viewed` with an id prefixed `probe:` and why
+`server_validate` refuses `purchase:` ids.
 Credentials: Secrets Manager `wecare/openai-conversions-api` {"api_key"}. The same secret the
 existing server-side sender (lambda_utils.openai_capi) reads. This module adds no second credential.
 
@@ -26,16 +30,36 @@ DATA_TYPES = ("contents", "customer_action", "plan_enrollment", "custom")
 MAX_BATCH = 1000
 MAX_PAST_MS = 7 * 86400 * 1000
 MAX_FUTURE_MS = 10 * 60 * 1000
-DEFAULT_PIXELS = ("SeJnm9pfoyex1LyNkDzsbM", "RQbAvk8osPsNoQvWJBtJWE")
-_CUSTOM_NAME = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9_-]{0,62}[A-Za-z0-9])?$")
-_SHA256 = re.compile(r"^[0-9a-f]{64}$")
-_PIXEL = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+PRIMARY_PIXEL = "SeJnm9pfoyex1LyNkDzsbM"
+UNVERIFIED_PIXELS = ("RQbAvk8osPsNoQvWJBtJWE",)  # seen in old config; never confirmed in Ads Manager
+DEFAULT_PIXELS = (PRIMARY_PIXEL,)
+_PURCHASE_ID = re.compile(r"purchase:[A-Za-z0-9_-]{1,64}", re.ASCII)  # always used with fullmatch ($ would accept a trailing newline)
+# Custom events with these names are purchases in all but name and get the same captured-payment check.
+_PURCHASE_LIKE_NAMES = frozenset(("purchase", "order", "order_created", "checkout_completed"))
+# Markers that identify test, probe or synthetic traffic. Such events never go to the production pixel.
+_TEST_MARKER = re.compile(r"hubprobe|(?<![a-z])(?:test|probe|synthetic|dummy|fake|sample|example|sandbox)(?![a-z])", re.I)
+_CUSTOM_NAME = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9_-]{0,62}[A-Za-z0-9])?$", re.ASCII)
+_SHA256 = re.compile(r"^[0-9a-f]{64}$", re.ASCII)
+_PIXEL = re.compile(r"^[A-Za-z0-9_-]{8,64}$", re.ASCII)
 _HASH_LISTS = ("phone_numbers_sha256", "emails_sha256", "external_ids_sha256",
                "first_names_sha256", "last_names_sha256")
 _RAW_LISTS = ("regions", "postal_codes", "cities", "countries")
-_SOURCE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+_SOURCE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", re.ASCII)
 
 
+def _is_purchase_like(e: Any) -> bool:
+    """order_created, a custom event named like a purchase, or any custom event carrying an amount."""
+    if not isinstance(e, dict):
+        return False
+    if e.get("type") == "order_created":
+        return True
+    if e.get("type") != "custom":
+        return False
+    name = e.get("custom_event_name")
+    if isinstance(name, str) and name.strip().lower() in _PURCHASE_LIKE_NAMES:
+        return True
+    data = e.get("data")
+    return (isinstance(data, dict) and "amount" in data) or "amount" in e
 # ---- identifier normalisation (documented rules) ---------------------------
 
 def _sha(v: str) -> str:
@@ -82,7 +106,7 @@ def validate_event(ev: Any, now_ms: Optional[int] = None) -> List[str]:
         errs.append("timestamp_ms must be within the last 7 days and at most 10 minutes ahead")
     if et == "custom":
         name = ev.get("custom_event_name")
-        if not isinstance(name, str) or not _CUSTOM_NAME.match(name) or name.lower() in EVENT_TYPES:
+        if not isinstance(name, str) or not _CUSTOM_NAME.fullmatch(name) or name.lower() in EVENT_TYPES:
             errs.append("custom_event_name must be 1-64 chars [A-Za-z0-9_-], start/end alphanumeric, not a standard name")
     src = ev.get("action_source")
     if src is not None and src not in ACTION_SOURCES:
@@ -121,7 +145,7 @@ def validate_event(ev: Any, now_ms: Optional[int] = None) -> List[str]:
                     continue
                 if not isinstance(vals, list) or len(set(map(str, vals))) > 3:
                     errs.append("user.%s must be a list of at most 3 values" % k)
-                elif any(not isinstance(v, str) or not _SHA256.match(v) for v in vals):
+                elif any(not isinstance(v, str) or not _SHA256.fullmatch(v) for v in vals):
                     errs.append("user.%s must contain lowercase 64-char SHA-256 hex (never raw values)" % k)
             for k in _RAW_LISTS:
                 vals = user.get(k)
@@ -173,16 +197,22 @@ def build_order_event(attempt_id: str, amount_minor: int, currency: str, source_
 
 class OpenAiAdsAdapter:
     def __init__(self, api_key_fn, http: Optional[core.Http] = None, gtm=None,
-                 pixel_ids=DEFAULT_PIXELS, integration_source: str = "wecare_platform_hub"):
+                 pixel_ids=DEFAULT_PIXELS, integration_source: str = "wecare_platform_hub",
+                 payment_checker=None):
+        """payment_checker(attempt_id, event) -> bool must confirm a Razorpay payment in state `captured`
+        for that attempt (amount and currency of the event). Without one, order_created is never sent."""
         self._api_key_fn, self.http, self.gtm = api_key_fn, http or core.Http(), gtm
+        self.payment_checker = payment_checker
         self.pixel_ids = tuple(pixel_ids)
-        if not _SOURCE_ID.match(integration_source):
+        if not _SOURCE_ID.fullmatch(integration_source):
             raise ValueError("invalid integration_source")
         self.integration_source = integration_source
 
     def _pixel(self, args) -> str:
         p = args.get("pixel_id")
-        if not isinstance(p, str) or not _PIXEL.match(p) or p not in self.pixel_ids:
+        if p in UNVERIFIED_PIXELS:
+            raise HubError("unverified pixel, confirm in Ads Manager")
+        if not isinstance(p, str) or not _PIXEL.fullmatch(p) or p not in self.pixel_ids:
             raise HubError("pixel_id must be one of the registered WECARE pixels")
         return p
 
@@ -199,13 +229,18 @@ class OpenAiAdsAdapter:
             raise HubError("OpenAI Conversions API request failed (HTTP %s)." % status)
         return {"httpStatus": status, "validateOnly": validate_only, "events": len(events)}
 
-    def validate_events(self, args):
+    def validate_events(self, args, *, from_purchase_path: bool = False):
         extra = set(args) - {"pixel_id", "events", "server_validate"}
         if extra:
             raise HubError("unexpected argument: " + sorted(extra)[0])
         pixel = self._pixel(args)
         report = validate_batch(args.get("events"))
         report["serverValidated"] = None
+        if args.get("server_validate") is True and not from_purchase_path:
+            # Probes and ad-hoc validation must never carry a purchase, even with validate_only.
+            for e in args.get("events") or []:
+                if isinstance(e, dict) and (_is_purchase_like(e) or str(e.get("id", "")).lower().startswith("purchase:")):
+                    raise HubError("server_validate refuses purchase events outside the purchase path")
         if args.get("server_validate") is True and report["valid"]:
             report["serverValidated"] = self._post(pixel, args["events"], True)
         return report
@@ -218,12 +253,34 @@ class OpenAiAdsAdapter:
         report = validate_batch(args.get("events"))
         if not report["valid"]:
             raise HubError("events failed validation; run openai_ads_validate_events")
+        self._check_sendable(args["events"])
         dry = args.get("dry_run", True)
         if not isinstance(dry, bool):
             raise HubError("dry_run must be a boolean")
         if dry:
             return {"dryRun": True, "wouldSend": report["count"], "pixel": pixel}
         return self._post(pixel, args["events"], False)
+
+    def _check_sendable(self, events: List[Dict[str, Any]]) -> None:
+        """Production send rules: no test/synthetic markers; purchases need a confirmed captured payment."""
+        for e in events:
+            for field in ("id", "custom_event_name"):
+                if isinstance(e.get(field), str) and _TEST_MARKER.search(e[field]):
+                    raise HubError("event carries a test/synthetic marker in %s; not sent to the production pixel" % field)
+            if e.get("test") or e.get("test_event_code") or e.get("validate_only"):
+                raise HubError("test events are not sent to the production pixel")
+            if not _is_purchase_like(e):
+                continue
+            if not isinstance(e.get("id"), str) or not _PURCHASE_ID.fullmatch(e["id"]):
+                raise HubError("purchase events need an id matching purchase:[A-Za-z0-9_-]{1,64}")
+            if self.payment_checker is None:
+                raise HubError("purchase event is not sent: no Razorpay reconciliation is available")
+            try:
+                confirmed = self.payment_checker(e["id"][len("purchase:"):], e) is True
+            except Exception:  # noqa: BLE001 - fail closed
+                confirmed = False
+            if not confirmed:
+                raise HubError("purchase event is not sent: no captured Razorpay payment confirmed for this attempt")
 
     def audit_tracking(self, args):
         extra = set(args) - {"container_path", "site_url"}

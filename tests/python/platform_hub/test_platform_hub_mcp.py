@@ -5,79 +5,98 @@ import ph_google_auth as ga
 import ph_hub
 from hub_fakes import FakeHttp
 
-KEY = "k" * 40
+from hub_fakes import FakeKms
+OWNER = "owner@example.com"
+KMS = FakeKms()
+SIGNER = core.KmsSigner(KMS, "alias/test")
 WS = "accounts/6372080304/containers/261596462/workspaces/15"
 WEB = "accounts/6372080304/containers/261596462"
-
-
+ENVV = {"PLATFORM_HUB_WRITES": "enabled", "PLATFORM_HUB_ENV": "prod"}
 class Secrets:
     def __init__(self, data): self.data = data
     def get(self, name): return self.data.get(name)
-
-
-def build(env, secrets=None, reader=True, writer=None, **kw):
-    return ph_hub.build_gateway(env, Secrets(secrets or {}), FakeHttp(), ga.StaticTokenProvider("t") if reader else None,
-                                writer, None, lambda r: None, **kw)
-
-
+class Table:
+    def __init__(self): self.items = {}
+    def put_item(self, Item, ConditionExpression):
+        if Item["pk"] in self.items:
+            raise type("C", (Exception,), {"response": {"Error": {"Code": "ConditionalCheckFailedException"}}})()
+        self.items[Item["pk"]] = Item
+def mint(tool, args, owner=OWNER, env="prod"):
+    return core.mint_approval(SIGNER, tool, args, "alice", owner, env)
+def build(env, reader=True, writer=None, http=None, table="default", **kw):
+    table = Table() if table == "default" else table
+    kw.setdefault("verifier", core.KmsVerifier(KMS, "alias/test"))
+    return ph_hub.build_gateway(env, Secrets({}), http or FakeHttp(), ga.StaticTokenProvider("t") if reader else None,
+                                writer, table, lambda r: None, **kw)
 def names(g):
     return set(g.tools)
-
-
 def test_default_is_read_only_and_lists_no_write_tools():
     g = build({})
     assert len(g.tools) == 16 and all(t.risk == core.READ for t in g.tools.values())
     assert g.writes_enabled is False
-    res = ph_hub.mcp_call(g, "o", "gtm_delete_entity", {"workspace_path": WS, "kind": "tags", "id": "1", "dry_run": False})
+    res = ph_hub.mcp_call(g, OWNER, "gtm_delete_entity", {"workspace_path": WS, "kind": "tags", "id": "1", "dry_run": False})
     assert res["isError"] and "unknown tool" in res["content"][0]["text"]
-
-
-def test_writes_need_flag_key_and_a_separate_writer_identity():
-    sec = {"wecare/platform-hub/approval-key": {"key": KEY}}
+def test_writes_need_flag_verifier_env_table_and_a_separate_writer_identity():
     wr = ga.StaticTokenProvider("w")
-    assert not any(n.startswith("gtm_create") for n in names(build({"PLATFORM_HUB_WRITES": "enabled"}, sec)))  # no writer identity
-    assert not any(n.startswith("gtm_create") for n in names(build({"PLATFORM_HUB_WRITES": "enabled"}, {}, writer=wr)))  # no key
-    assert not any(n.startswith("gtm_create") for n in names(build({"PLATFORM_HUB_WRITES": "enabled"}, {"wecare/platform-hub/approval-key": {"key": "short"}}, writer=wr)))
-    assert not any(n.startswith("gtm_create") for n in names(build({}, sec, writer=wr)))  # flag off
-    g = build({"PLATFORM_HUB_WRITES": "enabled"}, sec, writer=wr)
+    def has_writes(g): return any(n.startswith("gtm_create") for n in names(g))
+    assert not has_writes(build(ENVV))                                        # no writer identity
+    assert not has_writes(build(ENVV, writer=wr, verifier=None))              # no KMS verifier (and no key id in env)
+    assert not has_writes(build({"PLATFORM_HUB_WRITES": "enabled"}, writer=wr))  # no PLATFORM_HUB_ENV
+    assert not has_writes(build({}, writer=wr))                               # flag off
+    assert not has_writes(build(ENVV, writer=wr, table=None))                 # approvals table unset: writes OFF, no memory fallback
+    g = build(ENVV, writer=wr)
     assert g.writes_enabled and {"gtm_create_entity", "gtm_publish_version", "gtm_rollback", "gtm_delete_entity"} <= names(g)
-
-
+def test_table_unset_means_no_write_tool_is_listed_or_callable():
+    g = build(ENVV, writer=ga.StaticTokenProvider("w"), table=None)
+    assert g.writes_enabled is False and all(t.risk == core.READ for t in g.tools.values()) and g.nonces is None
+    r = ph_hub.mcp_call(g, OWNER, "gtm_create_entity", {"workspace_path": WS, "kind": "tags", "body": {}, "dry_run": True})
+    assert r["isError"] and "unknown tool" in r["content"][0]["text"]
+def test_kms_verifier_is_built_from_env_key_id_and_injected_client():
+    kms = FakeKms()
+    g = build(dict(ENVV, PLATFORM_HUB_APPROVAL_KMS_KEY_ID="alias/x"), writer=ga.StaticTokenProvider("w"), verifier=None, kms_client=kms)
+    args = {"workspace_path": WS, "kind": "tags", "body": {"name": "n", "type": "html"}, "dry_run": False}
+    tok = core.mint_approval(core.KmsSigner(kms, "alias/x"), "gtm_create_entity", args, "a", OWNER, "prod")
+    ph_hub.mcp_call(g, OWNER, "gtm_create_entity", dict(args, approval_token=tok))
+    assert kms.verify_calls == ["alias/x"]
 def test_owner_token_is_never_used_for_writes():
-    sec = {"wecare/platform-hub/approval-key": {"key": KEY}}
     http = FakeHttp({("GET", "https://tagmanager.googleapis.com/"): (200, {}), ("POST", "https://tagmanager.googleapis.com/"): (200, {"tagId": "1"})})
-    g = ph_hub.build_gateway({"PLATFORM_HUB_WRITES": "enabled"}, Secrets(sec), http, ga.StaticTokenProvider("OWNER"),
-                             ga.StaticTokenProvider("SERVICEACCT"), None, lambda r: None)
+    g = ph_hub.build_gateway(ENVV, Secrets({}), http, ga.StaticTokenProvider("OWNER"), ga.StaticTokenProvider("SERVICEACCT"),
+                             Table(), lambda r: None, verifier=core.KmsVerifier(KMS, "k"))
     args = {"workspace_path": WS, "kind": "tags", "body": {"name": "n", "type": "html"}, "dry_run": False}
-    ph_hub.mcp_call(g, "o", "gtm_create_entity", dict(args, approval_token=core.mint_approval(KEY.encode(), "gtm_create_entity", args, "alice")))
+    ph_hub.mcp_call(g, OWNER, "gtm_create_entity", dict(args, approval_token=mint("gtm_create_entity", args)))
     assert http.calls and all(c["headers"]["Authorization"] == "Bearer SERVICEACCT" for c in http.calls)
-    ph_hub.mcp_call(g, "o", "gtm_live_version", {"container_path": WEB})
+    ph_hub.mcp_call(g, OWNER, "gtm_live_version", {"container_path": WEB})
     assert http.calls[-1]["headers"]["Authorization"] == "Bearer OWNER"
-
-
 def test_write_without_or_with_wrong_approval_is_denied_and_nothing_is_called():
-    sec = {"wecare/platform-hub/approval-key": {"key": KEY}}
     http = FakeHttp()
-    g = ph_hub.build_gateway({"PLATFORM_HUB_WRITES": "enabled"}, Secrets(sec), http, ga.StaticTokenProvider("o"),
-                             ga.StaticTokenProvider("w"), None, lambda r: None)
+    g = build(ENVV, writer=ga.StaticTokenProvider("w"), http=http)
     args = {"workspace_path": WS, "kind": "tags", "body": {"name": "n", "type": "html"}, "dry_run": False}
-    assert ph_hub.mcp_call(g, "o", "gtm_create_entity", args)["isError"]
-    other = core.mint_approval(KEY.encode(), "gtm_create_entity", dict(args, dry_run=True), "alice")
-    r = ph_hub.mcp_call(g, "o", "gtm_create_entity", dict(args, approval_token=other))
+    assert ph_hub.mcp_call(g, OWNER, "gtm_create_entity", args)["isError"]
+    other = mint("gtm_create_entity", dict(args, dry_run=True))
+    r = ph_hub.mcp_call(g, OWNER, "gtm_create_entity", dict(args, approval_token=other))
     assert r["isError"] and "does not match" in r["content"][0]["text"] and http.calls == []
-
-
-def test_mcp_call_strips_approval_token_before_hashing_and_is_single_use():
-    sec = {"wecare/platform-hub/approval-key": {"key": KEY}}
-    g = build({"PLATFORM_HUB_WRITES": "enabled"}, sec, writer=ga.StaticTokenProvider("w"))
+    mine = mint("gtm_create_entity", args)
+    r = ph_hub.mcp_call(g, "someone-else@example.com", "gtm_create_entity", dict(args, approval_token=mine))
+    assert r["isError"] and "different owner" in r["content"][0]["text"] and http.calls == []
+    r = ph_hub.mcp_call(g, OWNER, "gtm_create_entity", dict(args, approval_token=mint("gtm_create_entity", args, env="staging")))
+    assert r["isError"] and "different environment" in r["content"][0]["text"] and http.calls == []
+def test_dry_run_default_needs_no_approval_and_burns_no_nonce():
+    table = Table()
+    g = build(ENVV, writer=ga.StaticTokenProvider("w"), table=table)
     args = {"workspace_path": WS, "name": "v"}
-    tok = core.mint_approval(KEY.encode(), "gtm_create_version", args, "alice")
-    res = ph_hub.mcp_call(g, "owner", "gtm_create_version", dict(args, approval_token=tok))
+    res = ph_hub.mcp_call(g, OWNER, "gtm_create_version", args)
     assert res["isError"] is False and json.loads(res["content"][0]["text"])["dryRun"] is True
-    again = ph_hub.mcp_call(g, "owner", "gtm_create_version", dict(args, approval_token=tok))
+    assert table.items == {}
+def test_mcp_call_strips_approval_token_before_hashing_and_is_single_use():
+    table = Table()
+    http = FakeHttp({("POST", "https://tagmanager.googleapis.com/"): (200, {"containerVersion": {"containerVersionId": "9"}})})
+    g = build(ENVV, writer=ga.StaticTokenProvider("w"), table=table, http=http)
+    args = {"workspace_path": WS, "name": "v", "dry_run": False}
+    tok = mint("gtm_create_version", args)
+    res = ph_hub.mcp_call(g, OWNER, "gtm_create_version", dict(args, approval_token=tok))
+    assert res["isError"] is False and len(table.items) == 1
+    again = ph_hub.mcp_call(g, OWNER, "gtm_create_version", dict(args, approval_token=tok))
     assert again["isError"] and "already used" in again["content"][0]["text"]
-
-
 def test_extra_services_are_opt_in():
     assert "razorpay_list_payments" not in names(build({}))
     g = build({}, extra_services=True)

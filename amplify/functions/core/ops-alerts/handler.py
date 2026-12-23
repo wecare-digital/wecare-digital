@@ -4,6 +4,8 @@ Triggers
   SNS      wecare-alarm-notifications (CloudWatch alarm state changes) and wecare-security-findings.
   Schedule a daily {"heartbeat": true} event. It proves the whole path works; if it stops arriving,
            WhatsApp alerting is broken (nothing else would tell the owner).
+  Schedule {"monitor": true} and {"weeklySummary": true}: read-only platform checks and the weekly business
+           summary (ops_monitor.py). They publish to the same SNS topic, so the path above delivers them.
 
 Sends the approved template wecare_ops_alert_v1 (4 body variables: alarm, state, detail, UTC time)
 through the existing sender wecare-whatsapp-business-api:live, the way travel-share does. Meta
@@ -157,7 +159,24 @@ def send(to: str, fields: List[str]) -> None:
         raise (SendRefused if permanent else SendFailed)()
 
 
+def run_scheduled(event: Dict[str, Any]) -> Dict[str, Any] | None:
+    """The monitor and weekly-summary schedules. Only an event with no SNS records and no API Gateway
+    request context qualifies, so a crafted HTTP or SNS payload cannot start a run."""
+    if not isinstance(event, dict) or event.get("Records") or event.get("requestContext"):
+        return None
+    if event.get("monitor") is True:
+        import ops_monitor
+        return ops_monitor.run_monitor()
+    if event.get("weeklySummary") is True:
+        import ops_monitor
+        return ops_monitor.run_weekly()
+    return None
+
+
 def handler(event: Dict[str, Any], _context: Any = None) -> Dict[str, Any]:
+    scheduled = run_scheduled(event)
+    if scheduled is not None:
+        return scheduled
     to = os.environ.get("OPS_ALERT_TO", "").strip()
     if not E164.match(to):
         LOG.error("ops_alert_not_configured")

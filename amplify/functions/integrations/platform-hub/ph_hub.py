@@ -60,6 +60,7 @@ class SecretCache:
 def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Optional[core.Http] = None,
                   reader_tokens: Optional[ga.TokenProvider] = None, writer_tokens: Optional[ga.TokenProvider] = None,
                   nonce_table=None, audit_sink=None, extra_services: bool = False, site_fetch=None,
+                  verifier=None, nonce_store: Optional[core.NonceStore] = None, kms_client=None,
                   analytics=None, google_services: bool = False) -> Gateway:
     """Assemble the tool set.
 
@@ -67,7 +68,7 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
                     (tagmanager.readonly), so reads need no service account at all.
     writer_tokens : token source for WRITE tools. Only ever a service account via Workload Identity
                     Federation, never the owner token. Write tools are not even listed unless writes
-                    are enabled AND an approval key exists AND a writer is configured.
+                    are enabled AND a KMS verifier, environment name, nonce table and writer are configured.
     analytics     : an ph_analytics.AnalyticsAdapter. Left off in the MCP mount until the Lambda role is granted
                     Athena/Glue/S3 read access (owner approval).
     google_services: also register the Google read tools (BigQuery, Merchant Center, Business Profile, Vertex AI model
@@ -88,13 +89,19 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
     wif = writer_tokens
     reader_tokens = reader_tokens or writer_tokens
     writes = env.get("PLATFORM_HUB_WRITES", "disabled") == "enabled"
-    key = None
-    if writes:  # the approval key is only read when writes are on
-        raw = (secrets.get(env.get("PLATFORM_HUB_APPROVAL_SECRET", "wecare/platform-hub/approval-key")) or {}).get("key", "")
-        key = raw.encode() if isinstance(raw, str) and len(raw) >= 32 else None
-    nonces = core.DynamoNonceStore(nonce_table) if nonce_table is not None else core.NonceStore()
-    writes_on = writes and key is not None and writer_tokens is not None
-    gw = Gateway(approval_key=key, writes_enabled=writes_on, nonces=nonces, audit=core.AuditLog(audit_sink))
+    # Approvals are verified with a KMS asymmetric key (kms:Verify only; the function cannot sign).
+    # Writes need ALL of: flag, verifier, environment name, a one-use nonce table, a writer identity.
+    # `verifier` / `nonce_store` are explicit injection points for tests; production code never
+    # falls back to an in-memory nonce store.
+    hub_env = env.get("PLATFORM_HUB_ENV", "")
+    if writes and verifier is None and env.get("PLATFORM_HUB_APPROVAL_KMS_KEY_ID"):
+        if kms_client is None:
+            import boto3
+            kms_client = boto3.client("kms")
+        verifier = core.KmsVerifier(kms_client, env["PLATFORM_HUB_APPROVAL_KMS_KEY_ID"])
+    nonces = nonce_store if nonce_store is not None else (core.DynamoNonceStore(nonce_table) if nonce_table is not None else None)
+    writes_on = writes and verifier is not None and bool(hub_env) and nonces is not None and writer_tokens is not None
+    gw = Gateway(approval_verifier=verifier if writes_on else None, env_name=hub_env, writes_enabled=writes_on, nonces=nonces, audit=core.AuditLog(audit_sink))
     containers = [c.strip() for c in env.get("GTM_ALLOWED_CONTAINERS", "").split(",") if c.strip()] or list(ph_gtm.DEFAULT_CONTAINERS)
     gtm = None
     if reader_tokens is not None:

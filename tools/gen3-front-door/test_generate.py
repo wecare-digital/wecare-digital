@@ -69,9 +69,28 @@ class OauthDiscovery(unittest.TestCase):
         for bad in ("/.well-known/oauth-authorization-server/api/integrations/google/x", "/.well-known/oauth-authorization-server", "/.well-known/constructor"):
             self.assertEqual(run_js(src, request(bad))["statusCode"], 404)
     def test_targets_are_routes_the_lambda_actually_serves(self):
+        """Every rewrite target must equal, character for character, a GET route the handler dispatches on (no substring match)."""
         handler = (HERE.parents[1] / "amplify/functions/integrations/google-mcp/handler.py").read_text()
-        for target in generate.OAUTH_DISCOVERY.values():
-            self.assertIn(target.replace("/integrations/google", ""), handler)
+        prefix = re.search(r'^PREFIX = "([^"]+)"', handler, re.M).group(1)
+        served = {prefix + m for m in re.findall(r'PREFIX \+ "([^"]+)"', handler)}
+        self.assertEqual(prefix, "/integrations/google")
+        self.assertEqual(set(generate.OAUTH_DISCOVERY.values()), {
+            "/integrations/google/.well-known/oauth-authorization-server",
+            "/integrations/google/.well-known/openid-configuration",
+            "/integrations/google/.well-known/oauth-protected-resource",
+        })
+        self.assertEqual(set(generate.OAUTH_DISCOVERY.values()) - served, set())
+        self.assertEqual(set(generate.OAUTH_DISCOVERY), {
+            "/.well-known/oauth-authorization-server/api/integrations/google",
+            "/.well-known/openid-configuration/api/integrations/google",
+            "/.well-known/oauth-protected-resource/api/integrations/google/mcp",
+        })
+    def test_served_route_set_is_exactly_the_documented_one(self):
+        handler = (HERE.parents[1] / "amplify/functions/integrations/google-mcp/handler.py").read_text()
+        served = set(re.findall(r'PREFIX \+ "([^"]+)"', handler))
+        self.assertEqual(served, {"/mcp", "/.well-known/oauth-protected-resource", "/.well-known/oauth-authorization-server",
+                                  "/.well-known/openid-configuration", "/oauth/register", "/oauth/authorize",
+                                  "/oauth/callback", "/oauth/token"})
     def test_behavior_count_within_cloudfront_default_limit(self):
         self.assertLessEqual(len(self.behaviors()), 25)
 class WwwAndWaf(unittest.TestCase):

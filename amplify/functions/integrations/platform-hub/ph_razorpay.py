@@ -15,6 +15,7 @@ from ph_core import HubError, ToolSpec, object_schema
 
 API = "https://api.razorpay.com/v1/"
 MAX_PAGE = 100
+NOTE_KEYS = ("attemptId", "paymentAttemptId", "orderRef")  # the only payment notes returned
 
 
 def verify_webhook_signature(raw_body: bytes, signature: str, secret: str) -> bool:
@@ -63,12 +64,14 @@ class RazorpayAdapter:
     def list_payments(self, args):
         body = self._get("payments", self._window(args))
         keep = ("id", "order_id", "status", "amount", "currency", "amount_refunded", "refund_status", "method",
-                "captured", "created_at", "notes", "email_sha256")
+                "captured", "created_at", "notes")
         items = []
         for p in body.get("items", []):
             row = {k: p.get(k) for k in keep if k in p}
-            if p.get("email"):  # never hand raw contact data to downstream reporting
-                row["email_sha256"] = hashlib.sha256(p["email"].strip().lower().encode()).hexdigest()
+            if isinstance(row.get("notes"), dict):  # notes are free text from checkout pages: allowlist, never pass through
+                row["notes"] = {k: v for k, v in row["notes"].items() if k in NOTE_KEYS and isinstance(v, (str, int)) and not isinstance(v, bool) and len(str(v)) <= 64}
+            elif "notes" in row:
+                row["notes"] = {}
             items.append(row)
         return {"count": len(items), "items": items}
 
@@ -81,7 +84,7 @@ class RazorpayAdapter:
         win = {"from_ts": {"type": "integer"}, "to_ts": {"type": "integer"},
                "count": {"type": "integer", "minimum": 1, "maximum": MAX_PAGE}, "skip": {"type": "integer", "minimum": 0}}
         return [
-            ToolSpec("razorpay_list_payments", "razorpay", "List payments (read-only). Email is returned only as a SHA-256.",
+            ToolSpec("razorpay_list_payments", "razorpay", "List payments (read-only). Contact data is never returned; notes are limited to attemptId, paymentAttemptId, orderRef.",
                      core.READ, object_schema(win), self.list_payments),
             ToolSpec("razorpay_list_settlements", "razorpay", "List settlements (read-only).", core.READ,
                      object_schema(win), self.list_settlements),

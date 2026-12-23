@@ -102,7 +102,9 @@ def probe_openai(ctx: ProbeContext) -> List[Evidence]:
     secret = ctx.secret("wecare/openai-conversions-api") or {}
     key = secret.get("api_key", "")
     adapter = oai.OpenAiAdsAdapter(lambda: key, ctx.http)
-    event = oai.build_order_event("hubprobe-%d" % ctx.now, 100, "INR", SITE, timestamp_ms=ctx.now * 1000)
+    # validate_only never stores events, but a probe must not look like a purchase either: page_viewed, id prefix "probe:".
+    event = {"id": "probe:hubprobe-%d" % ctx.now, "type": "page_viewed", "timestamp_ms": ctx.now * 1000,
+             "action_source": "web", "source_url": SITE, "data": {"type": "customer_action"}}
 
     def validate_only():
         if not key:

@@ -80,7 +80,7 @@ Resources:
             Resource: '*'
             Condition:
               ArnLike:
-                aws:PrincipalArn: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/*AWSReservedSSO_AdministratorAccess_*'
+                aws:PrincipalArn: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_AdministratorAccess_*'
               StringEquals:
                 kms:ViaService: !Sub 'dynamodb.${AWS::Region}.amazonaws.com'
                 kms:CallerAccount: !Ref AWS::AccountId

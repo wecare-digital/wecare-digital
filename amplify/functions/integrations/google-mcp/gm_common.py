@@ -27,8 +27,9 @@ REQUIRED_DATA_SCOPES = (
     "https://www.googleapis.com/auth/analytics.readonly",
     "https://www.googleapis.com/auth/webmasters.readonly",
     "https://www.googleapis.com/auth/adwords",
-    "https://www.googleapis.com/auth/tagmanager.readonly",
 )
+# Requested at consent but NOT required: sign-in succeeds without it and only the GTM tools ask to reconnect.
+TAGMANAGER_READ_SCOPE = "https://www.googleapis.com/auth/tagmanager.readonly"
 # Entries are EXACT strings, except an entry ending in `{id}`, which matches that prefix plus
 # exactly one path segment of [A-Za-z0-9_-]{1,128} (full match, never a prefix match).
 ID_PLACEHOLDER = "{id}"
@@ -128,8 +129,6 @@ def http_request(method, url, headers=None, body=None, timeout=10):
             return r.status, r.read(MAX_HTTP_RESPONSE)
     except urllib.error.HTTPError as e:
         return e.code, e.read(MAX_HTTP_RESPONSE)
-
-
 def call_json(method, url, headers=None, payload=None, form=None, timeout=10):
     """Outbound call via module-level http_request; returns (status, parsed|None)."""
     from urllib.parse import urlencode

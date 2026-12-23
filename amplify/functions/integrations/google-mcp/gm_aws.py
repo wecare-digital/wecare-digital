@@ -27,6 +27,16 @@ def table():
     return _clients["table"]
 
 
+def approvals_table():
+    """One-use approval nonces live in their own table. None when unset, which keeps hub writes off."""
+    name = c.env("PLATFORM_HUB_APPROVALS_TABLE")
+    if not name:
+        return None
+    key = "approvals:" + name
+    if key not in _clients:
+        import boto3
+        _clients[key] = boto3.resource("dynamodb").Table(name)
+    return _clients[key]
 def kms():
     if "kms" not in _clients:
         import boto3

@@ -7,8 +7,8 @@ Production path: AWS role -> Workload Identity Federation -> service-account imp
      asking for ONLY the scopes the current tool needs. Tokens last <= 15 minutes.
 No Google private key is stored anywhere on this path.
 
-Local operator path (`LocalGcloudTokenProvider`) exists only so an operator can run live probes
-from a laptop. It refuses to run inside Lambda.
+Local operator path (`GcloudCallerTokenProvider`) uses the caller's own gcloud/ADC/WIF credentials so an operator
+can run live probes from a laptop. It never loads a service-account key and refuses to run inside Lambda.
 """
 import calendar
 import json
@@ -135,27 +135,22 @@ class StaticTokenProvider(TokenProvider):
         return self._token
 
 
-class LocalGcloudTokenProvider(TokenProvider):
-    """Operator laptop only. Uses an isolated gcloud config so global gcloud state is untouched."""
-
-    def __init__(self, sa_key_json: str):
+class GcloudCallerTokenProvider(TokenProvider):
+    """Operator laptop only. Uses the CALLER's own gcloud credentials (user login, ADC or a WIF credential
+    configuration). It never reads or stores a service-account key."""
+    def __init__(self):
         if os.environ.get("AWS_EXECUTION_ENV") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
-            raise HubError("LocalGcloudTokenProvider must not run inside Lambda; use WifTokenProvider")
-        self._key = sa_key_json
-
+            raise HubError("GcloudCallerTokenProvider must not run inside Lambda; use WifTokenProvider")
     def token(self, scopes: Iterable[str]) -> str:
-        with tempfile.TemporaryDirectory() as cfg, tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, dir=cfg) as f:
-            os.chmod(f.name, 0o600)
-            f.write(self._key)
-            f.flush()
-            e = dict(os.environ, CLOUDSDK_CONFIG=cfg)
-            r = subprocess.run(["gcloud", "auth", "activate-service-account", "--key-file=" + f.name],
-                               env=e, capture_output=True, text=True, timeout=60)
-            os.unlink(f.name)
-            if r.returncode:
-                raise HubError("gcloud could not activate the service account")
-            r = subprocess.run(["gcloud", "auth", "print-access-token", "--scopes=" + ",".join(sorted(set(scopes)))],
-                               env=e, capture_output=True, text=True, timeout=60)
-            if r.returncode or not r.stdout.strip():
-                raise HubError("gcloud could not mint a token for the requested scopes")
-            return r.stdout.strip()
+        scope_arg = "--scopes=" + ",".join(sorted(set(scopes)))
+        for cmd in (["gcloud", "auth", "application-default", "print-access-token", scope_arg],
+                    ["gcloud", "auth", "print-access-token"]):
+            try:
+                r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+            except (OSError, subprocess.SubprocessError):
+                continue
+            if r.returncode == 0 and r.stdout.strip():
+                return r.stdout.strip()
+        raise HubError("no usable gcloud credentials. Run: gcloud auth application-default login "
+                       "--scopes=https://www.googleapis.com/auth/tagmanager.readonly,https://www.googleapis.com/auth/cloud-platform "
+                       "(or point GOOGLE_APPLICATION_CREDENTIALS at a WIF credential configuration)")

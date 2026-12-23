@@ -17,6 +17,7 @@ Exit code 1 if any check fails. Prints no tokens.
 import argparse
 import json
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -49,7 +50,11 @@ def _json(raw):
         return None
 
 
-def run_checks(fetch, base, register=False):
+TEST_CLIENT_PREFIX = "ACCEPTANCE-TEST-DELETE-ME"
+TEST_CLIENT_TTL = 900  # seconds; the registered record is shortened to this right after creation
+def run_checks(fetch, base, register=False, client_hooks=None):
+    """client_hooks = (shorten(client_id, ttl_seconds), delete(client_id)); required by main() with --register.
+    The test client is always removed in a finally block, and a failed removal is reported as a failed check."""
     out = []
     def check(name, ok, detail=""):
         out.append((name, bool(ok), detail))
@@ -96,20 +101,37 @@ def run_checks(fetch, base, register=False):
         st, _, b = fetch("POST", reg, {"Content-Type": "application/json"}, json.dumps({"redirect_uris": ["https://evil.example/cb"]}).encode())
         check("DCR rejects a foreign redirect_uri", st == 400 and (_json(b) or {}).get("error") == "invalid_redirect_uri", "status %s" % st)
         if register:
-            st, _, b = fetch("POST", reg, {"Content-Type": "application/json"}, json.dumps({"redirect_uris": [CHATGPT_REDIRECT], "client_name": "acceptance-check", "token_endpoint_auth_method": "none"}).encode())
+            name = "%s %s" % (TEST_CLIENT_PREFIX, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+            st, _, b = fetch("POST", reg, {"Content-Type": "application/json"}, json.dumps({"redirect_uris": [CHATGPT_REDIRECT], "client_name": name, "token_endpoint_auth_method": "none"}).encode())
             d = _json(b) or {}
-            if check("DCR accepts the ChatGPT redirect_uri", st == 201 and d.get("client_id"), "status %s" % st):
-                q = urllib.parse.urlencode({"client_id": d["client_id"], "redirect_uri": CHATGPT_REDIRECT, "response_type": "code", "state": "acceptance",
-                                            "code_challenge": "A" * 43, "code_challenge_method": "S256", "resource": mcp})
-                st, h, _ = fetch("GET", authz + "?" + q)
-                loc = urllib.parse.urlparse(h.get("location", ""))
-                gq = {k: v[0] for k, v in urllib.parse.parse_qs(loc.query).items()}
-                check("/authorize redirects to Google", st == 302 and loc.netloc == "accounts.google.com", "status %s host %s" % (st, loc.netloc))
-                check("Google request: PKCE S256, offline, consent", gq.get("code_challenge_method") == "S256" and gq.get("access_type") == "offline" and gq.get("prompt") == "consent" and gq.get("response_type") == "code")
-                check("Google request: every required scope, none extra write scope", REQUIRED_SCOPES <= set(gq.get("scope", "").split()) and not [s for s in gq.get("scope", "").split() if s.endswith(FORBIDDEN_SCOPE_SUFFIXES)])
-                check("Google redirect_uri is the registered callback", gq.get("redirect_uri") == base + "/oauth/callback", gq.get("redirect_uri", ""))
-                st, h, _ = fetch("GET", authz + "?" + q.replace("redirect_uri=" + urllib.parse.quote(CHATGPT_REDIRECT, safe=""), "redirect_uri=https%3A%2F%2Fevil.example%2Fcb"))
-                check("/authorize refuses an unregistered redirect_uri (no redirect)", st == 400 and "location" not in h, "status %s" % st)
+            cid = d.get("client_id")
+            try:
+                if client_hooks and cid:
+                    try:
+                        client_hooks[0](cid, TEST_CLIENT_TTL)
+                    except Exception as e:  # noqa: BLE001
+                        check("test client TTL shortened to %ds" % TEST_CLIENT_TTL, False, type(e).__name__)
+                if check("DCR accepts the ChatGPT redirect_uri", st == 201 and cid, "status %s" % st):
+                    q = urllib.parse.urlencode({"client_id": cid, "redirect_uri": CHATGPT_REDIRECT, "response_type": "code", "state": "acceptance",
+                                                "code_challenge": "A" * 43, "code_challenge_method": "S256", "resource": mcp})
+                    st, h, _ = fetch("GET", authz + "?" + q)
+                    loc = urllib.parse.urlparse(h.get("location", ""))
+                    gq = {k: v[0] for k, v in urllib.parse.parse_qs(loc.query).items()}
+                    check("/authorize redirects to Google", st == 302 and loc.netloc == "accounts.google.com", "status %s host %s" % (st, loc.netloc))
+                    check("Google request: PKCE S256, offline, consent", gq.get("code_challenge_method") == "S256" and gq.get("access_type") == "offline" and gq.get("prompt") == "consent" and gq.get("response_type") == "code")
+                    check("Google request: every required scope, none extra write scope", REQUIRED_SCOPES <= set(gq.get("scope", "").split()) and not [s for s in gq.get("scope", "").split() if s.endswith(FORBIDDEN_SCOPE_SUFFIXES)])
+                    check("Google redirect_uri is the registered callback", gq.get("redirect_uri") == base + "/oauth/callback", gq.get("redirect_uri", ""))
+                    st, h, _ = fetch("GET", authz + "?" + q.replace("redirect_uri=" + urllib.parse.quote(CHATGPT_REDIRECT, safe=""), "redirect_uri=https%3A%2F%2Fevil.example%2Fcb"))
+                    check("/authorize refuses an unregistered redirect_uri (no redirect)", st == 400 and "location" not in h, "status %s" % st)
+            finally:
+                if cid:
+                    try:
+                        if client_hooks is None:
+                            check("test client %s removed" % cid, False, "no cleanup hook: delete it manually")
+                        else:
+                            client_hooks[1](cid)
+                    except Exception as e:  # noqa: BLE001
+                        check("test client %s removed" % cid, False, type(e).__name__ + ": delete it manually")
     st, _, _ = fetch("GET", mcp)
     check("GET /mcp is 405", st == 405, "status %s" % st)
     st, _, _ = fetch("GET", base + "/nope")
@@ -122,9 +144,23 @@ def run_checks(fetch, base, register=False):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--base", default="https://wecare.digital/api/integrations/google")
-    p.add_argument("--register", action="store_true", help="also register a throwaway DCR client and test /authorize")
+    p.add_argument("--register", action="store_true", help="also register a clearly-labelled test DCR client (%s ...), cap its TTL at %ds and delete it at the end; needs operator AWS credentials" % (TEST_CLIENT_PREFIX, TEST_CLIENT_TTL))
+    p.add_argument("--profile", default=None, help="AWS profile with dynamodb:UpdateItem/DeleteItem on the table (--register only)")
+    p.add_argument("--table", default="wecare-google-mcp")
     a = p.parse_args(argv)
-    results = run_checks(http_fetch, a.base.rstrip("/"), a.register)
+    hooks = None
+    if a.register:
+        import boto3
+        tbl = boto3.Session(profile_name=a.profile, region_name="us-east-1").resource("dynamodb").Table(a.table)
+        def shorten(cid, ttl):
+            tbl.update_item(Key={"pk": "client#" + cid}, UpdateExpression="SET expiresAt = :e",
+                            ConditionExpression="begins_with(clientName, :p)",
+                            ExpressionAttributeValues={":e": int(time.time()) + ttl, ":p": TEST_CLIENT_PREFIX})
+        def delete(cid):
+            tbl.delete_item(Key={"pk": "client#" + cid}, ConditionExpression="begins_with(clientName, :p)",
+                            ExpressionAttributeValues={":p": TEST_CLIENT_PREFIX})
+        hooks = (shorten, delete)
+    results = run_checks(http_fetch, a.base.rstrip("/"), a.register, hooks)
     for name, ok, detail in results:
         print("%-4s %s%s" % ("ok" if ok else "FAIL", name, " (%s)" % detail if detail and not ok else ""))
     failed = [r for r in results if not r[1]]
