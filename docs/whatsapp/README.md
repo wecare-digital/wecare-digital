@@ -28,7 +28,7 @@ The 21 December baseline includes one retained Flight journey, 39 proposed candi
 
 ### Shared infrastructure and existing assets
 
-The live registry read returned ten rows. Nine have published Meta status, matching the nine published canonical mappings. The tenth is an older flight draft. Only WDF-1 has a published registry status. These fields describe different controls. A registry draft alone cannot establish whether a legacy route is reachable. This is a dated registry snapshot, not a fresh Meta read or a test of every launch path.
+The 21 December live registry read returned ten rows. Nine had published Meta status. Since then Subscribe v2 (2413873616105042) was retired and Subscribe v3 (4476960405769910) is DRAFT (#3980), so the table below lists the eight Flows that are still PUBLISHED in the canonical mappings. The tenth is an older flight draft. Only WDF-1 has a published registry status. These fields describe different controls. A registry draft alone cannot establish whether a legacy route is reachable. This is a dated registry snapshot, not a fresh Meta read or a test of every launch path.
 
 | Plan | Canonical capability | Meta Flow ID | Registry metaStatus | Registry status |
 | --- | --- | --- | --- | --- |
@@ -40,7 +40,6 @@ The live registry read returned ten rows. Nine have published Meta status, match
 | WDF-46 | request_pickup | 2988393421499259 | PUBLISHED | DRAFT |
 | WDF-47 | shipments | 1804165164183485 | PUBLISHED | DRAFT |
 | WDF-48 | submit_request | 993516553092471 | PUBLISHED | DRAFT |
-| WDF-49 | subscribe | 2413873616105042 | PUBLISHED | DRAFT |
 | Historical draft | no new plan | 2684704509047883 | DRAFT | DRAFT |
 
 The replacement 1-WA-WD-Flight (1829483885020943) is published in Meta. The prior WDF-1 (1701410018383986) is deprecated in Meta; retain historic records only. AWS registry staging was verified on 21 December: replacement published, old row deprecated, Flight trigger disabled while Lambda deployment/acceptance remains pending. See [the guarded migration](FLIGHT-CUTOVER-2026-12-21.md). All Flight rows use WD-F009-FLIGHT. Keep the historical draft separate. Never route by code alone. The [master prompt](WDF-STANDARD.md#integration-and-isolation) defines the shared Lambda and table responsibilities, per-Flow contract and isolation tests. No additional Lambda or table is allocated by this plan.
