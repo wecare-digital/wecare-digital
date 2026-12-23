@@ -291,3 +291,48 @@ export const ld = ( value: unknown ): { __html: string } =>
     .replace( /</g, '\\u003c' )
     .replace( /\u2028/g, '\\u2028' )
     .replace( /\u2029/g, '\\u2029' ) } );
+/**
+ * JSON-LD for one /elsewhere/visa/<country>/ guide page, as a pure function so a test can assert it.
+ *
+ * These pages sit in `isContentPublic` (`_app.tsx`), so the sitewide Head that normally carries
+ * `#organization` and `#website` is suppressed. Before this, the page emitted a Service whose
+ * `provider` was an anonymous copy of the company and no entity nodes at all, on 250+ indexable
+ * URLs. It now emits the two site entities and references them by `@id`, the same arrangement as
+ * /shop/<slug>/ and /post/<slug>/.
+ *
+ * Content support: the page shows the guide name, description and a visible Home > Visa > Country
+ * trail (components/Breadcrumbs). It shows no price, rating or review, so none is marked up. The
+ * Service is a description of the guide, not a Google rich-result type.
+ */
+export const visaGuideSchema = ( input: {
+  path: string;
+  name: string;
+  description: string;
+  sku: string;
+  country: string;
+} ): Record<string, unknown>[] => {
+  const url = `${ORIGIN}${input.path}`;
+  return [
+    ...( SITE_ENTITIES as Record<string, unknown>[] ),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Service',
+      '@id': `${url}#service`,
+      name: input.name,
+      description: input.description,
+      url,
+      identifier: input.sku,
+      provider: { '@id': ORG_ID },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      '@id': `${url}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${ORIGIN}/` },
+        { '@type': 'ListItem', position: 2, name: 'Visa', item: `${ORIGIN}/elsewhere/visa/` },
+        { '@type': 'ListItem', position: 3, name: input.country, item: url },
+      ],
+    },
+  ];
+};

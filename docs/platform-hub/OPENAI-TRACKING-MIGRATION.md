@@ -1,3 +1,5 @@
+> **Status update, 23 Dec 2026:** the published GTM container is now version 14. Tags 32 and 34 are paused and tag 36 inits only `RQbAvk8…`, so the triple init below no longer exists live, and step 3 (removing the `_document.tsx` bootstrap) must NOT be done: tag 36 is guarded by `window.oaiq` and needs that loader. Current decision and owner actions: `TRACKING-OWNERSHIP.md`.
+
 # OpenAI Ads tracking: single-initialisation migration
 Findings from the live read-only audit (GTM web `GTM-TXZ8JT78`, live version 13, `https://wecare.digital/`):
 
