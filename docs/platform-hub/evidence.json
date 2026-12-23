@@ -660,6 +660,126 @@
   "stage": "tested"
  },
  {
+  "at": 1798057246,
+  "detail": "attested: wecare-ai-workspace:live v5 role inference bedrock us.anthropic.claude-haiku-4-5-20251001-v1:0 (14 in/4 out, 505 ms), ai.providerProbes",
+  "kind": "live",
+  "ok": true,
+  "path": "production",
+  "probe": "ai_workspace_inference",
+  "service": "amazon-bedrock",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057246,
+  "detail": "attested: wecare-ai-workspace:live v5 role inference bedrock us.anthropic.claude-haiku-4-5-20251001-v1:0 (14 in/4 out, 505 ms), ai.providerProbes",
+  "kind": "live",
+  "ok": true,
+  "path": "production",
+  "probe": "ai_workspace_inference",
+  "service": "amazon-bedrock",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057246,
+  "detail": "attested: wecare-ai-workspace:live v5 role inference openai gpt-6-luna (13 in/4 out, 816 ms), ai.providerProbes",
+  "kind": "live",
+  "ok": true,
+  "path": "production",
+  "probe": "ai_workspace_inference",
+  "service": "openai-platform",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057246,
+  "detail": "attested: wecare-ai-workspace:live v5 role inference openai gpt-6-luna (13 in/4 out, 816 ms), ai.providerProbes",
+  "kind": "live",
+  "ok": true,
+  "path": "production",
+  "probe": "ai_workspace_inference",
+  "service": "openai-platform",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057247,
+  "detail": "attested: wecare-ai-workspace:live v5 role inference anthropic claude-haiku-5-5 (18 in/4 out, 701 ms), ai.providerProbes",
+  "kind": "live",
+  "ok": true,
+  "path": "production",
+  "probe": "ai_workspace_inference",
+  "service": "anthropic-claude",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057247,
+  "detail": "attested: wecare-ai-workspace:live v5 role inference anthropic claude-haiku-5-5 (18 in/4 out, 701 ms), ai.providerProbes",
+  "kind": "live",
+  "ok": true,
+  "path": "production",
+  "probe": "ai_workspace_inference",
+  "service": "anthropic-claude",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057248,
+  "detail": "attested: wecare-ai-workspace:live v5 role inference vertex gemini-3.8-flash (7 in/76 out, 2177 ms), ai.providerProbes",
+  "kind": "live",
+  "ok": true,
+  "path": "production",
+  "probe": "ai_workspace_inference",
+  "service": "google-vertex",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057248,
+  "detail": "attested: wecare-ai-workspace:live v5 role inference vertex gemini-3.8-flash (7 in/76 out, 2177 ms), ai.providerProbes",
+  "kind": "live",
+  "ok": true,
+  "path": "production",
+  "probe": "ai_workspace_inference",
+  "service": "google-vertex",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057290,
+  "detail": "attested: wecare-ai-workspace:live v5 role inference gemini gemini-3.5-flash-lite (7 in/1 out, 859 ms), ai.providerProbes",
+  "kind": "live",
+  "ok": true,
+  "path": "production",
+  "probe": "ai_workspace_inference",
+  "service": "google-gemini",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057290,
+  "detail": "attested: wecare-ai-workspace:live v5 role inference gemini gemini-3.5-flash-lite (7 in/1 out, 859 ms), ai.providerProbes",
+  "kind": "live",
+  "ok": true,
+  "path": "production",
+  "probe": "ai_workspace_inference",
+  "service": "google-gemini",
+  "stage": "tested"
+ },
+ {
+  "at": 1798057290,
+  "detail": "attested: AWS role wecare-ai-workspace-role -> WIF aws-prod -> wecare-ai-workspace@ token, used for Vertex generateContent 200",
+  "kind": "live",
+  "ok": true,
+  "path": "production",
+  "probe": "wif_aws_prod_to_wecare_ai_workspace_sa",
+  "service": "google-cloud",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798057290,
+  "detail": "attested: AWS role wecare-ai-workspace-role -> WIF aws-prod -> wecare-ai-workspace@ token, used for Vertex generateContent 200",
+  "kind": "live",
+  "ok": true,
+  "path": "production",
+  "probe": "wif_aws_prod_to_wecare_ai_workspace_sa",
+  "service": "google-cloud",
+  "stage": "tested"
+ },
+ {
   "at": 1798058402,
   "detail": "ok",
   "kind": "live",

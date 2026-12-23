@@ -66,10 +66,11 @@
   "group": "AI",
   "id": "amazon-bedrock",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798057246,
   "name": "Amazon Bedrock (Claude, Nova, OpenAI-on-Bedrock and others)",
   "next_step": "Catalog, entitlement and IAM are checked separately. A real invocation is a paid test and needs approval. Agents, Knowledge Bases, Flows and AgentCore are empty and not proposed (docs/platform-hub/AI-GATEWAY.md).",
   "passing_probes": [
+   "ai_workspace_inference",
    "entitlement",
    "iam_invoke_simulation",
    "list_models"
@@ -92,10 +93,11 @@
   "group": "AI",
   "id": "anthropic-claude",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798057247,
   "name": "Anthropic Claude API",
   "next_step": "Key validated by GET /v1/models. Paid completion tests are approval-gated.",
   "passing_probes": [
+   "ai_workspace_inference",
    "list_models"
   ],
   "priority": 2,
@@ -116,10 +118,11 @@
   "group": "AI",
   "id": "openai-platform",
   "implemented": true,
-  "last_live_evidence": 1798057038,
+  "last_live_evidence": 1798057246,
   "name": "OpenAI Platform API",
   "next_step": "Key validated by GET /v1/models. Paid completion tests are approval-gated.",
   "passing_probes": [
+   "ai_workspace_inference",
    "list_models"
   ],
   "priority": 2,
@@ -260,27 +263,26 @@
  },
  {
   "auth_mode": "Workload Identity Federation -> SA, read-only roles",
-  "blockers": [
-   "authentication not proven",
-   "no functional probes defined"
-  ],
+  "blockers": [],
   "flags": {
-   "authenticated": false,
+   "authenticated": true,
    "configured": true,
-   "operational": false,
+   "operational": true,
    "registered": true,
-   "tested": false
+   "tested": true
   },
   "group": "Google",
   "id": "google-cloud",
-  "implemented": false,
-  "last_live_evidence": 1798057038,
+  "implemented": true,
+  "last_live_evidence": 1798057290,
   "name": "Google Cloud (project wecaredigitalbw)",
-  "next_step": "Verify federation from the deployed Lambda (needs the redeploy approval).",
-  "passing_probes": [],
+  "next_step": "Federation proven from the deployed AI Workspace role. The Google MCP federation self-test is merged but not in live wecare-google-mcp v5.",
+  "passing_probes": [
+   "wif_aws_prod_to_wecare_ai_workspace_sa"
+  ],
   "priority": 2,
-  "reuse": "wecare-platform-pool / provider aws-lambda",
-  "stage": "configured",
+  "reuse": "wecare-platform-pool: provider aws-lambda (Google MCP) and aws-prod (AI Workspace)",
+  "stage": "operational",
   "unit_tests": "none"
  },
  {
@@ -443,28 +445,27 @@
   "unit_tests": "none"
  },
  {
-  "auth_mode": "API key or WIF -> SA (no Gemini key stored)",
-  "blockers": [
-   "authentication not proven",
-   "no functional probes defined"
-  ],
+  "auth_mode": "WIF provider aws-prod -> wecare-ai-workspace@; Vertex generateContent (not the Gemini Developer API)",
+  "blockers": [],
   "flags": {
-   "authenticated": false,
+   "authenticated": true,
    "configured": true,
-   "operational": false,
+   "operational": true,
    "registered": true,
-   "tested": false
+   "tested": true
   },
   "group": "AI",
   "id": "google-gemini",
-  "implemented": false,
-  "last_live_evidence": 1798057038,
-  "name": "Google Gemini API",
-  "next_step": "The stored Google key is correctly restricted: Generative Language API returns 403 PERMISSION_DENIED. Prefer Vertex AI through WIF. Enabling the API or widening the key needs owner approval.",
-  "passing_probes": [],
+  "implemented": true,
+  "last_live_evidence": 1798057290,
+  "name": "Google Gemini (through Vertex AI)",
+  "next_step": "Gemini Developer API (API key) is deliberately not used: the stored Google key is restricted and returns 403 there.",
+  "passing_probes": [
+   "ai_workspace_inference"
+  ],
   "priority": 3,
-  "reuse": "",
-  "stage": "configured",
+  "reuse": "wecare-ai-workspace",
+  "stage": "operational",
   "unit_tests": "none"
  },
  {
@@ -646,27 +647,27 @@
   "unit_tests": "none"
  },
  {
-  "auth_mode": "WIF -> SA (wecare-google-mcp@ has roles/aiplatform.viewer only)",
-  "blockers": [
-   "latest probe failed: google-vertex HTTP 403"
-  ],
+  "auth_mode": "WIF provider aws-prod -> wecare-ai-workspace@ (custom role wecareAiInference: aiplatform.endpoints.predict only)",
+  "blockers": [],
   "flags": {
-   "authenticated": false,
-   "configured": false,
-   "operational": false,
+   "authenticated": true,
+   "configured": true,
+   "operational": true,
    "registered": true,
-   "tested": false
+   "tested": true
   },
   "group": "Google",
   "id": "google-vertex",
-  "implemented": false,
-  "last_live_evidence": 1798057169,
+  "implemented": true,
+  "last_live_evidence": 1798057248,
   "name": "Vertex AI",
-  "next_step": "Read permission proven. Prediction needs roles/aiplatform.user on wecare-google-mcp@ (owner approval, paid).",
-  "passing_probes": [],
+  "next_step": "Served by the AI Workspace chat gateway (generateContent, location global). The Google MCP identity stays read-only (aiplatform.viewer).",
+  "passing_probes": [
+   "ai_workspace_inference"
+  ],
   "priority": 3,
-  "reuse": "",
-  "stage": "registered",
+  "reuse": "wecare-ai-workspace (aw_google.GoogleTokenSource)",
+  "stage": "operational",
   "unit_tests": "none"
  },
  {
