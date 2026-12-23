@@ -463,7 +463,7 @@ const ContactLocation: React.FC = () => {
         <div className="cl-map" ref={ mapFrame } tabIndex={ -1 } data-contact-map-phase={ !mapRequested ? 'deferred' : !MAPS_KEY ? 'basic' : mapStatus }>
           { !mapRequested ? (
             <>
-            <button type="button" className="cl-facade" aria-label="Load the interactive map" onClick={ () => facadeLoad.current() } />
+            <Button variant="bare" type="button" className="cl-facade" aria-label="Load the interactive map" onClick={ () => facadeLoad.current() } />
             <svg className="cl-pin" width="40" height="52" viewBox="0 0 40 52" aria-hidden="true" focusable="false">
               <path d={ PIN_PATH } fill="#d1f470" stroke="#1a3a2a" strokeWidth="3" />
               <circle cx="20" cy="20" r="6.5" fill="#1a3a2a" />
