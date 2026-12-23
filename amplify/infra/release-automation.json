@@ -1,6 +1,6 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "Release automation - deploys all Lambdas (payment with error-watch rollback), docs-scraper and Arogya after each successful Amplify Gen 3 production deployment of wecare.digital, and runs a daily drift check.",
+  "Description": "Release automation - deploys all Lambdas (payment with error-watch rollback) and docs-scraper after each successful Amplify Gen 3 production deployment of wecare.digital, and runs a daily drift check.",
   "Resources": {
     "ReleaseLogs": {
       "Type": "AWS::Logs::LogGroup",
@@ -117,16 +117,6 @@
                   "Resource": "arn:aws:ecr:us-east-1:775261844268:repository/wecare-docs-scraper"
                 },
                 {
-                  "Sid": "ArogyaArtifacts",
-                  "Effect": "Allow",
-                  "Action": [
-                    "s3:PutObject",
-                    "s3:GetObject",
-                    "s3:GetObjectVersion"
-                  ],
-                  "Resource": "arn:aws:s3:::cdk-hnb659fds-assets-775261844268-us-east-1/arogya-booking/releases/*"
-                },
-                {
                   "Sid": "StageBackendPackages",
                   "Effect": "Allow",
                   "Action": [
@@ -134,47 +124,16 @@
                   ],
                   "Resource": [
                     "arn:aws:s3:::cdk-hnb659fds-assets-775261844268-us-east-1/customer-commerce/shop-checkout-release/*",
-                    "arn:aws:s3:::cdk-hnb659fds-assets-775261844268-us-east-1/customer-commerce/arogya-booking-release/*",
                     "arn:aws:s3:::cdk-hnb659fds-assets-775261844268-us-east-1/customer-commerce/customer-auth-release/*",
                     "arn:aws:s3:::cdk-hnb659fds-assets-775261844268-us-east-1/customer-commerce/nano-climate-release/*",
                     "arn:aws:s3:::cdk-hnb659fds-assets-775261844268-us-east-1/customer-commerce/security-runtime-release/*"
                   ]
                 },
                 {
-                  "Sid": "ArogyaStack",
-                  "Effect": "Allow",
-                  "Action": [
-                    "cloudformation:DescribeStacks",
-                    "cloudformation:CreateChangeSet",
-                    "cloudformation:DescribeChangeSet",
-                    "cloudformation:ExecuteChangeSet",
-                    "cloudformation:DeleteChangeSet",
-                    "cloudformation:GetTemplate"
-                  ],
-                  "Resource": "arn:aws:cloudformation:us-east-1:775261844268:stack/wecare-arogya-booking/*"
-                },
-                {
                   "Sid": "GithubGateTokenRead",
                   "Effect": "Allow",
                   "Action": "secretsmanager:GetSecretValue",
                   "Resource": "arn:aws:secretsmanager:us-east-1:775261844268:secret:wecare/github/actions-read-*"
-                },
-                {
-                  "Sid": "ArogyaPassRole",
-                  "Effect": "Allow",
-                  "Action": "iam:PassRole",
-                  "Resource": "arn:aws:iam::775261844268:role/wecare-arogya-booking-Role-hsOv7mzm6Ayq",
-                  "Condition": {
-                    "StringEquals": {
-                      "iam:PassedToService": "lambda.amazonaws.com"
-                    }
-                  }
-                },
-                {
-                  "Sid": "ArogyaRoleRead",
-                  "Effect": "Allow",
-                  "Action": "iam:GetRole",
-                  "Resource": "arn:aws:iam::775261844268:role/wecare-arogya-booking-Role-hsOv7mzm6Ayq"
                 },
                 {
                   "Sid": "WatchErrors",
@@ -212,7 +171,7 @@
       "DependsOn": "ReleaseLogs",
       "Properties": {
         "Name": "wecare-release-automation",
-        "Description": "Deploys all zip Lambdas (payment ones with preflight + rollback), docs-scraper and Arogya (scripts/auto_release.py)",
+        "Description": "Deploys all zip Lambdas (payment ones with preflight + rollback) and docs-scraper (scripts/auto_release.py)",
         "ServiceRole": {
           "Fn::GetAtt": [
             "ReleaseRole",

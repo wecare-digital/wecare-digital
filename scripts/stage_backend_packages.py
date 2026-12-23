@@ -10,7 +10,6 @@ builds each package with its existing deterministic stager and uploads it to the
 same private, content-addressed prefixes the Amplify build used:
 
   customer-commerce/shop-checkout-release/<sha>/        *.zip, manifest.json
-  customer-commerce/arogya-booking-release/<sha>/       arogya-booking.zip, arogya-booking.json, manifest.json
   customer-commerce/customer-auth-release/<sha>/        wecare-customer-whatsapp-auth.zip, manifest.json
   customer-commerce/nano-climate-release/<sha>/         wecare-vayulok-environment.zip, manifest.json
   customer-commerce/security-runtime-release/<sha>/     *.zip, manifest.json
@@ -35,7 +34,6 @@ PREFIX = "customer-commerce"
 # (S3 prefix, builder script, files to upload; None = every *.zip plus manifest.json)
 PACKAGES = (
     ("shop-checkout-release", "stage_shop_checkout_packages.py", None),
-    ("arogya-booking-release", "build_arogya_booking.py", ("arogya-booking.zip", "arogya-booking.json", "manifest.json")),
     ("customer-auth-release", "stage_customer_auth_package.py", ("wecare-customer-whatsapp-auth.zip", "manifest.json")),
     ("nano-climate-release", "stage_nano_climate_package.py", ("wecare-vayulok-environment.zip", "manifest.json")),
     ("security-runtime-release", "stage_security_runtime_packages.py", None),
@@ -44,11 +42,8 @@ PACKAGES = (
 
 def build(script: str, commit: str, out: Path) -> None:
     args = [sys.executable, str(ROOT / "scripts" / script), "--output", str(out)]
-    if script != "build_arogya_booking.py":
-        args += ["--commit", commit]
+    args += ["--commit", commit]
     subprocess.run(args, cwd=ROOT, check=True)
-    if script == "build_arogya_booking.py":
-        subprocess.run(args + ["--verify"], cwd=ROOT, check=True)
 
 
 def files_for(out: Path, names: tuple[str, ...] | None) -> list[Path]:

@@ -87,7 +87,6 @@ BACKUP_TAG_VALUE = "daily"
 DDB_PREFIX = "stack-wecare-digital-"
 DDB_PREFIX_ARN = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/{DDB_PREFIX}*"
 EXTRA_DDB: set[str] = {
-    "wecare-arogya-bookings",
     "wecare-mattercount",
     "wecare-release-automation-RetryLedger-19I50R3QS8D2N",
     # Created 2026-12-19 by scripts/deploy_travel_share.py; holds share records,

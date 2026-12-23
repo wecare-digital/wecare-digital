@@ -16,7 +16,6 @@ const reviewed=[
 'src/components/CheckoutProfile.tsx',
 'src/components/orders/SubmitRequestForm.tsx',
 'src/components/orders/RequestApplication.tsx',
-'src/components/public/AppointmentPlanner.tsx',
 'src/components/ElsewhereTravelAssistant.tsx',
 'src/components/workspace/service/RequestWorkspace.tsx',
 'src/components/workspace/service/WebsiteDropDocsOrders.tsx',

@@ -78,7 +78,6 @@ const forbidden = [
   ['src/styles/public-interactions.css', '/* Canonical public labelled action,'],
   ['src/components/orders/OrdersPage.tsx', '#e7bc69'],
   ['src/components/orders/OrderServiceFrame.tsx', '.osf-frame .osf-action{display:flex'],
-  ['src/components/public/AppointmentPlanner.module.css', '.actions button{display:inline-flex'],
 ];
 for (const [path, needle] of forbidden) assert.ok(!read(path).includes(needle), path + ': retired rule ' + needle);
 console.log('Public components source contract passed (' + (required.length + forbidden.length + 4) + ' assertions).');
