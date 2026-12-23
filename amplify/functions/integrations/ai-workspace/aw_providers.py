@@ -27,12 +27,12 @@ def provider_status(secret_exists: Callable[[str], Optional[bool]],
     now = int(time.time()) if now is None else now
     rows = []
     for p in PROVIDERS:
-        row = {"id": p["id"], "name": p["name"], "auth": p["auth"], "enabled": bool(enabled.get(p["id"]))}
+        row = {"id": p["id"], "name": p["name"], "method": p["auth"], "enabled": bool(enabled.get(p["id"]))}
         probe = probes.get(p["id"])
         if p["needs_secret"]:
             sid = (secret_ids or {}).get(p["id"])
             have = secret_exists(sid) if sid else False
-            row["credentialMetadata"] = {"secret": sid, "present": have}
+            row["storage"] = {"locator": sid, "present": have}
             if not sid:
                 status, why = "not_configured", "no credential id registered in configuration"
             elif have is None:

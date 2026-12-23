@@ -11,7 +11,7 @@ import {
 } from '../../../lib/wsAiAccess';
 
 type Load<T> = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; data: T };
-interface ProviderRow { id: string; name: string; auth: string; status: string; detail: string; enabled: boolean; credentialMetadata?: { secret: string; present: boolean | null } }
+interface ProviderRow { id: string; name: string; method: string; status: string; detail: string; enabled: boolean; storage?: { locator: string | null; present: boolean | null } }
 interface CallResult { correlationId: string; tool: string; mode: string; result: { untrusted: boolean; truncated: boolean; injectionSignals: string[]; data: unknown } }
 interface HistoryRow { at: string; tool: string; outcome: string; correlationId?: string }
 
@@ -49,7 +49,7 @@ const resultColumns = (rows: Record<string, unknown>[]): Column<Record<string, u
 const PROVIDER_COLUMNS: Column<ProviderRow>[] = [
   { key: 'name', header: 'Provider', rowHeader: true },
   { key: 'status', header: 'Status', render: r => r.status.replace('_', ' ') },
-  { key: 'auth', header: 'Authentication' },
+  { key: 'method', header: 'Authentication' },
   { key: 'detail', header: 'Detail' },
 ];
 

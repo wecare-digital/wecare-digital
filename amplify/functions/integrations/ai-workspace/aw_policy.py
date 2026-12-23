@@ -98,14 +98,14 @@ def decide(principal: Optional[Principal], policy: Optional[ToolPolicy], mode: s
     if principal is None or not principal.valid():
         return _deny("unknown identity", "unauthenticated")
     if policy is None:
-        return _deny("unknown tool", "unknown_tool")
+        return _deny("tool not available", "unknown_tool")
     if mode not in MODES:
         return _deny("unknown execution mode")
     ceiling = ROLE_RISK_CEILING.get(principal.role, frozenset())
     if policy.risk not in ceiling:
         return _deny("role %s cannot run %s tools" % (principal.role, policy.risk), "forbidden")
     if principal.role not in policy.roles:
-        return _deny("tool not granted to role %s" % principal.role, "forbidden")
+        return _deny("tool not available", "forbidden")
     if principal.grants is not None and policy.name not in principal.grants:
         return _deny("tool not in this user's grants", "forbidden")
     if mode == "ai" and not policy.ai_exposed:

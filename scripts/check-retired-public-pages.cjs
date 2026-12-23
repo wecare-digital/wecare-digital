@@ -81,7 +81,7 @@ const ALLOWED_NONINDEXABLE_PAGES = new Set([
   // login skin + scoped shell), not a public marketing page. Registered here so
   // the orphaned-page guard does not reject it; it is intentionally never in the
   // sitemap PUBLIC_EXACT crawl allowlist.
-  '/ws', '/ws/collect', '/ws/commerce', '/ws/customers', '/ws/inbox', '/ws/request', '/ws/settings', '/ws/design-reference', '/ws/account',
+  '/ws', '/ws/collect', '/ws/commerce', '/ws/customers', '/ws/inbox', '/ws/request', '/ws/ai', '/ws/settings', '/ws/design-reference', '/ws/account',
   '/ws/operations/communications',
   '/ws/operations/customers',
   '/ws/operations/commerce',
@@ -106,7 +106,7 @@ const ALLOWED_NONINDEXABLE_PAGES = new Set([
 // an unknown /ws route must still fail the orphan-page guard until reviewed.
 const AUTHENTICATED_WS_ROUTES = new Set([
   '/ws', '/ws/collect', '/ws/commerce', '/ws/customers',
-  '/ws/inbox', '/ws/request', '/ws/settings', '/ws/design-reference', '/ws/account',
+  '/ws/inbox', '/ws/request', '/ws/ai', '/ws/settings', '/ws/design-reference', '/ws/account',
   '/ws/operations/communications',
   '/ws/operations/customers',
   '/ws/operations/commerce',

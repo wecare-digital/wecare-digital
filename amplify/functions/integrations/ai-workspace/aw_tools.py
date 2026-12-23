@@ -33,19 +33,19 @@ def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Di
 
     def audit_recent(principal, args):
         rows = audit_rows(args.get("limit", 50))
-        return {"events": [{k: r.get(k) for k in ("timestamp", "action", "userId", "resourceType", "resourceId")}
+        return {"note": "Unordered sample of up to the requested number of audit rows, not the latest.", "events": [{k: r.get(k) for k in ("timestamp", "action", "userId", "resourceType", "resourceId")}
                            for r in rows]}
 
     lim = lambda hi: {"type": "object", "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": hi}},  # noqa: E731
                       "additionalProperties": False}
     tools = [
-        (p.ToolPolicy("ws.providers_status", p.READ, R({"Admin", "Operator"}), ai_exposed=True,
+        (p.ToolPolicy("ws.providers_status", p.READ, R({"Admin", "Operator"}), ai_exposed=True, requires_mfa=True,
                       description="AI provider credential metadata and last live-probe result",
                       permission="Reads secret NAMES and existence only. Never reads secret values."), OBJ, providers_status),
         (p.ToolPolicy("ws.ai_usage_summary", p.READ, R({"Admin", "Operator", "Viewer"}), ai_exposed=True,
                       description="AI call counts and cost by model",
                       permission="Reads the AI interactions table (counts and cost only, no prompts)."), lim(500), usage_summary),
-        (p.ToolPolicy("ws.audit_recent", p.READ, R({"Admin"}),
+        (p.ToolPolicy("ws.audit_recent", p.READ, R({"Admin"}), requires_mfa=True,
                       description="Most recent audit events",
                       permission="Administrators only. Reads action, actor, resource; details are not returned."), lim(200), audit_recent),
     ]

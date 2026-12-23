@@ -247,8 +247,8 @@ def test_invalid_arguments_rejected_before_run():
 def test_every_decision_is_audited_with_correlation_id():
     rec = Rec()
     pipe = build(rec)
-    code(pipe.execute, VIEW, "direct", "ads.budget_set", {"amount": 1}, None, None, "corr-1")
-    assert rec.audit_rows[-1]["correlationId"] == "corr-1" and rec.audit_rows[-1]["decision"] == "denied"
+    code(pipe.execute, VIEW, "direct", "ads.budget_set", {"amount": 1}, None, None, "corr-0001")
+    assert rec.audit_rows[-1]["correlationId"] == "corr-0001" and rec.audit_rows[-1]["decision"] == "denied"
     assert "amount" not in str(rec.audit_rows[-1])  # arguments are hashed, never logged
 
 

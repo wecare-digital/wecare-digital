@@ -21,6 +21,9 @@ import ph_core as core  # noqa: E402  (signed one-use approvals + canonical hash
 
 import aw_policy as policy  # noqa: E402
 import aw_safety as safety  # noqa: E402
+import re  # noqa: E402
+
+CORRELATION = re.compile(r"[A-Za-z0-9._-]{8,64}")
 
 
 class ExecError(Exception):
@@ -76,8 +79,13 @@ class Pipeline:
     def execute(self, principal: Optional[policy.Principal], mode: str, name: str, args: Any,
                 approval: Optional[str] = None, idempotency_key: Optional[str] = None,
                 correlation_id: Optional[str] = None) -> Dict[str, Any]:
-        d, cid = self.deps, correlation_id or uuid.uuid4().hex
-        tool = self.tools.get(name) if isinstance(name, str) else None
+        d = self.deps
+        cid = correlation_id if isinstance(correlation_id, str) and CORRELATION.fullmatch(correlation_id) else uuid.uuid4().hex
+        if mode not in policy.MODES:
+            raise ExecError("invalid_mode", "unknown execution mode", 400)
+        if not isinstance(name, str) or not policy.TOOL_NAME.match(name):
+            name = "invalid"
+        tool = self.tools.get(name)
         subject = principal.subject if principal else "anonymous"
         ahash = core.args_hash(args if isinstance(args, dict) else {})
 
@@ -85,8 +93,11 @@ class Pipeline:
             return d.audit({"action": "ai_workspace.tool", "correlationId": cid, "mode": mode, "tool": name,
                             "risk": tool.policy.risk if tool else "unknown", "actor": subject,
                             "role": principal.role if principal else "none", "argsSha256": ahash,
-                            "decision": decision, "outcome": outcome, "detail": detail[:200], "approver": approver})
+                            "decision": decision, "outcome": outcome, "detail": safety.redact_text(detail)[:200], "approver": approver})
 
+        # Throttle per identity BEFORE anything is audited, so denied calls cannot flood the audit table.
+        if principal is not None and principal.valid() and not d.rate_ok("all", principal.subject, 120):
+            raise ExecError("rate_limited", "rate limit exceeded", 429)
         decision = policy.decide(principal, tool.policy if tool else None, mode, args if isinstance(args, dict) else {})
         if not decision.allow:
             log("denied", "not_run", decision.reason)
@@ -128,7 +139,7 @@ class Pipeline:
             raise
         except core.HubError as e:
             log("allowed", "error", str(e), approver)
-            raise ExecError("tool_error", str(e), 502)
+            raise ExecError("tool_error", safety.redact_text(str(e))[:200], 502)
         except Exception as e:  # noqa: BLE001
             log("allowed", "error", type(e).__name__, approver)
             raise ExecError("tool_error", "tool failed", 502)

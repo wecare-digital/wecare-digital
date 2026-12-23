@@ -20,8 +20,10 @@ _BEARER = re.compile(r"(Bearer\s+)[A-Za-z0-9._\-]{8,}", re.I)
 _AWS_KEY = re.compile(r"\b(AKIA|ASIA)[A-Z0-9]{16}\b")
 _PEM = re.compile(r"-----BEGIN [A-Z ]+-----.*?(-----END [A-Z ]+-----|$)", re.S)
 _SK = re.compile(r"\b(sk|rk|pk)[-_][A-Za-z0-9_\-]{16,}\b")
+_TOKENS = re.compile(r"\b(eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}|gh[pousr]_[A-Za-z0-9]{20,}|"
+                     r"AIza[0-9A-Za-z_-]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|[A-Za-z0-9/+=]{40})\b")
 _SENSITIVE_KEY = ("token", "secret", "password", "authorization", "credential", "cookie", "api_key", "apikey",
-                  "private_key", "client_secret", "refresh")
+                  "private_key", "client_secret", "refresh", "key", "auth", "session", "otp", "pepper", "passphrase")
 
 
 def _luhn(digits: str) -> bool:
@@ -41,6 +43,7 @@ def redact_text(text: str) -> str:
     text = _BEARER.sub(r"\1[redacted]", text)
     text = _AWS_KEY.sub("[redacted-key]", text)
     text = _SK.sub("[redacted-key]", text)
+    text = _TOKENS.sub("[redacted-key]", text)
 
     def card(m):
         digits = re.sub(r"\D", "", m.group(0))

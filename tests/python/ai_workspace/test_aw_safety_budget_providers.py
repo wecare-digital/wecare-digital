@@ -69,7 +69,7 @@ def test_provider_status_never_claims_connected_without_live_probe():
     rows = {r["id"]: r for r in pv.provider_status(lambda n: True, {}, {}, None, IDS)}
     assert rows["openai"]["status"] == "configured" and rows["bedrock"]["status"] == "unverified"
     assert not [r for r in rows.values() if r["status"] == "connected"]
-    assert all("value" not in r.get("credentialMetadata", {}) for r in rows.values())
+    assert all("value" not in r.get("storage", {}) for r in rows.values())
 
 
 def test_provider_status_probe_and_staleness():
@@ -87,3 +87,19 @@ def test_provider_status_probe_and_staleness():
 def test_provider_without_registered_credential_id_is_not_configured():
     rows = {r["id"]: r for r in pv.provider_status(lambda n: True, {"openai": {"ok": True, "at": 10}}, {}, 11, {})}
     assert rows["openai"]["status"] == "not_configured" and rows["anthropic"]["status"] == "not_configured"
+
+
+def test_bare_tokens_and_auth_style_keys_are_redacted():
+    jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghijklmnop"
+    text = "t=%s gh=ghp_abcdefghijklmnopqrstuvwxyz0123 g=AIzaSyA-abcdefghijklmnopqrstuvwxyz012345 x=xoxb-1234567890-abc" % jwt
+    out = s.redact_text(text)
+    for leaked in (jwt, "ghp_abcdef", "AIzaSyA", "xoxb-1234"):
+        assert leaked not in out
+    assert s.redact({"sessionId": "a", "otp_code": "1", "authHeader": "b", "ok": 1}) == \
+        {"sessionId": "[redacted]", "otp_code": "[redacted]", "authHeader": "[redacted]", "ok": 1}
+
+
+def test_credential_id_is_visible_in_provider_rows_after_envelope():
+    rows = pv.provider_status(lambda n: True, {}, {}, None, IDS)
+    env, _ = s.envelope({"providers": rows})
+    assert "id/openai" in str(env)
