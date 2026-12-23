@@ -146,5 +146,6 @@ export function apiUnavailableMessage(status: number): string {
   if (status === 401) return 'Your session has expired. Sign in again.';
   if (status === 403) return 'Your role does not allow this.';
   if (status === 429) return 'Rate limit reached. Try again shortly.';
+  if (status === 503) return 'The workspace storage or a required service is unavailable. Nothing was changed. Try again in a moment.';
   return `The request failed (HTTP ${status}).`;
 }

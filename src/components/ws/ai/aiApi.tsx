@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { authFetch } from '../../../api/client';
 import { API_BASE } from '../../../config/constants';
 import { apiErrorMessage } from '../../../lib/wsAiAccess';
+import { classifyHttpError, newIdempotencyKey, type ClassifiedError } from '../../../lib/wsAiExplorer';
 import Button from '../../ui/Button';
 export type Load<T> = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; data: T };
 /** GET a /ws-ai route. Nothing is cached or persisted: responses live only in component state. */
@@ -39,3 +40,31 @@ export function Status({ load, retry, children }: { load: Load<unknown>; retry: 
 }
 export const newId = (): string =>
   (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '-');
+/** Run one read-only catalog tool through POST /ws-ai/tools/call. State lives in the component only. */
+export type ToolLoad<T> = { state: 'loading' } | { state: 'error'; error: ClassifiedError } | { state: 'ready'; data: T; truncated: boolean; correlationId: string };
+export function useToolData<T>(tool: string | null, args: Record<string, unknown> = {}) {
+  const [value, setValue] = useState<ToolLoad<T>>({ state: 'loading' });
+  const [n, setN] = useState(0);
+  const argKey = JSON.stringify(args);
+  useEffect(() => {
+    if (!tool) return;
+    const ctl = new AbortController();
+    const key = newIdempotencyKey();
+    void postJson<{ correlationId: string; result?: { data: T; truncated: boolean } }>('/ws-ai/tools/call', { tool, arguments: JSON.parse(argKey) }, { 'Idempotency-Key': key }, ctl.signal)
+      .then(r => {
+        if (ctl.signal.aborted) return;
+        if (r.ok && r.body.result) setValue({ state: 'ready', data: r.body.result.data, truncated: !!r.body.result.truncated, correlationId: r.body.correlationId });
+        else setValue({ state: 'error', error: classifyHttpError(r.status, r.body.error, r.body.message) });
+      })
+      .catch(e => { if ((e as Error).name !== 'AbortError') setValue({ state: 'error', error: { kind: 'other', status: 0, code: 'network', title: 'Network error', text: 'Network error. Check your connection and retry.', retryable: true } }); });
+    return () => ctl.abort();
+  }, [tool, argKey, n]);
+  return [value, () => { setValue({ state: 'loading' }); setN(x => x + 1); }] as const;
+}
+export function ErrorNotice({ error, retry }: { error: ClassifiedError; retry?: () => void }) {
+  return <div role="alert" data-error-kind={error.kind}>
+    <p><strong>{error.title}</strong>{error.status ? ` (HTTP ${error.status}${error.code ? `, ${error.code}` : ''})` : ''}</p>
+    <p>{error.text}</p>
+    {error.retryable && retry && <Button size="sm" onClick={retry}>Retry</Button>}
+  </div>;
+}
