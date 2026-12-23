@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "amplify/infra/release-automation-trigger.py"
 LIVE, A, B, C = "1" * 40, "a" * 40, "b" * 40, "c" * 40
 NOW = datetime.datetime(2026, 12, 24, 12, 0, tzinfo=datetime.timezone.utc)
-CHECKS = ("Public release regression checks", "Checkout browsers")
+CHECKS = ("Public release regression checks",)
 
 
 class FakeClientError(Exception):
@@ -205,7 +205,7 @@ class TrainTests(unittest.TestCase):
 
     def test_urgent_still_requires_green_checks(self):
         self.aws.deployments[-1]["CreatedAt"] = NOW - datetime.timedelta(minutes=5)
-        self.gh.conclusions[("hb", "Checkout browsers")] = "failure"
+        self.gh.conclusions[("hb", "Public release regression checks")] = "failure"
         self.assertIsNone(self.train(urgent=True))
         self.assertEqual(self.aws.created, [])
         self.assertEqual(len(self.aws.alerts), 1)

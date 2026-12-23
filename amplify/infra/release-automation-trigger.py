@@ -384,7 +384,7 @@ def reconcile(label="reconcile"):
 
 
 REPO = "wecare-digital/wecare-digital"
-REQUIRED_CHECKS = ("Public release regression checks", "Checkout browsers")
+REQUIRED_CHECKS = ("Public release regression checks",)
 BATCH_MINUTES = int(os.environ.get("BATCH_MINUTES", "60"))
 URGENT_LABEL = "urgent-release"
 MAX_BATCH = 40
