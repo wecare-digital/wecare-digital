@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
 import Button from '../../ui/Button';
+import Select from '../../ui/Select';
 import Table, { type Column } from '../../ui/Table';
 import {
   PAGE_SIZE, WS_AI_VIEWS, apiErrorMessage, buildToolArguments, canUseAiChat, firstRowSet, formatMicroUsd, pageSlice, providerStatusLabel,
@@ -99,9 +100,10 @@ function ToolExplorer() {
               const options = p.type === 'boolean' ? ['true', 'false'] : (p.enum as unknown[] | undefined)?.map(String);
               const common = { id: `f-${k}`, 'aria-invalid': errors[k] ? true : undefined, 'aria-describedby': errors[k] ? `e-${k}` : undefined } as const;
               return <div key={k} className="aiw-field">
-                <label htmlFor={`f-${k}`}>{k}{tool.inputSchema.required?.includes(k) ? ' (required)' : ''}</label>
+                {!options && <label htmlFor={`f-${k}`}>{k}{tool.inputSchema.required?.includes(k) ? ' (required)' : ''}</label>}
                 {options
-                  ? <select {...common} value={form[k] ?? ''} onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))}><option value="">{tool.inputSchema.required?.includes(k) ? 'Choose…' : 'Not set'}</option>{options.map(o => <option key={o} value={o}>{o}</option>)}</select>
+                  ? <Select id={`f-${k}`} label={k} value={form[k] ?? ''} invalid={!!errors[k]} describedBy={errors[k] ? `e-${k}` : undefined} placeholder={tool.inputSchema.required?.includes(k) ? 'Choose…' : 'Not set'}
+                      options={[{ value: '', label: tool.inputSchema.required?.includes(k) ? 'Choose…' : 'Not set' }, ...options.map(o => ({ value: o, label: o }))]} onChange={v => setForm(f => ({ ...f, [k]: v }))} />
                   : <input {...common} value={form[k] ?? ''} inputMode={p.type === 'integer' || p.type === 'number' ? 'numeric' : undefined} onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))} />}
                 {p.description && <small>{p.description}</small>}
                 {errors[k] && <small id={`e-${k}`} role="alert">{errors[k]}</small>}
@@ -194,14 +196,14 @@ export default function AiWorkspace() {
       .aiw-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 16px}
       .aiw-tabs :global(a){display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-muted);text-decoration:none}
       .aiw-tabs :global(a[aria-current="page"]){background:var(--public-action-secondary-fill);color:var(--text-primary);font-weight:700}
-      .aiw-tabs :global(a:focus-visible),section :global(button:focus-visible),section :global(input:focus-visible),section :global(select:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+      .aiw-tabs :global(a:focus-visible),section :global(button:focus-visible),section :global(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
       .aiw-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
       @media (min-width:900px){.aiw-grid{grid-template-columns:320px minmax(0,1fr)}}
       .aiw-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
       .aiw-list :global(button){width:100%;min-height:44px;text-align:left;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:8px 12px}
       .aiw-list :global(button[aria-pressed="true"]){background:var(--public-action-secondary-fill)}
       .aiw-field{display:grid;gap:4px;margin-bottom:12px}
-      .aiw-field :global(input),.aiw-field :global(select),#aiw-search{min-height:44px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;width:100%}
+      .aiw-field :global(input),#aiw-search{min-height:44px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;width:100%}
       .aiw-meta{color:var(--text-muted);font-size:.9em}
       section :global(pre){overflow:auto;max-height:420px;padding:12px;border:1px solid var(--border);border-radius:8px}
     `}</style>

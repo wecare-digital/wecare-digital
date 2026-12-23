@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Button from '../../ui/Button';
+import Checkbox from '../../ui/Checkbox';
+import Select from '../../ui/Select';
 import { MAX_CHAT_CHARS, firstSelectable, formatMicroUsd, type AiTool, type ModelProvider } from '../../../lib/wsAiAccess';
 import { Status, newId, postJson, useLoad, getJson } from './aiApi';
 interface Msg { role: 'user' | 'assistant'; content: string; meta?: string }
@@ -95,17 +97,14 @@ export default function AiChat() {
           </div>}
           {choice && <form onSubmit={e => { e.preventDefault(); void send(); }} className="aic-form">
             <div className="aic-row">
-              <div><label htmlFor="aic-provider">Provider</label>
-                <select id="aic-provider" value={choice.provider} onChange={e => { const p = providers.find(x => x.id === e.target.value); if (p) setChoice({ provider: p.id, model: p.models[0] }); }}>
-                  {providers.filter(p => p.selectable && p.models.length).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select></div>
-              <div><label htmlFor="aic-model">Model</label>
-                <select id="aic-model" value={choice.model} onChange={e => setChoice({ ...choice, model: e.target.value })}>
-                  {modelsFor.map(m => <option key={m} value={m}>{m}</option>)}
-                </select></div>
+              <div><Select id="aic-provider" label="Provider" value={choice.provider}
+                options={providers.filter(p => p.selectable && p.models.length).map(p => ({ value: p.id, label: p.name }))}
+                onChange={v => { const p = providers.find(x => x.id === v); if (p) setChoice({ provider: p.id, model: p.models[0] }); }} /></div>
+              <div><Select id="aic-model" label="Model" value={choice.model} options={modelsFor.map(m => ({ value: m, label: m }))}
+                onChange={v => setChoice({ ...choice, model: v })} /></div>
             </div>
             {readTools.length > 0 && <fieldset><legend>Attach read-only tool results (optional)</legend>
-              {readTools.map(t => <label key={t.name} className="aic-check"><input type="checkbox" checked={attach.includes(t.name)}
+              {readTools.map(t => <label key={t.name} className="aic-check"><Checkbox checked={attach.includes(t.name)}
                 onChange={e => setAttach(a => (e.target.checked ? [...a, t.name].slice(0, 3) : a.filter(x => x !== t.name)))} /> {t.name}</label>)}
             </fieldset>}
             <div role="log" aria-live="polite" aria-label="Messages" className="aic-log" tabIndex={0}>
@@ -133,13 +132,13 @@ export default function AiChat() {
         .aic-list :global(button){width:100%;min-height:44px;text-align:left;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:8px 12px}
         .aic-list :global(button[aria-pressed="true"]){background:var(--public-action-secondary-fill)}
         .aic-row{display:flex;flex-wrap:wrap;gap:12px}
-        select,textarea,#aic-search{min-height:44px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;width:100%;font:inherit}
+        textarea,#aic-search{min-height:44px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;width:100%;font:inherit}
         .aic-log{min-height:200px;max-height:480px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0}
         .aic-msg{margin-bottom:12px}.aic-msg p{white-space:pre-wrap;margin:4px 0}
         .aic-user strong{color:var(--accent)}
         .aic-check{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-right:12px}
         fieldset{border:1px solid var(--border);border-radius:8px;margin:12px 0}
-        textarea:focus-visible,select:focus-visible,.aic-log:focus-visible,#aic-search:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+        textarea:focus-visible,.aic-log:focus-visible,#aic-search:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       `}</style>
     </div>
   );
