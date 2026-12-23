@@ -2610,7 +2610,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/google-mcp/gm_common.py",
-     "line": 65,
+     "line": 66,
      "marker": "OWNER_EMAILS"
     }
    ]
@@ -6251,7 +6251,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/rcs-dlr/handler.py",
-     "line": 109,
+     "line": 134,
      "marker": "if http_method == 'GET'"
     }
    ]
@@ -6741,7 +6741,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 246,
+     "line": 311,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -6774,7 +6774,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 246,
+     "line": 311,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -6807,7 +6807,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 246,
+     "line": 311,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -6840,7 +6840,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 246,
+     "line": 311,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -6873,7 +6873,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 246,
+     "line": 311,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -6906,7 +6906,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 246,
+     "line": 311,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -6939,7 +6939,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 246,
+     "line": 311,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -6972,7 +6972,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 246,
+     "line": 311,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -7836,7 +7836,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 244,
+     "line": 309,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -7868,7 +7868,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 244,
+     "line": 309,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -7900,7 +7900,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 244,
+     "line": 309,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -7932,7 +7932,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 244,
+     "line": 309,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -7964,7 +7964,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 244,
+     "line": 309,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -7996,7 +7996,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 244,
+     "line": 309,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -8028,7 +8028,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 244,
+     "line": 309,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -8060,7 +8060,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 244,
+     "line": 309,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -8092,7 +8092,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 244,
+     "line": 309,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -8124,7 +8124,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 244,
+     "line": 309,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -8156,7 +8156,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 244,
+     "line": 309,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -8188,7 +8188,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 244,
+     "line": 309,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -13862,7 +13862,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 246,
+     "line": 311,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -13895,7 +13895,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 246,
+     "line": 311,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -13928,7 +13928,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 246,
+     "line": 311,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
@@ -13961,7 +13961,7 @@
    "evidence": [
     {
      "file": "amplify/functions/integrations/ai-workspace/handler.py",
-     "line": 246,
+     "line": 311,
      "marker": "middleware\\.require_auth\\(event, [\\\"']Viewer[\\\"']\\)"
     }
    ]
