@@ -74,7 +74,10 @@ def live_routes() -> tuple[list[dict], dict]:
                 "authorizerIssuer": (a or {}).get("JwtConfiguration", {}).get("Issuer"),
             })
     def skip_paths(fn: str) -> str:
-        cfg = aws("lambda", "get-function-configuration", "--function-name", f"{fn}:live") or {}
+        try:
+            cfg = aws("lambda", "get-function-configuration", "--function-name", f"{fn}:live") or {}
+        except SystemExit:  # a function without a `live` alias (the inline Dastavez pilot): read $LATEST
+            cfg = aws("lambda", "get-function-configuration", "--function-name", fn) or {}
         return (cfg.get("Environment", {}).get("Variables", {}) or {}).get("AUTH_SKIP_PATHS", "")
 
     names = sorted({r["function"] for r in rows if r["function"]})
@@ -85,8 +88,11 @@ def live_routes() -> tuple[list[dict], dict]:
 
 
 # ----------------------------------------------------------------------- evidence
+def source_path(rel: str) -> pathlib.Path:
+    """Evidence files are under amplify/functions, except repo-root paths such as scripts/..."""
+    return REPO / rel if rel.startswith("scripts/") else FUNCS / rel
 def line_of(rel: str, pattern: str) -> int:
-    path = FUNCS / rel
+    path = source_path(rel)
     text = path.read_text(errors="replace").splitlines()
     rx = re.compile(pattern)
     for i, line in enumerate(text, 1):
@@ -99,8 +105,8 @@ def line_of(rel: str, pattern: str) -> int:
 
 
 def resolve(evs: list[tuple[str, str]]) -> list[dict]:
-    return [{"file": f"amplify/functions/{f}", "line": line_of(f, p), "marker": p}
-            for f, p in evs]
+    return [{"file": f if f.startswith("scripts/") else f"amplify/functions/{f}",
+             "line": line_of(f, p), "marker": p} for f, p in evs]
 
 
 # ------------------------------------------------------------------------- rules
@@ -536,6 +542,113 @@ def rule_for(fn: str, method: str, path: str, rk: str) -> dict:  # noqa: C901
     if f == "wecare-whatsapp-voice":
         return staff("Viewer" if m == "GET" else "Admin",
                      [("messaging/whatsapp-voice/handler.py", r"required_role = 'Admin' if http_method in")])
+    if f == "wecare-travel-flights":
+        tf = "core/travel-flights/handler.py"
+        origin = (tf, r"def _origin_allowed")
+        if path in ("/travel/places", "/travel/nearest-airports"):
+            return res(PUBLIC, ["anonymous read-only typeahead/lookup of Amadeus reference data; Origin "
+                                "allowlist (or same-origin Sec-Fetch-Site) is a hotlink guard, not authentication",
+                                "keyword ASCII-filtered and length-capped; API Gateway throttle is the backstop"
+                                + ("; per-IP fixed-window limit and a daily cap, both fail closed"
+                                   if path.endswith("airports") else "")],
+                       [origin, (tf, r"return _nearest_airports\(event\)" if path.endswith("airports")
+                                 else r"return _places\(event\)")],
+                       notes="Upstream Amadeus calls are metered; the key stays in Secrets Manager.")
+        if path == "/travel/intent":
+            return res(PUBLIC, ["anonymous trip-description parser; Origin allowlist, body <= 1600 bytes, text "
+                                "<= 200 chars, exactly one field",
+                                "per-IP fixed-window limit and hashed daily AI budget, both fail closed"],
+                       [origin, (tf, r'_enforce_ip_rate_limit\(event, "flight-intent"\)')],
+                       notes="Spends Bedrock tokens per call; bounded only by the per-IP limit and daily budget.")
+        if path == "/travel/click":
+            return res(PUBLIC, ["anonymous deep-link click beacon; Origin allowlist, 1 KB body, strict field "
+                                "validation, per-IP limit",
+                                "stores nothing: one log line and a metric, no IP or user agent"],
+                       [origin, (tf, r'_enforce_ip_rate_limit\(event, "travel-click"')])
+        if path in ("/travel/staff-records", "/travel/staff-records/status"):
+            return staff("Operator", [origin,
+                                      (tf, r'require_auth\(event, required_role="Operator"\)'),
+                                      (tf, r'in \("Admin", "Operator"\)')],
+                         notes="Origin allowlist is checked first, then the staff token. Status changes are "
+                               "audited by id, state and role only.")
+        if path == "/travel/flights":
+            return res(CUSTOMER, ["Origin allowlist (hotlink guard)",
+                                  "customer-pool access token (customer_auth.authenticate); 401 "
+                                  "VERIFICATION_REQUIRED without it",
+                                  "per-IP limit and daily spend caps, fail closed"],
+                       [origin, (tf, r"if not _customer_search_authenticated\(event\)"),
+                        (tf, r"authenticate\(event\)\.customer_id")],
+                       notes="The same Lambda is also invoked directly (IAM) by WhatsApp with an exact "
+                             "{f009SenderDigest, queryStringParameters[, f009CheckoutOwner]} event; an HTTP "
+                             "event always carries a request envelope, so it cannot take that path.")
+        return res(CUSTOMER, ["Origin allowlist (hotlink guard)",
+                              "customer-pool access token (customer_auth.authenticate); 401 "
+                              "VERIFICATION_REQUIRED without it; records and bookings bind to "
+                              "identity.customer_id, never to a body-supplied id"],
+                   [origin, (tf, r"identity = authenticate\(event\)"),
+                    (tf, r"customer_id=identity\.customer_id")],
+                   notes="POST /travel/booking-request also has a per-IP limit; POST /travel/search spends "
+                         "the same daily caps as GET /travel/flights.")
+    if f == "wecare-travel-share":
+        ts = "core/travel-share/handler.py"
+        if m == "GET":
+            return res(PUBLIC, ["Origin allowlist; returns only the feature flag, CRM flag and consent version"],
+                       [(ts, r"return _status\(event\)")])
+        return res(CUSTOMER, ["Origin allowlist; kill switch TRAVEL_SHARE_ENABLED",
+                              "customer-pool access token checked with Cognito GetUser, then issuer, "
+                              "token_use=access and customer app client pinned; the destination phone comes "
+                              "from the account, never from the request",
+                              "per-phone, per-IP and global daily caps and an idempotency claim, fail closed"],
+                   [(ts, r"phone = verified_phone\(event\)"),
+                    (ts, r'claims\.get\("client_id"\) != CUSTOMER_CLIENT_ID')])
+    if f == "wecare-travel-activities":
+        ta = "core/travel-activities/handler.py"
+        if path in ("/travel/cities",) or path.startswith("/travel/activities/{"):
+            return res(PUBLIC, ["anonymous read-only Amadeus reference/product lookup; Origin allowlist "
+                                "(hotlink guard, not authentication)",
+                                "daily spend caps, fail closed"],
+                       [(ta, r"elif not _origin_allowed\(event\):"), (ta, r"_enforce_daily_caps\(event\)")],
+                       notes="No customer check on these two reads; they spend the shared daily caps only.")
+        return res(CUSTOMER, ["Origin allowlist (hotlink guard)",
+                              "customer-pool access token (customer_auth.authenticate via _customer); 401 "
+                              "VERIFICATION_REQUIRED without it",
+                              "daily spend caps, fail closed"],
+                   [(ta, r"elif not _origin_allowed\(event\):"), (ta, r"identity = _customer\(event\)")])
+    if f == "wecare-travel-alerts-unsubscribe":
+        ua = "core/travel-alerts-unsubscribe/handler.py"
+        return res(PUBLIC, ["possession of the emailed token: <emailKey>.<alertId>.<mac>, mac is an HMAC "
+                            "under wecare/travel-alerts-pepper, compared with hmac.compare_digest",
+                            "POST refuses a foreign Origin; works regardless of the alerts feature flag so "
+                            "consent withdrawal never depends on it"],
+                   [(ua, r"if not token or not unsubscribe\(token\)"), (ua, r"hmac\.compare_digest\(mac")],
+                   notes="A valid token can only remove the row's address, search and threshold.")
+    if f == "wecare-razorpay-shipping-info":
+        rs = "payments/razorpay-shipping-info/handler.py"
+        return res(PUBLIC, ["anonymous Razorpay Magic Checkout callback with no signature scheme; stateless "
+                            "and PII-free: nothing is stored, logs carry counts only",
+                            "answer is fixed policy (shipping_fee 0, cod false) from a PIN pattern, so it "
+                            "cannot change the amount charged; body <= 32 KB, <= 50 addresses"],
+                   [(rs, r"MAX_BODY_BYTES = 32"), (rs, r"FREE_METHOD = ")])
+    if f == "wecare-razorpay-abandoned-checkout":
+        ra = "payments/razorpay-abandoned-checkout/handler.py"
+        return res(PUBLIC, ["anonymous Razorpay notification; X-Razorpay-Signature is checked when present "
+                            "and the record tagged verified/unverified/unsigned, never rejected on it "
+                            "(the Dashboard subscription has no secret)",
+                            "informational only: never changes payment state; PII-safe summary, one "
+                            "conditional PutItem per delivery, TTL, body <= 32 KB"],
+                   [(ra, r'sig_state = "unsigned"'), (ra, r'ConditionExpression="attribute_not_exists\(eventId\)"')],
+                   notes="Anyone can add a tagged, TTL-bound record to the WebhookDedup table. Accepted by "
+                         "the owner on 18 Dec 2026 (see the handler's trust-model note).")
+    if f.startswith("wecare-dastavez-sonnet-Draft-") and path == "/dastavez/legal/ai":
+        dp = "scripts/dastavez_pilot/handler.py"
+        return res(CUSTOMER, ["customer-pool access token (customer_auth.authenticate) whose subject is a "
+                              "Cognito sub; 401 signin otherwise",
+                              "explicit model consent string in the body; one atomic admission with a global "
+                              "daily cap (100) and a per-customer cap (2), no refund on uncertain delivery"],
+                   [(dp, r"identity = authenticate\(event\)"), (dp, r"is_cognito_subject\(identity\.subject\)"),
+                    (dp, r"for label, maximum in")],
+                   notes="Inline CloudFormation function from scripts/dastavez_pilot/stack.py; it has no "
+                         "`live` alias, so the route targets $LATEST. Spends Bedrock Sonnet tokens.")
     raise KeyError(f"no authorization rule for {fn} ({rk})")
 
 
@@ -551,6 +664,7 @@ MAIN = {
     "wecare-rcs-send": "messaging/rcs-send/handler.py", "wecare-site-language": "core/site-language/handler.py",
     "wecare-sms-aws": "messaging/sms-aws/handler.py", "wecare-system-cleanup": "operations/system-cleanup/handler.py",
     "wecare-vayulok-environment": "core/vayulok-environment/handler.py",
+    "wecare-travel-flights": "core/travel-flights/handler.py",
 }
 
 

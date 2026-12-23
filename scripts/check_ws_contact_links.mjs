@@ -63,7 +63,7 @@ const assertions = [
   ['src/components/ws/inbox/InboxView.tsx', 'draftState.key === selected'],
   ['src/components/ws/inbox/InboxView.tsx', 'metaState?.key === selected'],
   ['src/components/ws/inbox/InboxView.tsx', 'wsCustomerRecordPath(selectedConv?.contactId || directContact)'],
-  ['src/components/ws/inbox/InboxView.tsx', 'api.sendWhatsAppMessage( { contactId: selectedConv.contactId, content: text } )'],
+  ['src/components/ws/inbox/InboxView.tsx', 'api.sendWhatsAppMessage( { contactId: selectedConv.contactId, content: text,'],
 ];
 for (const [path, needle] of assertions) assert.ok(read(path).includes(needle), path + ': ' + needle);
 console.log('WS CRM and Inbox: ' + checks + ' exact identity/path/race assertions; ' + assertions.length + ' source assertions passed.');

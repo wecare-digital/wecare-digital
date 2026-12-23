@@ -1,0 +1,7 @@
+# Security contact for WECARE.DIGITAL (RFC 9116). Policy: SECURITY.md in the repository.
+Contact: https://github.com/wecare-digital/wecare-digital/security/advisories/new
+Contact: mailto:one@wecare.digital
+Expires: 2027-12-23T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://wecare.digital/.well-known/security.txt
+Policy: https://github.com/wecare-digital/wecare-digital/blob/wecare.digital/SECURITY.md
