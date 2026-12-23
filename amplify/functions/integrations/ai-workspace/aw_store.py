@@ -3,8 +3,10 @@
   AIInteractionsTable  (hash key id)        conversations aiws#conv#, chat requests/usage aiws#req#
   RateLimitTable       (hash key id)        per-minute counters and the daily spend ledger, key prefix aiws:
 Every state change that must be atomic is ONE conditional update. Store failures raise StoreUnavailable and
-callers fail closed. The tables have no secondary index, so listing is a bounded, filtered Scan: it is correct
-for one team's volume and is a documented scaling gap (see docs/platform-hub/AI-WORKSPACE-GAP-REGISTER.md).
+callers fail closed. These tables are owned by the legacy stack and are not defined in this repo, so the secondary
+indexes below are created by the owner (commands in docs/platform-hub/AI-WORKSPACE-DEPLOY.md). Listing uses a Query on
+the index when it exists and falls back to a bounded, filtered Scan when it does not (or the Query fails), so the
+code works before and after the indexes are created. The Scan is correct for one team's volume only.
 """
 import hashlib
 import time
@@ -83,6 +85,38 @@ class DynStore:
         except Exception as e:  # noqa: BLE001
             raise StoreUnavailable(type(e).__name__)
         return out[:limit]
+    def query_index(self, index: str, hash_attr: str, hash_value: Any, fields: tuple, limit: int, prefix: Optional[str] = None,
+                    max_pages: int = 10) -> List[Dict[str, Any]]:
+        """Newest-first Query on a GSI (hash_attr = value), optionally narrowed to keys starting with prefix. Raises
+        StoreUnavailable on any failure (including a missing index) so the caller can fall back to scan()."""
+        names = {"#k": self.key_attr, "#h": hash_attr, **{"#p%d" % i: f for i, f in enumerate(fields)}}
+        values = {":h": hash_value}
+        kw: Dict[str, Any] = {"IndexName": index, "KeyConditionExpression": "#h = :h", "ScanIndexForward": False,
+                              "ProjectionExpression": ",".join(["#k"] + ["#p%d" % i for i in range(len(fields))]),
+                              "ExpressionAttributeNames": names, "ExpressionAttributeValues": values}
+        if prefix is not None:
+            kw["FilterExpression"] = "begins_with(#k, :pre)"
+            values[":pre"] = prefix
+        out: List[Dict[str, Any]] = []
+        try:
+            for _ in range(max_pages):
+                page = self.table.query(**kw)
+                out.extend(page.get("Items", []))
+                if len(out) >= limit or "LastEvaluatedKey" not in page:
+                    break
+                kw["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+        except Exception as e:  # noqa: BLE001
+            raise StoreUnavailable(type(e).__name__)
+        return out[:limit]
+    def indexed_or_scan(self, index: str, hash_attr: str, hash_value: Any, fields: tuple, limit: int, prefix: Optional[str] = None,
+                        scan_filter: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+        try:
+            return self.query_index(index, hash_attr, hash_value, fields, limit, prefix)
+        except StoreUnavailable:
+            return self.scan(scan_filter, fields, limit, prefix=prefix)
+INDEX_CONVERSATIONS = "userId-updatedAt-index"   # AIInteractions: hash userId, range updatedAt, projection ALL
+INDEX_AUDIT_USER = "userId-timestamp-index"      # AuditLogs: hash userId, range timestamp, projection INCLUDE resourceType,resourceId,action,details
+INDEX_APPROVALS = "kind-createdAt-index"         # AgentApprovals: hash kind, range createdAt, projection ALL
 APPROVAL_FIELDS = ("id", "kind", "status", "requester", "tenant", "tool", "risk", "argsSha256", "resources", "createdAt",
                    "expiresAt", "approver", "decidedAt", "consumedAt", "summary")
 class ApprovalStore(DynStore):
@@ -92,7 +126,9 @@ class ApprovalStore(DynStore):
     def put_new(self, item: Dict[str, Any]) -> bool:  # ApprovalService supplies the full planHash already
         return super().put_new(item)
     def list_recent(self, limit: int) -> List[Dict[str, Any]]:
-        return self.scan(None, APPROVAL_FIELDS, limit)
+        """Newest approvals first from the kind-createdAt index; bounded Scan when the index is not there."""
+        return self.indexed_or_scan(INDEX_APPROVALS, "kind", "ai_tool", APPROVAL_FIELDS, limit, prefix=self.prefix,
+                                    scan_filter=None)
 class Ledger:
     """Daily spend counters on RateLimit (keys aiws:budget:*). reserve() is two conditional ADDs (global, then
     per user) and rolls the first back if the second fails. settle() corrects the reservation to the actual

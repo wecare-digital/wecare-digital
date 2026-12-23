@@ -124,7 +124,7 @@ def test_viewer_cannot_mutate_and_requester_admin_cannot_self_approve(env):
 def test_write_without_idempotency_key_is_rejected(env):
     assert env.call(OPER, "POST", "/ws-ai/tools/call", {"tool": "campaign.note_write", "arguments": {}})[0] == 400
 def test_chat_history_search_and_executions_over_http(env):
-    s, b, _ = env.call(OPER, "POST", "/ws-ai/chat", {"provider": "bedrock", "model": "mdl", "message": "ping", "requestId": "req-http-0001"})
+    s, b, _ = env.call(OPER, "POST", "/ws-ai/chat", {"provider": "bedrock", "model": "mdl", "message": "ping", "requestId": "req-http-0001", "async": False})
     assert s == 200 and b["reply"] == "pong" and b["streaming"] is False
     s, lst, _ = env.call(OPER, "GET", "/ws-ai/conversations", qs={"q": "ping"})
     assert [c["id"] for c in lst["conversations"]] == [b["conversationId"]]
