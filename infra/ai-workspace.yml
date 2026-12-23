@@ -11,7 +11,7 @@ Metadata:
     must:
       - GetSecretValue only on wecare/ai/openai-* and wecare/ai/anthropic-*; DescribeSecret on the same two
       - Item access limited by dynamodb:LeadingKeys to aiappr#/aiidem# (AgentApprovals), aiws# (AIInteractions) and aiws: (RateLimit)
-      - AgentApprovals Scan is limited to the approval attributes by dynamodb:Attributes
+      - AgentApprovals and AuditLogs Scans are limited to named attributes by dynamodb:Attributes. The AIInteractions Scan is NOT attribute-limited (known gap, see the gap register)
       - SystemConfig is read-only and only ai.* keys
       - Bedrock is bedrock:InvokeModel only. No S3, SES, Lambda invoke or account-wide grant
 Resources:
@@ -83,10 +83,19 @@ Resources:
                 Condition:
                   ForAllValues:StringLike:
                     dynamodb:LeadingKeys: ['aiws:*']
-              - Sid: AuditWriteAndProjectedRead
+              - Sid: AuditWrite
                 Effect: Allow
-                Action: [dynamodb:PutItem, dynamodb:Scan]
+                Action: dynamodb:PutItem
                 Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AuditLogsTable'
+              - Sid: AuditProjectedRead
+                Effect: Allow
+                Action: dynamodb:Scan
+                Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-AuditLogsTable'
+                Condition:
+                  ForAllValues:StringEquals:
+                    dynamodb:Attributes: [timestamp, action, userId, resourceType, resourceId]
+                  StringEqualsIfExists:
+                    dynamodb:Select: SPECIFIC_ATTRIBUTES
               - Sid: ConversationsAndRequestRecords
                 Effect: Allow
                 Action: [dynamodb:PutItem, dynamodb:GetItem, dynamodb:UpdateItem]

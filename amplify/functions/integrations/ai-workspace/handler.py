@@ -286,6 +286,10 @@ def lambda_handler(event, context):
             return _out(200, {"approvals": pipe.deps.approvals.inbox(principal)}, origin)
         if (method, route) == ("POST", "/ws-ai/approvals/decide"):
             body = _json_body(event)
+            # Record the intent first: a decision is never applied when the audit store cannot take the record.
+            if not _audit({"action": "ai_workspace.approval", "actor": principal.subject, "tool": "approval", "approvalId": str(body.get("approvalId"))[:80],
+                           "decision": str(body.get("decision"))[:16], "mode": "direct", "outcome": "pending"}):
+                raise ex.ExecError("audit_unavailable", "audit log unavailable; refusing to record a decision", 503)
             rec = pipe.deps.approvals.decide(principal, body.get("approvalId"), body.get("decision"))
             _audit({"action": "ai_workspace.approval", "actor": principal.subject, "tool": rec.get("tool", ""), "approvalId": rec.get("id"),
                     "decision": body.get("decision"), "requester": rec.get("requester"), "mode": "direct", "outcome": rec.get("status")})

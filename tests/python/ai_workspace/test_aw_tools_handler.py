@@ -166,3 +166,11 @@ def test_unknown_mode_rejected_and_tool_existence_not_disclosed():
             pp.execute(p.Principal("v", "Viewer", mfa=True), "direct", name, {})
         msgs.add(e2.value.message)
     assert msgs == {"tool not available"}
+
+
+def test_audit_scan_is_attribute_limited_in_the_role_template():
+    import pathlib
+    text = (pathlib.Path(__file__).resolve().parents[3] / "infra" / "ai-workspace.yml").read_text()
+    block = text.split("Sid: AuditProjectedRead")[1].split("- Sid:")[0]
+    assert "dynamodb:Attributes: [timestamp, action, userId, resourceType, resourceId]" in block
+    assert "dynamodb:PutItem" not in block
