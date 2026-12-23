@@ -273,12 +273,19 @@ const InboxView: React.FC = () => {
     let phone = '';
     let bsuid = '';
     let waba = '';
+    let lastInboundWamid = '';
+    let hasWhatsApp = false;
     for ( let i = thread.length - 1; i >= 0; i-- ) {
       const m = thread[ i ];
+      // Only WhatsApp rows decide the WhatsApp reply. An IVR SMS/RCS alert sent after the
+      // customer's WhatsApp message must not turn the thread read-only.
+      if ( m.channel !== 'WHATSAPP' ) continue;
+      hasWhatsApp = true;
+      if ( !lastInboundWamid && m.direction === 'INBOUND' && m.whatsappMessageId ) lastInboundWamid = m.whatsappMessageId;
       if ( !phone ) phone = ( m.direction === 'INBOUND' ? m.senderPhone : m.receivingPhone ) || m.senderPhone || m.receivingPhone || '';
       if ( !bsuid && m.senderBsuid ) bsuid = m.senderBsuid;
       if ( !waba && m.awsPhoneNumberId ) waba = m.awsPhoneNumberId;
-      if ( phone && waba ) break;
+      if ( phone && waba && lastInboundWamid ) break;
     }
     let contactId = selectedConv?.contactId || '';
     let contact = contactId ? contacts.find( c => c.contactId === contactId ) : undefined;
@@ -287,13 +294,23 @@ const InboxView: React.FC = () => {
       contact = contacts.find( c => ( d && digitsOf( c.phone ) === d ) || ( bsuid && c.bsuid === bsuid ) );
       if ( contact ) contactId = contact.contactId;
     }
-    return { contactId, waba, bsuid: contact?.bsuid || bsuid || undefined };
+    return { contactId, waba, bsuid: contact?.bsuid || bsuid || undefined, lastInboundWamid, hasWhatsApp };
   })();
   // Native WhatsApp quoted reply: the bubble the agent chose to answer, keyed to its thread.
   const [ replyState, setReplyState ] = React.useState<{ key: string | null; msg: Message | null }>( { key: null, msg: null } );
   const replyingTo = replyState.key === selected ? replyState.msg : null;
-  const canSend = !!selectedConv && selectedConv.channel === 'WHATSAPP' && !!replyTarget.contactId && (!directContact || (!history.loading && !history.failure && directRows.length > 0));
+  const canSend = !!selectedConv && ( selectedConv.channel === 'WHATSAPP' || replyTarget.hasWhatsApp ) && !!replyTarget.contactId && (!directContact || (!history.loading && !history.failure && directRows.length > 0));
 
+  // Native WhatsApp typing indicator (also marks the customer's last message read) while the
+  // agent composes. Sent on the thread's own WABA, at most once every 20s per thread.
+  const lastTyping = React.useRef<{ key: string | null; at: number }>( { key: null, at: -Infinity } );
+  const pingTyping = ( text: string, now: number ) => {
+    const { waba, lastInboundWamid, contactId } = replyTarget;
+    if ( !canSend || !text.trim() || !waba || !lastInboundWamid || !contactId ) return;
+    if ( lastTyping.current.key === selected && now - lastTyping.current.at < 20000 ) return;
+    lastTyping.current = { key: selected, at: now };
+    void api.sendTypingIndicator( waba, lastInboundWamid, contactId ).catch( () => {} );
+  };
   const send = async () => {
     const text = draft.trim();
     if ( !canSend || !selectedConv || !text || sending ) return;
@@ -535,7 +552,7 @@ const InboxView: React.FC = () => {
                   className="ib-composer-input"
                   placeholder="Write a WhatsApp message"
                   value={ draft }
-                  onChange={ e => setDraftState({ key: selected, text: e.target.value }) }
+                  onChange={ e => { setDraftState({ key: selected, text: e.target.value }); pingTyping( e.target.value, e.timeStamp ); } }
                   disabled={ sending }
                   aria-label="Message"
                 />
