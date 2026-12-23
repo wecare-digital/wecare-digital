@@ -104,3 +104,12 @@ No Cloudflare, no restored Workspace MCP, no root-key change, no new permanent c
 4. Decide streaming transport (G12) and Gemini/Vertex service-account scope.
 5. Merge #4042 (Razorpay signature) and schedule the no-redirect fix (G10).
 6. Decide AuditLogs retention (G4) and MFA step-up approach (G3).
+
+## Deployment record (23 Dec 2026)
+- Merged: PR #4044 (squash 5362c95e3). Code deployed from a clean worktree at origin/wecare.digital 59dbced4a; reviewed branch content was identical (`git diff` empty for the AI paths).
+- AWS: CloudFormation stack `wecare-ai-workspace` (role `wecare-ai-workspace-role`, log group), Lambda `wecare-ai-workspace` (python3.15 arm64, reserved concurrency 5, alias `live` -> v1), 24 `/ws-ai/*` routes on API `zllr9lrg7j` stage `prod`, per-route throttling merged. Created with SSO AdministratorAccess; no root credentials.
+- Frontend: Gen 3 production deployment created 22:58 IST became active; `https://wecare.digital/ws/ai/` returns 200.
+- Verified live without credentials: all `/ws-ai` routes answer 401 (no token and junk token); a foreign Origin gets no CORS headers; the Lambda refuses an unknown identity (tools `[]`, 401); no ERROR log lines; AIInteractions and AgentApprovals hold 0 items. An independent validation agent confirmed these.
+- NOT verified: any authenticated staff call (needs a Cognito session with MFA), and any model call. No `ai.limits`, price table, `ai.approvers` or `ai.providerSecrets` setting exists in SystemConfig, so chat refuses by design until the owner sets them.
+- Rollback: delete the 24 route keys (or move alias `live` away), `aws cloudformation delete-stack --stack-name wecare-ai-workspace`; frontend via `aws amplifygen3 deployment promote` of the previous deployment.
+- Open items from the second audit: approvers cannot see argument values (S2), approval inbox is an unordered 100-row sample (S4), `AIInteractions` Scan and AuditLogs PutItem are not attribute/overwrite limited (S1 partial), per-user budget optional, provider-secret to provider binding, Bedrock not pinned to named models.
