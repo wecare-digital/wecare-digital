@@ -255,3 +255,15 @@ def test_missing_chat_config_keeps_safe_defaults(env):
     env.tables.t["cfg"].rows.pop("ai.chat", None)
     status, _, _ = env.call(OPER, "GET", "/ws-ai/conversations")
     assert status == 200
+
+
+def test_store_failure_returns_a_readable_reason_and_logs_it(env, capsys):
+    def boom(**kw):
+        raise RuntimeError("down")
+    env.tables.t["audit"].scan = boom
+    env.tables.t["audit"].query = boom
+    status, body, _ = env.call(OPER, "GET", "/ws-ai/executions")
+    assert status == 503 and body["error"] == "store_unavailable"
+    assert "Workspace storage could not be read or written" in body["message"] and "down" not in body["message"].lower()
+    logged = capsys.readouterr().out
+    assert '"event": "ai_workspace_store_unavailable"' in logged and '"/ws-ai/executions"' in logged

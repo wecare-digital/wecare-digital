@@ -375,7 +375,11 @@ def lambda_handler(event, context):
         return _out(e.status, {"error": e.code, "message": e.message}, origin)
     except (aw_chat.ChatError, ap.ApprovalError) as e:
         return _out(e.status, {"error": e.code, "message": e.message}, origin)
-    except StoreUnavailable:
-        return _out(503, {"error": "store_unavailable"}, origin)
-    except Exception:  # noqa: BLE001
-        return _out(500, {"error": "server_error"}, origin)
+    except StoreUnavailable as e:
+        reason = str(e)[:80] or "unknown"
+        print(json.dumps({"event": "ai_workspace_store_unavailable", "route": route, "method": method, "reason": reason}))
+        return _out(503, {"error": "store_unavailable",
+                          "message": "Workspace storage could not be read or written (%s). Nothing was changed; try again." % reason}, origin)
+    except Exception as e:  # noqa: BLE001
+        print(json.dumps({"event": "ai_workspace_server_error", "route": route, "method": method, "type": type(e).__name__}))
+        return _out(500, {"error": "server_error", "message": "Unexpected server error (%s)." % type(e).__name__}, origin)
