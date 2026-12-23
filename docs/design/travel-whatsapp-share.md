@@ -16,7 +16,7 @@ The brief said to stop at a design doc if no safe public path exists. Research f
 | Need | Existing piece |
 | --- | --- |
 | Consent checkbox | `src/components/ui/ConsentField.tsx` (caller supplies the text; unticked by default) |
-| Phone input | `type="tel"` input as used in `src/components/orders/WebsiteNonpaymentJourney.tsx`. There is no shared phone component under `src/components/ui/`. |
+| Phone input | `type="tel"` input. There is no shared phone component under `src/components/ui/`. |
 | Consent text and version recorded server side | Pattern in `ecommerce/website_nonpayment.py`: a fixed `consentVersion` string (`F008-website-sharing-consent-v2`) that the server compares with the body and stores in the form record, plus an env flag that holds the feature off until the owner approves the text |
 | Origin check | `core/travel-flights/handler.py` `_origin_allowed` (allowlisted Origin, or `sec-fetch-site: same-origin`) |
 | Daily caps and per-IP limits that fail closed | `travel-flights`: `TRAVEL_DAILY_IP_CAP`, `TRAVEL_DAILY_GLOBAL_CAP`, 503 `cap_unavailable`, trusted-proxy handling. For a send path use `lambda_utils/otp_throttle.py` (fixed windows per IP and per hashed key, `ThrottleStoreUnavailable` on any store error). Do not use `lambda_utils/rate_limit.py` alone: it fails open. |

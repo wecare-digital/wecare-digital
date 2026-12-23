@@ -314,6 +314,16 @@ def main() -> None:
     # a production merge; other PRs keep their existing check selection.
     if "tests/python/core/test_travel_f009.py" in paths:
         run(sys.executable, "-m", "pytest", "-q", "tests/python/core/test_travel_f009.py")
+    # Platform hub: offline suite (no network, no credentials) whenever the hub, its tests or its stack change.
+    if any(path.startswith(("amplify/functions/integrations/platform-hub/", "tests/python/platform_hub/",
+                            "scripts/platform_hub.py", "infra/platform-hub.yml",
+                            "scripts/package_platform_hub.py", "amplify/functions/integrations/google-mcp/",
+                            "tests/python/integrations/")) for path in paths):
+        run(sys.executable, "-m", "pytest", "-q", "tests/python/platform_hub")
+        run(sys.executable, "-m", "pytest", "-q", "tests/python/integrations")
+    # Never install the OpenAI pixel twice (site loader + GTM tag double-counts conversions).
+    if "src/pages/_document.tsx" in paths or "scripts/check_openai_pixel_single_install.py" in paths:
+        run(sys.executable, "scripts/check_openai_pixel_single_install.py")
     if "full" in scopes:
         run(sys.executable, "scripts/check_release_contracts.py")
         return

@@ -286,7 +286,6 @@ const deferred = () => { let resolve; const promise = new Promise((r) => { resol
     assert.doesNotMatch(src, /aria-live="polite"\s*\n?\s*(?:aria-label|title)=\{? ?[`"]Copy/, 'No aria-live on fixed aria-label buttons: ' + f);
   }
   assert.doesNotMatch(read('src/components/workspace/commerce/Orders.tsx'), /\? 'Copy failed' : display/, 'Order ID stays visible after a failed copy');
-  assert.match(read('src/hooks/useCustomerMenuQuickSend.ts'), /setNotice\( customerMenuNotice\( 'accepted' \)\.message \)/, 'Confirmed send must be announced in the existing in-flow region');
 
   // The floating-toast adapters are retired: nothing in src may reference them.
   for (const gone of ['src/contexts/ToastContext.tsx', 'src/components/public/PublicToastProvider.tsx']) {

@@ -50,9 +50,9 @@ The classic Amplify app `d22dm4b0jn71jw` was deleted on 23 Dec 2026, so it is no
 4. Circuit open: find the cause of the last three builds, fix it, start `wecare-release-automation` manually with `RELEASE_SHA` set to the full SHA of the commit the Gen 3 `production` alias serves.
 5. `Release blocked: Required check 'Public release regression checks' is not green for pull request #N head` (payment release and docs-scraper image build both fail): PR #N was merged while its CI was red. Branch protection no longer requires the check, so GitHub allows it, but `require_release_ci.py` still refuses to publish the backend for that merge commit. Gen 3 may still deploy it. Do not bypass the gate: merge the next PR with green CI (or a fix PR), and its merge commit releases every earlier change. Example: #3793 (20 Dec 2026) was merged red because the base then carried #3792's raw control. Build 665 refused `e1010ef`, and the next green merge released it.
 
-## 5. Cloud QA daily
+## 5. Cloud QA weekly
 
-CodeBuild `wecare-cloud-qa` runs at 09:00 IST. It pins the commit of the Gen 3 production deployment (waits while one is QUEUED or IN_PROGRESS) and checks the apex serves that build id. The build id is read from the deployment's own URL (`QA_EVIDENCE ... source=gen3-deployment-url`); no private build evidence or classic app is read. Check the latest build each morning. A failure means a live check regressed: open the log, reproduce, and fix through a PR. CloudFormation shows the schedule as DELETED; this is a known false positive. Confirm with `aws scheduler get-schedule`.
+CodeBuild `wecare-cloud-qa` runs weekly, Monday 09:00 IST (EventBridge Scheduler `wecare-cloud-qa/wecare-cloud-qa-weekly`). It pins the commit of the Gen 3 production deployment (waits while one is QUEUED or IN_PROGRESS) and checks the apex serves that build id. The build id is read from the deployment's own URL (`QA_EVIDENCE ... source=gen3-deployment-url`); no private build evidence or classic app is read. Check the latest build each Monday. A failure means a live check regressed: open the log, reproduce, and fix through a PR. CloudFormation shows the schedule as DELETED; this is a known false positive. Confirm with `aws scheduler get-schedule`.
 
 ## 6. Who approves what
 
