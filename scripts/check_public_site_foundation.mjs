@@ -36,7 +36,7 @@ test('all existing continuous shelves use the common controller and shared typog
   assert.ok(has(hook, 'observer?.disconnect()'));
 });
 
-test('calculator and Vault equivalent headings and controls use public roles', () => {
+test('calculator, appointment and Vault equivalent headings and controls use public roles', () => {
   const calculator = read('src/components/mattercount/MatterCountStyles.tsx');
   const vault = read('src/components/get/GetPage.tsx');
   assert.ok(has(calculator, 'padding:calc(var(--public-hero-section-gap) - var(--public-page-bottom)) var(--public-responsive-gutter) var(--public-page-bottom)'));

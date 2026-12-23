@@ -216,7 +216,7 @@ const project = ( raw: RawProduct ): ShopProduct => {
 };
 
 const VISIBLE = ( ( catalog as { products?: RawProduct[] } ).products || [] )
-  .filter( raw => raw.slug !== 'elsewhere-arogya-yatra' && raw.visible !== false && !!raw.slug && !!raw.name );
+  .filter( raw => raw.visible !== false && !!raw.slug && !!raw.name );
 
 export const SHOP_PRODUCTS: ShopProduct[] = VISIBLE
   .filter( raw => !isServicesRow( raw ) )

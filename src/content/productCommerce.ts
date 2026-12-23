@@ -64,10 +64,10 @@ const POLICY_OVERRIDES: Readonly<Record<string, Partial<ProductPolicyCopy>>> = {
     disclaimer: 'This purchase covers one Hilos consultation. Setup, connections to other services and provider charges are separate unless included in writing. Availability and approvals depend on the relevant providers.',
   },
   'elsewhere-arogya-yatra': {
-    shipping: 'Booking is closed. Existing requests remain subject to their original conditions. Any separate travel or physical items follow their own terms.',
+    shipping: 'Arogya Yatra arranges appointments with qualified professionals under the confirmed booking conditions. Any separate travel or physical items follow their own terms.',
     returns: 'Appointment changes and cancellations follow the disclosed booking conditions. Statutory remedies for deficient services remain available.',
     refunds: 'Appointment cancellation eligibility depends on the disclosed booking terms. Eligible voluntary cancellations and discretionary adjustments may be resolved through WECARE.DIGITAL store credit valid for 30 calendar days. Monetary refunds are provided where required by law.',
-    disclaimer: 'This page provides no medical advice, diagnosis or treatment. For emergencies, contact the appropriate emergency service.',
+    disclaimer: 'Arogya Yatra is an appointment-booking service, not medical advice, diagnosis or treatment. For emergencies, contact the appropriate emergency service.',
   },
   'elsewhere-visa': VISA_POLICY_DETAILS,
   'elsewhere-trip': {

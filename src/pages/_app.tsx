@@ -403,8 +403,8 @@ const PUBLIC_PAGE_META: Record<string, {
   '/terms': { name: 'Terms', type: 'WebPage', description: 'Terms of service.' },
   '/privacy': { name: 'Privacy', type: 'WebPage', description: 'How WECARE.DIGITAL handles your data.' },
   '/orders': { name: 'Orders', type: 'WebPage', description: 'Check the status of an order, delivery, request or booking.' },
-  // Keep the historical URL available without advertising booking.
-  '/elsewhere/arogya-yatra': { name: 'Arogya Yatra', type: 'WebPage', description: 'Arogya Yatra booking is closed. Information for existing requests.' },
+  // Arogya Yatra is an appointment-booking service. Keep structured data limited to that scope.
+  '/elsewhere/arogya-yatra': { name: 'Arogya Yatra', type: 'WebPage', description: 'Medical travel planning and appointments with qualified professionals.', serviceType: 'Appointment booking' },
   // Product pages. Elsewhere is a category-only menu family, so there is deliberately no
   // Elsewhere is a non-clickable family label; its three child pages are registered directly.
   // Descriptions are shorter than the pages' own meta descriptions on purpose: this feeds

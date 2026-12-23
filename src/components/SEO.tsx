@@ -144,6 +144,10 @@ export const PAGE_SEO = {
     title: 'Appointments - Schedule Management',
     description: 'Manage customer appointments. Track scheduling, confirmations, and completions.',
   },
+  arogyaYatraAppointments: {
+    title: 'Arogya Yatra Appointments - Booking Management',
+    description: 'Manage Arogya Yatra appointment availability and bookings with qualified professionals.',
+  },
   enterprise: {
     title: 'Enterprise Assist - Case Management',
     description: 'Manage enterprise support cases. Track priorities, assignments, and resolutions.',

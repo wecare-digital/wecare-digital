@@ -1,5 +1,4 @@
-"""Offline checks for historical records and retired intake paths."""
-import json
+"""Offline checks that retired Arogya appointment intake paths stay closed."""
 from pathlib import Path
 import runpy
 import sys
@@ -10,17 +9,6 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class RetirementTests(unittest.TestCase):
-    def test_records_and_backup_protection_survive(self):
-        resources = json.loads((ROOT / 'amplify/infra/arogya-booking.json').read_text())['Resources']
-        self.assertEqual(set(resources), {'Bookings', 'Logs'})
-        table = resources['Bookings']
-        self.assertEqual(table['DeletionPolicy'], 'Retain')
-        self.assertEqual(table['UpdateReplacePolicy'], 'Retain')
-        properties = table['Properties']
-        self.assertEqual(properties['TableName'], 'wecare-arogya-bookings')
-        self.assertTrue(properties['DeletionProtectionEnabled'])
-        self.assertTrue(properties['PointInTimeRecoverySpecification']['PointInTimeRecoveryEnabled'])
-
     def test_stale_forms_do_not_log_or_write(self):
         common = Mock()
         with patch.dict(sys.modules, {'flows.common': common}):

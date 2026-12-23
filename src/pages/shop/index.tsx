@@ -15,6 +15,6 @@ export interface ShopListingPageProps {
 }
 const ShopIndex = ( props: ShopListingPageProps ) => <ShopListingView { ...props } />;
 export const getStaticProps: GetStaticProps<ShopListingPageProps> = async () => ( {
-  props: { allListings: SHOP_LISTINGS.filter( item => item.slug !== 'elsewhere-arogya-yatra' ), visaDestinations: visaProducts.map(({name, sku, path}) => ({name, sku, path})) },
+  props: { allListings: SHOP_LISTINGS, visaDestinations: visaProducts.map(({name, sku, path}) => ({name, sku, path})) },
 } );
 export default ShopIndex;

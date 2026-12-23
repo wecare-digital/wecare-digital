@@ -559,12 +559,12 @@
     "commerce": false,
     "rows": [
       {
-        "label": "Previous requests",
-        "text": "Booking has closed. A previous request does not confirm a hospital appointment or authorise a payment."
+        "label": "Appointment requests",
+        "text": "Submitting a request does not confirm a hospital appointment or authorise a payment. Any applicable coordination charges are disclosed before you authorise a purchase. Healthcare provider charges are separate unless expressly included."
       },
       {
         "label": "Patient privacy",
-        "text": "The Privacy Policy applies to information provided with previous requests.",
+        "text": "Patient details are used to coordinate the requested assistance, subject to the Privacy Policy.",
         "links": [
           {
             "label": "Privacy Policy",
