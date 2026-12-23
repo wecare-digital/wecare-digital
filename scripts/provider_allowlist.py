@@ -230,6 +230,8 @@ PROVIDERS: tuple = (
                  "wecare-digital-hrkl3sncxq-el.a.run.app", "goog", "youtube.com"),
         vault_prefixes=("wecare/google/", "wecare/google-", "wecare/seo/google-"),
         provider_ids=("google", "google-cloud", "google-ads"),
+        # Google's redirect back into wecare-google-mcp, the owner-only read-only connector.
+        webhook_routes=("/integrations/google/oauth/callback",),
         env_namespaces=("GOOGLE", "GA4", "GTM", "GSC", "MAPS"),
         ui_labels=("Google", "Google Maps", "Google Analytics", "Google Ads",
                    "Google Search Console", "Google Business Profile", "Google Play",
@@ -258,8 +260,9 @@ PROVIDERS: tuple = (
     Provider(
         key="openai",
         name="OpenAI",
-        purpose="Model API for generative features.",
-        domains=("openai.com",),
+        purpose=("Model API for generative features, and the chatgpt.com OAuth redirect and Origin "
+                 "that the owner-only wecare-google-mcp connector accepts."),
+        domains=("openai.com", "chatgpt.com"),
         vault_prefixes=("wecare/openai",),
         npm=("openai",),
         pip=("openai",),

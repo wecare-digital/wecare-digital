@@ -15,7 +15,7 @@ import boto3
 REGION = 'us-east-1'
 ACCOUNT = '775261844268'
 PREFIX = 'stack-wecare-digital-'
-EXPLICIT_TABLES = {'wecare-workspace-mcp'}
+EXPLICIT_TABLES = {'wecare-workspace-mcp', 'wecare-google-mcp'}
 
 
 def protect(client, *, apply=False):
