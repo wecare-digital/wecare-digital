@@ -855,6 +855,9 @@ def _store_rcs_message(message_id: str, phone: str, content: str, status: str,
         message_type='text',
         receiving_phone=phone,
         timestamp=now,
+        # The service-alert correlation (a hash, no phone number) ties the row to its claim.
+        # rcs-dlr updates by SET on named attributes, so it leaves this in place.
+        message_metadata=(metadata[:1024] if str(metadata).startswith('service-alert:') else None),
     )
 
 
