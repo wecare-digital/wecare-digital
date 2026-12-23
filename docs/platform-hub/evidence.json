@@ -216,36 +216,6 @@
   "ok": true,
   "path": "operator",
   "probe": "",
-  "service": "bing-webmaster",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "get_user_sites",
-  "service": "bing-webmaster",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "API key accepted",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "bing-webmaster",
-  "stage": "authenticated"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
   "service": "google-maps",
   "stage": "configured"
  },
@@ -456,16 +426,6 @@
   "ok": true,
   "path": "operator",
   "probe": "",
-  "service": "sinch",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
   "service": "ecourts",
   "stage": "configured"
  },
@@ -540,36 +500,6 @@
   "stage": "authenticated"
  },
  {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "plivo",
-  "stage": "configured"
- },
- {
-  "at": 1798057038,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "account_get",
-  "service": "plivo",
-  "stage": "tested"
- },
- {
-  "at": 1798057038,
-  "detail": "auth id/token accepted",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "plivo",
-  "stage": "authenticated"
- },
- {
   "at": 1798057169,
   "detail": "missing: wecare/openai-conversions-api (absent)",
   "kind": "live",
@@ -627,36 +557,6 @@
   "path": "operator",
   "probe": "list_accounts",
   "service": "google-business-profile",
-  "stage": "tested"
- },
- {
-  "at": 1798057210,
-  "detail": "API key accepted",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "amadeus",
-  "stage": "authenticated"
- },
- {
-  "at": 1798057210,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "",
-  "service": "amadeus",
-  "stage": "configured"
- },
- {
-  "at": 1798057210,
-  "detail": "ok",
-  "kind": "live",
-  "ok": true,
-  "path": "operator",
-  "probe": "reference_airlines",
-  "service": "amadeus",
   "stage": "tested"
  },
  {
@@ -1067,6 +967,166 @@
   "path": "operator",
   "probe": "pixel_diagnostics",
   "service": "meta-pixel-capi",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059156,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "bing-webmaster",
+  "stage": "configured"
+ },
+ {
+  "at": 1798059156,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "get_user_sites",
+  "service": "bing-webmaster",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059156,
+  "detail": "API key accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "bing-webmaster",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798059143,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "sinch",
+  "stage": "configured"
+ },
+ {
+  "at": 1798059143,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "plivo",
+  "stage": "configured"
+ },
+ {
+  "at": 1798059143,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "account_get",
+  "service": "plivo",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059143,
+  "detail": "auth id/token accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "plivo",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798059143,
+  "detail": "API key accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "amadeus",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798059143,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "amadeus",
+  "stage": "configured"
+ },
+ {
+  "at": 1798059143,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "reference_airlines",
+  "service": "amadeus",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059156,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "url_submission_quota",
+  "service": "bing-webmaster",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059156,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "sitemaps",
+  "service": "bing-webmaster",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059143,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "rcs_auth",
+  "service": "sinch",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059143,
+  "detail": "RCS token exchange accepted",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "",
+  "service": "sinch",
+  "stage": "authenticated"
+ },
+ {
+  "at": 1798059143,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_numbers",
+  "service": "plivo",
+  "stage": "tested"
+ },
+ {
+  "at": 1798059143,
+  "detail": "ok",
+  "kind": "live",
+  "ok": true,
+  "path": "operator",
+  "probe": "list_calls",
+  "service": "plivo",
   "stage": "tested"
  }
 ]
