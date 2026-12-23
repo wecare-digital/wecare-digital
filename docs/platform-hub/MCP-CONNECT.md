@@ -5,26 +5,21 @@ Endpoint (deployed, `wecare-google-mcp` alias `live` v2, byte-identical to merge
 
 There is no unified multi-provider MCP endpoint. None is advertised until one is deployed and verified.
 
-## Compatibility, measured 24 Dec 2026
+## Compatibility, re-measured 24 Dec 2026 00:20 IST (after the front-door deploy at 23 Dec 18:39 UTC)
 
-| Client | Discovery | Registration (DCR) | Sign-in | Status |
+| Client | Discovery | Registration (DCR) | Authorize | Status |
 |---|---|---|---|---|
-| ChatGPT connector | works: uses the `resource_metadata` URL from the 401, then OIDC path-append metadata | works (ChatGPT redirect URIs are allow-listed) | owner Google sign-in, not yet done | **Ready, not verified end to end** (needs the owner sign-in) |
-| MCP TypeScript SDK 1.32.3 (MCP Inspector is built on it; Claude Code also uses it, assumed same behaviour) | **fails today.** It tries RFC 8414 path insertion first (`/.well-known/oauth-authorization-server/api/integrations/google`: 301 then 404), then OIDC path insertion (same), then OIDC path append, which returns 200 but fails the SDK's OIDC schema: `jwks_uri`, `subject_types_supported` and `id_token_signing_alg_values_supported` are absent | fails: only ChatGPT redirects are allowed; these clients register `http://localhost:<port>/callback` | n/a | **Blocked** on two changes below |
-| Same SDK with the merged front-door mapping simulated (`/tmp` probe rewriting the two path-inserted URLs as `OauthDiscoveryFunction` does) | **works on the first probe** (issuer, token and registration endpoints returned) | as above | n/a | proves the front-door deploy fixes discovery |
-| MCP Python SDK, Kiro, VS Code (own client) | not run against this endpoint | same loopback restriction | n/a | Not verified |
-| Browser navigation to the URL | `GET /mcp` returns 405 by design; `/mcp/` (trailing slash) and `/api/integrations/google` return 404 by design | n/a | n/a | Expected. A browser cannot use an MCP endpoint |
-| Authorized AWS workloads | no AWS-IAM auth path on this endpoint; workloads use the platform-hub library directly | n/a | n/a | Not applicable |
+| ChatGPT connector | works | works (ChatGPT redirects allow-listed) | owner Google sign-in not yet done | Ready, not verified end to end |
+| MCP TypeScript SDK 1.32.3 (MCP Inspector is built on it; Claude Code assumed same) | **works**: PRM without the 401 hint (path-inserted, 200 JSON) and RFC 8414 path-inserted AS metadata on the first try | **works**: `http://127.0.0.1:33418/callback` accepted (`loopback` is enabled live) | 302 to accounts.google.com when the client sends `state`; **without `state` the server answers `invalid_request: state required`** | Works up to the Google login |
+| MCP Python SDK 2.4.1 | **works**: PRM from the 401 hint, AS metadata from RFC 8414 path insertion, issuer validated | not run | not run | Discovery verified |
+| Kiro, VS Code (own client) | not run | not run | not run | Not verified |
+| Browser navigation | `GET /mcp` 405; `/mcp/` and `/api/integrations/google` 404, by design | n/a | n/a | Expected |
 
-The 404s people see are: (1) opening `/mcp/` or the base path in a browser, and (2) the root-level discovery URLs above (301 to a trailing-slash HTML 404). Unauthenticated protocol requests correctly get `401` with `WWW-Authenticate: Bearer resource_metadata=...`.
+`python scripts/google_mcp_acceptance.py`: 17/17. Both unblocking changes are live: the front door (`OauthDiscoveryFunction`, stack `wecare-gen3-front-door-prod` updated 23 Dec 18:39 UTC) and `loopback` in `ALLOWED_CLIENT_REDIRECTS` on `wecare-google-mcp`.
 
-## Changes that unblock non-ChatGPT clients
-1. **Deploy the front door** (`amplify/infra/gen3-front-door.json`, merged in #4033). Live stack `wecare-gen3-front-door-prod` differs from the repo by exactly one new CloudFront Function (`OauthDiscoveryFunction`), three new cache behaviors for the path-inserted URLs, and a `DependsOn` change. Procedure: `docs/runbooks/gen3-cutover.md` "Changing the front door" (change set first). Needs owner approval: it changes the production distribution.
-2. **Allow loopback redirects**: branch `fix/p0-registers-hardening` adds an opt-in `loopback` token to `ALLOWED_CLIENT_REDIRECTS` (RFC 8252 section 7.3; literal loopback hosts, port 1024-65535, plain path). After it is merged and deployed, set
-   `ALLOWED_CLIENT_REDIRECTS=https://chatgpt.com/connector_platform_oauth_redirect,https://chatgpt.com/connector/oauth/{id},loopback`
-   on `wecare-google-mcp`. Needs owner approval (production env change).
+Compatibility note: the server requires the OAuth `state` parameter. OAuth 2.1 lets PKCE replace `state` for CSRF protection, so a client that omits `state` is spec-compliant but will be refused here. Keep the requirement unless a real client is seen failing on it.
 
-## Client configuration (valid once the two changes are live; ChatGPT works now)
+## Client configuration
 
 ChatGPT: Settings > Connectors > Add custom connector > URL `https://wecare.digital/api/integrations/google/mcp`, authentication OAuth. Sign in as the owner account.
 
@@ -71,5 +66,5 @@ Only the owner Google account can complete sign-in (`OWNER_EMAILS`). Every other
 
 ## Re-test
 ```bash
-python scripts/google_mcp_acceptance.py          # 14/17 today; 17/17 expected after the front-door deploy
+python scripts/google_mcp_acceptance.py          # 17/17 on 24 Dec 2026
 ```
