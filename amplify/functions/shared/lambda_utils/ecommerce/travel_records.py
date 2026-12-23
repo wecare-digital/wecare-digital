@@ -24,14 +24,18 @@ except ImportError:  # loaded by path in offline contract tests
 TABLE_NAME = "stack-wecare-digital-TravelCommerce"
 PREFERENCES = {"This itinerary", "Similar flights on the same dates"}
 KINDS = {"search", "booking_request", "activity_search", "activity_request"}
+PRODUCTS = {"flight", "activities"}
+PAGE_LIMIT = 50
+MAX_FILTER_PAGES = 10  # bound on query round trips while a filter drops rows
 # Rows written before `product` existed are flights.
 PRODUCT_OF_KIND = {"search": "flight", "booking_request": "flight",
                    "activity_search": "activities", "activity_request": "activities"}
 ACTIVITY_PREFERENCES = {"Arrange this activity for me", "Suggest similar activities"}
-ACTIVITY_CRITERIA = {"mode": {"top", "recommend", "similar"}, "place": None, "currency": None,
+ACTIVITY_CRITERIA = {"mode": {"top", "recommend", "similar", "assistant"}, "place": None, "currency": None,
                      "interest": None, "travelerType": {"solo", "family", "couple", "group"},
-                     "seedProductId": None}
+                     "seedProductId": None, "topic": {"activities", "hotels", "rail", "car", "bus"}}
 MAX_ACTIVITY_SUMMARIES = 20
+MAX_ASSISTANT_RESULTS = 3
 ITINERARY_FIELDS = {"origins", "destinations", "dates", "adults", "children", "infants",
                     "infants_with_seat", "travel_class", "currency"}
 SEARCH_RETENTION_DAYS = 90
@@ -158,6 +162,24 @@ def save_activity_search(table, customer_id, search_id, criteria, activities):
            "expiresAt": int(dt.datetime.now(dt.timezone.utc).timestamp()) + SEARCH_RETENTION_DAYS * 86400}
     table.put_item(Item=row, ConditionExpression="attribute_not_exists(referenceId)")
     return search_id
+def save_assistant_answer(table, customer_id, answer_id, topic, titles):
+    """Ledger row for one free-text assistant answer: the travel topic, a result count and up to
+    three bounded titles. Never the typed prompt, provider links, tokens or contact data."""
+    if not valid_uuid(answer_id) or not valid_uuid(customer_id):
+        raise ValueError("invalid identity")
+    clean = _activity_criteria({"mode": "assistant", "topic": topic})
+    if (not isinstance(titles, list) or len(titles) > MAX_ASSISTANT_RESULTS
+            or any(not isinstance(t, str) or any(ord(ch) < 32 for ch in t) for t in titles)):
+        raise ValueError("invalid answer")
+    summaries = [{"title": t.strip()[:120]} for t in titles if t.strip()]
+    created, sort = _time(answer_id)
+    row = {"referenceId": answer_id, "customerId": customer_id, "kind": "activity_search", "product": "activities",
+           "channel": "website", "createdAt": created, "createdKey": sort,
+           "status": "results" if summaries else "no_results", "criteria": clean,
+           "offerCount": len(summaries), "offerSummaries": summaries,
+           "expiresAt": int(dt.datetime.now(dt.timezone.utc).timestamp()) + SEARCH_RETENTION_DAYS * 86400}
+    table.put_item(Item=row, ConditionExpression="attribute_not_exists(referenceId)")
+    return answer_id
 def request_activity(table, customer_id, search_id, product_id, preference):
     if (not valid_uuid(search_id) or not valid_uuid(customer_id) or type(product_id) is not int
             or preference not in ACTIVITY_PREFERENCES):
@@ -206,27 +228,48 @@ def public_row(row):
     return result
 
 
-def list_records(table, *, customer_id=None, kind=None, before=None):
+def _product_of(row):
+    return row.get("product") or PRODUCT_OF_KIND.get(row.get("kind"), "flight")
+def list_records(table, *, customer_id=None, kind=None, before=None, product=None):
+    """One page of at most PAGE_LIMIT rows, newest first.
+    `kind` and `product` are applied after the query, so a page can lose rows. The loop keeps
+    reading (up to MAX_FILTER_PAGES queries) until the page is full or the index is exhausted.
+    nextCursor is the createdKey of the last row returned (or, when the page bound is hit, of the
+    last row examined), so the next request resumes exactly after it and no row is skipped."""
     if customer_id is not None and not valid_uuid(customer_id):
         raise ValueError("invalid owner")
-    if kind is not None and kind not in KINDS:
+    if kind is not None and (not isinstance(kind, str) or kind not in KINDS):
         raise ValueError("invalid type")
+    if product is not None and (not isinstance(product, str) or product not in PRODUCTS):
+        raise ValueError("invalid product")
     if customer_id is None and kind is None:
         raise ValueError("owner or type required")
     attribute, value, index = ("customerId", customer_id, "customer-created-index") if customer_id else ("kind", kind, "kind-created-index")
-    expr = {"#partition": attribute}
-    values = {":partition": value}
-    condition = "#partition = :partition"
-    if before:
-        if (not isinstance(before, str) or "#" not in before
-                or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}\+00:00", before.split("#", 1)[0])
-                or not valid_uuid(before.split("#", 1)[1])):
-            raise ValueError("invalid cursor")
-        condition += " AND createdKey < :before"
-        values[":before"] = before
-    reply = table.query(IndexName=index, KeyConditionExpression=condition, ExpressionAttributeNames=expr,
-                        ExpressionAttributeValues=values, Limit=50, ScanIndexForward=False)
-    items = reply.get("Items") or []
-    last = reply.get("LastEvaluatedKey") or {}
-    return {"records": [public_row(row) for row in items if not kind or row.get("kind") == kind],
-            "nextCursor": last.get("createdKey")}
+    if before and (not isinstance(before, str) or "#" not in before
+                   or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}\+00:00", before.split("#", 1)[0])
+                   or not valid_uuid(before.split("#", 1)[1])):
+        raise ValueError("invalid cursor")
+    filtered = bool(kind or product)
+    rows, cursor = [], before
+    for _ in range(MAX_FILTER_PAGES if filtered else 1):
+        condition = "#partition = :partition"
+        values = {":partition": value}
+        if cursor:
+            condition += " AND createdKey < :before"
+            values[":before"] = cursor
+        reply = table.query(IndexName=index, KeyConditionExpression=condition, ExpressionAttributeNames={"#partition": attribute},
+                            ExpressionAttributeValues=values, Limit=PAGE_LIMIT, ScanIndexForward=False)
+        items = reply.get("Items") or []
+        more = bool(reply.get("LastEvaluatedKey"))
+        for position, row in enumerate(items):
+            if (kind and row.get("kind") != kind) or (product and _product_of(row) != product):
+                continue
+            rows.append(row)
+            if len(rows) == PAGE_LIMIT:
+                # Rows after this one in the same page are not yet returned.
+                more = more or position < len(items) - 1
+                return {"records": [public_row(r) for r in rows], "nextCursor": row["createdKey"] if more else None}
+        if not more:
+            return {"records": [public_row(r) for r in rows], "nextCursor": None}
+        cursor = (reply.get("LastEvaluatedKey") or {}).get("createdKey") or items[-1]["createdKey"]
+    return {"records": [public_row(r) for r in rows], "nextCursor": cursor}

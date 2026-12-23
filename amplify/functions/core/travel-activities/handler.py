@@ -825,9 +825,24 @@ def _criteria(mode: str, params: Dict[str, Any], upstream: Dict[str, Any]) -> Di
     if _currency(params):
         out["currency"] = _currency(params)
     return out
+def _assistant(event: Dict[str, Any], identity: Any, body: Dict[str, Any]) -> Dict[str, Any]:
+    """Ledger row for one free-text assistant answer. The body carries only a topic and up to three
+    result titles; the typed prompt is never sent here, so it cannot be stored."""
+    from lambda_utils.ecommerce.reference_ids import new_reference
+    if set(body) != {"mode", "topic", "titles"}:
+        raise BadRequest("invalid search")
+    records, table = _records_table()
+    answer_id = new_reference()
+    try:
+        records.save_assistant_answer(table, identity.customer_id, answer_id, body["topic"], body["titles"])
+    except ValueError:
+        raise BadRequest("invalid search")
+    return _response(event, 200, {"activitySearchId": answer_id})
 def _search(event: Dict[str, Any], identity: Any) -> Dict[str, Any]:
     from lambda_utils.ecommerce.reference_ids import new_reference
     body = _json_body(event)
+    if body.get("mode") == "assistant":
+        return _assistant(event, identity, body)
     mode = body.get("mode") if body.get("mode") in ("top", "recommend", "similar") else None
     if mode is None or set(body) - (TOP_KEYS if mode == "top" else SEARCH_KEYS):
         raise BadRequest("invalid search")

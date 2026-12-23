@@ -42,10 +42,15 @@ export function parseTravelPage( body: unknown ): TravelPage {
   const cursor = ( body as { nextCursor?: unknown } )?.nextCursor;
   return { records: parseTravelRecords( body ), nextCursor: typeof cursor === 'string' && CURSOR.test( cursor ) ? cursor : undefined };
 }
-export async function fetchTravelPage( accessToken: string, before = '' ): Promise<TravelPage & { ok: boolean }> {
+export type TravelProduct = TravelRecord['product'];
+/** `product` is filtered by the server, so a page is never emptied by a client-side filter. */
+export async function fetchTravelPage( accessToken: string, before = '', product?: TravelProduct ): Promise<TravelPage & { ok: boolean }> {
   try {
     return await withBrowserDeadline( async signal => {
-      const query = before && CURSOR.test( before ) ? `?before=${ encodeURIComponent( before ) }` : '';
+      const params = new URLSearchParams();
+      if ( before && CURSOR.test( before ) ) params.set( 'before', before );
+      if ( product === 'flight' || product === 'activities' ) params.set( 'product', product );
+      const query = params.toString() ? `?${ params }` : '';
       const response = await fetch( `${ API_BASE }/travel/my-records${ query }`, { cache: 'no-store', signal,
         headers: { Authorization: `Bearer ${ accessToken }` } } );
       return response.ok ? { ...parseTravelPage( await response.json() ), ok: true } : { records: [], ok: false };

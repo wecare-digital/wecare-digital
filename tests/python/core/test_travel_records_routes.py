@@ -106,6 +106,10 @@ def test_good_cursor_queries_customer_index(tf):
     assert tf.table.last_query["ExpressionAttributeValues"][":partition"] == OWNER
 
 
+def test_product_param_is_allowlisted_and_passed_on(tf):
+    assert tf.handler(get("/travel/my-records", product="hotel"), None)["statusCode"] == 400
+    assert tf.handler(get("/travel/my-records", product="activities"), None)["statusCode"] == 200
+    assert tf.handler(get("/travel/my-records", product="flight"), None)["statusCode"] == 200
 def test_staff_records_without_staff_role_is_refused(tf, monkeypatch):
     from lambda_utils import middleware
     monkeypatch.setattr(middleware, "require_auth", lambda event, required_role=None: None)  # skipped auth, no _auth

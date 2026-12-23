@@ -9,7 +9,8 @@ type Kind = 'search' | 'booking_request' | 'activity_search' | 'activity_request
 type RecordRow = { referenceId: string; flightSearchId?: string; activitySearchId?: string; product?: string; criteria?: Record<string, string>; selection?: { title?: string; displayPrice?: string }; kind: Kind; channel: string; status: string;
   createdAt: string; itinerary?: Record<string, string>; offerCount?: number; preference?: string };
 type RecordPage = { records: RecordRow[]; nextCursor?: string };
-type Props = { kind?: Kind; searchId?: string; customerId?: string; contactId?: string; phone?: string };
+type Product = 'flight' | 'activities';
+type Props = { kind?: Kind; product?: Product; searchId?: string; customerId?: string; contactId?: string; phone?: string };
 type Load = { key: string; rows: RecordRow[]; next?: string; errors: string[] };
 const HEADING: Record<string, string> = { search: 'Flight searches', booking_request: 'Booking requests',
   activity_search: 'Activity searches', activity_request: 'Activity requests' };
@@ -18,16 +19,17 @@ const LABEL: Record<string, string> = { search: 'Flight search', booking_request
 const flightCode = 'WD-F009-FLIGHT';
 
 /** Staff-authenticated records only. WA history uses the existing submission API and exact contact link. */
-export default function TravelRecords( { kind, searchId, customerId, contactId, phone }: Props ) {
+export default function TravelRecords( { kind, product, searchId, customerId, contactId, phone }: Props ) {
   const [ page, setPage ] = useState<Load | null>( null );
   const [ before, setBefore ] = useState( '' );
   const [ revision, setRevision ] = useState( 0 );
-  const key = JSON.stringify( [kind, customerId, contactId, phone, before, revision] );
+  const key = JSON.stringify( [kind, product, customerId, contactId, phone, before, revision] );
   useEffect( () => {
     let cancelled = false;
     const run = async () => {
       const query = new URLSearchParams();
       if ( kind ) query.set( 'kind', kind );
+      if ( product ) query.set( 'product', product );
       if ( customerId ) query.set( 'customerId', customerId );
       if ( before ) query.set( 'before', before );
       const errors: string[] = [];
@@ -38,7 +40,7 @@ export default function TravelRecords( { kind, searchId, customerId, contactId, 
         if ( result.ok ) { rows.push( ...result.data.records ); next = result.data.nextCursor; }
         else errors.push( 'Shared travel records could not be loaded.' );
       }
-      if ( !before && ( !kind || kind === 'search' ) && ( contactId ? !!phone : !customerId ) ) {
+      if ( !before && ( !kind || kind === 'search' ) && ( !product || product === 'flight' ) && ( contactId ? !!phone : !customerId ) ) {
         const wa = await listFlowSubmissionsResult( { flowCode: flightCode, phone, limit: 50 } );
         if ( wa.ok ) for ( const row of wa.data.submissions ) {
           if ( contactId && row.contactId !== contactId ) continue;
@@ -70,7 +72,7 @@ export default function TravelRecords( { kind, searchId, customerId, contactId, 
     };
     void run().catch( () => { if ( !cancelled ) setPage( { key, rows: [], errors: ['Could not load travel records.'] } ); } );
     return () => { cancelled = true; };
-  }, [ kind, customerId, contactId, phone, before, key ] );
+  }, [ kind, product, customerId, contactId, phone, before, key ] );
   const loaded = page?.key === key ? page : null;
   const current = loaded && searchId ? { ...loaded, rows: loaded.rows.filter( row => ( row.flightSearchId || row.activitySearchId ) === searchId ) } : loaded;
   return <section aria-label="Travel records" className="travel-records">
