@@ -1,4 +1,5 @@
 import hashlib
+from urllib.parse import urlparse
 
 import pytest
 
@@ -422,7 +423,7 @@ def test_conversion_send_needs_signed_approval_and_defaults_to_dry_run():
     tok = core.mint_approval(KEY.encode(), "conversion_send", args, "alice")
     out = g.call("o", "conversion_send", args, tok)
     assert out["dryRun"] is True and out["results"][0]["status"] == "dry_run"
-    assert not [c for c in http.calls if "graph.facebook.com" in c["url"]]
+    assert not [c for c in http.calls if urlparse(c["url"]).hostname == "graph.facebook.com"]
     with pytest.raises(core.PolicyDenied):  # one-use
         g.call("o", "conversion_send", args, tok)
     off = gateway(http, env={})
