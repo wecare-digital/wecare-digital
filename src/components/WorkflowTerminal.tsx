@@ -1208,7 +1208,10 @@ const WorkflowTerminal: React.FC = () => {
              between its fixed chrome and footer. The page can scroll past the
              panel; the trace keeps a usable minimum body even when dvh shrinks. */
           .wt-window{height:clamp(480px,72vh,620px);height:clamp(480px,72svh,620px);min-height:480px;border-radius:12px}
-          .wt-space{padding:20px 12px 20px}
+          .wt-space{padding:20px 12px 20px;-webkit-mask-image:none;mask-image:none}
+          /* Clearance so the fixed WhatsApp/language button never sits on the footer. */
+          .wt-wrap{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+          .wt-foot{padding-block:12px}
 
           /* One stable chrome row on phones. The header itself never scrolls. Decorative
              traffic lights yield on mobile; the green
