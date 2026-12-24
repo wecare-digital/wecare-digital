@@ -8,7 +8,7 @@ import ph_core as core
 import ph_google_auth as ga
 import ph_hub
 from ph_core import HubError
-from hub_fakes import FakeHttp
+from hub_fakes import FakeHttp, HUB_ENV, approval_kwargs, approve
 
 NOW = 1_800_000_000_000
 ALL_GRANTED = {"ad_storage": "granted", "ad_user_data": "granted", "ad_personalization": "granted", "analytics_storage": "granted"}
@@ -398,10 +398,11 @@ class Secrets:
 
 
 def gateway(http=None, env=None, table=None):
-    sec = {"wecare/platform-hub/approval-key": {"key": KEY}, "wecare/razorpay/api": {"key_id": "i", "key_secret": "s"},
+    sec = {"wecare/razorpay/api": {"key_id": "i", "key_secret": "s"},
            "wecare/openai-conversions-api": {"api_key": "k"}}
-    return ph_hub.build_gateway(env if env is not None else {"PLATFORM_HUB_WRITES": "enabled"}, Secrets(sec), http or FakeHttp(),
-                                ga.StaticTokenProvider("t"), ga.StaticTokenProvider("w"), table, lambda r: None, extra_services=True)
+    return ph_hub.build_gateway(env if env is not None else {"PLATFORM_HUB_WRITES": "enabled", "PLATFORM_HUB_ENV": HUB_ENV}, Secrets(sec), http or FakeHttp(),
+                                ga.StaticTokenProvider("t"), ga.StaticTokenProvider("w"), table, lambda r: None, extra_services=True,
+                                **approval_kwargs())
 
 
 def test_tools_registered_only_behind_extra_services_with_right_risks():
@@ -418,17 +419,21 @@ def test_conversion_send_needs_signed_approval_and_defaults_to_dry_run():
     http = FakeHttp({("GET", "https://api.razorpay.com/v1/payments"): (200, rz_items)})
     g = gateway(http)
     args = {"event": event(), "destinations": ["meta"], "meta_pixel_id": "1234567890"}
-    with pytest.raises(core.PolicyDenied):
-        g.call("o", "conversion_send", args)
-    tok = core.mint_approval(KEY.encode(), "conversion_send", args, "alice")
-    out = g.call("o", "conversion_send", args, tok)
+    out = g.call("o", "conversion_send", args)  # dry run (the default) needs no approval and sends nothing
     assert out["dryRun"] is True and out["results"][0]["status"] == "dry_run"
     assert not [c for c in http.calls if urlparse(c["url"]).hostname == "graph.facebook.com"]
+    live = dict(args, dry_run=False)
+    with pytest.raises(core.PolicyDenied):
+        g.call("o", "conversion_send", live)
+    tok = approve("conversion_send", live, "o")
+    with pytest.raises(HubError, match="Meta CAPI token"):  # approved, then refuses: no Meta token in this test
+        g.call("o", "conversion_send", live, tok)
+    assert not [c for c in http.calls if urlparse(c["url"]).hostname == "graph.facebook.com"]
     with pytest.raises(core.PolicyDenied):  # one-use
-        g.call("o", "conversion_send", args, tok)
+        g.call("o", "conversion_send", live, tok)
     off = gateway(http, env={})
     with pytest.raises(core.PolicyDenied, match="disabled"):
-        off.call("o", "conversion_send", args, tok)
+        off.call("o", "conversion_send", live, approve("conversion_send", live, "o"))
 
 
 def test_conversion_validate_event_read_tool_works_without_approval():

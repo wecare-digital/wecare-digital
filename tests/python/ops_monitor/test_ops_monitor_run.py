@@ -7,6 +7,7 @@ import pathlib
 import sys
 
 import pytest
+from urllib.parse import urlparse
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 DIR = ROOT / "amplify/functions/core/ops-alerts"
@@ -125,7 +126,7 @@ class Clients:
 
 def graph_ok(method, url, headers=None):
     assert url.startswith("https://")
-    if "api.razorpay.com" in url:
+    if urlparse(url).hostname == "api.razorpay.com":
         return 200, {"items": []}
     assert "appsecret_proof=" in url
     if "debug_token" in url:
@@ -211,7 +212,7 @@ def test_reconciliation_mismatch_is_critical_end_to_end():
     cl = Clients()
 
     def http(method, url, headers=None):
-        if "api.razorpay.com" in url:
+        if urlparse(url).hostname == "api.razorpay.com":
             return 200, {"items": [{"status": "captured", "amount": 5000}, {"status": "failed", "amount": 9999}]}
         return graph_ok(method, url, headers)
     mon.run_monitor(cl, http, NOW)

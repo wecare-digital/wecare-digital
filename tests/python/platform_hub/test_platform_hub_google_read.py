@@ -18,7 +18,7 @@ import ph_probes as pr
 import ph_provider_probes as pp
 import ph_registry as reg
 import ph_vertex as vx
-from hub_fakes import FakeHttp
+from hub_fakes import FakeHttp, HUB_ENV, approval_kwargs, approve
 
 TOKEN = "ya29.SECRET-TOKEN-VALUE"
 MAPS_KEY = "AIzaSECRETMAPSKEY123"
@@ -341,10 +341,11 @@ class Secrets:
 
 
 def gateway(writes=False, tokens=TOK, http=None, **kw):
-    env = {"PLATFORM_HUB_WRITES": "enabled"} if writes else {}
-    sec = Secrets({"wecare/platform-hub/approval-key": {"key": KEY}, "wecare/google-maps": {"api_key": MAPS_KEY}})
+    env = {"PLATFORM_HUB_WRITES": "enabled", "PLATFORM_HUB_ENV": HUB_ENV} if writes else {}
+    sec = Secrets({"wecare/google-maps": {"api_key": MAPS_KEY}})
     audit = []
-    gw = ph_hub.build_gateway(env, secrets=sec, http=http or FakeHttp(), writer_tokens=tokens, audit_sink=audit.append, **kw)
+    gw = ph_hub.build_gateway(env, secrets=sec, http=http or FakeHttp(), writer_tokens=tokens, audit_sink=audit.append,
+                              **dict(approval_kwargs(), **kw))
     return gw, audit
 
 
@@ -390,12 +391,12 @@ def test_indexing_publish_denied_without_writes_or_approval_then_one_use_approva
     on, audit = gateway(google_services=True, writes=True, http=http)
     with pytest.raises(core.PolicyDenied, match="approval"):
         on.call("o", "indexing_publish_url_updated", dict(args))
-    tok = core.mint_approval(KEY.encode(), "indexing_publish_url_updated", args, "owner")
+    tok = approve("indexing_publish_url_updated", args, "o")
     assert on.call("o", "indexing_publish_url_updated", dict(args), tok)["published"] is True
     with pytest.raises(core.PolicyDenied, match="already used"):
         on.call("o", "indexing_publish_url_updated", dict(args), tok)
     other = dict(args, url="https://wecare.digital/y/")
-    tok2 = core.mint_approval(KEY.encode(), "indexing_publish_url_updated", args, "owner")
+    tok2 = approve("indexing_publish_url_updated", args, "o")
     with pytest.raises(core.PolicyDenied, match="does not match"):
         on.call("o", "indexing_publish_url_updated", other, tok2)
     assert len(http.calls) == 1

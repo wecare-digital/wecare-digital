@@ -386,7 +386,8 @@ def run_monitor(cl: Optional[Clients] = None, http: Callable = http_json, now: O
             except Exception as exc:  # noqa: BLE001
                 # Not sent: let the next run alert again instead of marking it as alerted.
                 new_checks[result["id"]]["lastAlertAt"] = (state.get("checks") or {}).get(result["id"], {}).get("lastAlertAt")
-                LOG.error(json.dumps({"event": "monitor_publish_failed", "check": result["id"], "error": type(exc).__name__}))
+                # The check id is not logged (CodeQL: derived from secret-backed results); the alert is retried next run.
+                LOG.error(json.dumps({"event": "monitor_publish_failed", "error": type(exc).__name__}))
         for kind, result in outgoing[MAX_ALERTS_PER_RUN:]:
             new_checks[result["id"]]["lastAlertAt"] = (state.get("checks") or {}).get(result["id"], {}).get("lastAlertAt")
     latest = {"at": now, "durationMs": int((time.time() - started) * 1000), "results": results,

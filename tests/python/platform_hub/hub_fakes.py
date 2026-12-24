@@ -37,3 +37,13 @@ class FakeKms:
         if not hmac.compare_digest(hmac.new(self._secret, Message, hashlib.sha256).digest(), Signature):
             raise self.KMSInvalidSignatureException("invalid")
         return {"SignatureValid": True}
+HUB_ENV = "prod"
+_KMS = FakeKms()
+def approval_kwargs():
+    """build_gateway kwargs that turn on signed, one-use write approvals with the fake KMS key."""
+    import ph_core as core
+    return {"verifier": core.KmsVerifier(_KMS, "alias/test"), "nonce_store": core.NonceStore()}
+def approve(tool, args, owner, env=HUB_ENV):
+    """Operator-side approval for exactly this tool, args, actor and environment."""
+    import ph_core as core
+    return core.mint_approval(core.KmsSigner(_KMS, "alias/test"), tool, args, "approver", owner, env)
