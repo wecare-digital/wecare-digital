@@ -92,18 +92,22 @@ const DesignPreviewPage: React.FC = () => {
 
   // Static export: read the query string on the client after mount.
   useEffect( () => {
-    const q = new URLSearchParams( window.location.search );
-    const page = q.get( 'page' );
-    if ( page && PREVIEW_PAGES.some( p => p.id === page ) ) setPageId( page );
-    const w = q.get( 'w' );
-    if ( w && PREVIEW_WIDTHS.some( x => x.id === w ) ) setWidthId( w );
-    const m = q.get( 'mode' );
-    if ( m === 'before' || m === 'after' || m === 'side' ) setMode( m );
-    const proposal = q.get( 'proposal' );
-    if ( proposal && PREVIEW_PROPOSALS.some( p => p.id === proposal ) ) setProposalId( proposal );
-    setSection( q.get( 'section' ) || '' );
-    setFit( q.get( 'fit' ) !== '0' );
-    setReady( true );
+    // Deferred to a frame so state is not set synchronously in the effect body.
+    const raf = window.requestAnimationFrame( () => {
+      const q = new URLSearchParams( window.location.search );
+      const page = q.get( 'page' );
+      if ( page && PREVIEW_PAGES.some( p => p.id === page ) ) setPageId( page );
+      const w = q.get( 'w' );
+      if ( w && PREVIEW_WIDTHS.some( x => x.id === w ) ) setWidthId( w );
+      const m = q.get( 'mode' );
+      if ( m === 'before' || m === 'after' || m === 'side' ) setMode( m );
+      const proposal = q.get( 'proposal' );
+      if ( proposal && PREVIEW_PROPOSALS.some( p => p.id === proposal ) ) setProposalId( proposal );
+      setSection( q.get( 'section' ) || '' );
+      setFit( q.get( 'fit' ) !== '0' );
+      setReady( true );
+    } );
+    return () => window.cancelAnimationFrame( raf );
   }, [] );
 
   useEffect( () => {
