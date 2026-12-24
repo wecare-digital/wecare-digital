@@ -13,6 +13,13 @@
     { px: 1280, label: 'Desktop 1280' },
   ];
 
+  // Deploy version from this script's own ?v= query, so frame pages are not served stale.
+  var scriptSrc = document.currentScript && document.currentScript.src;
+  var version = scriptSrc ? new URL( scriptSrc ).searchParams.get( 'v' ) : null;
+  var versioned = function ( file ) {
+    return version ? file + '?v=' + encodeURIComponent( version ) : file;
+  };
+
   var select = document.getElementById( 'page-picker' );
   var widthsBox = document.getElementById( 'width-switcher' );
   var frame = document.getElementById( 'preview' );
@@ -54,7 +61,7 @@
   var buttons = [];
   var render = function () {
     frame.style.width = currentWidth + 'px';
-    if ( frame.getAttribute( 'src' ) !== currentFile ) frame.setAttribute( 'src', currentFile );
+    if ( frame.getAttribute( 'src' ) !== versioned( currentFile ) ) frame.setAttribute( 'src', versioned( currentFile ) );
     select.value = currentFile;
     var entry = PAGES.filter( function ( p ) { return p.file === currentFile; } )[ 0 ];
     var canCompare = !!entry.base;
@@ -66,7 +73,7 @@
     stage.classList.toggle( 'is-compare', on );
     if ( on ) {
       frameBase.style.width = currentWidth + 'px';
-      if ( frameBase.getAttribute( 'src' ) !== entry.base ) frameBase.setAttribute( 'src', entry.base );
+      if ( frameBase.getAttribute( 'src' ) !== versioned( entry.base ) ) frameBase.setAttribute( 'src', versioned( entry.base ) );
     }
     for ( var n = 0; n < buttons.length; n += 1 ) {
       buttons[ n ].button.setAttribute( 'aria-pressed', String( buttons[ n ].px === currentWidth ) );
