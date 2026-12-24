@@ -76,6 +76,8 @@ const ALLOWED_NONINDEXABLE_PAGES = new Set([
   '/_app', '/_document', '/404', '/auth', '/vault',
   '/checkout', '/checkout/status', '/checkout/success', '/orders/request',
   '/blog/topic/[topic]',
+  // Hidden noindex internal design preview (docs/design/design-preview.md); never in sitemap or nav.
+  '/design-preview',
   '/elsewhere/visa/[country]', '/post/[slug]', '/shop/[slug]',
   // The /ws workspace is an authenticated, non-indexable staff surface (its own
   // login skin + scoped shell), not a public marketing page. Registered here so
