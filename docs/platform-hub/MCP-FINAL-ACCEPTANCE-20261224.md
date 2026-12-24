@@ -140,3 +140,13 @@ Not completed: the authorized token exchange, `initialize` and `tools/list` with
 
 ### 9.7 To mount the remaining tools (owner approval needed)
 Setting `PLATFORM_HUB_GOOGLE_SERVICES=enabled` on `wecare-google-mcp` mounts the Google read tools only if the role can read the secrets they use, and Meta, Bing, Razorpay, OpenAI Ads, Sinch, Plivo, Amadeus and the conversions tools have no mount flag in the MCP at all. Mounting them means code plus IAM plus environment changes in a production Lambda that holds the owner OAuth token. I did not do that and recommend deciding it explicitly: serve them from `wecare-ai-workspace` (which already has a role, MFA and approvals) or from the MCP, not both.
+
+## 10. Fix pass, 24 Dec 2026 (09:45 UTC), owner said "fix all"
+| Change | Receipt | Rollback |
+|---|---|---|
+| `/ws/ai?view=connections` ("MCP connections"): Reconnect Google (PKCE public client), Verify Google MCP tools, Verify workspace tools | PR #4112 (`f60e2412e`), Gen 3 deployment `18ubn1aaql` SUCCEEDED; new strings found in a served chunk | `aws amplifygen3 deployment promote --app wecare-digital --env production --id 5vv631gg9u` |
+| IAM inline policy `ai-workspace-aws-read-tools` on `wecare-ai-workspace-role` (read-only template, account id filled in) | Before: only `ai-workspace-runtime`. After: both | `aws iam delete-role-policy --role-name wecare-ai-workspace-role --policy-name ai-workspace-aws-read-tools` |
+| `wecare-google-mcp` env: added exact redirect `https://wecare.digital/ws/ai/` to `ALLOWED_CLIENT_REDIRECTS` (all other variables unchanged). New version 10 (same code hash `RYghnC/…`), alias `live` moved 9 to 10 | `google_mcp_acceptance.py` 17/17; register with the new redirect 201, authorize 302 to Google, a different `/ws/evil/` redirect 400 | `aws lambda update-alias --function-name wecare-google-mcp --name live --function-version 9` |
+
+AWS tools through the real Lambda role (v9, temporary `ai.workflows`, removed afterwards): 11 completed (lambda_list 2cf6c45d…, apigw_describe 40a7175f…, cw_alarms b57330e7…, cw_metric_stats d8cc7f06…, ddb_list_tables e36dc3c6…, s3_list_buckets 9d6db4f3…, glue_databases 28c485a9…, glue_tables cd5403ec…, events_buses 2053d5bf…, events_rules b794559a…, scheduler_schedules c216b6ad…). 5 refused `mfa_required` by design (lambda_get_config, logs_insights, ddb_describe_table, s3_list_objects, athena_describe): they need a signed-in Admin with MFA, so run them from the Explorer.
+Still needs the owner: click Connect/Reconnect Google on the new tab and approve consent; then Verify Google MCP tools.
