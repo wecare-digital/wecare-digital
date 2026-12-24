@@ -91,25 +91,10 @@ export interface VendorVersion {
  * premise, and the audit that established that is
  * `docs/execution/meta-graph-version-audit-20261001.md`.
  *
- * A former handler pinned away from v26.0 on the grounds that it "blocked a batch of
- * commerce endpoints" and that a product lookup reads `/{catalog_id}/products`.
- * Checked against Meta's v26.0 changelog, that does not hold:
- * v26.0 deprecates the **Commerce Order Management API** — 47 endpoints shaped
- * `/{commerce-order-id}/…`, `/{page-id}/commerce_orders`, `/{commerce-merchant-settings-id}/…`
- * — because checkout on Facebook and Instagram Shops was sunset. `/{catalog_id}/products` is
- * the Product Catalog API and is not among them. The audit enumerated ~50 endpoints across
- * 18 functions and 3 scripts and found **zero** affected, plus none of the five legacy
- * protocol features v26.0 removes.
- *
- * `upgradeBlockedReason` and `lagExpiresOn` are gone with the lag. Carrying an expired
- * justification is the failure mode `lagExpiresOn` exists to catch, and the honest remaining
- * gap is not a lag: it is that **no live Graph call has been made on v26.0 from this repo**,
- * because that needs a real token and reading a credential is prohibited here. That gap is
- * recorded as a deploy gate in the audit, not as a reason to stay on v25.0 — a doc audit is
- * grounds to move the repo constant, and the live Lambda environments pin v25.0 explicitly,
- * so production does not move until a separately authorized deploy.
- *
- * v25.0 is supported until 2028-07-29, so nothing here is an outage deadline.
+ * The v25.0 → v26.0 audit cleared every endpoint this repo calls (zero affected). `config/lambda-env-manifest.json`
+ * pins v27.0. Live Lambda `META_API_VERSION` / `META_GRAPH_BASE` values have NOT been read from AWS here, so
+ * check them read-only: any function still on v25.0 or older loses the version on 2027-02-23. No live Graph
+ * call has been made on v27.0 from this repo (that needs a real token); that is a deploy gate, not a lag.
  */
 export const META_GRAPH: VendorVersion = {
   name: 'Meta Graph API / WhatsApp Cloud API',
@@ -241,36 +226,41 @@ export const NODE_RUNTIME: VendorVersion = {
  */
 export const FRONTEND_FRAMEWORK: VendorVersion = {
   name: 'Next.js (storefront and admin shell)',
-  configured: '16.4.6',
-  verifiedLatest: '16.4.6',
-  verifiedOn: '2026-11-27',
-  evidence: 'LIVE',
+  // package.json declares ^16.5.3; package-lock.json resolves node_modules/next to 16.5.3.
+  // `verifiedLatest` and `verifiedOn` come from those local files, not from a registry query.
+  // Run `npm view next version` (or `check-versions.ts --npm`) before relying on it as vendor-latest.
+  configured: '16.5.3',
+  verifiedLatest: '16.5.3',
+  verifiedOn: '2026-12-24',
+  evidence: 'REPO',
   drift: 'must-be-latest',
   rederive: 'npm view next version',
 } as const;
 
 /**
- * TypeScript 7 (native compiler) for `tsc`, with the 6.0 API alongside it.
+ * TypeScript as package.json installs it today: `typescript` aliases `@typescript/typescript6@6.0.2`
+ * (the 6.0 programmatic API that typescript-eslint and Next.js still need).
  *
- * TypeScript 7.0 ships no programmatic API (7.1 is expected to), so typescript-eslint and Next.js
- * still need `typescript` to resolve to the 6.0 API. package.json therefore aliases
- * `typescript` to `@typescript/typescript6` and installs the real 7.0.2 as `@typescript/native`;
- * `npx tsc` runs 7.0.2. Once typescript-eslint supports TS >= 7.1, drop the alias.
+ * `@typescript/native` (TypeScript 7.x, which `npx tsc` runs) is installed alongside it, but
+ * the registry entry tracks the `typescript` alias. TypeScript 7 as the resolved `typescript`
+ * is not adopted yet and is evaluated separately, so the entry lags the vendor's latest on purpose
+ * (`lag-allowed-with-reason`; re-derive with `npm view typescript version`).
  *
- * The compat package has its own version line: 6.0.2 is its latest release, and it installs the
- * real TypeScript 6.0.3 as `@typescript/old`. `@typescript/typescript6@6.0.3` does not exist, so
- * pinning it fails every fresh resolution with ETARGET (`npm ci` only compares alias versions).
+ * `@typescript/typescript6@6.0.3` does not exist (6.0.2 is the compat package's own latest
+ * release; it installs the real TypeScript 6.0.3 as `@typescript/old`), so pinning it fails
+ * fresh resolution with ETARGET.
  */
 export const TYPESCRIPT: VendorVersion = {
   name: 'TypeScript',
-  configured: '7.0.2',
-  verifiedLatest: '7.0.2',
-  verifiedOn: '2026-11-27',
+  configured: '6.0.2',
+  // `npm view typescript version` on 2026-12-24 returned 7.1.2.
+  verifiedLatest: '7.1.2',
+  verifiedOn: '2026-12-24',
   evidence: 'LIVE',
-  drift: 'must-be-latest',
+  drift: 'lag-allowed-with-reason',
+  upgradeBlockedReason: 'TypeScript 7 not adopted yet; evaluate separately',
   rederive: 'npm view typescript version',
 } as const;
-
 /** Browser automation, required by the brief for cross-browser tests. Not yet installed. */
 export const PLAYWRIGHT: VendorVersion = {
   name: '@playwright/test',

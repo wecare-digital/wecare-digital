@@ -75,11 +75,12 @@ _BASE_RE = re.compile(r"^https://graph\.facebook\.com/(v\d{1,3}\.\d)$")
 #: need this move before then.
 #:
 #: Earlier move: v25.0 -> v26.0 on 2026-10-01 after `docs/execution/meta-graph-version-audit-20261001.md`
-#: cleared every endpoint this repo calls against the v26.0 changelog. v26.0 is the latest
-#: Graph version; v25.0 remains supported until 2028-07-29, so this is a correctness move
-#: rather than an outage deadline. Live round trip on v26.0 is still UNVERIFIED -- see that
-#: document -- and the live Lambda environments pin v25.0 explicitly, so merging this does
-#: not move production.
+#: cleared every endpoint this repo calls against the v26.0 changelog. That audit recorded no live
+#: Graph round trip on v26.0.
+#:
+#: `config/lambda-env-manifest.json` pins v27.0 for META_API_VERSION / META_GRAPH_BASE. The values
+#: on the deployed Lambdas are not known from this file and must be checked (read-only) against
+#: that manifest; any function still on v25.0 or older loses the version on 2027-02-23.
 _DEFAULT = "v27.0"
 
 
