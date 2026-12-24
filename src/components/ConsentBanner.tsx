@@ -67,8 +67,8 @@ const ConsentBanner: React.FC = () => {
     <section className="cb" role="region" aria-labelledby="cb-title" aria-describedby="cb-desc" data-consent-banner>
       <h2 id="cb-title" className="cb-title" tabIndex={ -1 } ref={ headingRef }>Cookies</h2>
       <p id="cb-desc" className="cb-text">
-        We use cookies to measure ads. They load only if you accept. Change this anytime in Cookie settings.{ ' ' }
-        <Link href="/privacy/">Privacy</Link>
+        We use cookies to measure ads. Nothing loads unless you accept.{ ' ' }
+        <Link href="/privacy/">Privacy policy</Link>
       </p>
       <div className="cb-actions">
         <Button variant="primary" size="sm" glyph={ false } onClick={ () => choose( 'denied' ) }>Reject</Button>
