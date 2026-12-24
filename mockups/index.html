@@ -16,10 +16,19 @@
       <select id="page-picker"></select>
     </div>
     <div class="viewer-widths" id="width-switcher" role="group" aria-label="Preview width"></div>
+    <button type="button" class="btn btn-secondary btn-sm viewer-compare" id="compare-toggle" aria-pressed="false">Compare with current</button>
+    <button type="button" class="btn btn-secondary btn-sm" id="consent-reopen">Show cookie banner again</button>
     <span class="viewer-note">Design mockup only. Not the live site.</span>
   </div>
   <div class="viewer-stage">
-    <iframe class="viewer-frame" id="preview" title="Page preview"></iframe>
+    <div class="viewer-pane" id="pane-base" hidden>
+      <span class="viewer-pane-label">Current</span>
+      <iframe class="viewer-frame" id="preview-base" title="Current page preview"></iframe>
+    </div>
+    <div class="viewer-pane">
+      <span class="viewer-pane-label" id="pane-label" hidden>Proposal</span>
+      <iframe class="viewer-frame" id="preview" title="Page preview"></iframe>
+    </div>
   </div>
 </div>
 <script src="assets/viewer.js"></script>

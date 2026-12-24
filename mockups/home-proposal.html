@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Home proposal | WECARE.DIGITAL mockup</title>
+  <link rel="stylesheet" href="assets/mockup.css">
+</head>
+<body class="proposal">
+<!-- PROPOSAL for src/pages/index.tsx. Numbered tags (C = content, U = UI/UX, M = mobile code panel) match mockups/proposals/home.md. Static copy; no analytics, pixels or external requests. -->
+<div class="pp-legend" role="note"><b class="pp-tag" title="">U5</b><b class="pp-tag" title="">U6</b><b class="pp-tag" title="">U8</b><b class="pp-tag" title="">U9</b> <span>Proposal preview. Tags map to mockups/proposals/home.md. U5 spacing, U6 tap targets and U8 reveal motion apply across the page. U9 is the cookie banner with the shared button design.</span></div>
+<main class="home-shell">
+  <header class="m-header">
+    <a class="brand-lockup" href="#" aria-label="WECARE.DIGITAL home">
+      <span class="brand-mark" aria-hidden="true">W</span>
+      <span class="brand-copy"><span>WECARE.</span><span>DIGITAL</span></span>
+    </a>
+  </header>
+  <div class="home-layout">
+    <div class="home-hero">
+      <h1 class="home-head">
+        <span class="home-head-line">Everyday&nbsp;AI, built&nbsp;for</span>
+        <span class="rp-mark" id="rp-mark">
+          <i class="rp-mark-dot" id="rp-dot" aria-hidden="true"></i>
+          <span class="rp-cycle">
+            <span class="rp-sr-only">consumers, enterprises, climate tech, frontier tech</span>
+            <span class="rp-cyc-word on" aria-hidden="true">consumers</span>
+            <span class="rp-cyc-word" aria-hidden="true">enterprises</span>
+            <span class="rp-cyc-word" aria-hidden="true">climate tech</span>
+            <span class="rp-cyc-word" aria-hidden="true">frontier tech</span>
+          </span>
+          <button type="button" class="rp-toggle" id="rp-toggle" aria-label="Pause headline animation" aria-pressed="false"></button>
+        </span>
+      </h1>
+      <p class="home-sub"><b class="pp-tag" title="">C1</b>Know the price. Say what you need. We handle the rest.</p>
+      <div class="pp-hero-actions"><b class="pp-tag" title="">U1</b>
+        <a class="btn btn-primary btn-md cb-cta pp-primary" href="#start" data-wc-action="primary" data-public-ui="" data-wc-action-size="md"><span>Tell us what you need</span><span data-wc-action-glyph="" aria-hidden="true"><svg data-wc-direction-arrow="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a>
+        <a class="btn btn-ghost btn-md pp-link" href="#how" data-wc-action="quiet" data-public-ui="" data-wc-action-size="md" data-wc-action-glyph-less="">See how it works</a>
+      </div>
+      <ul class="pp-proof" aria-label="What you can count on"><b class="pp-tag" title="">U3</b>
+        <li>Price shown before you commit</li>
+        <li>In your language</li>
+        <li>Updates where you already are</li>
+      </ul>
+    </div>
+
+    <section class="home-flow pp-reveal" id="how" aria-labelledby="home-flow-title">
+      <header class="pp-caption"><b class="pp-tag" title="">C2</b><b class="pp-tag" title="">U4</b>
+        <p class="pp-eyebrow">How it works</p>
+        <h2 class="pp-caption-title">See one request, start to finish.</h2>
+        <p class="pp-caption-text">Every step below runs in milliseconds after you send a message.</p>
+      </header>
+      <div class="home-flow-panel"><b class="pp-tag" title="Taller code panel on phones">M1</b><b class="pp-tag" title="Code panel wording">C5</b>
+        <!-- Static snapshot of WorkflowTerminal (the live one streams 21 steps). -->
+        <div class="wt-window" aria-hidden="true">
+          <div class="wt-bar">
+            <span class="wt-light wt-light-1"></span><span class="wt-light wt-light-2"></span><span class="wt-light wt-light-3"></span>
+            <span class="wt-bar-title">platform</span>
+            <span class="wt-bar-state"><i class="wt-state-dot"></i></span>
+          </div>
+          <div class="wt-space">
+            <div class="wt-request"><span class="wt-caret">›</span><span>One message in. One confirmed order out.</span></div>
+          <div class="wt-step"><i class="wt-dot"></i><div class="wt-code">
+            <div class="wt-line wt-call"><span class="wt-call-main"><span class="wt-prompt">$</span><span class="wt-call-text">inbound.receive(message)</span></span><span class="wt-time">4ms</span></div>
+            <div class="wt-line wt-return"><span class="wt-glyph">-&gt;</span><span class="wt-line-text">text="where's my order?"  media=0</span></div>
+            <div class="wt-line wt-note"><span class="wt-glyph">#</span><span class="wt-line-text">chat is the surface · website is checkout</span></div>
+          </div></div>
+          <div class="wt-step"><i class="wt-dot"></i><div class="wt-code">
+            <div class="wt-line wt-call"><span class="wt-call-main"><span class="wt-prompt">$</span><span class="wt-call-text">gateway.accept  POST /v1/orders</span></span><span class="wt-time">12ms</span></div>
+            <div class="wt-line wt-return"><span class="wt-glyph">-&gt;</span><span class="wt-line-text">200  request accepted</span></div>
+            <div class="wt-line wt-note"><span class="wt-glyph">#</span><span class="wt-line-text">routed=commerce · secure edge</span></div>
+          </div></div>
+          <div class="wt-step"><i class="wt-dot"></i><div class="wt-code">
+            <div class="wt-line wt-call"><span class="wt-call-main"><span class="wt-prompt">$</span><span class="wt-call-text">auth.verify(token)</span></span><span class="wt-time">43ms</span></div>
+            <div class="wt-line wt-return"><span class="wt-glyph">-&gt;</span><span class="wt-line-text">access verified · scoped identity</span></div>
+            <div class="wt-line wt-note"><span class="wt-glyph">#</span><span class="wt-line-text">scoped token · can't reach past grant</span></div>
+          </div></div>
+          <div class="wt-step"><i class="wt-dot"></i><div class="wt-code">
+            <div class="wt-line wt-call"><span class="wt-call-main"><span class="wt-prompt">$</span><span class="wt-call-text">contacts.get(customer)</span></span><span class="wt-time">61ms</span></div>
+            <div class="wt-line wt-return"><span class="wt-glyph">-&gt;</span><span class="wt-line-text">context loaded · consent checked</span></div>
+            <div class="wt-line wt-ai"><span class="wt-ai-tag">ai &gt;</span><span class="wt-ai-text">intent recognised</span></div>
+          </div></div>
+          <div class="wt-step"><i class="wt-dot"></i><div class="wt-code">
+            <div class="wt-line wt-call"><span class="wt-call-main"><span class="wt-prompt">$</span><span class="wt-call-text">crm.log(interaction)</span></span><span class="wt-time">74ms</span></div>
+            <div class="wt-line wt-return"><span class="wt-glyph">-&gt;</span><span class="wt-line-text">customer record linked · order #WD-4821</span></div>
+            <div class="wt-line wt-note"><span class="wt-glyph">#</span><span class="wt-line-text">one customer record · every touch on it</span></div>
+          </div></div>
+          <div class="wt-step"><i class="wt-dot"></i><div class="wt-code">
+            <div class="wt-line wt-call"><span class="wt-call-main"><span class="wt-prompt">$</span><span class="wt-call-text">catalog.resolve(product)</span></span><span class="wt-time">83ms</span></div>
+            <div class="wt-line wt-return"><span class="wt-glyph">-&gt;</span><span class="wt-line-text">item resolved · available</span></div>
+            <div class="wt-line wt-note"><span class="wt-glyph">#</span><span class="wt-line-text">price shown before checkout · catalogue synced</span></div>
+          </div></div>
+          <div class="wt-step"><i class="wt-dot"></i><div class="wt-code">
+            <div class="wt-line wt-call"><span class="wt-call-main"><span class="wt-prompt">$</span><span class="wt-call-text">media.render(product)</span></span><span class="wt-time">101ms</span></div>
+            <div class="wt-line wt-return"><span class="wt-glyph">-&gt;</span><span class="wt-line-text">asset=img_4471  variant=card  cached</span></div>
+            <div class="wt-line wt-ai"><span class="wt-ai-tag">ai &gt;</span><span class="wt-ai-text">image selected to match the request</span></div>
+          </div></div>
+          <div class="wt-step is-last"><i class="wt-dot"></i><div class="wt-code">
+            <div class="wt-line wt-call"><span class="wt-call-main"><span class="wt-prompt">$</span><span class="wt-call-text">order.commit(#WD-4821) · checkout</span></span><span class="wt-time">137ms</span></div>
+            <div class="wt-line wt-return"><span class="wt-glyph">-&gt;</span><span class="wt-line-text">items=1 · state=confirmed</span></div>
+            <div class="wt-line wt-ai"><span class="wt-ai-tag">ai &gt;</span><span class="wt-ai-text">request validated against order</span></div>
+          </div></div>
+          </div>
+          <div class="wt-foot">
+            <span class="wt-foot-left"><i class="wt-foot-tick">✓</i> snapshot</span>
+            <span class="wt-foot-progress"><span class="wt-foot-fill" style="width:38%"></span></span>
+            <span class="wt-foot-right">8 / 21</span>
+          </div>
+        </div>
+      </div>
+      <div class="home-flow-copy">
+        <h2 class="home-flow-title" id="home-flow-title"><b class="pp-tag" title="">C3</b>The part you don’t have to think about.</h2>
+        <p class="home-flow-lead">You ask once. We keep track of the rest.</p>
+        <ul class="home-flow-list">
+          <li><strong>Pick up where you left off.</strong><span>What you shared stays with us. No starting over.</span></li>
+          <li><strong>Updates find you.</strong><span>Updates reach you where you already are.</span></li>
+          <li><strong>Follow-ups happen automatically.</strong><span>If something stalls, we chase it. You don’t.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="cb pp-reveal" id="start" aria-labelledby="home-close-title">
+      <div class="cb-panel">
+        <p class="cb-eyebrow">Everyday Bharat</p>
+        <h2 class="cb-title" id="home-close-title">Start with what you need today.</h2>
+        <p class="cb-lead"><b class="pp-tag" title="">C4</b>Say it in your language, your way. It starts moving the moment you send it.</p>
+        <span class="cb-rule" aria-hidden="true"></span>
+        <ul class="cb-points">
+          <li><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2.5h16v19l-4-2-4 2-4-2-4 2zM9 6h7M9 9h7M9 6h2a3 3 0 0 1 0 6H9l5 5"/></svg><span><strong>Know the price</strong> before you commit.</span></li>
+          <li><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14a4 4 0 0 1-4 4H9l-6 4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z M8 10l3 3 5-5"/></svg><span><strong>Tell us once.</strong> We remember the context.</span></li>
+          <li><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.8 2.8 5.5-6"/></svg><span><strong>See where</strong> everything stands.</span></li>
+        </ul>
+        <a class="btn btn-primary btn-md cb-cta" href="#" data-wc-action="primary" data-public-ui="" data-wc-action-size="md"><span>Tell us what you need</span><span data-wc-action-glyph="" aria-hidden="true"><svg data-wc-direction-arrow="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a>
+      </div>
+    </section>
+  </div>
+
+  <a class="pp-chat" href="#start" aria-label="Chat with us"><b class="pp-tag" title="">U7</b>Chat with us</a>
+  <footer class="ft-footer">
+    <div class="ft-in">
+      <div class="ft-brand">
+        <a class="ft-home brand-lockup compact" href="#" aria-label="WECARE.DIGITAL home">
+          <span class="brand-mark" aria-hidden="true">W</span>
+          <span class="brand-copy"><span>WECARE.</span><span>DIGITAL</span></span>
+        </a>
+        <p class="ft-tagline">Trusted everyday services for Bharat</p>
+        <span class="ft-dash" aria-hidden="true"></span>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<section class="cb-banner" id="consent" role="region" aria-labelledby="cb-title" aria-describedby="cb-desc">
+  <b class="pp-tag" title="U9 Cookie banner: shared buttons" aria-hidden="true">U9 Cookie banner: shared buttons</b>
+  <h2 id="cb-title" class="cb-banner-title">Cookies</h2>
+  <p id="cb-desc" class="cb-banner-text">We use cookies to measure ads. Nothing loads unless you accept. <a href="#">Privacy policy</a></p>
+  <div class="cb-actions">
+    <button type="button" class="cb-btn" data-consent>Reject</button>
+    <button type="button" class="cb-btn" data-consent>Accept</button>
+  </div>
+</section>
+
+<script src="assets/page.js"></script>
+</body>
+</html>
