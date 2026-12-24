@@ -24,5 +24,6 @@ Everything lives in `src/design-preview/registry.ts`.
 
 - Consent state is per browser. Clear site data to see the cookie banner in a frame.
 - Proposal CSS uses `html body` and `!important` to beat scoped styled-jsx rules without editing components.
-- The first proposal, `mobile-type-scale`, reproduces PR #4102 for the home page and the shared footer and cookie banner.
+- The first proposal, `mobile-type-scale`, reproduces PR #4102 for the home page and the shared footer and cookie banner. The Home closing card rules apply under 900px, as in the PR. Out of scope: `--public-enlarged-section-size` (30px to 32px), the `--h1` to `--h4` mapping at 480px, button font size at 768px, the closing band eyebrow floor, and the `LegalDocument`, `ContactLocation` and `Header` changes. Contact, Privacy and Terms therefore differ from the PR branch in headings. Check those on the PR branch.
+- Rendering still needs a real browser check: iframe load and the section jump after hydration.
 - Framing works because deployed headers send `X-Frame-Options: SAMEORIGIN`. `next.config.js` uses the same value for `next dev`.

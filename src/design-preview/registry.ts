@@ -101,16 +101,18 @@ export const PREVIEW_PAGES: PreviewPage[] = [
 /**
  * PR #4102 phone type scale, reproduced from `git diff origin/wecare.digital...ui/mobile-type-scale`.
  * Covers the visible phone changes: section titles 32px, closing card 20/20/18px, workflow terminal
- * 16px, footer Cookie settings 16px, cookie banner 18px, and the 16px meta/nav token floor.
+ * 16px (closing card applies under 900px, the rest under 768px), footer Cookie settings 16px, cookie banner 18px, and the 16px meta/nav token floor.
  * `html body` plus !important beats the components' scoped styled-jsx rules without editing them.
  */
 const MOBILE_TYPE_SCALE_HOME = `
-@media (max-width:767px){
-  html body .home-flow-title,
-  html body .cb.home-close .home-close-title{font-size:clamp(32px,8.2vw,36px) !important}
+@media (max-width:899px){
   html body .cb.home-close .home-close-lead{font-size:20px !important}
   html body .cb.home-close .home-close-points strong{font-size:20px !important}
   html body .cb.home-close .home-close-panel .home-close-points > li{font-size:18px !important}
+}
+@media (max-width:767px){
+  html body .home-flow-title,
+  html body .cb.home-close .home-close-title{font-size:clamp(32px,8.2vw,36px) !important}
   html body .wt-bar-title,html body .wt-bar-state,html body .wt-play,
   html body .wt-line-text,html body .wt-ai-tag,html body .wt-ai-text,
   html body .wt-rollup-item,html body .wt-lane-name,html body .wt-lane-detail{font-size:16px !important}
@@ -127,9 +129,9 @@ const MOBILE_TYPE_SCALE_SHARED = `
 export const PREVIEW_PROPOSALS: PreviewProposal[] = [
   {
     id: 'mobile-type-scale',
-    title: 'Phone type scale (PR #4102)',
+    title: 'Phone type scale (PR #4102, Home, footer and cookie banner only)',
     prUrl: 'https://github.com/wecare-digital/wecare-digital/pull/4102',
-    note: 'Phone only (under 768px). Pick Phone 390 to see the change.',
+    note: 'Home closing card applies under 900px, other Home rules and the shared footer and cookie banner rules under 768px. Contact, Privacy and Terms only get the shared rules. Not reproduced: section title token, h1 to h4 mapping, button size, closing eyebrow floor, LegalDocument, ContactLocation, Header.',
     css: {
       '*': MOBILE_TYPE_SCALE_SHARED,
       '/': MOBILE_TYPE_SCALE_HOME,
