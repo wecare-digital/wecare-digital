@@ -8,6 +8,12 @@ Open `index.html` for the page picker and the width switcher (Phone 390, Tablet 
 Desktop 1280). Each page renders inside an iframe of that width, so the real media
 queries (phone type sizes, 64px mobile and 96px desktop section spacing) apply.
 
+## Workflow for agents
+
+Read [`.kiro/steering/mockup-first.md`](../.kiro/steering/mockup-first.md) before any design or UI change. In short: build in this mockup first, merge mockup-only PRs once CI passes, and change the real site only after the owner approves.
+
+`robots.txt` only takes effect at a domain root. Pages serves this site under the `/wecare-digital/` subpath, so the `noindex` meta tag on each page is the main guard.
+
 ## Files
 
 - `index.html`: viewer with the page picker and width switcher.

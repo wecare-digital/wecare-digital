@@ -1,0 +1,32 @@
+---
+inclusion: always
+---
+# Mockup-first design workflow (owner decision)
+
+Applies to every agent in every session. Follow it unless the owner says otherwise in the current conversation.
+
+## Build in the mockup first
+- Every design or UI change, on any page, is built first in the GitHub Pages mockup, published at https://wecare-digital.github.io/wecare-digital/.
+- The mockup lives in the top-level `mockups/` folder: one HTML file per page, with the page list in `PAGES` in `mockups/assets/viewer.js`.
+- Shared styles are in `mockups/assets/mockup.css`, copied from `src/styles/tokens.css` and the shared Button.
+- Asset URLs use `?v=__MOCKUP_VERSION__`. `.github/workflows/mockups-pages.yml` stamps it at deploy. If the user sees stale styles, check cache-busting first.
+- Show real HTML previews, not text sketches.
+
+## Merging and deploying
+- A mockup-only PR (only `mockups/` changes) is merged and deployed directly once required CI passes. Do not ask first. Then verify in a browser and share the preview link.
+- The real site (`src/`, wecare.digital, deployed by AWS Amplify) changes only after the owner approves in the mockup and names which changes to apply.
+- Never add preview or mockup routes to the Next.js site. A `/design-preview` page was added and reverted in #4103 and #4107.
+
+## Keep mockups hidden
+- `noindex` meta on every page, never linked from the site, no trackers, no external requests.
+
+## Owner's design rules
+- Shared foundation Button only: lime fill, no border, 13px radius, 54px default height, weight 600, 17px (18px on phones).
+- No end icon or arrow on buttons (`glyph={false}`).
+- Cookie banner: Reject and Accept look identical. Short copy with no third-party company names (no Meta, OpenAI, Google). No "Cookie settings" link in the footer.
+- Phone text is at least 16px.
+- Copy is short and crisp.
+
+## State of work
+- The Home proposal (`mockups/home-proposal.html`, `mockups/proposals/home.md`) was NOT liked by the owner. Do not apply it to the real site.
+- The owner will choose the next page.
