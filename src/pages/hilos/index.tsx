@@ -778,7 +778,7 @@ response = requests.post(
              rgba(255,255,255,.7) composited to ~#b8ddd8 on the header and only reached 2.83:1,
              under the 3:1 any-text floor. Raised to alpha .92 so it composites high on the
              darker #0a7265 teal and clears the floor while staying a secondary white. */
-          .contact-status{color:var(--text-muted);font-size:13px}
+          .contact-status{color:var(--text-muted);font-size:max(13px,var(--public-phone-text-floor))}
           /* A real verified tick, not a blank disc. The empty circle read as a loading
              state; a small check on WhatsApp's brand green is the business-verified badge
              a customer would actually see beside a company name. */
@@ -826,7 +826,7 @@ response = requests.post(
              right, the way WhatsApp lays out message meta. Received bubbles keep a bare
              timestamp (no ticks), so .msg-time still works standalone there. */
           .msg-meta{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:3px}
-          .msg-time{font-size:12px;color:#54656f;display:block;text-align:end;margin-top:3px}
+          .msg-time{font-size:max(12px,var(--public-phone-text-floor));color:#54656f;display:block;text-align:end;margin-top:3px}
           .msg-meta .msg-time{margin-top:0}
           /* The read-receipt double tick in WhatsApp's "read" blue (#53bdeb). This is the
              strongest single cue that a thread is a real WhatsApp conversation - a
@@ -852,7 +852,7 @@ response = requests.post(
           .dot-red{background:#52635a}
           .dot-yellow{background:#febc2e}
           .dot-green{background:#28c840}
-          .file-name{margin-left:auto;font-size:15px;color:var(--text)}
+          .file-name{margin-left:auto;font-size:max(15px,var(--public-phone-text-floor));color:var(--text)}
           /* pre-wrap rather than pre: at narrower viewports the panel shrinks and
              the longest lines were cut off mid-token behind overflow:auto, with no
              visible scrollbar to reveal them. NOTE: no backticks in comments here -
@@ -865,7 +865,7 @@ response = requests.post(
              "pre" too, and its 768px block widens every pre by 24px. This panel clips
              with overflow:hidden so it was never visibly broken, but it was being
              overdrawn. */
-          .code-body{margin:0;width:auto;padding:15px 16px;border:1.5px solid var(--border);border-radius:14px;background:var(--bg-hover);font-family:'SF Mono',Monaco,Consolas,monospace;font-size:14px;line-height:1.6;color:var(--text);white-space:pre-wrap;overflow-wrap:break-word}
+          .code-body{margin:0;width:auto;padding:15px 16px;border:1.5px solid var(--border);border-radius:14px;background:var(--bg-hover);font-family:'SF Mono',Monaco,Consolas,monospace;font-size:max(14px,var(--public-phone-text-floor));line-height:1.6;color:var(--text);white-space:pre-wrap;overflow-wrap:break-word}
           
           /* Section Header */
           .section-header{text-align:center;margin:0 auto 32px;max-width:700px;padding:0 24px;display:flex;flex-direction:column;align-items:center}
@@ -1086,7 +1086,7 @@ response = requests.post(
              nothing to outrank it WITH.
              Declared in the base rule, not the breakpoint, so the global's 768px
              boundary cannot slip through the 767px override below. */
-          .code-block{margin:0;width:auto;padding:20px;border:1.5px solid var(--border);border-radius:14px;background:var(--bg-hover);font-family:'SF Mono',Monaco,Consolas,monospace;font-size:15px;line-height:1.65;color:var(--text);overflow-x:auto;white-space:pre}
+          .code-block{margin:0;width:auto;padding:20px;border:1.5px solid var(--border);border-radius:14px;background:var(--bg-hover);font-family:'SF Mono',Monaco,Consolas,monospace;font-size:max(15px,var(--public-phone-text-floor));line-height:1.65;color:var(--text);overflow-x:auto;white-space:pre}
           /* Same global, mobile half: it attaches a 24px rgba(30,30,30,.8) gradient as
              a scroll hint that fades in on hover. On a black pane that reads as a dark
              smudge appearing under the cursor, so it is switched off for both panels. */
@@ -1191,7 +1191,7 @@ response = requests.post(
             .phone-header{padding:14px 16px;gap:10px}
             .avatar{width:42px;height:42px;font-size:18px}
             .contact-name{font-size:18px}
-            .contact-status{font-size:15px}
+            .contact-status{font-size:max(15px,var(--public-phone-text-floor))}
             .verified-badge{width:24px;height:24px}
             .chat-area{min-height:200px;padding:14px 12px;gap:10px}
             .msg{font-size:17px;padding:12px 14px;max-width:85%}
@@ -1203,8 +1203,8 @@ response = requests.post(
             .code-header{padding:14px 16px}
             .dots{gap:6px}
             .dot-red,.dot-yellow,.dot-green{width:12px;height:12px}
-            .file-name{font-size:15px}
-            .code-body{font-size:15px;padding:16px;line-height:1.6;text-align:left}
+            .file-name{font-size:max(15px,var(--public-phone-text-floor))}
+            .code-body{font-size:max(15px,var(--public-phone-text-floor));padding:16px;line-height:1.6;text-align:left}
             
             .section-header{margin-bottom:28px;padding:0;text-align:center}
             .section-header h2,.api-info h2{font-size:var(--public-mobile-section-size)}
@@ -1242,7 +1242,7 @@ response = requests.post(
             .api-demo{border-radius:14px;max-width:100%;margin:0}
             .api-steps-list{max-width:100%}
             .code-tabs{padding:16px;gap:10px;justify-content:flex-start;flex-wrap:wrap}
-            .code-block{font-size:14px;padding:18px;min-height:auto;text-align:left;white-space:pre-wrap;word-break:break-word;overflow-x:visible;line-height:1.7}
+            .code-block{font-size:max(14px,var(--public-phone-text-floor));padding:18px;min-height:auto;text-align:left;white-space:pre-wrap;word-break:break-word;overflow-x:visible;line-height:1.7}
             .api-wa-row{justify-content:flex-start}
             .api-wa-link{max-width:100%}
             
@@ -1265,7 +1265,7 @@ response = requests.post(
             .msg{font-size:16px;padding:10px 12px}
             
             .code-box{border-radius:12px}
-            .code-body{font-size:14px;padding:14px}
+            .code-body{font-size:max(14px,var(--public-phone-text-floor));padding:14px}
             
             .touchpoint{padding:calc(var(--public-mobile-section-gap) / 2) 0}
             .usecase-pills{gap:10px}
@@ -1275,7 +1275,7 @@ response = requests.post(
             .api-info h2{text-align:start}
             .api-desc{text-align:start}
             .code-tabs{gap:8px;padding:14px}
-            .code-block{font-size:14px;padding:16px;min-height:auto;text-align:left;white-space:pre-wrap;word-break:break-word;overflow-x:visible;line-height:1.65}
+            .code-block{font-size:max(14px,var(--public-phone-text-floor));padding:16px;min-height:auto;text-align:left;white-space:pre-wrap;word-break:break-word;overflow-x:visible;line-height:1.65}
             
             
           }

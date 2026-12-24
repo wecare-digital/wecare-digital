@@ -104,11 +104,11 @@ const styles: Record<string, React.CSSProperties> = {
   card: { backgroundColor: '#fff', borderRadius: '16px', padding: '40px', maxWidth: '500px', width: '100%', textAlign: 'center', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' },
   icon: { marginBottom: '16px' },
   title: { fontSize: '24px', fontWeight: 600, color: '#1a1a1a', margin: '0 0 12px 0' },
-  message: { fontSize: '14px', color: '#666', margin: '0 0 8px 0', lineHeight: 1.5 },
-  errorCode: { fontSize: '12px', color: '#9ca3af', margin: '0 0 24px 0', fontFamily: 'monospace' },
+  message: { fontSize: 'max(14px,var(--public-phone-text-floor))', color: '#666', margin: '0 0 8px 0', lineHeight: 1.5 },
+  errorCode: { fontSize: 'max(12px,var(--public-phone-text-floor))', color: '#9ca3af', margin: '0 0 24px 0', fontFamily: 'monospace' },
   details: { textAlign: 'left', marginBottom: '24px', backgroundColor: '#f9f9f9', borderRadius: '8px', padding: '12px' },
   summary: { cursor: 'pointer', fontWeight: 500, color: '#333' },
-  errorText: { fontSize: '12px', color: '#c00', overflow: 'auto', maxHeight: '200px', marginTop: '12px', whiteSpace: 'pre-wrap', wordBreak: 'break-word' },
+  errorText: { fontSize: 'max(12px,var(--public-phone-text-floor))', color: '#c00', overflow: 'auto', maxHeight: '200px', marginTop: '12px', whiteSpace: 'pre-wrap', wordBreak: 'break-word' },
   buttons: { display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' },
 };
 

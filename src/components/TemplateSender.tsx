@@ -1076,7 +1076,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                     <div style={ { maxHeight: 220, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 } }>
                       { libraryLoading && <DataLoading label="Loading saved files…" /> }
                       { !libraryLoading && libraryItems.length === 0 && (
-                        <div style={ { fontSize: 13, color: 'var(--text-muted)', padding: 8 } }>No saved { headerType } files yet. Upload one above — it&apos;ll appear here for reuse.</div>
+                        <div style={ { fontSize: 'max(13px,var(--public-phone-text-floor))', color: 'var(--text-muted)', padding: 8 } }>No saved { headerType } files yet. Upload one above — it&apos;ll appear here for reuse.</div>
                       ) }
                       { libraryItems.map( ( item ) => (
                         <div key={ item.s3Key } style={ {
@@ -1085,10 +1085,10 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                           border: '1px solid var(--border)', borderRadius: 8,
                         } }>
                           { item.category === 'image' && <NextImage unoptimized width={48} height={48} src={ item.mediaUrl } alt={ item.filename } style={ { width: 48, height: 48, objectFit: 'contain', borderRadius: 6 } } /> }
-                          <span style={ { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 13, fontWeight: 500 } } title={ item.filename }>
+                          <span style={ { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 'max(13px,var(--public-phone-text-floor))', fontWeight: 500 } } title={ item.filename }>
                             { item.filename }
                           </span>
-                          <span style={ { fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap' } }>{ formatSize( item.sizeBytes ) }</span>
+                          <span style={ { fontSize: 'max(11px,var(--public-phone-text-floor))', color: 'var(--text-muted)', whiteSpace: 'nowrap' } }>{ formatSize( item.sizeBytes ) }</span>
                           <Button variant="primary" size="sm" onClick={ () => pickFromLibrary( item ) }>Use</Button>
                           <Button variant="danger" size="sm" iconOnly icon="delete"
                             ariaLabel={ `Permanently delete ${item.filename}` }
@@ -1329,16 +1329,16 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           background: #f0fdf4;
         }
         .manual-recipient > label {
-          font-size: 13px;
+          font-size: max(13px,var(--public-phone-text-floor));
           font-weight: 600;
           color: #1a1a1a;
         }
-        .manual-hint { font-size: 11px; color: #6b7280; line-height: 1.4; }
+        .manual-hint { font-size: max(11px,var(--public-phone-text-floor)); color: #6b7280; line-height: 1.4; }
         .recip-mode-toggle { display: flex; gap: 6px; margin-bottom: 4px; }
         .mode-pill {
           flex: 1;
           padding: 7px 10px;
-          font-size: 12px;
+          font-size: max(12px,var(--public-phone-text-floor));
           font-weight: 600;
           border: 1px solid #cbd5d0;
           border-radius: 8px;
@@ -1348,7 +1348,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
         } :global([data-wcs="components-templatesender"].mode-pill){
           flex: 1;
           padding: 7px 10px;
-          font-size: 12px;
+          font-size: max(12px,var(--public-phone-text-floor));
           font-weight: 600;
           border: 1px solid #cbd5d0;
           border-radius: 8px;
@@ -1362,7 +1362,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           padding: 9px 12px;
           border: 1px dashed #1a1a1a;
           border-radius: 8px;
-          font-size: 13px;
+          font-size: max(13px,var(--public-phone-text-floor));
           font-weight: 600;
           color: #1a1a1a;
           background: #fff;
@@ -1374,13 +1374,13 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           display: flex;
           align-items: center;
           gap: 8px;
-          font-size: 12px;
+          font-size: max(12px,var(--public-phone-text-floor));
           color: #166534;
           font-weight: 600;
         }
-        .bulk-progress { font-size: 12px; color: #1a1a1a; font-weight: 600; }
-        .bulk-pers { font-size: 11px; color: rgba(0, 0, 0, 0.54); font-weight: 500; }
-        .bulk-failed { font-size: 11px; color: #1f2937; margin-top: 4px; word-break: break-word; }
+        .bulk-progress { font-size: max(12px,var(--public-phone-text-floor)); color: #1a1a1a; font-weight: 600; }
+        .bulk-pers { font-size: max(11px,var(--public-phone-text-floor)); color: rgba(0, 0, 0, 0.54); font-weight: 500; }
+        .bulk-failed { font-size: max(11px,var(--public-phone-text-floor)); color: #1f2937; margin-top: 4px; word-break: break-word; }
         .loc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
         .place-search { position: relative; margin-bottom: 8px; }
         .place-dropdown {
@@ -1401,7 +1401,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           width: 100%;
           text-align: left;
           padding: 8px 12px;
-          font-size: 13px;
+          font-size: max(13px,var(--public-phone-text-floor));
           border: none;
           background: #fff;
           cursor: pointer;
@@ -1411,7 +1411,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           width: 100%;
           text-align: left;
           padding: 8px 12px;
-          font-size: 13px;
+          font-size: max(13px,var(--public-phone-text-floor));
           border: none;
           background: #fff;
           cursor: pointer;
@@ -1428,7 +1428,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           padding: 10px 12px;
           border: 1px solid #ddd;
           border-radius: 8px;
-          font-size: 14px;
+          font-size: max(14px,var(--public-phone-text-floor));
           min-width: 120px;
         }
         .loading, .empty {
@@ -1462,29 +1462,29 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
         }
         .template-name {
           font-weight: 500;
-          font-size: 14px;
+          font-size: max(14px,var(--public-phone-text-floor));
         }
         .category-badge {
-          font-size: 10px;
+          font-size: max(10px,var(--public-phone-text-floor));
           padding: 2px 8px;
           border-radius: 10px;
           color: var(--text);
         }
         .category-badge.utility, .category-badge.marketing, .category-badge.authentication { background: var(--public-action-secondary-fill); }
         .carousel-badge {
-          font-size: 10px;
+          font-size: max(10px,var(--public-phone-text-floor));
           padding: 2px 8px;
           background: #f9fafb;
           color: #1a1a1a;
           border-radius: 10px;
         }
         .template-preview {
-          font-size: 12px;
+          font-size: max(12px,var(--public-phone-text-floor));
           color: #666;
           line-height: 1.4;
         }
         .template-lang {
-          font-size: 11px;
+          font-size: max(11px,var(--public-phone-text-floor));
           color: #999;
           margin-top: 4px;
         }
@@ -1493,7 +1493,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           border: none;
           color: #1a1a1a;
           cursor: pointer;
-          font-size: 13px;
+          font-size: max(13px,var(--public-phone-text-floor));
           padding: 0;
           margin-bottom: 12px;
         }
@@ -1516,7 +1516,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
         }
         .variables-section > label:not([data-public-integrated-field]), .card-variables-section > label:not([data-public-integrated-field]) {
           display: block;
-          font-size: 13px;
+          font-size: max(13px,var(--public-phone-text-floor));
           font-weight: 500;
           margin-bottom: 8px;
           color: #333;
@@ -1532,13 +1532,13 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           display: flex;
           align-items: center;
           gap: 8px;
-          font-size: 13px;
+          font-size: max(13px,var(--public-phone-text-floor));
           font-weight: 600;
           margin-bottom: 10px;
           color: #1a1a1a;
         }
         .required-tag {
-          font-size: 10px;
+          font-size: max(10px,var(--public-phone-text-floor));
           font-weight: 500;
           color: #1f2937;
           background: #e5e7eb;
@@ -1555,13 +1555,13 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           padding: 8px 12px;
           border: 1px solid #1a1a1a;
           border-radius: 6px;
-          font-size: 13px;
+          font-size: max(13px,var(--public-phone-text-floor));
           cursor: pointer;
           background: #fff;
           white-space: nowrap;
         }
         .upload-btn:hover { background: #f0f5f2; }
-        .or-sep { font-size: 12px; color: #999; }
+        .or-sep { font-size: max(12px,var(--public-phone-text-floor)); color: #999; }
         .header-url-input {
           flex: 1;
         }
@@ -1570,7 +1570,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           align-items: center;
           gap: 8px;
           margin-top: 8px;
-          font-size: 12px;
+          font-size: max(12px,var(--public-phone-text-floor));
           color: #166534;
         }
         .clear-header {
@@ -1592,7 +1592,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
         }
         .card-label {
           display: block;
-          font-size: 12px;
+          font-size: max(12px,var(--public-phone-text-floor));
           font-weight: 500;
           color: #666;
           margin-bottom: 8px;
@@ -1602,7 +1602,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
         }
         .preview-section > label {
           display: block;
-          font-size: 13px;
+          font-size: max(13px,var(--public-phone-text-floor));
           font-weight: 500;
           margin-bottom: 8px;
           color: #333;
@@ -1613,7 +1613,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           border-radius: 8px;
         }
         .preview-recipient {
-          font-size: 11px;
+          font-size: max(11px,var(--public-phone-text-floor));
           color: #666;
           margin-bottom: 8px;
         }
@@ -1621,13 +1621,13 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           background: #dcf8c6;
           padding: 10px 12px;
           border-radius: 8px;
-          font-size: 14px;
+          font-size: max(14px,var(--public-phone-text-floor));
           line-height: 1.5;
           white-space: pre-wrap;
         }
         .carousel-indicator {
           margin-top: 8px;
-          font-size: 12px;
+          font-size: max(12px,var(--public-phone-text-floor));
           color: #1a1a1a;
           background: #f9fafb;
           padding: 6px 10px;
@@ -1670,7 +1670,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           background: white;
           border-radius: 8px;
           cursor: pointer;
-          font-size: 14px;
+          font-size: max(14px,var(--public-phone-text-floor));
         }
         .cancel-btn:hover {
           background: #f5f5f5;
@@ -1682,7 +1682,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           color: #000;
           border-radius: 13px;
           cursor: pointer;
-          font-size: 14px;
+          font-size: max(14px,var(--public-phone-text-floor));
           font-weight: 500;
         }
         .send-btn:hover:not(:disabled) {

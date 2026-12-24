@@ -294,8 +294,8 @@ export default function NanoClimateWeatherTimeline( { rows, units = 'metric', no
         .vl-timeline-detail li{border:0;border-top:1px solid var(--hair);border-radius:0;padding:9px 0}
         .vl-timeline-selected{border:0;padding:0}
 
-        .vl-timeline-chart-scale>span{min-width:0}.vl-timeline-chart-scale>span small{display:block;margin-top:3px;font-size:var(--public-meta-size)}
-        .vl-timeline-chart-label{font-size:var(--public-meta-size);color:var(--muted)}
+        .vl-timeline-chart-scale>span{min-width:0}.vl-timeline-chart-scale>span small{display:block;margin-top:3px;font-size:max(var(--public-meta-size),var(--public-phone-text-floor))}
+        .vl-timeline-chart-label{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--muted)}
         .vl-timeline-plot{cursor:crosshair;touch-action:pan-y pinch-zoom}
         .vl-timeline-chart-title{flex-direction:row;align-items:baseline;gap:8px}
         .vl-timeline-selected h4{margin:0;color:var(--green);font-size:var(--vl-card-heading-size,var(--public-card-size));font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);flex-basis:100%}
@@ -325,10 +325,10 @@ export default function NanoClimateWeatherTimeline( { rows, units = 'metric', no
         .vl-timeline-chart-title>*,.vl-timeline-chart-scale>span,.vl-timeline-selected h4,.vl-timeline-detail li>span,.vl-timeline-detail li>strong{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
         .vl-timeline-chart-title strong{font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
         .vl-timeline-detail li>strong{font-size:var(--public-data-size);line-height:1.4;letter-spacing:0}
-        .vl-timeline-detail li>span{font-size:var(--public-meta-size);line-height:1.4}
+        .vl-timeline-detail li>span{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));line-height:1.4}
         .vl-timeline-forecast-strip{display:flex;width:max-content;max-width:none;gap:8px;align-items:stretch}
         .vl-timeline-forecast-strip button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;width:88px;flex:0 0 88px;scroll-snap-align:start;min-width:0;min-height:var(--tap-min);padding:10px 4px;border:0;border-radius:0;background:var(--public-bg);color:var(--public-heading);font-family:inherit;text-align:center;cursor:pointer;overflow-wrap:anywhere}
-        .vl-timeline-forecast-strip button>span{font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-muted)}
+        .vl-timeline-forecast-strip button>span{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-muted)}
         .vl-timeline-forecast-strip button>strong{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);font-variant-numeric:tabular-nums}
         .vl-timeline-forecast-strip button[aria-pressed=true]{box-shadow:inset 0 -3px 0 var(--public-brand-lime)}
         .vl-timeline-forecast-strip button:hover{background:var(--public-hover-surface)}
@@ -337,14 +337,14 @@ export default function NanoClimateWeatherTimeline( { rows, units = 'metric', no
 
 
 
-        .vl-timeline-metric-label{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;color:var(--public-muted);font-size:var(--public-meta-size)}
-        .vl-timeline-metric-label small{font-size:var(--public-meta-size);overflow-wrap:anywhere}
+        .vl-timeline-metric-label{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;color:var(--public-muted);font-size:max(var(--public-meta-size),var(--public-phone-text-floor))}
+        .vl-timeline-metric-label small{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));overflow-wrap:anywhere}
         .vl-hour-date{min-height:1.3em;font-weight:600}
         .vl-timeline{gap:8px;margin-top:8px}.vl-timeline-forecast-strip button{width:72px;flex-basis:72px;padding:6px 3px;gap:4px}.vl-timeline-forecast-strip button>strong{font-size:var(--vl-forecast-value,18px)}.vl-timeline-chart-title strong,.vl-timeline-chart.is-history .vl-timeline-chart-title>strong{font-size:var(--vl-reading-value,22px);letter-spacing:-.02em}.vl-timeline-selected,.vl-timeline-selected.is-history{display:block;padding:8px 0 0;margin:0;border:0;border-top:1px solid var(--public-hairline);background:transparent;border-radius:0}.vl-timeline-selected>summary{min-height:44px;display:list-item;padding:12px 0;color:var(--public-brand-green);font-size:var(--public-supporting-size);font-weight:600;cursor:pointer}.vl-timeline-condition{display:flex;align-items:center;gap:6px}.vl-timeline-detail{margin-top:6px}
-        .vl-weather-period-summary{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:var(--public-meta-size);color:var(--public-body);min-width:0;overflow-wrap:anywhere}
+        .vl-weather-period-summary{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-body);min-width:0;overflow-wrap:anywhere}
         .vl-weather-period-summary strong{color:var(--public-heading);font-variant-numeric:tabular-nums}
         .vl-timeline-chart.is-history .vl-weather-period-summary{order:1}
-        .vl-weather-outlook{border-block:1px solid var(--public-hairline);padding:4px 0;min-width:0;color:var(--public-body)}.vl-weather-outlook summary{min-height:44px;padding:10px 0;box-sizing:border-box;cursor:pointer;font-size:var(--public-supporting-size);font-weight:600;color:var(--public-brand-green)}.vl-weather-outlook summary:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}.vl-weather-outlook dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:8px 0}.vl-weather-outlook dt,.vl-weather-outlook p{font-size:var(--public-meta-size);line-height:1.5;color:var(--public-body)}.vl-weather-outlook dd{margin:4px 0;font-size:var(--public-supporting-size);font-weight:600;overflow-wrap:anywhere}.vl-weather-outlook dd span{display:block;margin-bottom:4px}
+        .vl-weather-outlook{border-block:1px solid var(--public-hairline);padding:4px 0;min-width:0;color:var(--public-body)}.vl-weather-outlook summary{min-height:44px;padding:10px 0;box-sizing:border-box;cursor:pointer;font-size:var(--public-supporting-size);font-weight:600;color:var(--public-brand-green)}.vl-weather-outlook summary:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}.vl-weather-outlook dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:8px 0}.vl-weather-outlook dt,.vl-weather-outlook p{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));line-height:1.5;color:var(--public-body)}.vl-weather-outlook dd{margin:4px 0;font-size:var(--public-supporting-size);font-weight:600;overflow-wrap:anywhere}.vl-weather-outlook dd span{display:block;margin-bottom:4px}
         .vl-weather-analysis-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
         .vl-weather-analysis-plot,.vl-weather-analysis-stats{display:grid;gap:8px;min-width:0;align-content:start}
         .vl-weather-analysis-plot .vl-timeline-plot{display:block;max-width:100%;height:auto}

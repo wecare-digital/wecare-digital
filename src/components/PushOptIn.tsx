@@ -74,8 +74,8 @@ const PushOptIn: React.FC = () => {
       ) }
       <style jsx>{`
         .push-optin{display:flex;flex-direction:column;gap:8px;padding:12px 16px;border-top:1px solid var(--border)}
-        .push-optin strong{font-size:var(--text-sm);color:var(--text)}
-        .push-optin p{margin:0;font-size:var(--text-xs);line-height:1.45;color:var(--text-muted)}
+        .push-optin strong{font-size:max(var(--text-sm),var(--public-phone-text-floor));color:var(--text)}
+        .push-optin p{margin:0;font-size:max(var(--text-xs),var(--public-phone-text-floor));line-height:1.45;color:var(--text-muted)}
         /* The shared 44px tap floor; the menu's own Sign out row is 48px. */
         .push-optin button{
           min-height:var(--tap-min);border:1px solid var(--border);border-radius:10px;

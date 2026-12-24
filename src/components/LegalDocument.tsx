@@ -482,7 +482,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           }
           :global([dir='rtl']) .lgd-search-field > input[type="search"]:focus-visible{background-position:calc(100% - 10px) calc(100% - 3px)}
         }
-        .lgd-toc-status,.lgd-toc-empty{font-size:var(--public-meta-size);color:var(--public-muted);margin:10px 0}
+        .lgd-toc-status,.lgd-toc-empty{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted);margin:10px 0}
         /* One floating index action on all viewport widths, on the opposite
            physical side from the existing right-hand language/WhatsApp dock. */
         .lgd-return-to-contents{

@@ -472,7 +472,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
           box-shadow:var(--public-search-focus-shadow);
         }
         .orm-section{display:flex;align-items:center;gap:9px;padding:6px 22px;min-height:var(--tap-min);box-sizing:border-box;
-          font-family:inherit;font-size:var(--public-nav-heading-size);font-weight:var(--public-nav-heading-weight);line-height:var(--public-nav-heading-leading);letter-spacing:.025em;color:var(--public-brand-green);text-transform:uppercase}
+          font-family:inherit;font-size:max(var(--public-nav-heading-size),var(--public-phone-text-floor));font-weight:var(--public-nav-heading-weight);line-height:var(--public-nav-heading-leading);letter-spacing:.025em;color:var(--public-brand-green);text-transform:uppercase}
         .orm-section svg{
           width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);flex:none;fill:none;stroke:currentColor;
           stroke-width:var(--public-nav-stroke);stroke-linecap:round;stroke-linejoin:round;
@@ -520,7 +520,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
         :global([dir='rtl']) .orm-sub-icon{transform:scaleX(-1)}
         .orm-copy{min-inline-size:0;display:flex;flex:1;flex-direction:column;gap:1px}
         .orm-title{font-size:var(--public-menu-row-size);line-height:1.25;font-weight:600;text-transform:none;overflow-wrap:anywhere}
-        .orm-sub{font-size:var(--public-menu-description-size);line-height:1.35;font-weight:400;color:var(--public-muted);overflow-wrap:anywhere}
+        .orm-sub{font-size:max(var(--public-menu-description-size),var(--public-phone-text-floor));line-height:1.35;font-weight:400;color:var(--public-muted);overflow-wrap:anywhere}
         .orm-next{
           inline-size:var(--public-nav-icon-size);block-size:var(--public-nav-icon-size);flex:none;fill:var(--public-nav-arrow);
           stroke:none;
@@ -529,10 +529,10 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
         .orm-family-title{font-size:var(--public-menu-row-size);line-height:1.25;font-weight:600;text-transform:none;cursor:default}
         .orm-family-title span{flex:1;min-width:0;overflow-wrap:anywhere}
         .orm-child{padding-inline-start:26px} :global([data-wcs="components-orders-orderactionsmenu"].orm-child){padding-inline-start:26px}
-        .orm-empty{margin:0;padding:16px;font-size:var(--public-menu-description-size);color:var(--public-muted)}
+        .orm-empty{margin:0;padding:16px;font-size:max(var(--public-menu-description-size),var(--public-phone-text-floor));color:var(--public-muted)}
         .orm-footer{display:flex;justify-content:space-between;gap:12px;
           padding:12px 18px;background:var(--public-lime-tint);
-          font-size:var(--public-menu-description-size);font-weight:650;flex-wrap:wrap}
+          font-size:max(var(--public-menu-description-size),var(--public-phone-text-floor));font-weight:650;flex-wrap:wrap}
         @media(horizontal-viewport-segments:2){
           .orm-more{
             --order-menu-pane-left-0:env(viewport-segment-left 0 0);

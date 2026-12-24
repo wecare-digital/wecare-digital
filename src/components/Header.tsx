@@ -1240,9 +1240,9 @@ const Header: React.FC = () => {
            (the brand's deep green, NOT the grassy #3da35a a first pass used - that
            bright green clashed with the palette), weight 700, UPPERCASE, with a
            touch more tracking so the caps stay legible. */
-        .nav-group-label{display:flex;align-items:center;gap:9px;min-height:var(--tap-min);box-sizing:border-box;padding:6px 12px;font-family:inherit;font-size:var(--public-nav-heading-size);font-weight:var(--public-nav-heading-weight);line-height:var(--public-nav-heading-leading);letter-spacing:.025em;color:var(--public-brand-green);text-transform:uppercase}
+        .nav-group-label{display:flex;align-items:center;gap:9px;min-height:var(--tap-min);box-sizing:border-box;padding:6px 12px;font-family:inherit;font-size:max(var(--public-nav-heading-size),var(--public-phone-text-floor));font-weight:var(--public-nav-heading-weight);line-height:var(--public-nav-heading-leading);letter-spacing:.025em;color:var(--public-brand-green);text-transform:uppercase}
         .nav-group-label span{min-width:0;overflow-wrap:anywhere}
-        :global([data-wcs="components-header"].nav-category-disclosure){display:flex;align-items:center;gap:9px;min-height:44px;box-sizing:border-box;padding:6px 12px;font-family:inherit;font-size:var(--public-nav-heading-size);font-weight:var(--public-nav-heading-weight);line-height:var(--public-nav-heading-leading);letter-spacing:.025em;color:var(--public-brand-green);text-transform:uppercase;width:100%;border:0;background:var(--public-nav-hover);border-radius:var(--public-nav-radius);text-align:start;cursor:pointer;transition:background-color .15s ease,transform .1s ease}
+        :global([data-wcs="components-header"].nav-category-disclosure){display:flex;align-items:center;gap:9px;min-height:44px;box-sizing:border-box;padding:6px 12px;font-family:inherit;font-size:max(var(--public-nav-heading-size),var(--public-phone-text-floor));font-weight:var(--public-nav-heading-weight);line-height:var(--public-nav-heading-leading);letter-spacing:.025em;color:var(--public-brand-green);text-transform:uppercase;width:100%;border:0;background:var(--public-nav-hover);border-radius:var(--public-nav-radius);text-align:start;cursor:pointer;transition:background-color .15s ease,transform .1s ease}
         :global([data-wcs="components-header"].nav-category-disclosure) span{flex:1;min-width:0;overflow-wrap:anywhere}
         :global([data-wcs="components-header"].nav-category-disclosure:focus-visible){outline:var(--public-focus-outline);outline-offset:var(--public-menu-focus-gap)}
         :global([data-wcs="components-header"].nav-category-disclosure[aria-expanded='true']) .nav-row-chevron{transform:rotate(90deg)}
@@ -1329,8 +1329,8 @@ const Header: React.FC = () => {
            #1a3a2a on the panel is 12.48:1. */
         .nav-group-link:hover{background:var(--public-hover-surface);border-radius:var(--public-hover-radius)}
         .nav-group-link:focus-visible{background:var(--public-lime-tint);outline:var(--public-focus-outline);outline-offset:var(--public-menu-focus-gap)}
-        .nav-empty{margin:0;padding:10px 12px 12px;font-size:14px;color:var(--public-muted)}
-        .nav-search-status{margin:4px 8px 0;padding:6px 0;font-size:var(--public-meta-size);color:var(--public-muted);border-block-start:1px solid var(--public-hairline)}
+        .nav-empty{margin:0;padding:10px 12px 12px;font-size:max(14px,var(--public-phone-text-floor));color:var(--public-muted)}
+        .nav-search-status{margin:4px 8px 0;padding:6px 0;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted);border-block-start:1px solid var(--public-hairline)}
 
         /* 15px/46px was undersized against a 108px header and a 24px brand lockup,
            and it sat below the 16-17px the global .nav-item rules use for the same
@@ -1501,7 +1501,7 @@ const Header: React.FC = () => {
         }
         @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
           .nav-menu{--public-mobile-form-font-size:var(--public-menu-search-size);--public-nav-heading-size:17px}
-          .nav-menu .nav-empty{font-size:var(--public-menu-description-size)}
+          .nav-menu .nav-empty{font-size:max(var(--public-menu-description-size),var(--public-phone-text-floor))}
           .nav-menu .nav-products-scroll{max-height:min(364px,var(--nav-products-fit-height,364px));overscroll-behavior:auto}
         }
         @media(prefers-reduced-motion:reduce){
