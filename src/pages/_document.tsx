@@ -47,23 +47,25 @@ const MATERIAL_SYMBOLS_FACE = USE_PINNED_MATERIAL_SYMBOLS
 // isUntrackedRoute lives in lib/consent.ts, shared with the consent banner.
 
 /**
- * GOOGLE TAG GATEWAY (first-party serving) — OPT-IN, OFF BY DEFAULT.
+ * GOOGLE TAG GATEWAY (first-party serving), ON by default at /xnsn.
  *
- * When NEXT_PUBLIC_GTM_GATEWAY_PATH is set to a measurement path (e.g. '/y9dq'),
- * the container, the gtm.js loader, and the noscript iframe are served from that
- * SAME-ORIGIN path instead of www.googletagmanager.com. The hosting edge must
- * reverse-proxy that path to <container>.fps.goog, forwarding viewer geo headers
- * (set up outside this repo: an Amplify Console rewrite of /<path>/<*> ->
- * https://GTM-TXZ8JT78.fps.goog/<*>, or an owner-managed CloudFront behavior).
+ * The container's gtm.js is requested from the SAME-ORIGIN measurement path (https://wecare.digital/xnsn/?id=GTM-...)
+ * instead of www.googletagmanager.com. CloudFront distribution E3S985W8REDBY8 (stack wecare-gen3-front-door-prod,
+ * tools/gen3-front-door/generate.py) proxies /xnsn and /xnsn/* to GTM-TXZ8JT78.fps.goog and forwards the viewer geo
+ * headers. Google answers `/xnsn/?id=` and `/xnsn/gtm.js?id=`; it 404s the bare `/xnsn?id=` (the edge adds the slash).
  *
- * UNSET (the default) keeps the proven third-party loader below byte-for-byte, so
- * a missing or broken gateway can never take tracking down. Flip it on only after
- * the path answers `ok` at https://wecare.digital/<path>/?validate_geo=healthy.
+ * There is still exactly ONE loader. If the gateway request fails (edge not deployed yet, Google outage), the same
+ * loader asks googletagmanager.com for the same container. That fallback runs only after a failed load, so the
+ * container has not started and the single 'gtm.js' dataLayer event is not pushed twice.
  *
- * Same-origin means no CSP change is needed: script-src/img-src/frame-src 'self'
- * in customHttp.yml already permits it.
+ * The noscript iframe stays on googletagmanager.com: the gateway has no ns.html (Google answers 404 there).
+ * Set NEXT_PUBLIC_GTM_GATEWAY_PATH to '' to switch the gateway off, or to another path if the Google setting changes.
+ * The path must equal GTM_GATEWAY_PATH in tools/gen3-front-door/generate.py.
+ *
+ * Same-origin means no CSP change is needed: script-src/connect-src/img-src 'self' in customHttp.yml cover it, and
+ * script-src already lists www.googletagmanager.com for the fallback.
  */
-const GTM_GATEWAY_PATH = ( process.env.NEXT_PUBLIC_GTM_GATEWAY_PATH ?? '' ).replace( /\/+$/, '' );
+const GTM_GATEWAY_PATH = ( process.env.NEXT_PUBLIC_GTM_GATEWAY_PATH ?? '/xnsn' ).replace( /\/+$/, '' );
 
 /**
  * Google Consent Mode v2 defaults, denied for every signal.
@@ -95,13 +97,10 @@ gtag('consent', 'default', {
 ${googleConsentRestoreSnippet}
 `.trim();
 
-// When the gateway is on, src becomes '<path>?id=<container>&l=<layer>' on this origin;
-// when off, it stays the canonical 'https://www.googletagmanager.com/gtm.js?id=<container>...'.
-// The '?id=' prefix carries the container id to the gateway exactly as GTM's own loader does.
-const GTM_SRC_BASE = GTM_GATEWAY_PATH
-  ? `${GTM_GATEWAY_PATH}?id=`
-  : 'https://www.googletagmanager.com/gtm.js?id=';
-
+// Gateway on: '<path>/?id=<container>&l=<layer>' on this origin. Off: 'https://www.googletagmanager.com/gtm.js?id=...'.
+// The same canonical URL is the one-shot fallback when the gateway request fails to load.
+const GTM_CANONICAL_SRC = 'https://www.googletagmanager.com/gtm.js?id=';
+const GTM_SRC_BASE = GTM_GATEWAY_PATH ? `${GTM_GATEWAY_PATH}/?id=` : GTM_CANONICAL_SRC;
 // FIRST INTERACTION, OR 5 s AFTER `load` (Phase 10, 11 Dec 2026). Both third-party loaders below wait for
 // the visitor's first pointerdown/keydown/touchstart/scroll after `load`, falling back to 5 s, then
 // still yield to idle time. Mobile lab (DevTools throttling, median of 3): TBT 434 -> 30 ms, TTI
@@ -116,7 +115,9 @@ const TAG_FALLBACK_MS = 5000;
 const gtmLoader = `
 (function(w,d){function go(){(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});
 var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';
-j.async=true;j.src='${GTM_SRC_BASE}'+i+dl;f.parentNode.insertBefore(j,f);
+j.async=true;j.src='${GTM_SRC_BASE}'+i+dl;
+${ GTM_GATEWAY_PATH ? `j.onerror=function(){j.onerror=null;var k=d.createElement(s);k.async=true;k.src='${GTM_CANONICAL_SRC}'+i+dl;f.parentNode.insertBefore(k,f);};` : '' }
+f.parentNode.insertBefore(j,f);
 })(w,d,'script','dataLayer','${GTM_ID}');}
 function idle(){'requestIdleCallback' in w?w.requestIdleCallback(go,{timeout:3000}):setTimeout(go,1);}
 function arm(){var done=0,ev=['pointerdown','keydown','touchstart','scroll'];function fire(){if(done)return;done=1;
@@ -265,11 +266,7 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
           <noscript
             dangerouslySetInnerHTML={ {
               __html:
-                `<iframe src="${
-                  GTM_GATEWAY_PATH
-                    ? `${GTM_GATEWAY_PATH}/ns.html?id=${GTM_ID}`
-                    : `https://www.googletagmanager.com/ns.html?id=${GTM_ID}`
-                }"` +
+                `<iframe src="https://www.googletagmanager.com/ns.html?id=${GTM_ID}"` +
                 ` height="0" width="0" style="display:none;visibility:hidden"></iframe>`,
             } }
           />
