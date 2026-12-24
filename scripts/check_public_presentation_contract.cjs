@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const required = [
   ["src/components/ElsewhereTravelAssistant.tsx", ".eta-keyhint{margin-inline-end:4px;color:var(--public-muted);font-size:12px}"],
-  ["src/components/BlogIndexView.tsx", ".meta{margin-top:auto;font-size:var(--public-meta-size);font-weight:600;line-height:var(--public-body-leading);color:var(--public-text)}"],
+  ["src/components/BlogIndexView.tsx", ".meta{margin-top:auto;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:600;line-height:var(--public-body-leading);color:var(--public-text)}"],
   ["src/components/ShopListingView.tsx", ' + listing.name }>Open</Link>'],
 
   ["src/styles/tokens.css", "--public-muted: var(--text-secondary);"],

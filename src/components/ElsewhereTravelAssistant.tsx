@@ -558,7 +558,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
         .eta-composer-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}
         .eta-hint{color:var(--public-muted);font-size:max(15px,var(--public-phone-text-floor));font-weight:400;line-height:1.35;letter-spacing:var(--public-body-tracking)}
         .eta-tools{display:flex;align-items:center;gap:2px;margin-inline-start:auto}
-        .eta-keyhint{margin-inline-end:4px;color:var(--public-muted);font-size:max(12px,var(--public-phone-text-floor))}
+        .eta-keyhint{margin-inline-end:4px;color:var(--public-muted);font-size:12px}
         .eta-material{font-family:'Material Symbols Rounded';font-size:21px;font-weight:500;line-height:1;font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24}
         .eta-mic-slot{position:relative;display:block;width:46px;height:46px;flex:0 0 46px}
         .eta-mic-slot :global(.voice-search-mic){
