@@ -3,8 +3,8 @@
  *
  * Not a modal: it never traps focus or blocks the page. Accept and Reject use the same button
  * variant and size, so neither choice is visually favoured. The choice is stored by lib/consent.ts
- * and can be changed later through the footer "Cookie settings" control, which fires
- * CONSENT_OPEN_EVENT. On mount it restores a stored grant (loading the pixels) and shows itself
+ * and the banner can be reopened by dispatching CONSENT_OPEN_EVENT (see openConsentSettings).
+ * On mount it restores a stored grant (loading the pixels) and shows itself
  * only when no valid choice exists. Render it only on tracked public routes.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
