@@ -55,3 +55,18 @@ These have no MCP tool today. Nothing in this PR claims otherwise.
 ## 7. Local-environment note
 
 The python.org build used for local probes fails TLS verification for `api.amadeus.com` (`self-signed certificate in chain`). Set `SSL_CERT_FILE` to certifi's bundle. The deployed Lambda is not affected.
+
+## 8. Consolidated build (second pass, 24 Dec 2026)
+
+Six parallel work packages were merged into one branch and reconciled with PR #4095 (Explorer/registry metadata) and #4096 (Meta read tools); duplicates were removed rather than kept side by side.
+
+| Package | Added | Status |
+|---|---|---|
+| AWS | 17 read-only `ws.aws_*` tools (Lambda, API Gateway, CloudWatch, DynamoDB metadata, S3 list, Athena governed, Glue, EventBridge, Scheduler). IAM template `infra/ai-workspace-aws-tools.policy.json` | Code merged. Every tool returns 403 `aws_access_denied` until the owner applies the policy (command in `AI-WORKSPACE-AWS-TOOLS.md`). Verified with fake clients only |
+| Google | BigQuery, Merchant, Business Profile, Vertex discovery, Maps/Places/Routes/Geocoding/Weather/Air Quality/Pollen, Indexing | Behind `PLATFORM_HUB_GOOGLE_SERVICES=enabled`. Live read probes passed for BigQuery, Merchant (operator SA), Vertex, Indexing, Maps. Business Profile: HTTP 429, quota 0 |
+| Meta | 7 tools not already in #4096: `meta_campaign_set_status` (BUDGET), `meta_capi_send_event`, `meta_wa_template_create`, plus allowed-assets, catalog products, flow preview, media info | Writes are dry-run by default and approval-gated; none was run live |
+| Conversions | `ph_conversions`: consent, dedupe, hashing, attribution, captured-only reconciliation; OpenAI, GA4, Meta live-capable, Google Ads and Microsoft format-only | Offline tests only. Needs the OpenAI and GA4 secrets (owner) |
+| Business and SEO | Sinch, Plivo, Amadeus, eCourts skeleton, GitHub/GitLab, JSON-LD generator, site SEO audit, IndexNow key check, Bing quota/sitemaps probes | Bing probes now pass. SMS tools stay off unless `PLATFORM_HUB_DIRECT_SMS=enabled` (policy decision). eCourts refuses: no API contract in the repo |
+| Workspace UI | Schema-driven forms, result masking and truncation, export allow-list, usage and budget panel, 401/403/429/503 states | `tsc`, eslint, `check_ws_ai.mjs` pass. Not rendered in a browser; `next build` not run |
+
+New open items found in this pass: Facebook Pages probes fail (`pages_read_engagement` missing on the system-user token); Sinch RCS probe needs `SINCH_RCS_AUTH_URL` and related env on the probing host; the new tools are not live until `wecare-google-mcp` and `wecare-ai-workspace` are redeployed with the matching env and IAM.

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import Button from '../../ui/Button';
 import Select from '../../ui/Select';
 import Table, { type Column } from '../../ui/Table';
-import { NO_EXEC_FILTER, distinct, filterExecutions, formatMicroUsd, toJsonExport, toSafeCsv, type ExecFilter } from '../../../lib/wsAiAccess';
+import { NO_EXEC_FILTER, cleanExecutionRows, distinct, filterExecutions, formatMicroUsd, toJsonExport, toSafeCsv, type ExecFilter } from '../../../lib/wsAiAccess';
 import { Status, useLoad } from './aiApi';
 import { downloadText } from './AiResult';
 export interface ExecRow { at: string; tool: string; mode: string; decision: string; outcome: string; risk: string; correlationId: string; costMicroUsd?: number }
@@ -23,7 +23,9 @@ export default function AiExecutions() {
   const [f, setF] = useState<ExecFilter>(NO_EXEC_FILTER);
   const all = useMemo(() => (res.state === 'ready' ? res.data.executions.map((r, i) => ({ ...r, correlationId: `${r.correlationId ?? 'run'}-${i}` })) : []), [res]);
   const shown = useMemo(() => filterExecutions(all, f), [all, f]);
-  const plain = shown.map(r => ({ ...r, correlationId: r.correlationId.replace(/-\d+$/, '') }));
+  // Export goes through a fixed column allow-list, so an unexpected field in the API response can never reach a file.
+  const plain = cleanExecutionRows(shown.map(r => ({ ...r, correlationId: r.correlationId.replace(/-\d+$/, '') })));
+  const stamp = new Date().toISOString().slice(0, 10);
   return <Status load={res} retry={reload}>
     <p>Your own tool and chat runs from the audit log. Arguments and prompts are never shown here; only a hash is recorded.</p>
     <div role="group" aria-label="Execution filters" className="aiw-filters">
@@ -36,8 +38,8 @@ export default function AiExecutions() {
     <p role="status">{shown.length} of {all.length} runs shown.</p>
     <Table<ExecRow> ariaLabel="Execution history" caption="Execution history" keyField="correlationId" columns={COLUMNS} data={shown} emptyMessage={all.length ? 'No runs match these filters.' : 'No runs recorded yet.'} />
     <Button size="sm" onClick={reload}>Refresh</Button>{' '}
-    <Button size="sm" icon="download" disabled={!shown.length} onClick={() => downloadText('ai-executions.json', toJsonExport(plain), 'application/json;charset=utf-8')}>Export JSON</Button>{' '}
-    <Button size="sm" icon="download" disabled={!shown.length} onClick={() => downloadText('ai-executions.csv', toSafeCsv(plain as unknown as Record<string, unknown>[]), 'text/csv;charset=utf-8')}>Export CSV</Button>
+    <Button size="sm" icon="download" disabled={!shown.length} onClick={() => downloadText(`ai-executions-${stamp}.json`, toJsonExport(plain), 'application/json;charset=utf-8')}>Export JSON</Button>{' '}
+    <Button size="sm" icon="download" disabled={!shown.length} onClick={() => downloadText(`ai-executions-${stamp}.csv`, toSafeCsv(plain), 'text/csv;charset=utf-8')}>Export CSV</Button>
     <style jsx>{`
       .aiw-filters{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin:8px 0;align-items:end}
       #aiw-exec-q{min-height:44px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;width:100%}

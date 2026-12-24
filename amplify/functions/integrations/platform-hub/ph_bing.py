@@ -32,8 +32,9 @@ def site_host(value) -> Optional[str]:
     host = host[4:] if host.startswith("www.") else host
     return host if host in {h.replace("www.", "", 1) for h in HOSTS} else None
 class BingAdapter:
-    def __init__(self, webmaster_key_fn, indexnow_key_fn=None, http: Optional[core.Http] = None, site_url_fn=None):
+    def __init__(self, webmaster_key_fn, indexnow_key_fn=None, http: Optional[core.Http] = None, site_url_fn=None, key_fetch=None):
         self._wk, self._ik, self.http = webmaster_key_fn, indexnow_key_fn or (lambda: ""), http or core.Http()
+        self._key_fetch = key_fetch  # url -> (status, text); default is a plain HTTPS GET with no redirects
         self._configured = site_url_fn or (lambda: "")  # stored `site_url` in wecare/bing/api; optional, may be stale
         self._resolved: dict = {}
 
@@ -109,12 +110,36 @@ class BingAdapter:
         key = self._ik()
         if not _KEY.match(key or ""):
             raise HubError("IndexNow key is not configured (secret wecare/indexnow).")
+        check = self._verify_key_file(key)
+        if not check["hosted"]:
+            raise HubError("IndexNow key file check failed: %s. Nothing was submitted." % check["problem"])
         status, _ = self.http.request("POST", INDEXNOW, json_body={"host": "wecare.digital", "key": key,
                                                                     "keyLocation": "https://wecare.digital/%s.txt" % key, "urlList": urls})
         if status not in (200, 202):
             raise HubError("IndexNow rejected the submission (HTTP %s)." % status)
         return {"submitted": len(urls), "httpStatus": status}
 
+    def _verify_key_file(self, key: str) -> dict:
+        """IndexNow only accepts a submission when https://<host>/<key>.txt serves exactly the key. Check it first."""
+        import ph_comms
+        url = "https://%s/%s.txt" % (HOSTS[0], key)
+        try:
+            status, text = (self._key_fetch or (lambda u: ph_comms.text_request(self.http, "GET", u)))(url)
+        except HubError as e:
+            return {"hosted": False, "problem": str(e)}
+        if status != 200:
+            return {"hosted": False, "problem": "key file returned HTTP %s" % status}
+        if (text or "").strip() != key:
+            return {"hosted": False, "problem": "key file content does not match the configured key"}
+        return {"hosted": True, "problem": ""}
+    def indexnow_verify_key(self, args):
+        if args:
+            raise HubError("unexpected argument: " + sorted(args)[0])
+        key = self._ik()
+        if not _KEY.match(key or ""):
+            return {"keyConfigured": False, "hosted": False, "problem": "IndexNow key is not configured (secret wecare/indexnow)."}
+        res = self._verify_key_file(key)
+        return {"keyConfigured": True, "hosted": res["hosted"], "problem": res["problem"]}
     def tools(self):
         site = {"site_url": {"type": "string", "description": "wecare.digital or www.wecare.digital; scheme, www and trailing slash are normalised."}}
         S, R = "bing-webmaster", core.READ
@@ -123,6 +148,7 @@ class BingAdapter:
             ToolSpec("bing_crawl_stats", S, "Crawl statistics for the site.", R, object_schema(site), self.crawl_stats),
             ToolSpec("bing_url_submission_quota", S, "Remaining daily URL submission quota.", R, object_schema(site), self.submission_quota),
             ToolSpec("bing_sitemaps", S, "Submitted sitemaps/feeds and their status.", R, object_schema(site), self.sitemaps),
+            ToolSpec("indexnow_verify_key", "indexnow", "Check that the IndexNow key file is hosted on the site and matches the stored key (never returns the key).", R, object_schema({}), self.indexnow_verify_key),
             ToolSpec("indexnow_submit", "indexnow", "Submit changed URLs to IndexNow (public effect, dry-run by default).", core.WRITE,
                      object_schema({"urls": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": MAX_URLS}, "dry_run": {"type": "boolean"}}, ("urls",)),
                      self.indexnow_submit),

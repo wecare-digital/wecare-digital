@@ -162,22 +162,24 @@ def probe_github(ctx: ProbeContext) -> List[Evidence]:
 
 
 def probe_bing(ctx: ProbeContext) -> List[Evidence]:
+    """GetUserSites, GetUrlSubmissionQuota and GetFeeds, all read-only. Quota and feeds take the exact site URL Bing
+    reports from GetUserSites (live check 2026-12-24: all three return HTTP 200 for https://wecare.digital/)."""
+    import ph_bing
     out: List[Evidence] = []
     key = (ctx.secret("wecare/bing/api") or {}).get("api_key", "")
-
-    def sites():
-        status, body = ctx.http.request("GET", "https://ssl.bing.com/webmaster/api.svc/json/GetUserSites?apikey=" + key)
-        if status != 200 or not isinstance(body, dict) or "d" not in body:
-            raise core.HubError("Bing Webmaster API HTTP %s" % status)
-        return len(body["d"])
-
     if not key:
         return [_ev(ctx, "bing-webmaster", "tested", False, "get_user_sites", "no api key")]
-    if _run(ctx, "bing-webmaster", "get_user_sites", sites, out):
+    bing = ph_bing.BingAdapter(lambda: key, None, ctx.http)
+    if _run(ctx, "bing-webmaster", "get_user_sites", lambda: _need(bing.sites({}), "no sites"), out):
         out.append(_ev(ctx, "bing-webmaster", "authenticated", True, "", "API key accepted"))
+    _run(ctx, "bing-webmaster", "url_submission_quota", lambda: _need(bing.submission_quota({}), "no quota returned"), out)
+    def feeds():
+        res = bing.sitemaps({})
+        if not isinstance(res, list):
+            raise core.HubError("unexpected feeds shape")
+        return len(res)
+    _run(ctx, "bing-webmaster", "sitemaps", feeds, out)
     return out
-
-
 def probe_meta(ctx: ProbeContext) -> List[Evidence]:
     """Reuses wecare/meta-system-user-token. Meta requires appsecret_proof on server calls."""
     import hashlib

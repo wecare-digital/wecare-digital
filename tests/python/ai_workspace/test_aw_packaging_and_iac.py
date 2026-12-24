@@ -16,7 +16,7 @@ def test_zip_is_self_contained_and_imports_without_repo_paths(tmp_path):
     (tmp_path / "z.zip").write_bytes(payload)
     zipfile.ZipFile(tmp_path / "z.zip").extractall(tmp_path / "x")
     code = ("import sys; sys.path[:] = [sys.argv[1]] + [p for p in sys.path if 'site-packages' in p or 'lib/python' in p]; "
-            "import handler; t = sorted(handler._pipeline().tools); assert t == ['ws.ai_budget_status','ws.ai_usage_summary','ws.audit_recent','ws.integrations_catalog','ws.provider_probes','ws.providers_status'], t; print('ok')")
+            "import handler; t = sorted(handler._pipeline().tools); assert t[:3] == ['ws.ai_budget_status','ws.ai_usage_summary','ws.audit_recent'] and len(t) == 23 and all(x.startswith('ws.aws_') for x in t[3:20]), t; print('ok')")
     r = subprocess.run([sys.executable, "-c", code, str(tmp_path / "x")], capture_output=True, text=True, cwd=tmp_path,
                        env={"PATH": "/usr/bin", "AWS_DEFAULT_REGION": "us-east-1", "AWS_ACCESS_KEY_ID": "x", "AWS_SECRET_ACCESS_KEY": "x"})
     assert r.returncode == 0 and "ok" in r.stdout, r.stderr[-800:]

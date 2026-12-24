@@ -21,3 +21,5 @@
 | Vertex AI, Firebase | **to build** | WIF SA | read | |
 Each new module follows the same pattern: a class with `tools()` returning `ToolSpec`s, a risk class per tool, strict input validation,
 a test file with a fake HTTP double, a probe in `ph_probes.py`, and a row in `ph_registry.py` with the probe names required for "tested".
+## Business adapters (extra services)
+Sinch, Plivo, Amadeus, eCourts (skeleton), GitHub, GitLab, IndexNow key check, JSON-LD generator and sitemap audit: see `BUSINESS-ADAPTERS-20261224.md`.

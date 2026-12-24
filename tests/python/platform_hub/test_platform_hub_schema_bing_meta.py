@@ -73,7 +73,8 @@ def test_audit_url_allowlists_host_and_hides_fetch_errors():
 # ---- Bing / IndexNow ----------------------------------------------------------
 def bing(routes=None, key="BINGKEY"):
     http = FakeHttp(routes or {})
-    return ph_bing.BingAdapter(lambda: key, lambda: "abcdef1234567890", http), http
+    # the key-file check is stubbed: it must never reach the real site from a unit test
+    return ph_bing.BingAdapter(lambda: key, lambda: "abcdef1234567890", http, key_fetch=lambda url: (200, "abcdef1234567890\n")), http
 
 
 def test_bing_reads_use_key_in_query_only_and_errors_hide_it():
@@ -121,6 +122,21 @@ def test_indexnow_is_dry_run_by_default_allowlisted_and_write_risk():
     assert {t.name: t.risk for t in a.tools()}["indexnow_submit"] == "write"
     with pytest.raises(HubError, match="not configured"):
         ph_bing.BingAdapter(lambda: "k", lambda: "", FakeHttp()).indexnow_submit({"urls": ["https://wecare.digital/a"], "dry_run": False})
+def test_indexnow_submit_refuses_when_key_file_is_missing_or_wrong_and_verify_tool_reports_it():
+    for fetched in ((404, ""), (200, "someotherkey123456"), (200, "<html>soft 404</html>")):
+        http = FakeHttp({("POST", ph_bing.INDEXNOW): (200, None)})
+        a = ph_bing.BingAdapter(lambda: "k", lambda: "abcdef1234567890", http, key_fetch=lambda url, f=fetched: f)
+        with pytest.raises(HubError, match="key file check failed"):
+            a.indexnow_submit({"urls": ["https://wecare.digital/a"], "dry_run": False})
+        assert http.calls == []  # nothing is submitted
+        res = a.indexnow_verify_key({})
+        assert res["keyConfigured"] and res["hosted"] is False and "abcdef1234567890" not in str(res)
+    seen = []
+    ok = ph_bing.BingAdapter(lambda: "k", lambda: "abcdef1234567890", FakeHttp(), key_fetch=lambda url: seen.append(url) or (200, "abcdef1234567890"))
+    assert ok.indexnow_verify_key({}) == {"keyConfigured": True, "hosted": True, "problem": ""}
+    assert seen == ["https://wecare.digital/abcdef1234567890.txt"]
+    assert ph_bing.BingAdapter(lambda: "k", lambda: "", FakeHttp()).indexnow_verify_key({})["keyConfigured"] is False
+    assert {t.name: t.risk for t in ok.tools()}["indexnow_verify_key"] == "read"
 
 
 # ---- Meta ---------------------------------------------------------------------

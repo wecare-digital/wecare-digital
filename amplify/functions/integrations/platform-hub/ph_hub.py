@@ -27,6 +27,17 @@ SECRET_TTL = 300
 class SecretCache:
     def __init__(self, client=None):
         self._client, self._cache = client, {}
+    def get_text(self, name: str) -> str:
+        """A secret stored as a bare string (not JSON), e.g. the Amadeus key. Empty when absent. Never logged."""
+        if self._client is None:
+            import boto3
+            self._client = boto3.client("secretsmanager")
+        try:
+            return (self._client.get_secret_value(SecretId=name).get("SecretString") or "").strip()
+        except Exception as e:  # noqa: BLE001
+            if type(e).__name__ == "ResourceNotFoundException":
+                return ""
+            raise HubError("secret %s unavailable" % name)
 
     def get(self, name: str) -> Optional[Dict[str, Any]]:
         hit = self._cache.get(name)
@@ -49,7 +60,7 @@ class SecretCache:
 def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Optional[core.Http] = None,
                   reader_tokens: Optional[ga.TokenProvider] = None, writer_tokens: Optional[ga.TokenProvider] = None,
                   nonce_table=None, audit_sink=None, extra_services: bool = False, site_fetch=None,
-                  analytics=None) -> Gateway:
+                  analytics=None, google_services: bool = False) -> Gateway:
     """Assemble the tool set.
 
     reader_tokens : token source for READ tools. In the MCP server this is the owner's OAuth token
@@ -59,10 +70,16 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
                     are enabled AND an approval key exists AND a writer is configured.
     analytics     : an ph_analytics.AnalyticsAdapter. Left off in the MCP mount until the Lambda role is granted
                     Athena/Glue/S3 read access (owner approval).
+    google_services: also register the Google read tools (BigQuery, Merchant Center, Business Profile, Vertex AI model
+                    discovery, Maps Platform, Indexing). Off unless the argument or PLATFORM_HUB_GOOGLE_SERVICES=enabled
+                    is set, so the owner-only MCP mount is unchanged. The service-account tools use only the WIF
+                    token provider (`writer_tokens` / GOOGLE_WIF_*), never the owner OAuth token; if none is
+                    configured they are not registered. Maps reads its key from secret wecare/google-maps by name.
     extra_services: also register OpenAI Ads and Razorpay tools (they need secrets the owner-only MCP
                     role does not currently have, so the MCP mount leaves this off).
     """
     env = environ if environ is not None else os.environ
+    google_services = google_services or env.get("PLATFORM_HUB_GOOGLE_SERVICES", "disabled") == "enabled"
     secrets = secrets or SecretCache()
     http = http or core.Http()
     if writer_tokens is None and env.get("GOOGLE_WIF_AUDIENCE") and env.get("GOOGLE_WIF_SERVICE_ACCOUNT"):
@@ -94,6 +111,20 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
     if analytics is not None:
         for t in analytics.tools():
             gw.register(t)
+    if google_services:
+        import ph_bigquery
+        import ph_business_profile
+        import ph_indexing
+        import ph_maps
+        import ph_merchant
+        import ph_vertex
+        for t in ph_maps.MapsAdapter(lambda: (secrets.get("wecare/google-maps") or {}).get("api_key", ""), http).tools():
+            gw.register(t)
+        if wif is not None:
+            for adapter in (ph_bigquery.BigQueryAdapter, ph_merchant.MerchantAdapter, ph_business_profile.BusinessProfileAdapter,
+                            ph_vertex.VertexAdapter, ph_indexing.IndexingAdapter):
+                for t in adapter(wif, http).tools():
+                    gw.register(t)
     if extra_services:
         import ph_bing
         import ph_meta
@@ -103,14 +134,37 @@ def build_gateway(environ=None, secrets: Optional[SecretCache] = None, http: Opt
             gw.register(t)
         for t in ph_meta.MetaAdsAdapter(lambda: secrets.get("wecare/meta-system-user-token") or {}, http).tools():
             gw.register(t)
+        import ph_meta_platform
+        meta_platform = ph_meta_platform.MetaPlatformAdapter(
+            lambda: secrets.get("wecare/meta-system-user-token") or {}, http,
+            lambda: secrets.get("wecare/meta/payments") or {},
+            [a.strip() for a in env.get("META_ALLOWED_AD_ACCOUNTS", "").split(",") if a.strip()],
+            [w.strip() for w in env.get("META_ALLOWED_WABAS", "").split(",") if w.strip()])
+        for t in meta_platform.tools():
+            if t.risk == core.READ or writes_on:   # write tools are not even listed unless writes are enabled
+                gw.register(t)
         oai = ph_openai_ads.OpenAiAdsAdapter(
             lambda: (secrets.get("wecare/openai-conversions-api") or {}).get("api_key", ""), http, gtm)
         for t in oai.tools():
             if t.name == "openai_ads_audit_tracking" and gtm is None:
                 continue
             gw.register(t)
-        for t in ph_razorpay.RazorpayAdapter(lambda: secrets.get("wecare/razorpay/api") or {}, http).tools():
+        rzp = ph_razorpay.RazorpayAdapter(lambda: secrets.get("wecare/razorpay/api") or {}, http)
+        for t in rzp.tools():
             gw.register(t)
+        import ph_conversions
+        # Conversion core: sends are WRITE (approval + dry-run). Idempotency rides the approval nonce table when
+        # one is mounted (pk prefix conv#), otherwise it is per-container memory (dry-run safe, not durable).
+        idem = ph_conversions.DynamoIdempotencyStore(nonce_table) if nonce_table is not None else None
+        conv = ph_conversions.ConversionService(
+            http, idem, rzp.list_payments,
+            openai_key_fn=lambda: (secrets.get("wecare/openai-conversions-api") or {}).get("api_key", ""),
+            ga4_fn=lambda: secrets.get("wecare/ga4/measurement-protocol") or {},
+            meta_fn=lambda: secrets.get("wecare/meta-system-user-token") or {})
+        for t in conv.tools():
+            gw.register(t)
+        import ph_business  # Sinch, Plivo, Amadeus, eCourts, SEO tools, GitHub, GitLab
+        ph_business.mount(gw, secrets, http, env, writes_on)
     return gw
 
 

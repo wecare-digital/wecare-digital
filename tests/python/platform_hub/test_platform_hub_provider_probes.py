@@ -55,12 +55,13 @@ def test_plivo_and_amadeus_use_get_only_and_hide_keys():
     c = ctx({"wecare/plivo/api": {"auth_id": "AID", "auth_token": "PLIVOSECRET"}, "wecare/amadeus-travel-builder": {"_raw": "AMAKEY"}}, http=http)
     ev = pp.probe_plivo(c) + pp.probe_amadeus(c)
     assert sum(e.ok and e.stage == "authenticated" for e in ev) == 2
-    assert http.calls[1]["headers"]["X-API-Key"] == "AMAKEY"
+    assert [c for c in http.calls if "amadeus" in c["url"]][0]["headers"]["X-API-Key"] == "AMAKEY"
+    assert {c["method"] for c in http.calls} == {"GET"}
     assert _no_secret(ev, "PLIVOSECRET", "AMAKEY")
 
 
 def test_google_probe_failure_records_http_status():
-    http = FakeHttp({("GET", "https://merchantapi.googleapis.com/accounts/v1beta/accounts"): (404, None)})
+    http = FakeHttp({("GET", "https://merchantapi.googleapis.com/accounts/v1/accounts"): (404, None)})
     ev = pp.probe_merchant(ctx({}, tokens=ga.StaticTokenProvider("t"), http=http))
     assert len(ev) == 1 and not ev[0].ok and "404" in ev[0].detail
 
