@@ -96,3 +96,47 @@ Items 1 to 3 change production and need your explicit go-ahead (standing rule); 
 * GuardDuty `RootCredentialUsage` finding persists (a root console session, not an agent).
 * Direct-invoke paths (`workflow`, `probe`, `chat-turn`) reject any event carrying `requestContext` or `headers`; `_auth` supplied by a caller is discarded.
 * No secret value was printed or stored by this pass.
+
+## 9. Production debug pass, 24 Dec 2026 (09:25 UTC)
+### 9.1 Live state
+| Item | Value |
+|---|---|
+| `wecare-ai-workspace:live` | v9, 2026-12-24 08:52:46 UTC, `NDoeqmSLSCI21cbNv0YhnLo4+yuj+hLir1twt92YC1E=`. Versus v8 the only file difference is `lambda_utils/meta_version.py` (#4104). Every `.py` otherwise byte-identical |
+| `wecare-google-mcp:live` | v9, `RYghnC/vOTM40RQHwK9IMkawOl9S9vQ1DAnfUtiW9BE=` (unchanged since 05:55 UTC) |
+| Source head at start | `fa478718a` (docs/frontend only since `d63d72771`) |
+
+### 9.2 Correction to section 6 and the 145-tool registry
+The registry listed 122 `google-mcp` tools as if served. The deployed MCP lists **23**: 17 hub tools (15 `gtm_*`, `schema_audit_url`, `platform_federation_check`) plus 6 own tools (GA4, Search Console, Ads). I built the gateway with the live Lambda's environment and the deployed package (`gm_hub.tool_names()`, `gm_tools.TOOLS`) to get this. The other 100 hub tools (Meta, Bing, Razorpay, OpenAI Ads, Sinch, Plivo, Amadeus, Maps, BigQuery, Merchant, Indexing, writes and more) exist in code and tests but are not mounted: the live environment has no `PLATFORM_HUB_GOOGLE_SERVICES`, `PLATFORM_HUB_WRITES` or extra-services switch. `wecare-ai-workspace` serves 23 tools (6 core, 17 AWS), all registered.
+Fix in this change: `scripts/mcp_registry_export.py` now builds the deployed-equivalent gateway, adds a `deployment.mounted` field and a `Live` column, and includes `platform_federation_check`, which was missing (146 tools). Test: `test_live_mount_flag_matches_the_deployed_google_mcp_tool_set`. 952 tests pass.
+The "provider operational" rows in the matrix describe the provider API from an operator machine. They do not mean the tool is reachable through the MCP.
+
+### 9.3 v9 runtime acceptance (non-HTTP entry points; no authentication bypassed)
+| Check | Result |
+|---|---|
+| Runtime identity | `{"ok":true,"matchesGoogleSubject":true,"role":"wecare-ai-workspace-role","session":"wecare-ai-workspace"}` |
+| Forced inference, five providers, v9 | bedrock `us.anthropic.claude-haiku-4-5-20251001-v1:0` 503 ms, openai `gpt-6-luna` 1563 ms, anthropic `claude-haiku-5-5` 691 ms, gemini `gemini-3.5-flash-lite` 915 ms, vertex `gemini-3.8-flash` 1639 ms. All ok, recorded in `ai.providerProbes`. Lambda log shows `START ... Version: 9` for both invocations |
+| Service-identity workflow executions on v9 | `ws.ai_usage_summary` completed (correlation `44f6725878c34ea698497f9bc5627d7f`), `ws.ai_budget_status` completed (`83d9a156bd5345c585731646b7e1d01b`), `ws.integrations_catalog` completed (`5ec646d348e8427a9692075396eda58c`). Each has an `ai_workspace.tool` row in AuditLogsTable with that correlation id |
+| Refusals (fail closed) | `ws.providers_status` and `ws.provider_probes`: `mfa_required` (a service identity has no MFA). `ws.audit_recent`: `forbidden` |
+Method: a temporary `ai.workflows` item (absent before) enabled six read-only workflows; I invoked each once on `:live`, then deleted the item. `ai.workflows` is absent again. Rollback of this step is therefore already done.
+Not done: signed-in HTTP acceptance (direct and AI-assisted execution, history, approvals decision, usage and audit views). It needs the owner's Cognito login with MFA, and I will not create or impersonate a user.
+
+### 9.4 Authentication
+| Observation | Verdict |
+|---|---|
+| `/ws-ai/*` 401 | Intentional negative tests (no token) and unauthenticated probes. Correct |
+| Google OAuth callback 400 (24 Dec 06:48 UTC and 23 Dec 18:20 UTC) | From `Mozilla/5.0 (compatible)` clients on AWS addresses (98.91.77.46, 23.23.253.54), not the owner: link-preview or scanner traffic with no `state`. `gm_oauth.callback` returns 400 "Sign-in session is invalid or expired" when no pending state matches. Reproduced: `GET /oauth/callback` and `?code=x&state=y` both return 400. This is the intended fail-closed behavior, not an authentication fault |
+| 405 on `GET /api/integrations/google/mcp` | Intended: the endpoint accepts POST only (`Allow: POST`) |
+| 400 on `POST /oauth/register` (23 Dec) | Earlier negative tests: DCR rejects a foreign `redirect_uri` (acceptance check) |
+| `scripts/google_mcp_acceptance.py` | 17 of 17 passed (401 challenge, RFC 9728 and 8414 discovery, OIDC discovery, PKCE S256 only, scopes read-only, foreign redirect refused, CORS refused) |
+Not completed: the authorized token exchange, `initialize` and `tools/list` with a bearer token. They require the owner's interactive Google consent (PKCE). After consent, `tools/list` must return the 23 tools in 9.2.
+
+### 9.5 CloudFront E3S985W8REDBY8
+`site` is not missing. It is an **origin group** (`OriginGroups`: `site`, members `gen3` then `notfound`, failover on 404), which `get-distribution-config` returns separately from `Origins`. The live stack template equals `amplify/infra/gen3-front-door.json` (`==` on parsed JSON), stack `UPDATE_COMPLETE` 2026-12-23 20:02 UTC, CloudFormation drift detection `IN_SYNC` (0 drifted resources). Delivery: `/` 200, a real `/_next/static/chunks/*.js` asset 200 `text/javascript`, `/xnsn/?id=GTM-TXZ8JT78` 200 JavaScript, the three OAuth discovery paths 200 JSON, security headers present (HSTS, nosniff, SAMEORIGIN, referrer policy, CSP). No change was made or is needed.
+
+### 9.6 Rollback
+* Registry/test change: revert this commit. No runtime effect.
+* No Lambda, IAM, CloudFront, secret or environment change was made in this pass. The `ai.workflows` item was created and deleted.
+* Lambda rollback if ever needed: `aws lambda update-alias --function-name wecare-ai-workspace --name live --function-version 8` (and `wecare-google-mcp` to its prior version).
+
+### 9.7 To mount the remaining tools (owner approval needed)
+Setting `PLATFORM_HUB_GOOGLE_SERVICES=enabled` on `wecare-google-mcp` mounts the Google read tools only if the role can read the secrets they use, and Meta, Bing, Razorpay, OpenAI Ads, Sinch, Plivo, Amadeus and the conversions tools have no mount flag in the MCP at all. Mounting them means code plus IAM plus environment changes in a production Lambda that holds the owner OAuth token. I did not do that and recommend deciding it explicitly: serve them from `wecare-ai-workspace` (which already has a role, MFA and approvals) or from the MCP, not both.

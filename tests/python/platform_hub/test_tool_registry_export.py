@@ -10,7 +10,7 @@ reg_mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reg_mod)
 REGISTRY = reg_mod.build_registry()
 REQUIRED = ("id", "provider", "servedBy", "inputSchema", "outputSchema", "credentialLocator", "permissions", "classification", "risk",
-            "approval", "rateLimit", "costControl", "health", "lastSuccessfulExecution", "audit", "modes")
+            "approval", "rateLimit", "costControl", "health", "lastSuccessfulExecution", "audit", "modes", "deployment")
 EXCLUDED = re.compile(r"firecrawl|tinyfish|context7|supabase|openseo|posthog|figma|notion|cloudflare|workspace_mcp", re.I)
 
 
@@ -48,3 +48,11 @@ def test_unenforced_controls_are_null_not_invented():
     ws = [t for t in REGISTRY["tools"] if t["servedBy"] == "ai-workspace"]
     assert ws and all(t["rateLimit"]["perMinute"] for t in ws)
     assert all(t["lastSuccessfulExecution"]["scope"] for t in REGISTRY["tools"])
+def test_live_mount_flag_matches_the_deployed_google_mcp_tool_set():
+    """`mounted` must come from the same builder call the Lambda makes, so the registry cannot claim tools the MCP does not serve."""
+    import gm_tools
+    mounted = {t["id"] for t in REGISTRY["tools"] if t["servedBy"].startswith("google-mcp") and t["deployment"]["mounted"]}
+    assert {t["name"] for t in gm_tools.TOOLS} <= mounted
+    assert "platform_federation_check" in mounted
+    assert not any(i.startswith(("meta_", "bing_", "razorpay_", "openai_ads_", "sinch_", "plivo_", "amadeus_")) for i in mounted)
+    assert all(t["deployment"]["mounted"] for t in REGISTRY["tools"] if t["servedBy"] == "ai-workspace")
