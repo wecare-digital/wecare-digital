@@ -768,20 +768,6 @@ export default function App ( { Component, pageProps }: AppProps ) {
   // /404 renders Head only. /vault displays its actual file content
   // only after an owner-scoped verification, or silently navigates Home.
   // /checkout owns basket handoffs directly.
-  // /design-preview is the unlinked, noindex design viewer: a bare page that only hosts iframes
-  // of the real routes, so it gets no public chrome and no authenticated Layout.
-  if ( router.pathname === '/design-preview' )
-  {
-    return (
-      <ErrorBoundary>
-        <Head>
-          <link rel="stylesheet" href={ GLOBAL_PUBLIC_STYLESHEET } key="global-css" />
-        </Head>
-        <Component { ...pageProps } />
-      </ErrorBoundary>
-    );
-  }
-
   if ( router.pathname === '/404' || router.pathname === '/vault' )
   {
     return (
