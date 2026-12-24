@@ -1,5 +1,5 @@
 {
- "count": 145,
+ "count": 146,
  "notFound": "Providers with no tool yet are listed in docs/platform-hub/MCP-COMPLETION-20261224.md (gap list).",
  "schemaVersion": 1,
  "tools": [
@@ -15,6 +15,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/amadeus-travel-builder",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Resolve IATA/ICAO airline codes to names (Amadeus reference data).",
    "health": {
     "blockers": [],
@@ -70,6 +74,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/amadeus-travel-builder",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Search priced flight offers (up to 3 legs, 10 offers, 330 days ahead; read only, no booking; billed upstream, budgeted per hour).",
    "health": {
     "blockers": [],
@@ -184,6 +192,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/amadeus-travel-builder",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Search airports and cities by keyword (Amadeus reference data, 8 results).",
    "health": {
     "blockers": [],
@@ -247,6 +259,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/amadeus-travel-builder",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Airports within 100 km of a coordinate (Amadeus reference data).",
    "health": {
     "blockers": [],
@@ -304,6 +320,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "AI spend today and this month against the configured limits",
    "health": {
     "blockers": [
@@ -357,6 +377,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "API Gateway routes and stages",
    "health": {
     "blockers": [
@@ -427,6 +451,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Governed Athena workgroup limits and named queries",
    "health": {
     "blockers": [
@@ -481,6 +509,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Run one named aggregate Athena query",
    "health": {
     "blockers": [
@@ -555,6 +587,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "CloudWatch alarms and their state",
    "health": {
     "blockers": [
@@ -623,6 +659,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "CloudWatch metric statistics for an allow-listed resource",
    "health": {
     "blockers": [
@@ -740,6 +780,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "DynamoDB table metadata (keys, indexes, size)",
    "health": {
     "blockers": [
@@ -885,6 +929,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "List allow-listed DynamoDB tables",
    "health": {
     "blockers": [
@@ -945,6 +993,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Allow-listed EventBridge buses",
    "health": {
     "blockers": [
@@ -999,6 +1051,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "EventBridge rules (state and schedule)",
    "health": {
     "blockers": [
@@ -1065,6 +1121,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Allow-listed Glue databases",
    "health": {
     "blockers": [
@@ -1119,6 +1179,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Glue tables, columns and partitions",
    "health": {
     "blockers": [
@@ -1188,6 +1252,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Describe one Lambda function's configuration",
    "health": {
     "blockers": [
@@ -1332,6 +1400,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "List allow-listed Lambda functions",
    "health": {
     "blockers": [
@@ -1392,6 +1464,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Named Logs Insights query on an allow-listed log group",
    "health": {
     "blockers": [
@@ -1560,6 +1636,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Allow-listed S3 buckets and prefixes",
    "health": {
     "blockers": [
@@ -1614,6 +1694,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "List object metadata under an allow-listed prefix",
    "health": {
     "blockers": [
@@ -1690,6 +1774,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "EventBridge Scheduler schedules",
    "health": {
     "blockers": [
@@ -1760,6 +1848,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Approved platform integrations and where each is served",
    "health": {
     "blockers": [
@@ -1814,6 +1906,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Live provider probe evidence (result, time, model, latency, sanitised detail)",
    "health": {
     "blockers": [
@@ -1867,6 +1963,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "AI provider credential metadata and last live-probe result",
    "health": {
     "blockers": [
@@ -1921,6 +2021,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/bing/api",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Crawl statistics for the site.",
    "health": {
     "blockers": [
@@ -1971,6 +2075,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/bing/api",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "List Bing Webmaster sites and verification state.",
    "health": {
     "blockers": [
@@ -2016,6 +2124,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/bing/api",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Submitted sitemaps/feeds and their status.",
    "health": {
     "blockers": [
@@ -2066,6 +2178,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/bing/api",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Remaining daily URL submission quota.",
    "health": {
     "blockers": [
@@ -2116,6 +2232,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Reuses the destination secrets (OpenAI, Meta, GA4, Google Ads, Microsoft); revenue truth from Razorpay captured payments",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Revenue and last-touch attribution from Razorpay payments with status captured only (net of refunds), with excluded failed/authorized/refunded payments listed.",
    "health": {
     "blockers": [
@@ -2179,6 +2299,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Reuses the destination secrets (OpenAI, Meta, GA4, Google Ads, Microsoft); revenue truth from Razorpay captured payments",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Compare conversions platforms claim with captured Razorpay payments and list reconciliation gaps.",
    "health": {
     "blockers": [
@@ -2244,6 +2368,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "Reuses the destination secrets (OpenAI, Meta, GA4, Google Ads, Microsoft); revenue truth from Razorpay captured payments",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Send one conversion to OpenAI, GA4 or Meta. Dry-run by default; consent per destination is required; purchases need a verified captured Razorpay payment; Google Ads and Microsoft are format-only. test_mode uses validate/debug/test_event_code.",
    "health": {
     "blockers": [
@@ -2340,6 +2468,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Reuses the destination secrets (OpenAI, Meta, GA4, Google Ads, Microsoft); revenue truth from Razorpay captured payments",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Validate a canonical event, evaluate consent and duplicate state, and preview each destination payload (hashes only). Optional server_validate uses OpenAI validate_only and the GA4 debug endpoint; nothing is stored.",
    "health": {
     "blockers": [
@@ -2429,6 +2561,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: ecourts-india",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Look up a case by CNR (READ only). Refuses with 'contract unknown' until the provider API contract is supplied.",
    "health": {
     "blockers": [
@@ -2482,6 +2618,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Facebook Page profile and linked Instagram account. Needs the Page assigned to the system user.",
    "health": {
     "blockers": [
@@ -2534,6 +2674,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Recent public Page post metadata (no inbox, conversations or comments). Needs the Page assigned to the system user.",
    "health": {
     "blockers": [
@@ -2591,6 +2735,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "gh CLI keyring login (operator); Actions OIDC for pipelines",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Comment on an issue or pull request in an allow-listed repository. Dry-run by default.",
    "health": {
     "blockers": [],
@@ -2659,6 +2807,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "gh CLI keyring login (operator); Actions OIDC for pipelines",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Create an issue in an allow-listed repository. Dry-run by default.",
    "health": {
     "blockers": [],
@@ -2727,6 +2879,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "gh CLI keyring login (operator); Actions OIDC for pipelines",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "One pull request (metadata only, no diff).",
    "health": {
     "blockers": [],
@@ -2782,6 +2938,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "gh CLI keyring login (operator); Actions OIDC for pipelines",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Read one workflow file under .github/workflows (max 100 KB).",
    "health": {
     "blockers": [],
@@ -2840,6 +3000,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "gh CLI keyring login (operator); Actions OIDC for pipelines",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Pull requests of an allow-listed repository.",
    "health": {
     "blockers": [],
@@ -2903,6 +3067,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "gh CLI keyring login (operator); Actions OIDC for pipelines",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Repositories of an allow-listed GitHub owner, most recently pushed first.",
    "health": {
     "blockers": [],
@@ -2955,6 +3123,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "gh CLI keyring login (operator); Actions OIDC for pipelines",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Files in .github/workflows of an allow-listed repository.",
    "health": {
     "blockers": [],
@@ -3009,6 +3181,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "gh CLI keyring login (operator); Actions OIDC for pipelines",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "GitHub Actions runs of an allow-listed repository.",
    "health": {
     "blockers": [],
@@ -3070,6 +3246,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "Project/personal access token from Secrets Manager (name set by GITLAB_TOKEN_SECRET)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Comment on an issue or merge request of an authorized project. Dry-run by default.",
    "health": {
     "blockers": [
@@ -3148,6 +3328,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "Project/personal access token from Secrets Manager (name set by GITLAB_TOKEN_SECRET)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Create an issue in an authorized project. Dry-run by default.",
    "health": {
     "blockers": [
@@ -3218,6 +3402,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Project/personal access token from Secrets Manager (name set by GITLAB_TOKEN_SECRET)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Read the CI configuration file of an authorized project (max 100 KB).",
    "health": {
     "blockers": [
@@ -3276,6 +3464,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Project/personal access token from Secrets Manager (name set by GITLAB_TOKEN_SECRET)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Merge requests of an authorized project.",
    "health": {
     "blockers": [
@@ -3336,6 +3528,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Project/personal access token from Secrets Manager (name set by GITLAB_TOKEN_SECRET)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "CI pipelines of an authorized project.",
    "health": {
     "blockers": [
@@ -3399,6 +3595,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Project/personal access token from Secrets Manager (name set by GITLAB_TOKEN_SECRET)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Authorized GitLab projects (fails closed while GitLab is not configured).",
    "health": {
     "blockers": [
@@ -3444,6 +3644,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth + developer token (secret wecare/google/ads)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "List Google Ads customers accessible to the owner (read-only).",
    "health": {
     "blockers": [
@@ -3490,6 +3694,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth + developer token (secret wecare/google/ads)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Run a single read-only GAQL SELECT query.",
    "health": {
     "blockers": [
@@ -3548,6 +3756,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "WIF -> SA (roles/bigquery.dataViewer + jobUser, read-only)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "List BigQuery datasets in project wecaredigitalbw.",
    "health": {
     "blockers": [],
@@ -3601,6 +3813,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "WIF -> SA (roles/bigquery.dataViewer + jobUser, read-only)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "List tables in a BigQuery dataset.",
    "health": {
     "blockers": [],
@@ -3660,6 +3876,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "WIF -> SA (roles/bigquery.dataViewer + jobUser, read-only)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Run one parameterised SELECT in project wecaredigitalbw. Dry-runs first and refuses above max_bytes_billed (default 100 MB, max 1 GiB). Put literals in params, not in sql.",
    "health": {
     "blockers": [],
@@ -3766,6 +3986,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "WIF -> SA (roles/bigquery.dataViewer + jobUser, read-only)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Schema, row count and size of one table (no row data).",
    "health": {
     "blockers": [],
@@ -3821,6 +4045,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "WIF -> SA (scope business.manage) via ph_business_profile; owner OAuth via wecare-google-mcp is separate",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "List Business Profile accounts.",
    "health": {
     "blockers": [
@@ -3876,6 +4104,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "WIF -> SA (scope business.manage) via ph_business_profile; owner OAuth via wecare-google-mcp is separate",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "List locations of a Business Profile account.",
    "health": {
     "blockers": [
@@ -3937,6 +4169,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "WIF -> SA (scope business.manage) via ph_business_profile; owner OAuth via wecare-google-mcp is separate",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "List reviews of a location (read only; replies are not exposed).",
    "health": {
     "blockers": [
@@ -4007,11 +4243,62 @@
    },
    "audit": {
     "correlationId": false,
+    "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "AWS role wecare-google-mcp-role -> Google Workload Identity Federation (no key)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Prove the AWS role to Google service-account federation works (returns the service account email and token lifetime, never the token).",
+   "health": {
+    "blockers": [],
+    "lastLiveProbeOkAt": 1798057290,
+    "service": "google-cloud",
+    "stage": "operational"
+   },
+   "id": "platform_federation_check",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": 1798057290,
+    "scope": "service probe (provider API), not this tool"
+   },
+   "modes": [
+    "direct"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "owner-only MCP session (OAuth); write classes need PLATFORM_HUB_WRITES=enabled",
+   "provider": "google-cloud",
+   "rateLimit": null,
+   "risk": "read",
+   "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": false,
     "sink": "Lambda log event per call"
    },
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (secret wecare/google/mcp-oauth holds only the client secret)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "List Google Analytics 4 accounts and properties (read-only).",
    "health": {
     "blockers": [
@@ -4057,6 +4344,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (secret wecare/google/mcp-oauth holds only the client secret)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Run a GA4 Data API report (read-only).",
    "health": {
     "blockers": [
@@ -4139,6 +4430,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "WIF -> SA (scope indexing; SA must own the property in Search Console)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Latest Indexing API notification Google holds for a URL. Read only.",
    "health": {
     "blockers": [
@@ -4192,6 +4487,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "WIF -> SA (scope indexing; SA must own the property in Search Console)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Tell Google a URL was updated (Indexing API URL_UPDATED). Public effect; dry-run by default. Google supports this for job-posting and livestream pages only.",
    "health": {
     "blockers": [
@@ -4252,6 +4551,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Current air quality index at coordinates (Air Quality API).",
    "health": {
     "blockers": [],
@@ -4309,6 +4612,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Distance and duration between two points (Routes API, traffic-unaware).",
    "health": {
     "blockers": [],
@@ -4374,6 +4681,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Geocode an address to coordinates (Geocoding API).",
    "health": {
     "blockers": [],
@@ -4424,6 +4735,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Details of one place by id (fixed basic field mask).",
    "health": {
     "blockers": [],
@@ -4473,6 +4788,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Text search for places (Places API New; fixed basic field mask).",
    "health": {
     "blockers": [],
@@ -4533,6 +4852,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Pollen forecast at coordinates (1-5 days).",
    "health": {
     "blockers": [],
@@ -4595,6 +4918,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Reverse geocode coordinates to addresses.",
    "health": {
     "blockers": [],
@@ -4652,6 +4979,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Current weather conditions at coordinates (Weather API).",
    "health": {
     "blockers": [],
@@ -4709,6 +5040,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/google-maps",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Daily weather forecast at coordinates (1-10 days).",
    "health": {
     "blockers": [],
@@ -4771,6 +5106,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "WIF -> SA (Merchant API v1; add the SA as a Merchant Center user)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "List account-level issues of a Merchant Center account.",
    "health": {
     "blockers": [
@@ -4832,6 +5171,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "WIF -> SA (Merchant API v1; add the SA as a Merchant Center user)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "List Merchant Center accounts visible to the service account (Merchant API v1).",
    "health": {
     "blockers": [
@@ -4887,6 +5230,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "WIF -> SA (Merchant API v1; add the SA as a Merchant Center user)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "List products of a Merchant Center account with item-level issues (Merchant API v1).",
    "health": {
     "blockers": [
@@ -4948,6 +5295,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "WIF -> SA (Merchant API v1; add the SA as a Merchant Center user)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Aggregate product status counts and top issues by reporting context and country.",
    "health": {
     "blockers": [
@@ -5013,6 +5364,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (secret wecare/google/mcp-oauth holds only the client secret)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "List Search Console sites (read-only).",
    "health": {
     "blockers": [
@@ -5058,6 +5413,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (secret wecare/google/mcp-oauth holds only the client secret)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Query Search Console search analytics (read-only).",
    "health": {
     "blockers": [
@@ -5130,6 +5489,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Audit Consent Mode v2: per-tag consent settings in the published container, custom pixels without a consent check, and (optionally) the served page's consent defaults.",
    "health": {
     "blockers": [
@@ -5185,6 +5548,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Audit the published container (and optionally the live site HTML) for duplicate or debug pixels and dead tags.",
    "health": {
     "blockers": [
@@ -5240,6 +5607,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Create a tag (created paused), trigger or variable in a workspace.",
    "health": {
     "blockers": [
@@ -5313,6 +5684,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Create (not publish) a container version from a workspace.",
    "health": {
     "blockers": [
@@ -5380,6 +5755,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Delete a workspace tag, trigger or variable.",
    "health": {
     "blockers": [
@@ -5453,6 +5832,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Diagnose conversion tracking in the published container: duplicate Google Ads, GA4, Meta and UET tags, missing Conversion Linker, browser purchases without an event id for server-side de-duplication.",
    "health": {
     "blockers": [
@@ -5508,6 +5891,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Probe the first-party measurement path (/xnsn) on wecare.digital or www: geo health, /xnsn/ loader, and the exact /xnsn loader.",
    "health": {
     "blockers": [
@@ -5567,6 +5954,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Google tag gateway configuration as the served page shows it: loader path, single loader, fallback, container reference, consent order.",
    "health": {
     "blockers": [
@@ -5622,6 +6013,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Inspect one container.",
    "health": {
     "blockers": [
@@ -5674,6 +6069,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Inspect one tag, trigger, variable, folder, template, client, transformation or zone (redacted).",
    "health": {
     "blockers": [
@@ -5744,6 +6143,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Inspect a container version: 'live', 'latest' or a version number.",
    "health": {
     "blockers": [
@@ -5800,6 +6203,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "List the Tag Manager accounts this server may read.",
    "health": {
     "blockers": [
@@ -5845,6 +6252,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "List web and server containers in the WECARE account.",
    "health": {
     "blockers": [
@@ -5894,6 +6305,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "List tags, triggers, variables, folders, templates, built-in variables, or (server) clients/transformations/zones. Credential-looking parameter values are redacted.",
    "health": {
     "blockers": [
@@ -5961,6 +6376,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "List container version headers (history for rollback).",
    "health": {
     "blockers": [
@@ -6013,6 +6432,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "List workspaces of a container.",
    "health": {
     "blockers": [
@@ -6065,6 +6488,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Summarise the published container version.",
    "health": {
     "blockers": [
@@ -6117,6 +6544,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Publish a container version to production. Returns the previous live version for rollback.",
    "health": {
     "blockers": [
@@ -6176,6 +6607,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Roll production back by re-publishing an earlier version.",
    "health": {
     "blockers": [
@@ -6240,6 +6675,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Pause or unpause a workspace tag.",
    "health": {
     "blockers": [
@@ -6303,6 +6742,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Edit fields of a tag, trigger or variable (fingerprint-checked).",
    "health": {
     "blockers": [
@@ -6380,6 +6823,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "owner OAuth (tagmanager.readonly) for reads; WIF service account wecare-google-mcp@ for writes",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Pending changes and merge conflicts in a workspace.",
    "health": {
     "blockers": [
@@ -6432,6 +6879,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "WIF provider aws-prod -> wecare-ai-workspace@ (custom role wecareAiInference: aiplatform.endpoints.predict only)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "List Vertex AI endpoints of the project in a region. Read only.",
    "health": {
     "blockers": [
@@ -6492,6 +6943,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "WIF provider aws-prod -> wecare-ai-workspace@ (custom role wecareAiInference: aiplatform.endpoints.predict only)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "List models uploaded to the project in a region. Read only.",
    "health": {
     "blockers": [
@@ -6552,6 +7007,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "WIF provider aws-prod -> wecare-ai-workspace@ (custom role wecareAiInference: aiplatform.endpoints.predict only)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Discover Google publisher models (Gemini and others) available to Vertex AI. Read only.",
    "health": {
     "blockers": [
@@ -6610,6 +7069,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "secret wecare/indexnow {key} + key file on the site",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Submit changed URLs to IndexNow (public effect, dry-run by default).",
    "health": {
     "blockers": [
@@ -6673,6 +7136,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "secret wecare/indexnow {key} + key file on the site",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Check that the IndexNow key file is hosted on the site and matches the stored key (never returns the key).",
    "health": {
     "blockers": [
@@ -6718,6 +7185,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Linked Instagram business account profile counts.",
    "health": {
     "blockers": [
@@ -6770,6 +7241,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "One Instagram account insight metric as a total (optional range of at most 30 days).",
    "health": {
     "blockers": [
@@ -6846,6 +7321,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Recent Instagram media metadata (type, time, permalink, counts, caption). No DMs or comments.",
    "health": {
     "blockers": [
@@ -6903,6 +7382,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "List campaigns, ad sets, ads or creatives (ids, names, status, thumbnail URLs only) for an ad account.",
    "health": {
     "blockers": [
@@ -6983,6 +7466,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "List the allow-listed ad account and WABA ids the Meta write and discovery tools accept (read-only).",
    "health": {
     "blockers": [
@@ -7028,6 +7515,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Pause or resume ONE campaign. Dry-run by default. Changes live delivery and spend.",
    "health": {
     "blockers": [
@@ -7101,6 +7592,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Click-to-WhatsApp ads (ad set destination WHATSAPP) with optional conversation-start insights for a date range of at most 90 days.",
    "health": {
     "blockers": [
@@ -7161,6 +7656,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Spend, clicks, conversions and ROAS by level for a date range of at most 90 days (read-only).",
    "health": {
     "blockers": [
@@ -7256,6 +7755,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "List Meta ad accounts (read-only).",
    "health": {
     "blockers": [
@@ -7301,6 +7804,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Catalog diagnostics (issues Meta found in the catalog).",
    "health": {
     "blockers": [
@@ -7353,6 +7860,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Product catalog summary (product and feed counts) and product feed upload status.",
    "health": {
     "blockers": [
@@ -7405,6 +7916,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Products in a catalog of an allow-listed business (read-only).",
    "health": {
     "blockers": [
@@ -7464,6 +7979,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Assets of one Business Portfolio: ad accounts, Pages, WABAs, catalogs, pixels, Instagram accounts (read-only).",
    "health": {
     "blockers": [],
@@ -7532,6 +8051,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Business Portfolios visible to the system user (via me/businesses and its ad accounts).",
    "health": {
     "blockers": [],
@@ -7575,6 +8098,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Token validity, type, expiry and granted scope names for the Meta system user (never the token).",
    "health": {
     "blockers": [],
@@ -7618,6 +8145,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Send ONE Conversions API event. Requires consent=true and a unique event_id; PII is SHA-256 hashed here. Dry-run by default; use test_event_code to land in Test Events only.",
    "health": {
     "blockers": [
@@ -7737,6 +8268,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Pixel / Conversions API health checks (pass/fail per check).",
    "health": {
     "blockers": [
@@ -7789,6 +8324,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta-system-user-token",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Pixel last-fired time and event counts for up to 31 days; aggregation=event_source splits browser from server (Conversions API) events.",
    "health": {
     "blockers": [
@@ -7861,6 +8400,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/openai-conversions-api",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Audit OpenAI pixel setup across the live site HTML and the published GTM container.",
    "health": {
     "blockers": [
@@ -7915,6 +8458,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/openai-conversions-api",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Send conversion events to OpenAI (stores them; affects measurement).",
    "health": {
     "blockers": [
@@ -7983,6 +8530,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/openai-conversions-api",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Validate Conversions API events against the documented contract; optional server-side validate_only (nothing stored).",
    "health": {
     "blockers": [
@@ -8047,6 +8598,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/plivo/api",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Plivo account state and balance (cash credits).",
    "health": {
     "blockers": [],
@@ -8090,6 +8645,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/plivo/api",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Plivo call detail records, newest first, numbers masked.",
    "health": {
     "blockers": [],
@@ -8159,6 +8718,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/plivo/api",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Plivo numbers owned by the account (masked).",
    "health": {
     "blockers": [],
@@ -8213,6 +8776,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/razorpay/api",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "List payments (read-only). Contact data is never returned; notes are limited to attemptId, paymentAttemptId, orderRef.",
    "health": {
     "blockers": [
@@ -8274,6 +8841,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/razorpay/api",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "List settlements (read-only).",
    "health": {
     "blockers": [
@@ -8335,6 +8906,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "none (public HTTP, host allow-list)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Extract and validate the JSON-LD structured data of one wecare.digital page.",
    "health": {
     "blockers": [
@@ -8386,6 +8961,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "none (public HTTP, host allow-list)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Generate validated Organization, Product or BreadcrumbList JSON-LD from inputs (no network).",
    "health": {
     "blockers": [
@@ -8564,6 +9143,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "none (public HTTP, host allow-list)",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Audit robots.txt, the sitemap(s) and a sample of listed URLs for status, redirects, noindex and canonical (wecare.digital only, HTTPS, no redirects followed).",
    "health": {
     "blockers": [
@@ -8622,6 +9205,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/sinch/sms, wecare/sinch/rcs",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Status of one Sinch RCS message by id (Conversation API; unverified live while gap G-15 is open).",
    "health": {
     "blockers": [
@@ -8674,6 +9261,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/sinch/sms, wecare/sinch/rcs",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Send one plain-text RCS message through Sinch (RCS only, never SMS fallback). Dry-run by default; live sends only to allow-listed test recipients.",
    "health": {
     "blockers": [
@@ -8766,6 +9357,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "AI call counts and cost by model",
    "health": {
     "blockers": [
@@ -8827,6 +9422,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
    "description": "Most recent audit events",
    "health": {
     "blockers": [
@@ -8885,6 +9484,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta/payments, wecare/flow-private-key",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Preview link for a WhatsApp Flow of an allow-listed WABA (read-only; no flow JSON).",
    "health": {
     "blockers": [],
@@ -8938,6 +9541,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta/payments, wecare/flow-private-key",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Media metadata (type, size, hash) for a media id; bytes are never fetched (read-only).",
    "health": {
     "blockers": [],
@@ -8995,6 +9602,10 @@
    "classification": "write",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta/payments, wecare/flow-private-key",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "Submit a message template for Meta review. Dry-run by default. Never sends a message.",
    "health": {
     "blockers": [],
@@ -9074,6 +9685,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta/payments, wecare/flow-private-key",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "WhatsApp Flows: ids, names, status, categories (no flow JSON).",
    "health": {
     "blockers": [],
@@ -9129,6 +9744,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta/payments, wecare/flow-private-key",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "WhatsApp Business Account review/verification/health status and Marketing Messages Lite onboarding status.",
    "health": {
     "blockers": [],
@@ -9179,6 +9798,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta/payments, wecare/flow-private-key",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "WhatsApp phone numbers: status, quality, messaging tier, calling status flags.",
    "health": {
     "blockers": [],
@@ -9229,6 +9852,10 @@
    "classification": "read",
    "costControl": null,
    "credentialLocator": "Secrets Manager: wecare/meta/payments, wecare/flow-private-key",
+   "deployment": {
+    "mounted": false,
+    "note": "code only: not mounted on the live Lambda (needs an owner-approved environment flag, secret access or IAM)"
+   },
    "description": "WhatsApp message template names, status, category, language, quality (no template bodies).",
    "health": {
     "blockers": [],
