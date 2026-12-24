@@ -1288,14 +1288,15 @@ const WorkflowTerminal: React.FC = () => {
           .wt-code{gap:5px}
           .wt-call-text{font-size:16px}
           .wt-time{font-size:16px}
-          .wt-return .wt-line-text{font-size:15.5px}
-          .wt-note .wt-line-text,.wt-sub .wt-line-text{font-size:15px}
-          .wt-error .wt-line-text{font-size:15.5px}
-          .wt-ai-tag{font-size:14.5px}
-          .wt-ai-text{font-size:15.5px}
-          .wt-rollup-item{font-size:15px}
-          .wt-lane-name{font-size:15.5px}
-          .wt-lane-detail{font-size:14.5px}
+          .wt-bar-title,.wt-bar-state,.wt-play{font-size:16px}
+          .wt-return .wt-line-text{font-size:16px}
+          .wt-note .wt-line-text,.wt-sub .wt-line-text{font-size:16px}
+          .wt-error .wt-line-text{font-size:16px}
+          .wt-ai-tag{font-size:16px}
+          .wt-ai-text{font-size:16px}
+          .wt-rollup-item{font-size:16px}
+          .wt-lane-name{font-size:16px}
+          .wt-lane-detail{font-size:16px}
           .wt-foot{font-size:16px;padding-inline:12px;gap:8px;flex-wrap:wrap}
           .wt-step{padding-left:25px;padding-bottom:22px}
           .wt-lanes{grid-template-columns:1fr}
@@ -1330,8 +1331,8 @@ const WorkflowTerminal: React.FC = () => {
           .wt-bar-state{flex:0 0 auto;margin-left:auto;min-width:0}
           .wt-state-dot{display:none}
           .wt-foot-progress{flex-basis:100%;order:3}
-          .wt-bar-title{font-size:14px}
-          .wt-play{width:52px;padding-inline:0;font-size:14px} :global([data-wcs="components-workflowterminal"].wt-play){width:52px;padding-inline:0;font-size:14px}
+          .wt-bar-title{font-size:16px}
+          .wt-play{width:52px;padding-inline:0;font-size:16px} :global([data-wcs="components-workflowterminal"].wt-play){width:52px;padding-inline:0;font-size:16px}
         }
 
         /* Reduced motion starts on the finished state with the loop paused, so by default this

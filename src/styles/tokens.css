@@ -374,7 +374,7 @@
   /* Approved Home scale, shared by public pages and equivalent staff roles.
    * Consumer selectors keep compact data and extreme-reflow exceptions. */
   --public-enlarged-hero-size: clamp(30px,10.3vw,44px);
-  --public-enlarged-section-size: clamp(30px,8vw,36px);
+  --public-enlarged-section-size: clamp(32px,8.2vw,36px);
   --public-enlarged-feature-size: clamp(24px,6.2vw,26px);
   --public-enlarged-body-size: 22px;
   --public-enlarged-form-size: 18px;

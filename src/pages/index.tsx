@@ -735,9 +735,9 @@ const HomePage: React.FC = () => {
         }
         @media(max-width:899px){
           :global(.cb.home-close .home-close-panel){padding:26px 21px;border-radius:14px}
-          :global(.cb.home-close .home-close-lead){font-size:16px;text-wrap:pretty;max-width:54ch}
-          :global(.cb.home-close .home-close-panel .home-close-points > li){gap:14px;padding:16px 0;font-size:15px}
-          :global(.cb.home-close .home-close-points strong){font-size:17px}
+          :global(.cb.home-close .home-close-lead){font-size:20px;text-wrap:pretty;max-width:54ch}
+          :global(.cb.home-close .home-close-panel .home-close-points > li){gap:14px;padding:16px 0;font-size:18px}
+          :global(.cb.home-close .home-close-points strong){font-size:20px}
           :global(.cb.home-close .home-close-points svg){width:44px;height:44px;border-radius:12px;padding:10px}
           :global(.cb.home-close .home-close-cta[data-wc-action]){margin-block-start:0}
         }
@@ -825,10 +825,10 @@ const HomePage: React.FC = () => {
         @media(min-width:280px) and (max-width:399px){
           .home-head{font-size:var(--public-narrow-hero-size)}
           .home-head-line{max-width:100%;white-space:normal;text-wrap:wrap}
-          .home-flow-title{font-size:28px;max-width:min(288px,100%);text-wrap:balance}
+          .home-flow-title{font-size:var(--public-mobile-section-size);max-width:min(288px,100%);text-wrap:balance}
           /* The closing section title shares the flow title's size here. Pinning only the flow
              title left / with two section-h2 sizes (28px and 30.23px at 390px). */
-          :global(.cb.home-close .home-close-title){font-size:28px}
+          :global(.cb.home-close .home-close-title){font-size:var(--public-mobile-section-size)}
         }
         @media(max-width:279px){
           /* Extreme reflow: the global fluid hero token already shrinks the English
@@ -840,8 +840,8 @@ const HomePage: React.FC = () => {
           .home-head :global(.rp-mark-dot){flex:0 0 .33em;margin-inline-end:0}
           .home-head :global(.rp-cycle){width:auto!important;min-width:0;max-width:100%;height:auto;line-height:1.1;transition:none}
           .home-head :global(.rp-cyc-word.on){max-width:100%;white-space:normal;overflow-wrap:anywhere}
-          .home-flow-title{font-size:26px}
-          :global(.cb.home-close .home-close-title){font-size:26px}
+          .home-flow-title{font-size:var(--public-mobile-section-size)}
+          :global(.cb.home-close .home-close-title){font-size:var(--public-mobile-section-size)}
           :global(.cb.home-close .home-close-panel){padding:clamp(10px,5vw,28px)}
           :global(.cb.home-close .home-close-cta){padding:8px clamp(6px,4vw,14px)}
         }
