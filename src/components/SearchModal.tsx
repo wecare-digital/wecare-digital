@@ -345,7 +345,7 @@ const SearchSession: React.FC<SearchModalProps> = ( {
           justify-content:center;
           color:var(--text-muted);
           text-align:center;
-          font-size:var(--text-sm);
+          font-size:max(var(--text-sm),var(--public-phone-text-floor));
         }
 
         .search-modal .search-footer{

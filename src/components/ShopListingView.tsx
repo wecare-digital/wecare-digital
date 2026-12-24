@@ -183,7 +183,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, visaDes
           .shop-in{width:100%;min-width:0;display:flex;flex-direction:column;gap:24px}
           .shop-in :global(.bs){margin:0}
           .shop-shelf{display:flex;flex-direction:column;min-width:0;max-width:100%;gap:0}
-          .shop-price-note{margin:0;font-size:var(--public-meta-size);color:var(--public-muted)}
+          .shop-price-note{margin:0;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted)}
           @keyframes shopReveal{from{opacity:.65}to{opacity:1}}
           @media(prefers-reduced-motion:no-preference){
             .shop-grid :global(.shop-card){animation:shopReveal .28s ease both}
@@ -234,7 +234,7 @@ export function ShopCard({listing,query,palette,description,price,detail,showRef
           .shop-card-tag{margin:0;font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:1.3;letter-spacing:var(--public-body-tracking);color:var(--public-brand-green)}
 
           .shop-card-price{margin:0;font-size:var(--public-supporting-size);font-weight:600;color:var(--public-brand-green);overflow-wrap:anywhere}
-          .shop-card-sku{margin:0;font-size:var(--public-meta-size);font-weight:400;line-height:1.35;color:var(--public-brand-green);overflow-wrap:anywhere}
+          .shop-card-sku{margin:0;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:400;line-height:1.35;color:var(--public-brand-green);overflow-wrap:anywhere}
           .shop-card-sku strong,.shop-card-sku span{font-weight:600}
           .shop-card-match{overflow-wrap:anywhere}
           .shop-card-actions{display:flex;align-items:center;min-width:0;margin-top:auto;padding-top:0}

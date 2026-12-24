@@ -2369,9 +2369,9 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
              and .shopd-price, which is what makes the cart read as the same site as the catalogue.
              It was 20px/600, a rung that exists nowhere else. */
           .cart-name{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);margin:0 0 4px;color:var(--public-text)}
-          .cart-sku{font-size:var(--public-meta-size);font-weight:400;line-height:1.5;color:var(--public-muted);margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+          .cart-sku{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:400;line-height:1.5;color:var(--public-muted);margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
           .cart-price-note{
-            margin:0 0 12px;font-size:14px;line-height:1.5;
+            margin:0 0 12px;font-size:max(14px,var(--public-phone-text-floor));line-height:1.5;
             color:var(--public-muted);
           }
           /* THE VARIANT CHOOSER, NOW OUR OWN COMBOBOX (batch 2f). What was a .cart-option-label
@@ -2402,7 +2402,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
              That is the one direction a gate must never fail in. */
           .cart-row-main :global(.cart-option){
             display:flex;flex-direction:column;gap:6px;margin-top:12px;max-width:260px;
-            font-size:14px;font-weight:700;color:var(--public-brand-green);
+            font-size:max(14px,var(--public-phone-text-floor));font-weight:700;color:var(--public-brand-green);
           }
           .cart-row-main :global(.cart-option .ui-field-label){
             margin-block-end:0;color:inherit;font-size:inherit;font-weight:inherit;

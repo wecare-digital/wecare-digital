@@ -810,7 +810,7 @@ export default function OrdersPage (): React.ReactElement {
           /* Static 1px separators; the heading strip alone may tint on hover. */
           :global(.ord-th){
             text-align:start;padding:14px 16px;border-block-end:1px solid var(--public-hairline);
-            font-size:12px;font-weight:700;letter-spacing:0;color:var(--public-brand-green);white-space:nowrap;
+            font-size:max(12px,var(--public-phone-text-floor));font-weight:700;letter-spacing:0;color:var(--public-brand-green);white-space:nowrap;
             background:transparent;
           }
           :global(.ord-th-num){text-align:end}
@@ -835,7 +835,7 @@ export default function OrdersPage (): React.ReactElement {
           .ord-id-line{display:flex;align-items:center;justify-content:space-between;gap:8px}
           .ord-id-text{display:flex;flex-direction:column;gap:4px;min-inline-size:0}
           .ord-ordno{flex:none;font-size:16px;font-weight:700;letter-spacing:-.25px;color:var(--public-text);white-space:nowrap}
-          .ord-subdate{display:block;font-size:var(--public-meta-size);font-weight:400;color:var(--public-muted);line-height:1.35;overflow-wrap:anywhere}
+          .ord-subdate{display:block;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:400;color:var(--public-muted);line-height:1.35;overflow-wrap:anywhere}
 
           .ord-amount{font-weight:700}
           .ord-status{
@@ -960,7 +960,7 @@ export default function OrdersPage (): React.ReactElement {
             padding:10px var(--public-table-cell-inline);background:var(--public-brand-lime);
             border-block-end:1px solid var(--public-hairline);
             color:var(--public-brand-green);
-            font-family:var(--font-sans);font-size:var(--public-meta-size);
+            font-family:var(--font-sans);font-size:max(var(--public-meta-size),var(--public-phone-text-floor));
             font-weight:700;
           }
           :global(.ord-td){
@@ -996,7 +996,7 @@ export default function OrdersPage (): React.ReactElement {
           .ord-status[data-payment-state='pending']::before,
           .ord-status[data-payment-state='authorized']::before{background:var(--status-pending)}
           .ord-status-label,.ord-status-firm .ord-status-label{
-            font-family:var(--font-sans);font-size:var(--public-meta-size);
+            font-family:var(--font-sans);font-size:max(var(--public-meta-size),var(--public-phone-text-floor));
             font-weight:600;white-space:normal;overflow-wrap:anywhere;
           }
           .ord-status-firm .ord-status-label{font-weight:700}

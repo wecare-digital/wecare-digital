@@ -184,7 +184,7 @@ export default function NanoClimateCompare( { place, air, weather, mode, combine
         :is(button,input):focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
         dl,dd{margin:0}dl>div{padding:10px 0;border-bottom:1px solid var(--public-hairline)}
         dl>div:first-child dd{font-size:32px;line-height:1.2;font-weight:700;color:var(--public-brand-green)}
-        dt,p{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+        dt,p{font-size:max(14px,var(--public-phone-text-floor));line-height:1.5;overflow-wrap:anywhere}
         dd{font-size:20px;font-weight:600;color:var(--public-heading);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
         .nc-coordinates{display:block;margin-top:12px;font-size:16px}
         @media(max-width:767px){.nc-compare{margin-top:64px}h2{font-size:var(--public-mobile-section-size)}.nc-compare-pair{grid-template-columns:minmax(0,1fr)}}
@@ -198,8 +198,8 @@ export default function NanoClimateCompare( { place, air, weather, mode, combine
         .nc-compare-pair>section:last-child{background:#fff}
         .nc-compare-pair>section h3{font-size:17px;font-weight:700;line-height:1.27;margin:0 0 12px;color:#101d20}
         .nc-v13-compare-value{display:block;font-size:var(--public-measure-large-size);line-height:1.2;font-weight:720;letter-spacing:-.02em;color:#101d20;overflow-wrap:break-word;font-variant-numeric:tabular-nums;margin-top:6px}
-        .nc-v13-compare-label{font-size:14px;line-height:1.5;color:#25302d;margin:0}
-        .nc-compare-label{font-size:15px;font-weight:600;line-height:1.45;color:#293731;margin:0 0 6px}
+        .nc-v13-compare-label{font-size:max(14px,var(--public-phone-text-floor));line-height:1.5;color:#25302d;margin:0}
+        .nc-compare-label{font-size:max(15px,var(--public-phone-text-floor));font-weight:600;line-height:1.45;color:#293731;margin:0 0 6px}
         .nc-compare-search-field input[type=search]{flex:1 1 96px;width:auto;min-height:var(--public-search-compact-height);padding-block:0;padding-inline:10px 10px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;font-size:var(--public-mobile-form-font-size);font-weight:400;outline:none}
         .nc-compare-search-field input[type=search]:focus{outline:none;box-shadow:var(--public-search-focus-shadow)}
         .nc-compare-search-field input::placeholder{color:var(--public-muted)}
@@ -209,8 +209,8 @@ export default function NanoClimateCompare( { place, air, weather, mode, combine
         .nc-compare-options li{display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:var(--public-picker-option-height);padding:10px 8px;border-radius:var(--public-picker-option-radius);cursor:pointer;font-size:16px;color:var(--public-brand-green);overflow-wrap:anywhere}
         .nc-compare-options li:hover{background:var(--public-hover-surface)}
         .nc-compare-options li[aria-selected=true]{background:var(--public-brand-lime)}
-        .nc-compare-options small{font-size:var(--public-meta-size);color:var(--public-muted)}
-        .nc-compare-credit{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:8px;font-size:12px;color:var(--public-muted)}
+        .nc-compare-options small{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted)}
+        .nc-compare-credit{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:8px;font-size:max(12px,var(--public-phone-text-floor));color:var(--public-muted)}
         .nc-compare-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
         @media(forced-colors:active){.nc-compare-search-field input[type=search]:focus{outline:2px solid Highlight}.nc-compare-options li[aria-selected=true]{outline:2px solid Highlight}}
         .nc-compare-action{margin:10px 0 0} :global([data-wcs="components-nanoclimatecompare"].nc-compare-action){margin:10px 0 0}.nc-compare-status{margin:8px 0 0}.nc-compare-attribution{grid-column:1/-1;min-width:0;margin-top:-6px}.nc-compare-attribution:empty{display:none}.nc-compare-credit>span{color:#5e5e5e;font:400 12px/1.4 Roboto,Arial,sans-serif;white-space:nowrap}
@@ -228,12 +228,12 @@ export default function NanoClimateCompare( { place, air, weather, mode, combine
         .nc-compare[data-has-comparison=true] .nc-compare-pair>section:first-of-type,.nc-compare-result{background:var(--nc-air-card,#f3f7e2)}
         .nc-compare[data-compare-mode=weather][data-has-comparison=true] .nc-compare-pair>section:first-of-type,.nc-compare[data-compare-mode=weather] .nc-compare-result{background:var(--nc-weather-surface,#edf5fc);border-color:var(--nc-weather-line,#d6e3f5)}
         .nc-compare[data-has-comparison=true] .nc-compare-pair>section:first-of-type{grid-column:1;grid-row:1}.nc-compare-result{grid-column:2;grid-row:1;display:flex;flex-direction:column;justify-content:flex-start;min-width:0}
-        .nc-compare-difference{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border:1px solid var(--nc-card-border,#e5e8dd);border-radius:12px;background:#f8faf4;font-size:14px;line-height:1.4;color:#536259}
-        .nc-compare-difference strong{font-size:15px;color:#101d20;font-weight:650;overflow-wrap:anywhere}
-        .nc-compare-search-block{min-width:0}.nc-compare[data-has-comparison=true] .nc-compare-search-block{grid-column:1/-1;grid-row:3;padding:4px 0 0}.nc-compare[data-has-comparison=true] .nc-compare-label{color:#536259;font-size:13px}
-        .nc-v14-extra-comparison{grid-column:1/-1;min-width:0;display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);align-items:center;gap:12px}.nc-v14-extra-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;color:#536259;font-size:13px;overflow-wrap:anywhere}.nc-v14-extra-values strong{display:block;color:#101d20;font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:3px}
+        .nc-compare-difference{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border:1px solid var(--nc-card-border,#e5e8dd);border-radius:12px;background:#f8faf4;font-size:max(14px,var(--public-phone-text-floor));line-height:1.4;color:#536259}
+        .nc-compare-difference strong{font-size:max(15px,var(--public-phone-text-floor));color:#101d20;font-weight:650;overflow-wrap:anywhere}
+        .nc-compare-search-block{min-width:0}.nc-compare[data-has-comparison=true] .nc-compare-search-block{grid-column:1/-1;grid-row:3;padding:4px 0 0}.nc-compare[data-has-comparison=true] .nc-compare-label{color:#536259;font-size:max(13px,var(--public-phone-text-floor))}
+        .nc-v14-extra-comparison{grid-column:1/-1;min-width:0;display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);align-items:center;gap:12px}.nc-v14-extra-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;color:#536259;font-size:max(13px,var(--public-phone-text-floor));overflow-wrap:anywhere}.nc-v14-extra-values strong{display:block;color:#101d20;font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:3px}
         @media(max-width:640px){.nc-v14-extra-comparison{grid-template-columns:minmax(0,1fr)}}
-        .nc-compare-note{grid-column:1/-1;font-size:12px;line-height:1.45;margin:0;color:#536259;overflow-wrap:anywhere}
+        .nc-compare-note{grid-column:1/-1;font-size:max(12px,var(--public-phone-text-floor));line-height:1.45;margin:0;color:#536259;overflow-wrap:anywhere}
         @media(max-width:640px){.nc-compare{margin-top:32px}.nc-compare-pair,.nc-compare[data-has-comparison=true] .nc-compare-pair{grid-template-columns:minmax(0,1fr);gap:12px}.nc-compare-pair>section,.nc-compare-result{padding:17px;min-height:0}.nc-compare-result{grid-column:1;grid-row:2}.nc-compare-difference{grid-row:3}.nc-compare[data-has-comparison=true] .nc-compare-search-block{grid-row:4}}
         @media(max-width:360px){.nc-compare-difference{flex-direction:column;align-items:flex-start;gap:4px}}
 `}</style>

@@ -231,15 +231,15 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
         .category-switch{margin:0 0 32px}
         .blog-shelf{display:flex;flex-direction:column;min-width:0;max-width:100%;gap:0}
         .post-copy{display:flex;flex-direction:column;flex:1;min-width:0;padding:var(--public-shelf-card-padding)}
-        .category{display:inline-block;align-self:flex-start;color:var(--public-brand-green);font-size:var(--public-meta-size);font-weight:600;margin-bottom:12px}
+        .category{display:inline-block;align-self:flex-start;color:var(--public-brand-green);font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:600;margin-bottom:12px}
         h2{font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);margin:0 0 12px;color:var(--public-brand-green)}
         h2::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:8px;border-radius:999px;background:var(--blog-card-accent,var(--public-brand-lime))}
         h2 :global(a){display:block;padding-block:8px;margin-block:-8px;color:var(--public-brand-green);text-decoration:none;text-underline-offset:3px}
         h2 :global(a:hover){text-decoration:underline}
         h2 :global(a:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px;border-radius:2px}
         .post-copy p{font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-brand-green);margin:0 0 20px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-        .meta{margin-top:auto;font-size:var(--public-meta-size);font-weight:600;line-height:var(--public-body-leading);color:var(--public-text)}
-        .blog-search-status{font-size:var(--public-meta-size);color:var(--public-text);margin:0 0 12px}
+        .meta{margin-top:auto;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:600;line-height:var(--public-body-leading);color:var(--public-text)}
+        .blog-search-status{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-text);margin:0 0 12px}
         .blog-search-status p{margin:0 0 8px}
         .blog-search{position:relative;margin:0 0 32px;max-width:520px}
         .blog-search-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

@@ -262,7 +262,7 @@ const ProductPage: React.FC<ProductPageProps> = ( {
             flex:0 0 auto;width:34px;height:34px;border-radius:50%;
             display:grid;place-items:center;
             background:var(--public-lime-tint);color:var(--public-brand-green);
-            font-size:15px;font-weight:700;
+            font-size:max(15px,var(--public-phone-text-floor));font-weight:700;
           }
           .pdp-point-t{display:block;margin:5px 0 6px;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading);overflow-wrap:break-word}
           .pdp-p{font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body);margin:0;overflow-wrap:break-word}

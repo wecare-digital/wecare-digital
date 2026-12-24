@@ -85,9 +85,9 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
       <style jsx>{`
         .public-picker{position:relative;min-width:0}
         .public-picker-trigger{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 10px 8px 12px;text-align:start;border:0;border-radius:var(--public-picker-radius);background:var(--public-control-surface);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size);font-weight:600;cursor:pointer} :global([data-wcs="components-publicsearchdropdown"].public-picker-trigger){display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 10px 8px 12px;text-align:start;border:0;border-radius:var(--public-picker-radius);background:var(--public-control-surface);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size);font-weight:600;cursor:pointer}
-        .public-picker[data-density=compact] .public-picker-trigger{min-height:44px;font-size:var(--public-meta-size)} .public-picker[data-density=compact] :global([data-wcs="components-publicsearchdropdown"].public-picker-trigger){min-height:44px;font-size:var(--public-meta-size)}
+        .public-picker[data-density=compact] .public-picker-trigger{min-height:44px;font-size:max(var(--public-meta-size),var(--public-phone-text-floor))} .public-picker[data-density=compact] :global([data-wcs="components-publicsearchdropdown"].public-picker-trigger){min-height:44px;font-size:max(var(--public-meta-size),var(--public-phone-text-floor))}
         .public-picker[data-quiet=true] .public-picker-count,.public-picker[data-quiet=true] .public-picker-footer{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-        .public-picker-label{flex:1;min-width:0;overflow-wrap:anywhere}.public-picker-label small{font-size:var(--public-meta-size);font-weight:400;color:var(--public-brand-green,#1a1a1a)}
+        .public-picker-label{flex:1;min-width:0;overflow-wrap:anywhere}.public-picker-label small{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:400;color:var(--public-brand-green,#1a1a1a)}
         .public-picker-count,.public-picker-footer,.public-picker-list small{font-size:var(--public-meta-size,14px);font-weight:400;color:var(--public-brand-green,#1a1a1a);white-space:nowrap}
         /* Currency pairs can be narrow even on desktop. Keep the ISO code intact,
            truncate only the secondary name, and show the full count in the menu.
@@ -109,7 +109,7 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
         .public-picker-list button.is-active{box-shadow:none} .public-picker-list :global(button[data-wcs="components-publicsearchdropdown"].is-active){box-shadow:none}
         .public-picker-trigger:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:2px} :global([data-wcs="components-publicsearchdropdown"].public-picker-trigger:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:2px}
         .public-picker-footer{padding:9px 6px;border:0}
-        .public-picker-empty{padding:12px 6px;margin:0;font-size:var(--public-meta-size)}
+        .public-picker-empty{padding:12px 6px;margin:0;font-size:max(var(--public-meta-size),var(--public-phone-text-floor))}
         @media(forced-colors:active){.public-picker-search:focus-within{outline:2px solid Highlight}.public-picker-list button[aria-selected=true],.public-picker-list button.is-active{outline:2px solid Highlight;outline-offset:-2px} .public-picker-list :global(button[data-wcs="components-publicsearchdropdown"][aria-selected=true]),.public-picker-list :global(button[data-wcs="components-publicsearchdropdown"].is-active){outline:2px solid Highlight;outline-offset:-2px} .public-picker-list :global(button[data-wcs="components-publicsearchdropdown"][aria-selected=true]), .public-picker-list :global(button[data-wcs="components-publicsearchdropdown"].is-active){outline:2px solid Highlight;outline-offset:-2px}}
       `}</style>
     </div>

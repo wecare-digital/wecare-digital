@@ -410,7 +410,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         .ps-tip{
           display:block;max-inline-size:100%;min-inline-size:0;box-sizing:border-box;
           padding:5px 9px;border:0;border-radius:8px;background:var(--public-form-active-surface);color:var(--public-forest-ink);
-          overflow-wrap:anywhere;font-size:12px;font-weight:650;line-height:1.2;
+          overflow-wrap:anywhere;font-size:max(12px,var(--public-phone-text-floor));font-weight:650;line-height:1.2;
           visibility:hidden;pointer-events:none;
         }
         .ps-tip[data-visible='true']{visibility:visible}
@@ -466,7 +466,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         .ps-menu-icon svg{width:18px;height:18px;display:block}
         .ps-menu-copy{min-width:0;overflow-wrap:anywhere}
         .ps-menu-name{display:block;color:var(--public-brand-green);font-size:17px;font-weight:700;line-height:1.25}
-        .ps-menu-note{display:block;margin-top:3px;color:var(--public-muted);font-size:15px;font-weight:500;line-height:1.35}
+        .ps-menu-note{display:block;margin-top:3px;color:var(--public-muted);font-size:max(15px,var(--public-phone-text-floor));font-weight:500;line-height:1.35}
         .ps-chevron{display:inline-block;font-size:20px;color:var(--public-muted);transform:scaleX(1);transform-origin:center}
 
         .ps-sr-only{

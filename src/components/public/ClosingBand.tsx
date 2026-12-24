@@ -39,7 +39,7 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, renderP
           background:var(--public-home-surface);
         }
         .cb-eyebrow{
-          margin:0 0 14px;font-size:14px;font-weight:700;
+          margin:0 0 14px;font-size:max(14px,var(--public-phone-text-floor));font-weight:700;
           letter-spacing:.08em;text-transform:uppercase;color:var(--public-brand-green);
         }
         .cb-title{

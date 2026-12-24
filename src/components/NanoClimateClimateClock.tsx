@@ -115,25 +115,25 @@ export default function NanoClimateClimateClock( { data }: { data: ClimateClockS
         .vl-clock:after{content:"";position:absolute;inset-inline-end:-20px;top:-15px;width:145px;height:133px;z-index:-1;opacity:.55;transform:rotate(-18deg);pointer-events:none;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 140'%3E%3Cpath d='M130 0Q70 53 40 140M104 30L53 15M82 55L131 64M61 88L20 60' stroke='%2399b76b' stroke-width='2' fill='none'/%3E%3Cg fill='%23a8bf77'%3E%3Cpath d='M104 30Q79 1 53 15Q77 35 104 30Z'/%3E%3Cpath d='M130 4Q106 0 103 28Q125 22 130 4Z'/%3E%3Cpath d='M82 55Q110 35 131 64Q105 76 82 55Z'/%3E%3Cpath d='M61 88Q26 91 20 60Q49 57 61 88Z'/%3E%3Cpath d='M48 118Q76 83 91 105Q84 127 48 118Z'/%3E%3C/g%3E%3C/svg%3E")}
         .vl-clock-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#101d20}
         .vl-clock-city{font-size:17px;font-weight:650;line-height:1.35;min-width:0;overflow-wrap:break-word}
-        .vl-clock-city span{font-size:14px;font-weight:400;white-space:nowrap;margin-inline-start:6px}
-        .vl-clock-state{font-size:13px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+        .vl-clock-city span{font-size:max(14px,var(--public-phone-text-floor));font-weight:400;white-space:nowrap;margin-inline-start:6px}
+        .vl-clock-state{font-size:max(13px,var(--public-phone-text-floor));font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
         .vl-clock-state i{width:8px;height:8px;border-radius:50%;background:#9ec32f;flex:none}
         .vl-clock-readout{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-top:6px;min-width:0;color:#25302d}
         .vl-clock-time{font-size:clamp(44px,5vw,62px);line-height:1.06;letter-spacing:-.055em;font-weight:700;color:#101d20;white-space:nowrap;font-variant-numeric:tabular-nums}
         .vl-clock-meridiem{font-size:19px;font-weight:600;letter-spacing:0;white-space:nowrap}
         .vl-clock-date{font-size:16px;line-height:1.4;overflow-wrap:break-word}
-        .vl-clock-countdown{font-size:13px;line-height:1.4;color:#536259}
+        .vl-clock-countdown{font-size:max(13px,var(--public-phone-text-floor));line-height:1.4;color:#536259}
         .vl-clock-stage{position:relative;min-width:0;margin-top:0}
         .nc-v13-solar-graphic{padding:0 13%;min-width:0}
         .vl-clock-arch{display:block;width:100%;height:auto;max-height:205px;overflow:visible}
         .vl-clock-events{margin:0;display:flex;justify-content:space-between;gap:8px;min-width:0}
         .nc-v13-solar-events{position:absolute;bottom:8%;left:0;right:0;pointer-events:none}
         .vl-clock-events>div{min-width:0;display:flex;flex-direction:column;gap:2px}
-        .vl-clock-events dt{display:flex;align-items:center;gap:5px;font-size:13px;line-height:1.3;font-weight:400;color:#25302d}
+        .vl-clock-events dt{display:flex;align-items:center;gap:5px;font-size:max(13px,var(--public-phone-text-floor));line-height:1.3;font-weight:400;color:#25302d}
         .vl-clock-events dd{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3;color:#101d20;margin:0;overflow-wrap:break-word}
         .nc-v13-solar-events>div{align-items:center;text-align:center}.nc-v13-solar-events dt{flex-direction:column}.nc-v13-solar-events dd{white-space:nowrap}
         .vl-clock-event-icon,.vl-clock-moon{width:25px;height:25px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-        .nc-v13-solar-duration{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:14px;white-space:nowrap;gap:1px}
+        .nc-v13-solar-duration{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:max(14px,var(--public-phone-text-floor));white-space:nowrap;gap:1px}
         .nc-v13-solar-duration .vl-clock-event-icon{width:36px;height:36px;color:#40584a;margin-bottom:5px;stroke-width:1.4}
         .nc-v13-solar-duration b{font-size:23px;font-weight:700;color:#101d20}
         .vl-clock-extra{display:grid;grid-template-columns:1fr 1.18fr;gap:15px;border-top:1px solid #dce5cb;margin:9px 0 0;padding:17px 0 0;align-items:center}
@@ -142,12 +142,12 @@ export default function NanoClimateClimateClock( { data }: { data: ClimateClockS
         .nc-v13-day-progress dt{justify-content:flex-end}
         .nc-v13-day-progress dd{display:flex;align-items:center;gap:13px;white-space:nowrap}
         .nc-v13-day-progress-track{display:block;flex:1;min-width:24px}
-        .nc-v14-lunar-events{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:10px 16px;border-top:1px solid #dce5cb;margin-top:12px;padding-top:12px}.nc-v14-lunar-events dd{font-size:16px;font-variant-numeric:tabular-nums}.nc-v14-lunar-events dt{font-size:13px}
+        .nc-v14-lunar-events{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:10px 16px;border-top:1px solid #dce5cb;margin-top:12px;padding-top:12px}.nc-v14-lunar-events dd{font-size:16px;font-variant-numeric:tabular-nums}.nc-v14-lunar-events dt{font-size:max(13px,var(--public-phone-text-floor))}
         .vl-clock-sun-halo{opacity:.35}
-        @media(max-width:1120px){.vl-clock{padding:19px 21px}.vl-clock-time{font-size:47px}.nc-v13-solar-duration b{font-size:19px}.nc-v13-solar-duration .vl-clock-event-icon{width:27px;height:27px}.nc-v13-solar-events dd{font-size:14px}.vl-clock-extra dd{font-size:13px}}
-        @media(max-width:900px){.vl-clock{padding:18px}.vl-clock-time{font-size:42px}.vl-clock-city{font-size:15px}.vl-clock-state{font-size:12px}.vl-clock-extra{gap:8px}.nc-v13-day-progress{padding-inline-start:10px}}
-        @media(max-width:640px){.vl-clock{padding:19px}.vl-clock-time{font-size:48px}.vl-clock-date{font-size:14px}.vl-clock-countdown{font-size:12px}.vl-clock-arch{max-height:175px}.vl-clock-extra{margin-top:10px;padding-top:12px}.nc-v13-day-progress dd{gap:8px}}
-        @container(max-width:280px){.nc-v13-solar-events{position:static;margin-top:3px}.nc-v13-solar-duration{bottom:35%;font-size:12px}.nc-v13-solar-duration b{font-size:16px}.nc-v13-solar-duration .vl-clock-event-icon{width:23px;height:23px;margin:0}.vl-clock-extra{grid-template-columns:1fr;gap:10px}.nc-v13-day-progress{border-inline-start:0;border-top:1px solid #dce5cb;padding:10px 0 0}.vl-clock-time{font-size:42px}}
+        @media(max-width:1120px){.vl-clock{padding:19px 21px}.vl-clock-time{font-size:47px}.nc-v13-solar-duration b{font-size:19px}.nc-v13-solar-duration .vl-clock-event-icon{width:27px;height:27px}.nc-v13-solar-events dd{font-size:max(14px,var(--public-phone-text-floor))}.vl-clock-extra dd{font-size:max(13px,var(--public-phone-text-floor))}}
+        @media(max-width:900px){.vl-clock{padding:18px}.vl-clock-time{font-size:42px}.vl-clock-city{font-size:max(15px,var(--public-phone-text-floor))}.vl-clock-state{font-size:max(12px,var(--public-phone-text-floor))}.vl-clock-extra{gap:8px}.nc-v13-day-progress{padding-inline-start:10px}}
+        @media(max-width:640px){.vl-clock{padding:19px}.vl-clock-time{font-size:48px}.vl-clock-date{font-size:max(14px,var(--public-phone-text-floor))}.vl-clock-countdown{font-size:max(12px,var(--public-phone-text-floor))}.vl-clock-arch{max-height:175px}.vl-clock-extra{margin-top:10px;padding-top:12px}.nc-v13-day-progress dd{gap:8px}}
+        @container(max-width:280px){.nc-v13-solar-events{position:static;margin-top:3px}.nc-v13-solar-duration{bottom:35%;font-size:max(12px,var(--public-phone-text-floor))}.nc-v13-solar-duration b{font-size:16px}.nc-v13-solar-duration .vl-clock-event-icon{width:23px;height:23px;margin:0}.vl-clock-extra{grid-template-columns:1fr;gap:10px}.nc-v13-day-progress{border-inline-start:0;border-top:1px solid #dce5cb;padding:10px 0 0}.vl-clock-time{font-size:42px}}
         @media(forced-colors:active){.vl-clock-arch{forced-color-adjust:none}}
       `}</style>
     </section>

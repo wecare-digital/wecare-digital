@@ -178,7 +178,7 @@ export default function NanoClimateAirTimeline( { rows, now = null, preferredInd
         .vl-air-timeline{display:grid;gap:12px;min-width:0;margin-top:16px}
         .vl-air-hour-strip{display:flex;width:max-content;max-width:none;gap:8px;align-items:stretch}
         .vl-air-hour-strip button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:88px;flex:0 0 88px;min-height:90px;padding:8px 4px;border:0;border-radius:0;background:var(--public-bg);color:var(--public-brand-green);scroll-snap-align:start;overflow-wrap:anywhere;text-align:center}
-        .vl-air-hour-strip button>span,.vl-air-hour-strip button>small{font-size:var(--public-meta-size);color:var(--public-muted)}
+        .vl-air-hour-strip button>span,.vl-air-hour-strip button>small{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted)}
         .vl-air-hour-strip button>strong{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);font-variant-numeric:tabular-nums}
         .vl-air-hour-strip button[aria-pressed=true]{box-shadow:inset 0 -3px 0 var(--public-brand-lime)}
         .vl-air-hour-strip button:hover{background:var(--public-hover-surface)}
@@ -187,18 +187,18 @@ export default function NanoClimateAirTimeline( { rows, now = null, preferredInd
         .vl-air-measurement,.vl-air-chart-scale,.vl-air-scrubber>span{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
         .vl-air-measurement{font-size:var(--public-supporting-size);border-bottom:1px solid var(--hair)}
         .vl-air-measurement select{max-width:100%;min-height:var(--tap-min);font:inherit;color:var(--green);background:#fff;border:0}
-        .vl-air-selection{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;color:var(--muted);font-size:var(--public-meta-size)}
+        .vl-air-selection{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;color:var(--muted);font-size:max(var(--public-meta-size),var(--public-phone-text-floor))}
         .vl-air-selection strong{color:var(--green);font-size:var(--vl-metric-size,var(--public-section-size));font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);font-variant-numeric:tabular-nums}
-        .vl-air-chart-scale,.vl-air-scrubber{font-size:var(--public-meta-size);color:var(--muted);overflow-wrap:anywhere}
+        .vl-air-chart-scale,.vl-air-scrubber{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--muted);overflow-wrap:anywhere}
         .vl-air-scrubber{display:grid;gap:0;min-width:0}
         .vl-air-timeline summary{cursor:pointer;font-size:var(--public-supporting-size);color:var(--green);min-height:44px;padding:10px 0;display:flex;justify-content:space-between;align-items:center;list-style:none}.vl-air-timeline summary::-webkit-details-marker{display:none}.vl-air-timeline details[open] summary :global(.public-lime-arrow svg){transform:rotate(180deg)}
         .vl-air-details{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
         .vl-air-details div{border-top:1px solid var(--hair);padding:8px 0;overflow-wrap:anywhere}
-        .vl-air-details dt{font-size:var(--public-meta-size);color:var(--muted)}.vl-air-details dd{margin:3px 0 0;font-size:var(--public-data-size);font-weight:600;color:var(--green)}
+        .vl-air-details dt{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--muted)}.vl-air-details dd{margin:3px 0 0;font-size:var(--public-data-size);font-weight:600;color:var(--green)}
         @media(max-width:279px){.vl-air-details{grid-template-columns:1fr}}
 
-        .vl-air-chart-scale>span{min-width:0}.vl-air-chart-scale>span small{display:block;margin-top:3px;font-size:var(--public-meta-size)}
-        .vl-air-chart-label{font-size:var(--public-meta-size);color:var(--muted)}
+        .vl-air-chart-scale>span{min-width:0}.vl-air-chart-scale>span small{display:block;margin-top:3px;font-size:max(var(--public-meta-size),var(--public-phone-text-floor))}
+        .vl-air-chart-label{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--muted)}
         .vl-air-chart{cursor:crosshair;touch-action:pan-y pinch-zoom}
         .vl-air-reading h4{margin:0 0 12px;color:var(--green);font-size:var(--vl-card-heading-size,var(--public-card-size));font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
         .vl-air-details{gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -211,7 +211,7 @@ export default function NanoClimateAirTimeline( { rows, now = null, preferredInd
         .vl-air-selection>*,.vl-air-chart-scale>span,.vl-air-reading h4,.vl-air-details dt,.vl-air-details dd{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
         .vl-air-selection strong{font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
         .vl-air-details dd{font-size:var(--public-data-size);line-height:1.4;letter-spacing:0}
-        .vl-air-details dt{font-size:var(--public-meta-size);line-height:1.4}
+        .vl-air-details dt{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));line-height:1.4}
         .vl-air-extrema strong{font-weight:inherit}
         .vl-air-timeline.is-history{gap:16px;background:var(--public-bg)}
         .vl-air-timeline.is-history .vl-air-selection{flex-direction:column;align-items:flex-start;gap:6px}
@@ -230,15 +230,15 @@ export default function NanoClimateAirTimeline( { rows, now = null, preferredInd
 
 
 
-        .vl-timeline-metric-label{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;color:var(--public-muted);font-size:var(--public-meta-size)}
-        .vl-timeline-metric-label small{font-size:var(--public-meta-size);overflow-wrap:anywhere}
+        .vl-timeline-metric-label{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;color:var(--public-muted);font-size:max(var(--public-meta-size),var(--public-phone-text-floor))}
+        .vl-timeline-metric-label small{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));overflow-wrap:anywhere}
         .vl-hour-date{min-height:1.3em;font-weight:600}
         .vl-air-timeline{gap:8px;margin-top:8px}.vl-air-hour-strip button{width:72px;flex-basis:72px;min-height:72px;padding:6px 3px;gap:4px}.vl-air-hour-strip button>strong{font-size:var(--vl-forecast-value,18px)}.vl-air-selection strong,.vl-air-timeline.is-history .vl-air-selection strong{font-size:var(--vl-reading-value,22px);letter-spacing:-.02em}.vl-air-reading,.vl-air-timeline.is-history .vl-air-reading{padding:8px 0 0;margin:0;border:0;border-top:1px solid var(--public-hairline);background:transparent;border-radius:0}.vl-air-reading>summary{min-height:44px;display:list-item;padding:12px 0;color:var(--public-brand-green);font-size:var(--public-supporting-size);font-weight:600;cursor:pointer}.vl-air-details{margin:6px 0 0}
-        .vl-air-scale-note{margin:0;font-size:var(--public-meta-size);color:var(--public-body)}
-        .vl-air-period-summary{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:var(--public-meta-size);color:var(--public-body);min-width:0;overflow-wrap:anywhere}
+        .vl-air-scale-note{margin:0;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-body)}
+        .vl-air-period-summary{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-body);min-width:0;overflow-wrap:anywhere}
         .vl-air-period-summary strong{color:var(--public-heading);font-variant-numeric:tabular-nums}
         .vl-air-timeline.is-history .vl-air-period-summary{order:1}
-        .vl-air-outlook{border-block:1px solid var(--public-hairline);padding:4px 0;min-width:0;color:var(--public-body)}.vl-air-outlook summary{font-weight:600}.vl-air-outlook summary:focus-visible,.vl-air-outlook button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}.vl-air-outlook p{margin:4px 0;font-size:var(--public-meta-size);line-height:1.5;color:var(--public-body)}.vl-air-outlook-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}.vl-air-outlook button{display:grid;gap:4px;min-width:0;min-height:44px;padding:8px;text-align:start;border:1px solid var(--public-hairline);border-radius:6px;background:var(--public-bg);color:var(--public-heading);font:inherit;cursor:pointer;overflow-wrap:anywhere}.vl-air-outlook button span,.vl-air-outlook button small{font-size:var(--public-meta-size);color:var(--public-body)}.vl-air-outlook button strong{font-size:var(--public-data-size);font-variant-numeric:tabular-nums}.vl-air-outlook button:hover{background:var(--public-hover-surface)}
+        .vl-air-outlook{border-block:1px solid var(--public-hairline);padding:4px 0;min-width:0;color:var(--public-body)}.vl-air-outlook summary{font-weight:600}.vl-air-outlook summary:focus-visible,.vl-air-outlook button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}.vl-air-outlook p{margin:4px 0;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));line-height:1.5;color:var(--public-body)}.vl-air-outlook-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}.vl-air-outlook button{display:grid;gap:4px;min-width:0;min-height:44px;padding:8px;text-align:start;border:1px solid var(--public-hairline);border-radius:6px;background:var(--public-bg);color:var(--public-heading);font:inherit;cursor:pointer;overflow-wrap:anywhere}.vl-air-outlook button span,.vl-air-outlook button small{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-body)}.vl-air-outlook button strong{font-size:var(--public-data-size);font-variant-numeric:tabular-nums}.vl-air-outlook button:hover{background:var(--public-hover-surface)}
         /* Keep the analytical series and actual extrema/coverage together, rather
            than scaling a chart to the entire desktop viewport. */
         .vl-air-analysis-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}

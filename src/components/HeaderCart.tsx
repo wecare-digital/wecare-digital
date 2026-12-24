@@ -150,7 +150,7 @@ const HeaderCart: React.FC = () => {
           min-inline-size:18px;block-size:18px;padding-inline:3px;box-sizing:border-box;
           border:1px solid var(--public-brand-green);border-radius:999px;
           background:var(--public-brand-lime);color:var(--public-brand-green);
-          font-family:var(--font-sans);font-size:12px;font-weight:700;line-height:1;
+          font-family:var(--font-sans);font-size:max(12px,var(--public-phone-text-floor));font-weight:700;line-height:1;
           letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap;
           pointer-events:none;direction:ltr;unicode-bidi:isolate;
           animation:cart-count-reveal .22s ease both;

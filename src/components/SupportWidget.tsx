@@ -1047,10 +1047,10 @@ const SupportWidget: React.FC = () => {
         .wc-row.is-on{background:var(--public-brand-lime)} :global([data-wcs="components-supportwidget"].wc-row.is-on){background:var(--public-brand-lime)}
         .wc-row:focus-visible{outline:3px solid var(--public-control-focus);outline-offset:-3px} :global([data-wcs="components-supportwidget"].wc-row:focus-visible){outline:3px solid var(--public-control-focus);outline-offset:-3px}
         .wc-row-name{min-width:0;overflow-wrap:anywhere;white-space:normal}
-        .wc-row-code{flex:0 0 auto;font-size:var(--public-meta-size);font-weight:700;letter-spacing:.03em;color:var(--public-brand-green);opacity:.8}
+        .wc-row-code{flex:0 0 auto;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:700;letter-spacing:.03em;color:var(--public-brand-green);opacity:.8}
         .wc-row.is-on .wc-row-code{color:var(--public-brand-green);opacity:1} :global([data-wcs="components-supportwidget"].wc-row.is-on) .wc-row-code{color:var(--public-brand-green);opacity:1}
 
-        .wc-empty,.wc-more{margin:0;padding:8px 12px;font-size:var(--public-meta-size);font-weight:600;color:var(--public-muted);background:var(--public-bg);overflow-wrap:anywhere}
+        .wc-empty,.wc-more{margin:0;padding:8px 12px;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:600;color:var(--public-muted);background:var(--public-bg);overflow-wrap:anywhere}
         .wc-more{flex-shrink:0;border-top:1px solid var(--public-hairline)}
 
         /* Keep the busy control focusable, and distinguish real translation

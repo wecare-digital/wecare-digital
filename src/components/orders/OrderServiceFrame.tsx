@@ -39,18 +39,18 @@ export default function OrderServiceFrame ( { title, heading, description, order
       .osf-frame>h2{margin:0 0 12px;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);outline:none;scroll-margin-top:128px}
       .osf-frame .osf-copy{color:var(--public-body);margin:0 0 20px}
       .osf-frame .osf-linked{display:flex;flex-direction:column;gap:2px;padding:0;margin:0 0 24px;border:0;border-radius:0}
-      .osf-frame .osf-linked span{font-size:var(--public-meta-size);color:var(--public-muted)}.osf-frame .osf-linked strong{font-size:var(--public-data-size);color:var(--public-brand-green);font-variant-numeric:tabular-nums}
+      .osf-frame .osf-linked span{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted)}.osf-frame .osf-linked strong{font-size:var(--public-data-size);color:var(--public-brand-green);font-variant-numeric:tabular-nums}
       .osf-frame .osf-fields{display:grid;gap:16px;padding:0;border:0;margin:0;min-inline-size:0}
       .osf-frame .osf-field{display:grid;gap:8px;font-weight:600;min-width:0}
       .osf-frame .osf-field input:not([type=checkbox]):not([type=radio]):not([type=hidden]),.osf-frame .osf-field textarea{width:100%;max-width:100%;min-width:0;min-height:52px;box-sizing:border-box;padding:10px 2px;border:0;border-bottom:2px solid var(--public-hairline);border-radius:0;font:inherit;font-weight:400;color:var(--public-text);background:transparent}
-      .osf-frame .osf-field textarea{resize:vertical;min-height:116px} .osf-frame .osf-field small{font-size:12px;color:var(--public-muted);text-align:right;font-weight:400}
+      .osf-frame .osf-field textarea{resize:vertical;min-height:116px} .osf-frame .osf-field small{font-size:max(12px,var(--public-phone-text-floor));color:var(--public-muted);text-align:right;font-weight:400}
       .osf-frame .osf-field :disabled{color:var(--public-muted);opacity:.65;cursor:not-allowed}
       .osf-frame .osf-actions{display:grid;gap:10px;margin-top:26px}
       .osf-frame .osf-action{width:100%}
       /* A server-confirmed retry is ONE side-by-side Cancel / Pay row at every width (as on /checkout/status/). */
       .osf-frame .osf-actions--pair{grid-template-columns:repeat(2,minmax(0,1fr))}.osf-frame .osf-actions--pair .osf-action{min-width:0}
       .osf-frame .osf-field :focus-visible{outline:3px solid var(--public-control-focus);outline-offset:3px}
-      .osf-frame .osf-notice{font-size:14px;line-height:1.5;color:var(--public-text);margin:16px 0 0}
+      .osf-frame .osf-notice{font-size:max(14px,var(--public-phone-text-floor));line-height:1.5;color:var(--public-text);margin:16px 0 0}
       .osf-frame .osf-price{display:flex;justify-content:space-between;gap:12px;border:0;padding-top:14px}
       @media(max-width:767px){.osf-frame{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}.osf-frame .osf-mark{width:46px;height:46px;margin-bottom:22px;border-radius:11px}.osf-frame .osf-title{font-size:var(--public-mobile-section-size)}.osf-frame>h2{font-size:var(--public-mobile-card-size)}.osf-frame .osf-field input,.osf-frame .osf-field textarea{font-size:var(--public-mobile-form-font-size)}}
       @media(max-width:359px){.osf-frame{padding-inline:16px}}

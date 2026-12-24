@@ -64,7 +64,7 @@ export default function NanoClimateSessionAlerts( { active, place, locationKey, 
       .nc-session-alerts{border-bottom:1px solid var(--public-hairline);margin:0 0 8px;color:var(--public-body);font-size:var(--public-supporting-size)}
       summary{min-height:44px;padding:10px 0;box-sizing:border-box;font-weight:600;cursor:pointer;color:var(--public-brand-green)}
       summary:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
-      p{font-size:var(--public-meta-size);line-height:1.5;margin:6px 0;overflow-wrap:anywhere}
+      p{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));line-height:1.5;margin:6px 0;overflow-wrap:anywhere}
     `}</style>
   </details>;
 }
