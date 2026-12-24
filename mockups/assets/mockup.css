@@ -395,3 +395,55 @@ body {
 .viewer-note { margin-left: auto; font-size: 13px; color: var(--text-secondary); }
 .viewer-stage { flex: 1; min-height: 0; overflow: auto; display: flex; justify-content: center; padding: 16px; }
 .viewer-frame { height: 100%; min-height: 480px; border: 1px solid var(--border); border-radius: 12px; background: #fff; box-shadow: var(--public-lift-shadow); max-width: 100%; }
+
+/* ===== Home proposal (home-proposal.html only; body.proposal) =====
+ * Everything here is a suggestion shown in the preview first. See proposals/home.md. */
+.pp-tag { display: inline-block; margin-inline-end: 6px; padding: 1px 7px; border-radius: 999px; background: #111; color: #d1f470; font: 700 12px/18px var(--font-sans); letter-spacing: .02em; vertical-align: middle; }
+.pp-legend { position: relative; z-index: 5; padding: 6px var(--public-responsive-gutter); background: #fffbe6; border-bottom: 1px solid #f0d97a; font-size: 13px; line-height: 1.4; color: #5b4a00; }
+/* U5: 64px between sections on phone, 96px on desktop. */
+body.proposal { --pp-section-gap: 64px; }
+@media (min-width: 768px) { body.proposal { --pp-section-gap: 96px; } }
+body.proposal .home-layout { gap: var(--pp-section-gap); padding-bottom: var(--pp-section-gap); }
+/* C1 + U1: hero actions. */
+.pp-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 24px; }
+.pp-hero-actions .cb-cta { margin-top: 0; min-height: 52px; }
+.pp-link { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 4px; color: var(--public-brand-green); font-weight: 600; font-size: 18px; text-decoration: underline; text-underline-offset: 4px; }
+.pp-link:focus-visible { outline: 3px solid var(--public-control-focus); outline-offset: 3px; border-radius: 6px; }
+/* U3: proof row. */
+.pp-proof { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 20px; color: var(--public-body); font-size: 16px; }
+.pp-proof li { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; }
+.pp-proof li::before { content: "✓"; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #e0f2d2; color: #287a49; font-size: 13px; font-weight: 700; }
+/* C2 + U4: caption above the code panel, one clear section hierarchy. */
+body.proposal .home-flow { grid-template-areas: "cap cap" "panel copy"; }
+.pp-caption { grid-area: cap; max-width: 60ch; }
+body.proposal .home-flow-panel { grid-area: panel; }
+body.proposal .home-flow-copy { grid-area: copy; }
+.pp-eyebrow { margin: 0 0 8px; font-size: 14px; font-weight: 700; letter-spacing: 1.7px; text-transform: uppercase; color: var(--public-brand-green); }
+.pp-caption-title { margin: 0; font-size: var(--public-section-size); font-weight: var(--public-section-weight); line-height: 1.08; letter-spacing: var(--public-section-tracking); color: var(--public-heading); text-wrap: balance; }
+.pp-caption-text { margin: 12px 0 0; font-size: var(--public-body-size); line-height: var(--public-body-leading); color: var(--public-body); }
+body.proposal .home-flow-title { font-size: var(--public-feature-heading-size); }
+@media (max-width: 1024px) { body.proposal .home-flow { grid-template-areas: "cap" "panel" "copy"; } }
+@media (max-width: 767px) { body.proposal .home-flow { gap: 24px; } body.proposal .home-flow-list { gap: 24px; } }
+/* M1: taller code panel on phones (site: src/components/WorkflowTerminal.tsx, phone media block). */
+@media (max-width: 767px) {
+  body.proposal .wt-window { height: clamp(560px, 82vh, 720px); min-height: 560px; }
+}
+/* U6: 44px minimum targets. */
+body.proposal .cb-cta, body.proposal .btn { min-height: 44px; }
+body.proposal .ft-home { min-height: 44px; }
+/* U7: floating chat pill that never covers content (extra bottom space). */
+.pp-chat { position: fixed; right: 16px; bottom: 16px; z-index: 6; display: inline-flex; align-items: center; min-height: 48px; padding: 0 18px; border-radius: 999px; background: #111; color: #fff; font-weight: 600; text-decoration: none; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+.pp-chat .pp-tag { background: #d1f470; color: #111; }
+body.proposal .ft-footer { padding-bottom: 96px; }
+body.proposal .cb-banner { bottom: 80px; }
+/* U8: subtle reveal, off when the visitor prefers reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .pp-reveal { animation: pp-rise .6s var(--ease-out) both; }
+  @keyframes pp-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+}
+
+.viewer-compare[aria-pressed="true"] { background: var(--lime); }
+.viewer-pane { display: flex; flex-direction: column; gap: 6px; align-items: center; height: 100%; min-width: 0; }
+.viewer-pane-label { font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+.viewer-stage.is-compare { justify-content: flex-start; gap: 16px; }
+.viewer [hidden] { display: none !important; }

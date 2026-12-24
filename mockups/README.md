@@ -12,6 +12,7 @@ queries (phone type sizes, 64px mobile and 96px desktop section spacing) apply.
 
 - `index.html`: viewer with the page picker and width switcher.
 - `home.html`: the Home page.
+- `home-proposal.html`: proposed Home with numbered tags; see `proposals/home.md`. The viewer has a "Compare with current" button for it.
 - `assets/mockup.css`: design tokens, button styles and page styles copied from
   `src/styles/tokens.css`, `src/styles/button.css` and the components.
 - `assets/page.js`: headline pill rotation and consent banner dismissal.

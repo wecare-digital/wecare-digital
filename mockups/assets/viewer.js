@@ -5,6 +5,7 @@
 
   var PAGES = [
     { file: 'home.html', label: 'Home' },
+    { file: 'home-proposal.html', label: 'Home: proposal', base: 'home.html' },
   ];
   var WIDTHS = [
     { px: 390, label: 'Phone 390' },
@@ -17,6 +18,12 @@
   var frame = document.getElementById( 'preview' );
   var params = new URLSearchParams( window.location.search );
 
+  var compareBtn = document.getElementById( 'compare-toggle' );
+  var paneBase = document.getElementById( 'pane-base' );
+  var paneLabel = document.getElementById( 'pane-label' );
+  var frameBase = document.getElementById( 'preview-base' );
+  var stage = document.querySelector( '.viewer-stage' );
+  var compare = params.get( 'compare' ) === '1';
   var currentFile = PAGES[ 0 ].file;
   var currentWidth = WIDTHS[ 0 ].px;
   var i;
@@ -32,10 +39,23 @@
     frame.style.width = currentWidth + 'px';
     if ( frame.getAttribute( 'src' ) !== currentFile ) frame.setAttribute( 'src', currentFile );
     select.value = currentFile;
+    var entry = PAGES.filter( function ( p ) { return p.file === currentFile; } )[ 0 ];
+    var canCompare = !!entry.base;
+    var on = canCompare && compare;
+    compareBtn.hidden = !canCompare;
+    compareBtn.setAttribute( 'aria-pressed', String( on ) );
+    paneBase.hidden = !on;
+    paneLabel.hidden = !on;
+    stage.classList.toggle( 'is-compare', on );
+    if ( on ) {
+      frameBase.style.width = currentWidth + 'px';
+      if ( frameBase.getAttribute( 'src' ) !== entry.base ) frameBase.setAttribute( 'src', entry.base );
+    }
     for ( var n = 0; n < buttons.length; n += 1 ) {
       buttons[ n ].button.setAttribute( 'aria-pressed', String( buttons[ n ].px === currentWidth ) );
     }
     var next = new URLSearchParams( { page: currentFile, w: String( currentWidth ) } );
+    if ( on ) next.set( 'compare', '1' );
     window.history.replaceState( null, '', '?' + next.toString() );
   };
 
@@ -54,6 +74,7 @@
     widthsBox.appendChild( button );
     buttons.push( { px: width.px, button: button } );
   } );
+  compareBtn.addEventListener( 'click', function () { compare = !compare; render(); } );
   select.addEventListener( 'change', function () { currentFile = select.value; render(); } );
   render();
 }() );
