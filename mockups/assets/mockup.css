@@ -499,3 +499,91 @@ body.proposal .cb-banner { bottom: 80px; }
 .viewer-pane-label { font-size: 13px; font-weight: 700; color: var(--text-secondary); }
 .viewer-stage.is-compare { justify-content: flex-start; gap: 16px; }
 .viewer [hidden] { display: none !important; }
+
+/* ===== Home refine (home-refine.html only; body.refine) =====
+ * R1 highlight, R2 spacing and wrapping, R3 closing card, R4 Stay connected, R5 copy,
+ * R6 footer and chat pill clearance, R7 motion. See proposals/home-refine.md. */
+.rf-legend { margin: 0; padding: 4px var(--public-responsive-gutter); background: #f6f7f1; border-bottom: 1px solid #e3e7d6; font: 400 13px/1.4 var(--font-sans); color: #52635a; }
+.rf-tag { display: inline-block; margin-inline-start: 6px; padding: 0 6px; border-radius: 999px; background: #eef0e6; color: #52635a; font: 600 11px/16px var(--font-sans); letter-spacing: .02em; vertical-align: middle; opacity: .8; }
+body.refine .home-flow-list span.rf-tag, body.refine .home-flow-title .rf-tag { display: inline-block; font: 600 11px/16px var(--font-sans); letter-spacing: .02em; color: #52635a; }
+body.refine .home-flow-list span.rf-tag { margin-inline-start: 6px; }
+
+/* R2c: 64px between sections on phones, 96px on desktop; same bottom padding. */
+body.refine { --rf-gap: 64px; }
+@media (min-width: 768px) { body.refine { --rf-gap: 96px; } }
+body.refine .home-layout { gap: var(--rf-gap); padding-bottom: var(--rf-gap); }
+body.refine .home-flow { gap: 32px; }
+@media (min-width: 1025px) { body.refine .home-flow { gap: 44px; } }
+
+/* R2b: balanced headings, pretty body text. */
+body.refine .home-flow-list strong, body.refine .home-flow-title, body.refine .cb-title { text-wrap: balance; }
+body.refine .home-flow-list span, body.refine .home-flow-lead, body.refine .cb-lead, body.refine .home-sub { text-wrap: pretty; }
+
+/* R1: highlight as a rounded card with an inset rounded accent bar. */
+body.refine .home-flow-list { gap: 12px; grid-auto-rows: auto; }
+body.refine .home-flow-list li {
+  --rf-accent: #3da35a; --sync-fill: #e8f8eb;
+  position: relative; padding: 14px 16px 14px 24px; border: 0; border-radius: 12px;
+  background-color: transparent; transition: background-color .35s ease-out;
+}
+body.refine .home-flow-list li:nth-child(2) { --rf-accent: #2563eb; --sync-fill: #edf3ff; }
+body.refine .home-flow-list li:nth-child(3) { --rf-accent: #9849e8; --sync-fill: #f4ecff; }
+body.refine .home-flow-list li::before {
+  content: ""; position: absolute; inset-block: 10px; inset-inline-start: 10px; inline-size: 4px;
+  border-radius: 999px; background: var(--rf-accent); opacity: .45; transform: scaleY(.55);
+  transition: transform .35s ease-out, opacity .35s ease-out;
+}
+body.refine .home-flow-list li[data-active="true"] { background-color: var(--sync-fill); }
+body.refine .home-flow-list li[data-active="true"]::before { opacity: 1; transform: scaleY(1); }
+
+/* R2g: header and hero. */
+body.refine .m-header { height: var(--public-shell-header-height); }
+body.refine .home-sub { max-inline-size: min(var(--public-copy-max), 100%); }
+body.refine .rp-cycle { transition: width .45s var(--ease-out); }
+
+/* R3: closing card. */
+body.refine .cb-points li { padding-block: 18px; }
+body.refine .cb-points svg { inline-size: 56px; block-size: 56px; }
+@media (max-width: 767px) {
+  body.refine .cb-panel { padding: 28px 20px; }
+  body.refine .cb-points li { gap: 16px; padding-block: 16px; }
+  body.refine .cb-points svg { inline-size: 48px; block-size: 48px; padding: 11px; }
+  body.refine .cb-lead { font-size: 18px; }
+  body.refine .cb-cta { display: flex; inline-size: 100%; justify-self: stretch; margin-top: 8px; min-block-size: 54px; font-size: 18px; }
+}
+
+/* R4: Stay connected row (src/components/PublicShare.tsx). */
+.ps-wrap { margin-top: 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.ps-kicker { font-size: 16px; font-weight: 700; letter-spacing: .02em; color: var(--public-brand-green); }
+.ps-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.ps-action { display: grid; place-items: center; inline-size: 48px; block-size: 48px; padding: 0; border: 0; border-radius: 12px; background: #f2f9de; color: var(--public-brand-green); cursor: pointer; transition: background-color .2s ease; }
+.ps-action:hover { background: #e4f1bd; }
+.ps-action:focus-visible { outline: 3px solid var(--public-control-focus); outline-offset: 2px; }
+@media (max-width: 767px) { .ps-row { gap: 8px; } }
+
+/* R6: footer alignment and clearance for the fixed chat pill and consent banner. */
+.rf-chat { position: fixed; inset-inline-end: 16px; inset-block-end: 16px; z-index: 6; display: inline-flex; align-items: center; gap: 10px; min-block-size: 48px; padding: 0 16px; border-radius: 999px; background: #1a3a2a; color: #fff; font: 600 16px/1 var(--font-sans); text-decoration: none; box-shadow: var(--public-lift-shadow); }
+.rf-chat-lang { padding-inline-start: 10px; border-inline-start: 1px solid rgba(255,255,255,.35); }
+.rf-chat:focus-visible { outline: 3px solid var(--public-control-focus); outline-offset: 3px; }
+body.refine .ft-footer { padding-block-end: calc(96px + env(safe-area-inset-bottom)); }
+body.refine .ft-home { min-block-size: 44px; }
+body.refine .ft-tagline { font-size: 18px; line-height: 1.5; }
+body.refine .cb-banner { inset-block-end: 80px; }
+@media (max-width: 560px) {
+  .rf-chat { inset-inline-end: 8px; inset-block-end: 8px; min-block-size: 44px; padding: 0 14px; }
+  body.refine .cb-banner { inset-block-end: 60px; }
+  body.refine .ft-footer { padding-block-end: calc(140px + env(safe-area-inset-bottom)); }
+}
+
+/* R7: motion. Hidden initial state only after refine.js adds .js; off for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js body.refine [data-reveal] { opacity: 0; transform: translateY(14px); transition: opacity .6s var(--ease-out), transform .6s var(--ease-out); }
+  html.js body.refine [data-reveal].is-in { opacity: 1; transform: none; }
+  html.js body.refine .cb-points li svg { opacity: 0; transform: scale(.85); transition: opacity .45s var(--ease-out), transform .45s var(--ease-out); }
+  html.js body.refine .cb.is-in .cb-points li svg { opacity: 1; transform: none; }
+  html.js body.refine .cb.is-in .cb-points li:nth-child(2) svg { transition-delay: 80ms; }
+  html.js body.refine .cb.is-in .cb-points li:nth-child(3) svg { transition-delay: 160ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.refine .home-flow-list li, body.refine .home-flow-list li::before, body.refine .rp-cycle, .ps-action { transition: none; }
+}
