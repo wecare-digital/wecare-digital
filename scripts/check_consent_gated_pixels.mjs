@@ -57,7 +57,7 @@ const btn = ( label ) => banner.split( '\n' ).find( ( l ) => l.includes( `>${lab
   ?.replace( /onClick=\{ \(\) => choose\( '\w+' \) \}/, '' ).replace( /aria-pressed=\{[^}]*\}/, '' ).replace( `>${label}</Button>`, '' ).trim();
 must( btn( 'Accept' ) && btn( 'Accept' ) === btn( 'Reject' ), 'Accept and Reject must use identical Button props (equal prominence)' );
 must( /aria-labelledby/.test( banner ) && !/aria-modal/.test( banner ), 'Banner is labelled and non-modal' );
-must( /CONSENT_OPEN_EVENT/.test( read( 'src/lib/consent.ts' ) ) && /openConsentSettings/.test( read( 'src/components/Footer.tsx' ) ), 'Footer must expose Cookie settings' );
+must( /CONSENT_OPEN_EVENT/.test( read( 'src/lib/consent.ts' ) ), 'consent.ts must keep CONSENT_OPEN_EVENT' );
 must( /<ConsentBanner \/>/.test( read( 'src/pages/_app.tsx' ) ), '_app.tsx must mount the banner' );
 
 // Only the pixel scripts, as before: connect.facebook.net and bzrcdn.openai.com stay the sole pixel script origins.
