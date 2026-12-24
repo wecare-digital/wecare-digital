@@ -12,7 +12,7 @@ import ph_plivo
 import ph_sinch
 import ph_vcs
 from ph_core import HubError
-from hub_fakes import FakeHttp
+from hub_fakes import FakeHttp, HUB_ENV, approval_kwargs, approve
 TEST_NUMBER = "+919876543210"
 OTHER_NUMBER = "+919811122233"
 CONSENT = {"basis": "internal_test", "reference": "QA-ticket-1"}
@@ -369,9 +369,10 @@ BUSINESS_TOOLS = {"sinch_rcs_message_status", "sinch_sms_send", "sinch_rcs_send_
                   "indexnow_verify_key"}
 def build(env=None, extra=True, secrets=None, http=None):
     from ph_google_auth import StaticTokenProvider
-    return ph_hub.build_gateway(dict({"PLATFORM_HUB_WRITES": "enabled", "PLATFORM_HUB_DIRECT_SMS": "enabled"}, **(env or {})),
-                                secrets or Secrets({"wecare/platform-hub/approval-key": {"key": "k" * 40}}), http or FakeHttp(),
-                                StaticTokenProvider("t"), StaticTokenProvider("t"), None, lambda r: None, extra_services=extra)
+    return ph_hub.build_gateway(dict({"PLATFORM_HUB_WRITES": "enabled", "PLATFORM_HUB_DIRECT_SMS": "enabled", "PLATFORM_HUB_ENV": HUB_ENV}, **(env or {})),
+                                secrets or Secrets({}), http or FakeHttp(),
+                                StaticTokenProvider("t"), StaticTokenProvider("t"), None, lambda r: None, extra_services=extra,
+                                **approval_kwargs())
 def test_business_tools_are_mounted_only_behind_extra_services():
     assert not (BUSINESS_TOOLS & set(build(extra=False).tools))
     gw = build()
@@ -386,7 +387,7 @@ def test_direct_sms_tools_are_off_by_default_because_repo_policy_keeps_plivo_off
     assert DIRECT_SMS <= set(build({"PLATFORM_HUB_DIRECT_SMS": "enabled"}).tools)
 def test_unconfigured_providers_fail_closed_through_the_gateway_with_no_network():
     http = FakeHttp()
-    gw = build(http=http, secrets=Secrets({"wecare/platform-hub/approval-key": {"key": "k" * 40}}))
+    gw = build(http=http, secrets=Secrets({}))
     for tool, args, msg in (("sinch_rcs_message_status", {"message_id": "abc"}, "Sinch"), ("plivo_account", {}, "Plivo"),
                             ("amadeus_airlines", {"codes": ["AI"]}, "Amadeus"), ("github_list_repos", {}, "GitHub"), ("gitlab_list_projects", {}, "GitLab")):
         with pytest.raises(HubError, match="not configured") as ei:
@@ -394,7 +395,7 @@ def test_unconfigured_providers_fail_closed_through_the_gateway_with_no_network(
         assert msg in str(ei.value)
     assert http.calls == []
 def test_configured_mount_reads_secret_names_from_config_only():
-    sec = Secrets({"wecare/platform-hub/approval-key": {"key": "k" * 40}, "plivo-secret-id": PLIVO})
+    sec = Secrets({"plivo-secret-id": PLIVO})
     http = FakeHttp({("GET", PB): (200, {"state": "active"})})
     gw = build({"PLIVO_SECRET": "plivo-secret-id"}, secrets=sec, http=http)
     assert gw.call("o", "plivo_account", {}) == {"state": "active"}
@@ -426,16 +427,20 @@ def test_write_tools_are_not_listed_when_writes_are_disabled_and_building_reads_
 def test_send_through_gateway_needs_a_signed_approval_and_stays_dry_run():
     gw = build({"PLATFORM_HUB_SEND_ALLOWLIST": TEST_NUMBER})
     args = {"to": TEST_NUMBER, "text": "hi", "consent": CONSENT}
-    with pytest.raises(core.PolicyDenied):
-        gw.call("owner", "sinch_rcs_send_text", args)
-    token = core.mint_approval(b"k" * 40, "sinch_rcs_send_text", args, "owner")
-    out = gw.call("owner", "sinch_rcs_send_text", args, token)
+    out = gw.call("owner", "sinch_rcs_send_text", args)  # dry run (the default) changes nothing: no approval
     assert out["dryRun"] is True and out["sent"] is False
+    live = dict(args, dry_run=False)
+    with pytest.raises(core.PolicyDenied):
+        gw.call("owner", "sinch_rcs_send_text", live)
+    token = approve("sinch_rcs_send_text", live, "owner")
+    with pytest.raises(HubError, match="not configured"):  # approved, then refuses: no Sinch endpoints in this test
+        gw.call("owner", "sinch_rcs_send_text", live, token)
     with pytest.raises(core.PolicyDenied, match="already used"):
-        gw.call("owner", "sinch_rcs_send_text", args, token)
-    other = dict(args, text="different")
+        gw.call("owner", "sinch_rcs_send_text", live, token)
     with pytest.raises(core.PolicyDenied, match="does not match"):
-        gw.call("owner", "sinch_rcs_send_text", other, core.mint_approval(b"k" * 40, "sinch_rcs_send_text", args, "owner"))
+        gw.call("owner", "sinch_rcs_send_text", dict(live, text="different"), approve("sinch_rcs_send_text", live, "owner"))
+    with pytest.raises(core.PolicyDenied):  # an approval for another actor or environment does not transfer
+        gw.call("owner", "sinch_rcs_send_text", live, approve("sinch_rcs_send_text", live, "someone-else"))
 def test_gateway_gitlab_reports_not_configured_and_ecourts_contract_unknown():
     gw = build()
     with pytest.raises(HubError, match="GitLab is not configured"):

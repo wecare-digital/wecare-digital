@@ -1,0 +1,77 @@
+name: Platform hub deploy
+# TEMPLATE: scripts/check_ci_minimal.cjs forbids extra workflows under .github/workflows. The owner copies this file there manually after review.
+# Manual only (workflow_dispatch; no push, pull_request or schedule trigger, so it never deploys on its own).
+# The `production` GitHub Environment MUST have required reviewers configured in repository settings: the
+# job waits for their approval, and the AWS role's OIDC subject includes the environment, so a run that was
+# not approved cannot assume the role. Credentials come from GitHub OIDC only; no long-lived AWS keys.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: deploy = publish new version and move alias live; rollback = move alias live to an earlier version
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+      rollback_version:
+        description: Lambda version number to roll back to (rollback only)
+        type: string
+        required: false
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: platform-hub-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    name: ${{ inputs.action }} wecare-google-mcp
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      FUNCTION: wecare-google-mcp
+      AWS_REGION: us-east-1
+      ROLLBACK_VERSION: ${{ inputs.rollback_version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+      - name: Offline tests must pass before any credential is requested
+        run: |
+          python3 -m pip install --require-hashes --no-deps -r requirements-ci.txt
+          python3 -m pytest -q tests/python/integrations tests/python/platform_hub
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::775261844268:role/wecare-platform-hub-ci-deploy
+          aws-region: us-east-1
+          role-session-name: platform-hub-${{ github.run_id }}
+      - name: Deploy new version, smoke test it, then move the live alias
+        if: inputs.action == 'deploy'
+        run: |
+          set -euo pipefail
+          python3 scripts/package_platform_hub.py dist/function.zip
+          aws lambda update-function-code --function-name "$FUNCTION" --zip-file fileb://dist/function.zip --query CodeSha256 --output text
+          aws lambda wait function-updated --function-name "$FUNCTION"
+          VERSION="$(aws lambda publish-version --function-name "$FUNCTION" --query Version --output text)"
+          [[ "$VERSION" =~ ^[0-9]+$ ]] || { echo "unexpected version"; exit 1; }
+          echo "published version $VERSION; live alias still points at: $(aws lambda get-alias --function-name "$FUNCTION" --name live --query FunctionVersion --output text)"
+          # Smoke test the NEW version by qualifier. The live alias is not touched unless every check passes.
+          for check in health challenge; do
+            python3 scripts/platform_hub_smoke.py event "$check" > "event-$check.json"
+            aws lambda invoke --function-name "$FUNCTION" --qualifier "$VERSION" --cli-binary-format raw-in-base64-out \
+              --payload "fileb://event-$check.json" "out-$check.json" > "meta-$check.json"
+            if grep -q FunctionError "meta-$check.json"; then echo "smoke $check: function error"; exit 1; fi
+            python3 scripts/platform_hub_smoke.py check "$check" "out-$check.json" || { echo "smoke test failed; live alias left unchanged"; exit 1; }
+          done
+          aws lambda update-alias --function-name "$FUNCTION" --name live --function-version "$VERSION"
+      - name: Roll back alias
+        if: inputs.action == 'rollback'
+        run: |
+          set -euo pipefail
+          [[ "$ROLLBACK_VERSION" =~ ^[0-9]+$ ]] || { echo "rollback_version must be a number"; exit 1; }
+          aws lambda update-alias --function-name "$FUNCTION" --name live --function-version "$ROLLBACK_VERSION"

@@ -58,13 +58,13 @@ def adapter(status=200, body=None):
     return rz.RazorpayAdapter(lambda: {"key_id": "rzp_live_x", "key_secret": "sekret"}, http), http
 
 
-def test_list_payments_basic_auth_hashes_email_drops_card_and_contact():
+def test_list_payments_basic_auth_drops_email_card_and_contact():
     a, http = adapter(body={"items": [{"id": "p", "status": "captured", "amount": 1, "email": " A@B.com ", "contact": "+91999", "card": {"last4": "1"}, "notes": {}}]})
     out = a.list_payments({"count": 5, "from_ts": 10})
     c = http.calls[0]
     assert c["url"] == rz.API + "payments?from=10&count=5" and c["headers"]["Authorization"].startswith("Basic ")
     row = out["items"][0]
-    assert row["email_sha256"] == hashlib.sha256(b"a@b.com").hexdigest()
+    assert "email_sha256" not in row and "email" not in row
     assert "email" not in row and "contact" not in row and "card" not in row
 
 

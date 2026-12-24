@@ -11,6 +11,8 @@ import hashlib
 import hmac
 import json
 import os
+import re
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -29,6 +31,10 @@ RISKS = (READ, WRITE, BUDGET, FINANCIAL, DEPLOY, DESTRUCTIVE)
 
 MAX_APPROVAL_TTL = 900  # seconds
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
+MAX_TOKEN_BYTES = 4096      # KMS RAW messages above 4096 bytes are rejected; nothing legitimate is near this
+MAX_PAYLOAD_BYTES = 2048
+MAX_JSON_DEPTH = 8
+MAX_AUDIT_RECORDS = 200
 
 
 class HubError(Exception):
@@ -46,7 +52,25 @@ def canonical(obj: Any) -> str:
 
 
 def args_hash(args: Any) -> str:
-    return hashlib.sha256(canonical(args).encode("utf-8")).hexdigest()
+    """SHA-256 of the canonical JSON. Lone surrogates (valid in JSON text, not in UTF-8) are encoded with
+    surrogatepass so hashing is total and deterministic; it cannot raise UnicodeEncodeError."""
+    try:
+        return hashlib.sha256(canonical(args).encode("utf-8", errors="surrogatepass")).hexdigest()
+    except (TypeError, ValueError, RecursionError):
+        raise HubError("arguments are not valid JSON data")
+
+
+def _json_depth_ok(obj: Any, limit: int = MAX_JSON_DEPTH) -> bool:
+    stack = [(obj, 1)]
+    while stack:
+        cur, d = stack.pop()
+        if d > limit:
+            return False
+        if isinstance(cur, dict):
+            stack.extend((v, d + 1) for v in cur.values())
+        elif isinstance(cur, list):
+            stack.extend((v, d + 1) for v in cur)
+    return True
 
 
 _SENSITIVE = ("token", "secret", "key", "password", "authorization", "credential", "bearer", "cookie")
@@ -99,68 +123,115 @@ def object_schema(props: Dict[str, Any], required: Tuple[str, ...] = ()) -> Dict
 
 
 # ---- approvals -------------------------------------------------------------
-
+# Token = base64url(payload JSON) "." base64url(DER ECDSA-P256 signature over the base64url body).
+# Issuance (kms:Sign) is held by the operator's SSO role only. The function can only verify.
 class NonceStore:
-    """One-use nonce store. Production implementation is DynamoDB (conditional put)."""
-
+    """In-memory one-use nonce store. TEST ONLY: it is never created by production code, because a
+    per-container store cannot stop cross-container replay. Production uses DynamoNonceStore."""
     def __init__(self):
         self._seen: Dict[str, int] = {}
-
+        self._lock = threading.Lock()
     def consume(self, nonce: str, expires_at: int) -> bool:
-        now = int(time.time())
-        self._seen = {n: e for n, e in self._seen.items() if e > now}
-        if nonce in self._seen:
-            return False
-        self._seen[nonce] = expires_at
-        return True
-
-
+        with self._lock:
+            now = int(time.time())
+            self._seen = {n: e for n, e in self._seen.items() if e > now}
+            if nonce in self._seen:
+                return False
+            self._seen[nonce] = expires_at
+            return True
 def _b64(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
-
-
+_B64URL = re.compile(r"[A-Za-z0-9_-]+")
 def _unb64(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
-
-
-def mint_approval(key: bytes, tool: str, args: Dict[str, Any], approver: str,
+def owner_hash(actor: str) -> str:
+    """Same function as google-mcp gm_common.owner_hash, so `sub` matches what the MCP layer logs."""
+    return hashlib.sha256((actor or "").lower().encode()).hexdigest()[:12]
+SIGNING_ALGORITHM = "ECDSA_SHA_256"
+class KmsSigner:
+    """Operator side. Needs kms:Sign, which only the SSO administrator role has."""
+    def __init__(self, client, key_id: str):
+        self.client, self.key_id = client, key_id
+    def sign(self, message: bytes) -> bytes:
+        return self.client.sign(KeyId=self.key_id, Message=message, MessageType="RAW",
+                                SigningAlgorithm=SIGNING_ALGORITHM)["Signature"]
+class KmsVerifier:
+    """Function side. Needs kms:Verify only. Any failure other than a clean invalid-signature is
+    reported as HubError so the caller fails closed."""
+    def __init__(self, client, key_id: str):
+        self.client, self.key_id = client, key_id
+    def verify(self, message: bytes, signature: bytes) -> bool:
+        try:
+            out = self.client.verify(KeyId=self.key_id, Message=message, MessageType="RAW",
+                                     Signature=signature, SigningAlgorithm=SIGNING_ALGORITHM)
+            if str(self.key_id).startswith("arn:") and out.get("KeyId") not in (None, self.key_id):
+                return False  # pinned by ARN: a response from any other key is never accepted
+            return bool(out.get("SignatureValid"))
+        except Exception as e:  # noqa: BLE001
+            code = getattr(e, "response", {}).get("Error", {}).get("Code")
+            if type(e).__name__ == "KMSInvalidSignatureException" or code == "KMSInvalidSignatureException":
+                return False
+            raise HubError("approval verifier unavailable")
+def mint_approval(signer, tool: str, args: Dict[str, Any], approver: str, owner: str, env: str,
                   ttl: int = 300, now: Optional[int] = None) -> str:
-    """Create an approval token for exactly this tool + arguments. Run by a human, out of band."""
-    if not key or len(key) < 32:
-        raise HubError("approval key must be at least 32 bytes")
+    """Create an approval for exactly this tool + arguments, owner and environment. Run by a human,
+    out of band, with credentials that can kms:Sign. `owner` is the authenticated actor (email)."""
+    if not owner or not env:
+        raise HubError("owner and env are required")
     if not 30 <= ttl <= MAX_APPROVAL_TTL:
         raise HubError("ttl must be 30..%d seconds" % MAX_APPROVAL_TTL)
     now = int(time.time()) if now is None else now
-    payload = {"tool": tool, "args": args_hash(args), "approver": approver,
+    payload = {"tool": tool, "args": args_hash(args), "approver": approver, "sub": owner_hash(owner), "env": env,
                "iat": now, "exp": now + ttl, "nonce": uuid.uuid4().hex}
     body = _b64(canonical(payload).encode())
-    sig = _b64(hmac.new(key, body.encode(), hashlib.sha256).digest())
-    return body + "." + sig
-
-
-def verify_approval(key: bytes, token: Any, tool: str, args: Dict[str, Any],
-                    nonces: NonceStore, now: Optional[int] = None) -> Dict[str, Any]:
+    return body + "." + _b64(signer.sign(body.encode()))
+def verify_approval(verifier, token: Any, tool: str, args: Dict[str, Any], nonces: Optional[NonceStore],
+                    actor: str, env: str, now: Optional[int] = None) -> Dict[str, Any]:
+    """Fail closed: any missing claim, mismatch, expiry, bad signature or store error denies."""
     now = int(time.time()) if now is None else now
+    if verifier is None or nonces is None or not env:
+        raise PolicyDenied("approval verification not configured")
     if not isinstance(token, str) or token.count(".") != 1:
         raise PolicyDenied("approval token missing or malformed")
+    if len(token) > MAX_TOKEN_BYTES or not token.isascii():  # checked before any decode or KMS call
+        raise PolicyDenied("approval token too large or malformed")
     body, sig = token.split(".")
-    want = _b64(hmac.new(key, body.encode(), hashlib.sha256).digest())
-    if not hmac.compare_digest(want, sig):
-        raise PolicyDenied("approval signature invalid")
-    try:
-        payload = json.loads(_unb64(body))
-    except ValueError:
+    if not body or not sig or not _B64URL.fullmatch(body) or not _B64URL.fullmatch(sig):
         raise PolicyDenied("approval token malformed")
+    try:
+        raw = _unb64(body)
+        sig_bytes = _unb64(sig)
+        if len(raw) > MAX_PAYLOAD_BYTES:
+            raise ValueError("payload too large")
+        payload = json.loads(raw)
+    except (ValueError, TypeError, RecursionError):  # includes UnicodeDecodeError, binascii.Error, JSONDecodeError
+        raise PolicyDenied("approval token malformed")
+    if not isinstance(payload, dict) or not _json_depth_ok(payload):
+        raise PolicyDenied("approval token malformed")
+    for claim in ("tool", "args"):  # cheap structural filter before spending a KMS call
+        if not isinstance(payload.get(claim), str) or not payload[claim]:
+            raise PolicyDenied("approval token malformed")
+    if payload["tool"] != tool:
+        raise PolicyDenied("approval does not match this tool and these arguments")
+    if not verifier.verify(body.encode(), sig_bytes):  # HubError from the verifier propagates -> denied by caller
+        raise PolicyDenied("approval signature invalid")
     if payload.get("tool") != tool or payload.get("args") != args_hash(args):
         raise PolicyDenied("approval does not match this tool and these arguments")
-    exp = int(payload.get("exp", 0))
-    if exp <= now or exp - int(payload.get("iat", 0)) > MAX_APPROVAL_TTL:
+    if not payload.get("sub") or not payload.get("env") or not payload.get("nonce"):
+        raise PolicyDenied("approval is missing owner, environment or nonce")
+    if not hmac.compare_digest(str(payload["sub"]), owner_hash(actor)):
+        raise PolicyDenied("approval was issued for a different owner")
+    if payload["env"] != env:
+        raise PolicyDenied("approval was issued for a different environment")
+    try:
+        exp, iat = int(payload.get("exp", 0)), int(payload.get("iat", 0))
+    except (TypeError, ValueError):
+        raise PolicyDenied("approval token malformed")
+    if exp <= now or exp - iat > MAX_APPROVAL_TTL or iat > now + 60:
         raise PolicyDenied("approval expired")
-    if not nonces.consume(str(payload.get("nonce")), exp):
+    if not nonces.consume(str(payload["nonce"]), exp):
         raise PolicyDenied("approval already used")
     return payload
-
-
 # ---- audit -----------------------------------------------------------------
 
 class AuditLog:
@@ -168,7 +239,7 @@ class AuditLog:
 
     def __init__(self, sink: Optional[Callable[[Dict[str, Any]], None]] = None):
         self.sink = sink or (lambda rec: print(json.dumps(rec, separators=(",", ":"))))
-        self.records: List[Dict[str, Any]] = []
+        self.records: List[Dict[str, Any]] = []  # bounded to the newest MAX_AUDIT_RECORDS
 
     def record(self, *, actor: str, tool: ToolSpec, args: Dict[str, Any], decision: str,
                outcome: str, approver: Optional[str] = None, detail: str = "") -> Dict[str, Any]:
@@ -180,6 +251,7 @@ class AuditLog:
         if detail:
             rec["detail"] = detail[:200]
         self.records.append(rec)
+        del self.records[:-MAX_AUDIT_RECORDS]
         self.sink(rec)
         return rec
 
@@ -190,19 +262,23 @@ class AuditLog:
 class Gateway:
     """Single entry point: policy -> audit -> tool. Adapters never run outside this."""
     tools: Dict[str, ToolSpec] = field(default_factory=dict)
-    approval_key: Optional[bytes] = None
+    approval_verifier: Any = None      # KmsVerifier in production; a fake in tests
+    env_name: str = ""                 # PLATFORM_HUB_ENV; approvals must carry the same value
     writes_enabled: bool = False
-    nonces: NonceStore = field(default_factory=NonceStore)
+    nonces: Optional[NonceStore] = None  # None => no approval can be consumed => writes denied
     audit: AuditLog = field(default_factory=AuditLog)
-
     def register(self, spec: ToolSpec) -> None:
         if spec.name in self.tools:
             raise ValueError("duplicate tool " + spec.name)
         self.tools[spec.name] = spec
-
     def list_tools(self) -> List[Dict[str, Any]]:
         return [t.mcp_definition() for t in self.tools.values()]
-
+    @staticmethod
+    def _is_dry_run(spec: ToolSpec, args: Dict[str, Any]) -> bool:
+        """Dry-run only for tools that declare dry_run, and only when it is absent or exactly true."""
+        if "dry_run" not in spec.input_schema.get("properties", {}):
+            return False
+        return args.get("dry_run", True) is True
     def call(self, actor: str, name: str, args: Optional[Dict[str, Any]],
              approval: Optional[str] = None) -> Any:
         spec = self.tools.get(name)
@@ -216,13 +292,15 @@ class Gateway:
             try:
                 if not self.writes_enabled:
                     raise PolicyDenied("write tools are disabled (read-only mode)")
-                if not self.approval_key:
-                    raise PolicyDenied("approval key not configured")
-                approver = verify_approval(self.approval_key, approval, name, args, self.nonces)["approver"]
-            except PolicyDenied as e:
+                if not self._is_dry_run(spec, args):  # dry runs change nothing: no approval, no nonce
+                    approver = verify_approval(self.approval_verifier, approval, name, args, self.nonces,
+                                               actor, self.env_name)["approver"]
+            except HubError as e:  # PolicyDenied, store outage and verifier outage all deny and are audited
                 self.audit.record(actor=actor, tool=spec, args=args, decision="denied",
                                   outcome="not_run", detail=str(e))
-                raise
+                if isinstance(e, PolicyDenied):
+                    raise
+                raise PolicyDenied("approval could not be verified")
         try:
             result = spec.handler(args)
         except HubError as e:
@@ -236,8 +314,6 @@ class Gateway:
         self.audit.record(actor=actor, tool=spec, args=args, decision="allowed",
                           outcome="ok", approver=approver)
         return result
-
-
 # ---- HTTP ------------------------------------------------------------------
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -291,7 +367,7 @@ class DynamoNonceStore(NonceStore):
 
     def consume(self, nonce: str, expires_at: int) -> bool:
         try:
-            self.table.put_item(Item={"pk": "approval#" + nonce, "expiresAt": expires_at + 3600},
+            self.table.put_item(Item={"pk": "approval#" + nonce, "expiresAt": expires_at},
                                 ConditionExpression="attribute_not_exists(pk)")
             return True
         except Exception as e:  # noqa: BLE001

@@ -26,7 +26,7 @@ def gtm(net, monkeypatch):
         TM + WEB + "/versions:live": LIVE,
         TM + SRV + "/versions:live": LIVE,
     }
-    def route(method, url, headers=None, body=None, timeout=10):
+    def route(method, url, headers=None, body=None, timeout=10, **kw):
         net.calls.append((method, url, headers or {}, body))
         if url.startswith(TM):
             key = url.split("?")[0]
@@ -53,12 +53,41 @@ def test_authorize_requests_tagmanager_readonly_and_nothing_wider(table):
     assert not [s for s in scopes if s.endswith(("edit.containers", "publish", "edit.containerversions", "manage.accounts", "manage.users", "delete.containers"))]
 
 
-def test_callback_requires_tagmanager_scope(net, table):
-    net.code_scope = " ".join(["openid", "email"] + [s for s in gm_common.REQUIRED_DATA_SCOPES if "tagmanager" not in s])
+def _without_tagmanager(net):
+    net.code_scope = " ".join(["openid", "email", *gm_common.REQUIRED_DATA_SCOPES])
+
+
+def test_tagmanager_is_requested_but_not_required_at_signin(net, table):
+    assert gm_common.TAGMANAGER_READ_SCOPE in gm_common.GOOGLE_SCOPES.split()
+    assert gm_common.TAGMANAGER_READ_SCOPE not in gm_common.REQUIRED_DATA_SCOPES
+    _without_tagmanager(net)
+    cid = register_client()
+    r = call("GET", "/integrations/google/oauth/authorize", query=auth_query(cid))
+    r = call("GET", "/integrations/google/oauth/callback", query={"state": qs(r["headers"]["Location"])["state"], "code": "c"})
+    assert r["statusCode"] == 302 and "code=" in r["headers"]["Location"]
+
+
+def test_missing_base_scope_still_blocks_signin(net, table):
+    net.code_scope = " ".join(["openid", "email", *gm_common.REQUIRED_DATA_SCOPES[:-1]])  # no adwords
     cid = register_client()
     r = call("GET", "/integrations/google/oauth/authorize", query=auth_query(cid))
     r = call("GET", "/integrations/google/oauth/callback", query={"state": qs(r["headers"]["Location"])["state"], "code": "c"})
     assert r["statusCode"] == 403
+
+
+def test_gtm_tools_say_reconnect_without_calling_google_and_base_tools_work(gtm):
+    _without_tagmanager(gtm)
+    tok = full_flow(gtm)[1]
+    out = tool(tok, "gtm_list_accounts")
+    assert out["isError"] is True and out["content"][0]["text"] == "Reconnect the connector to grant Tag Manager access"
+    assert not [c for c in gtm.calls if c[1].startswith(TM)]
+    ga4 = tool(tok, "ga4_list_properties")
+    assert ga4["isError"] is False
+
+
+def test_gtm_tools_work_when_the_grant_includes_tagmanager(gtm):
+    tok = full_flow(gtm)[1]
+    assert tool(tok, "gtm_list_accounts")["isError"] is False
 
 
 def test_list_accounts_and_containers_use_owner_token_and_filter(gtm):
@@ -126,3 +155,99 @@ def test_ads_login_customer_id_falls_back_to_the_stored_manager_customer_id(monk
     assert gm_google._ads_headers() == {"developer-token": "x" * 22, "login-customer-id": "1234567890"}
     monkeypatch.setattr(gm_aws, "ads_secret", lambda: {"developer_token": "x" * 22, "login_customer_id": "9876543210", "manager_customer_id": "1"})
     assert gm_google._ads_headers()["login-customer-id"] == "9876543210"
+
+
+# ---- hardening: redirects, insufficient scope, hub construction failures ----
+def _wrap_net(monkeypatch, handler):
+    inner = gm_common.http_request
+
+    def route(method, url, headers=None, body=None, timeout=10, **kw):
+        hit = handler(method, url, kw)
+        return hit if hit is not None else inner(method, url, headers, body, timeout, **kw)
+    monkeypatch.setattr(gm_common, "http_request", route)
+
+
+def test_site_fetch_refuses_redirects_and_never_follows(gtm, monkeypatch):
+    seen = []
+
+    def handler(method, url, kw):
+        if url == "https://wecare.digital/":
+            seen.append(kw)
+            return 302, b""
+    _wrap_net(monkeypatch, handler)
+    tok = full_flow(gtm)[1]
+    out = tool(tok, "gtm_audit_tracking", {"container_path": WEB, "site_url": "https://wecare.digital/"})
+    assert out["isError"] is True and "redirect" in out["content"][0]["text"]
+    assert len(seen) == 1  # one request, never a second hop (the outbound client itself refuses redirects)
+
+
+def test_site_fetch_revalidates_host_before_any_request(monkeypatch):
+    import gm_hub
+    import ph_core
+    calls = []
+    monkeypatch.setattr(gm_common, "http_request", lambda *a, **k: calls.append(a) or (200, b""))
+    for url in ("https://evil.example/", "http://wecare.digital/", "https://wecare.digital.evil.example/"):
+        with pytest.raises(ph_core.HubError):
+            gm_hub._fetch_site(url)
+    assert calls == []
+
+
+
+def test_insufficient_scope_403_says_reconnect(gtm, monkeypatch):
+    def handler(method, url, kw):
+        if url.startswith(TM + "accounts") and "containers" not in url:
+            return 403, json.dumps({"error": {"code": 403, "message": "Request had insufficient authentication scopes.",
+                                              "status": "PERMISSION_DENIED"}}).encode()
+    _wrap_net(monkeypatch, handler)
+    tok = full_flow(gtm)[1]
+    out = tool(tok, "gtm_list_accounts")
+    assert out["isError"] is True and out["content"][0]["text"] == "Reconnect the connector to grant Tag Manager access"
+
+
+def test_tools_list_and_unknown_tool_survive_hub_construction_failure(gtm, monkeypatch):
+    import gm_hub
+    import ph_core
+    tok = full_flow(gtm)[1]
+
+    def boom(*a, **k):
+        raise ph_core.HubError("secret unavailable")
+    monkeypatch.setattr(gm_hub, "_gateway", boom)
+    gm_hub.reset_cache()
+    listed = json.loads(rpc(tok["access_token"], "tools/list")["body"])["result"]["tools"]
+    names = {t["name"] for t in listed}
+    assert "ga4_list_properties" in names or any(not n.startswith("gtm_") for n in names)
+    assert not any(n.startswith("gtm_") for n in names)
+    r = json.loads(rpc(tok["access_token"], "tools/call", {"name": "gtm_list_accounts", "arguments": {}})["body"])
+    assert r["error"]["message"] == "Unknown tool"
+    r = json.loads(rpc(tok["access_token"], "tools/call", {"name": "nope", "arguments": {}})["body"])
+    assert r["error"]["message"] == "Unknown tool"
+
+
+def test_gateway_and_secret_cache_are_built_once_per_container(gtm, monkeypatch):
+    import gm_hub
+    tok = full_flow(gtm)[1]
+    built = []
+    real = gm_hub._gateway
+    monkeypatch.setattr(gm_hub, "_gateway", lambda owner, secrets=None: built.append(secrets) or real(owner, secrets))
+    gm_hub.reset_cache()
+    for _ in range(3):
+        rpc(tok["access_token"], "tools/list")
+        tool(tok, "gtm_list_accounts")
+    assert len(built) == 2 and all(b is gm_hub._SECRETS for b in built)  # tools/list placeholder owner + the real owner, once each
+
+
+@pytest.mark.parametrize("exc", [RuntimeError("secret value leak"), KeyError("k"), ValueError("v")])
+def test_any_hub_construction_error_degrades_to_base_tools_and_logs_type_only(gtm, monkeypatch, caplog, exc):
+    import gm_hub
+    tok = full_flow(gtm)[1]
+    def boom(*a, **k):
+        raise exc
+    monkeypatch.setattr(gm_hub, "_gateway", boom)
+    gm_hub.reset_cache()
+    caplog.clear()
+    r = rpc(tok["access_token"], "tools/list")
+    names = {t["name"] for t in json.loads(r["body"])["result"]["tools"]}
+    assert r["statusCode"] == 200 and "ga4_list_properties" in names and not any(n.startswith("gtm_") for n in names)
+    assert "secret value leak" not in caplog.text and type(exc).__name__ in caplog.text
+    r = json.loads(rpc(tok["access_token"], "tools/call", {"name": "gtm_list_accounts", "arguments": {}})["body"])
+    assert r["error"]["message"] == "Unknown tool"

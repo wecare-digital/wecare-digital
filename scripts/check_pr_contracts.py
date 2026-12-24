@@ -322,7 +322,9 @@ def main() -> None:
         run(sys.executable, "-m", "pytest", "-q", "tests/python/platform_hub")
         run(sys.executable, "-m", "pytest", "-q", "tests/python/integrations")
     # Never install the OpenAI pixel twice (site loader + GTM tag double-counts conversions).
-    if "src/pages/_document.tsx" in paths or "scripts/check_openai_pixel_single_install.py" in paths:
+    if any(path.startswith(("src/", "amplify/functions/integrations/platform-hub/", "tests/python/platform_hub/",
+                            "scripts/platform_hub.py", "infra/platform-hub.yml", "scripts/package_platform_hub.py"))
+           or path == "scripts/check_openai_pixel_single_install.py" for path in paths):
         run(sys.executable, "scripts/check_openai_pixel_single_install.py")
     if "full" in scopes:
         run(sys.executable, "scripts/check_release_contracts.py")

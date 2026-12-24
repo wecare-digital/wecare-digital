@@ -14,6 +14,7 @@ import SEO from '../../components/SEO';
 import WsShell from '../../components/ws/WsShell';
 
 import { glyphs } from '../../lib/iconGlyphs';
+import BusinessDashboardSection from '../../components/ws/home/BusinessDashboard';
 interface PageProps { signOut?: () => void; user?: any; }
 
 interface Launch {
@@ -83,6 +84,7 @@ const WsHome: React.FC<PageProps> = ( { signOut, user } ) => {
               );
             } ) }
           </div>
+          <BusinessDashboardSection />
         </section>
 
         <style jsx>{`

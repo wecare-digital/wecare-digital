@@ -65,7 +65,7 @@ def test_audit_flags_the_real_double_init_and_debug_problems():
 
 def test_audit_clean_container_has_no_errors():
     v = {"container": {"publicId": "GTM-X"}, "tag": [{"tagId": "1", "name": "p", "type": "html", "firingTriggerId": ["1"], "parameter": [_html(
-        'oaiq("init",{pixelId:"AAAAAAAAAAAA",debug:false});oaiq("measure","order_created",{});')]}]}
+        'oaiq("init",{pixelId:"SeJnm9pfoyex1LyNkDzsbM",debug:false});oaiq("measure","order_created",{});')]}]}
     assert [f for f in audit.analyze_version(v) if f["severity"] in ("error", "warning")] == []
 
 
@@ -186,7 +186,7 @@ def test_credentials_in_tag_parameters_are_redacted():
     blob = str([a.list_entities({"workspace_path": SRV + "/workspaces/5", "kind": "tags"}),
                 a.get_entity({"workspace_path": SRV + "/workspaces/5", "kind": "tags", "id": "9"}),
                 a.get_version({"container_path": SRV, "version": "live"})])
-    assert "EAAB-secret-token" not in blob and "s3" not in blob.replace("s3'", "") and "4554612361454941" in blob
+    assert "EAAB-secret-token" not in blob and "s3" not in blob.replace("s3'", "") and "4554612361454941" not in blob  # custom-template tag: every value hidden
     assert "[redacted]" in blob
 
 

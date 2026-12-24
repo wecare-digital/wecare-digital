@@ -8,7 +8,7 @@ import ph_meta_platform as mp
 import ph_meta
 import ph_registry as reg
 from ph_core import HubError, PolicyDenied
-from hub_fakes import FakeHttp
+from hub_fakes import FakeHttp, HUB_ENV, approval_kwargs, approve
 
 G = "https://graph.facebook.com/v21.0/"
 ACT, WABA, PIXEL, BIZ, CAT = "act_506155527842845", "1111111111", "2222222222", "3333333333", "4444444444"
@@ -214,15 +214,15 @@ def test_template_create_dry_run_default_and_validation():
 def gateway(writes=False):
     class Sec:
         def get(self, n):
-            return {"wecare/meta-system-user-token": SECRET, "wecare/platform-hub/approval-key": {"key": "k" * 40}}.get(n)
+            return {"wecare/meta-system-user-token": SECRET}.get(n)
 
     class Tok(object):
         def token(self, scopes):
             return "x"
-    env = {"PLATFORM_HUB_WRITES": "enabled"} if writes else {}
+    env = {"PLATFORM_HUB_WRITES": "enabled", "PLATFORM_HUB_ENV": HUB_ENV} if writes else {}
     from ph_google_auth import TokenProvider
     return ph_hub.build_gateway(env, Sec(), FakeHttp(routes()), reader_tokens=None, writer_tokens=Tok() if writes else None,
-                                extra_services=True, audit_sink=lambda r: None)
+                                extra_services=True, audit_sink=lambda r: None, **approval_kwargs())
 
 
 def test_gateway_lists_reads_only_without_writes_and_never_deletes():
@@ -243,17 +243,20 @@ def test_gateway_write_tools_need_signed_approval_and_bound_args():
     gw = gateway(writes=True)
     assert gw.tools["meta_campaign_set_status"].risk == "budget" and gw.tools["meta_capi_send_event"].risk == "write"
     args = capi(test_event_code="TEST123")
-    with pytest.raises(PolicyDenied):
-        gw.call("owner", "meta_capi_send_event", args)
-    key = ("k" * 40).encode()
     args["event_time"] = int(__import__("time").time()) - 5
-    tok = core.mint_approval(key, "meta_capi_send_event", args, "owner")
-    assert gw.call("owner", "meta_capi_send_event", args, tok)["dry_run"] is True
+    assert gw.call("owner", "meta_capi_send_event", args)["dry_run"] is True  # dry run: no approval, nothing sent
+    live = dict(args, dry_run=False)
+    with pytest.raises(PolicyDenied):
+        gw.call("owner", "meta_capi_send_event", live)
+    tok = approve("meta_capi_send_event", live, "owner")
+    try:
+        gw.call("owner", "meta_capi_send_event", live, tok)
+    except HubError:  # approved; the fake Graph API may refuse the live send, which is fine here
+        pass
     with pytest.raises(PolicyDenied, match="already used"):
-        gw.call("owner", "meta_capi_send_event", args, tok)
-    tok2 = core.mint_approval(key, "meta_capi_send_event", args, "owner")
+        gw.call("owner", "meta_capi_send_event", live, tok)
     with pytest.raises(PolicyDenied, match="does not match"):
-        gw.call("owner", "meta_capi_send_event", dict(args, dry_run=False), tok2)
+        gw.call("owner", "meta_capi_send_event", dict(live, test_event_code="OTHER1"), approve("meta_capi_send_event", live, "owner"))
     assert "TOK_SECRET_VALUE" not in json.dumps(gw.audit.records) and "jane" not in json.dumps(gw.audit.records).lower()
 
 

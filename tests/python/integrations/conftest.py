@@ -71,10 +71,10 @@ class Net:
     def __init__(self):
         self.calls = []
         self.userinfo = {"email": OWNER, "email_verified": True, "sub": "sub-owner-1"}
-        self.code_scope = " ".join(["openid", "email", *gm_common.REQUIRED_DATA_SCOPES])
+        self.code_scope = " ".join(["openid", "email", *gm_common.REQUIRED_DATA_SCOPES, gm_common.TAGMANAGER_READ_SCOPE])
         self.refresh_ok = True
 
-    def __call__(self, method, url, headers=None, body=None, timeout=10):
+    def __call__(self, method, url, headers=None, body=None, timeout=10, **kw):
         self.calls.append((method, url, headers or {}, body))
         if url == gm_common.GOOGLE_TOKEN_URL:
             form = parse_qs((body or b"").decode())
@@ -96,6 +96,12 @@ def env(monkeypatch):
         monkeypatch.setenv(k, v)
 
 
+@pytest.fixture(autouse=True)
+def _fresh_hub_cache():
+    import gm_hub
+    gm_hub.reset_cache()
+    yield
+    gm_hub.reset_cache()
 @pytest.fixture
 def table():
     t = FakeTable()

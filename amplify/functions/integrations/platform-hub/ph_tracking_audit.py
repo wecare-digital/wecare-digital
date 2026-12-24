@@ -7,6 +7,7 @@ Google tags, and tags that can never fire. No network, no secrets.
 import re
 from typing import Any, Dict, List, Optional
 
+CANONICAL_PIXEL = "SeJnm9pfoyex1LyNkDzsbM"  # the only OpenAI pixel WECARE installs
 _INIT = re.compile(r"""oaiq\(\s*["']init["']\s*,\s*\{(?P<body>[^}]*)\}""", re.S)
 _PIXEL = re.compile(r"""pixelId\s*:\s*["'](?P<id>[A-Za-z0-9_-]+)["']""")
 _DEBUG_TRUE = re.compile(r"""debug\s*:\s*true""")
@@ -23,6 +24,35 @@ def _param(tag: Dict[str, Any], key: str) -> str:
     return ""
 
 
+def _strings(obj: Any) -> List[str]:
+    if isinstance(obj, str):
+        return [obj]
+    if isinstance(obj, dict):
+        return [x for v in obj.values() for x in _strings(v)]
+    if isinstance(obj, list):
+        return [x for v in obj for x in _strings(v)]
+    return []
+def _template_pixels(tag: Dict[str, Any]):
+    """OpenAI pixel installs inside a custom-template tag (cvt_*): (pixel ids, debug flag, loader present)."""
+    text = "\n".join(_strings(tag.get("parameter", [])))
+    ids = []
+    for m in _INIT.finditer(text):
+        pm = _PIXEL.search(m.group("body"))
+        if pm:
+            ids.append(pm.group("id"))
+    if CANONICAL_PIXEL in text and CANONICAL_PIXEL not in ids:
+        ids.append(CANONICAL_PIXEL)
+    named = re.search(r"openai|oaiq|chatgpt", "%s %s" % (tag.get("name", ""), tag.get("type", "")), re.I)
+    debug = bool(_DEBUG_TRUE.search(text))
+    for p in tag.get("parameter", []) or []:
+        key = str(p.get("key", ""))
+        val = p.get("value")
+        if named and re.fullmatch(r"pixel_?id", key, re.I) and isinstance(val, str) and val.strip():
+            if val.strip() not in ids:
+                ids.append(val.strip())
+        if (named or ids) and key.lower() == "debug" and str(val).lower() == "true":
+            debug = True
+    return ids, debug, bool(_LOADER.search(text))
 def extract_site_signals(html: str) -> Dict[str, List[str]]:
     """Pixel and container IDs present in served site HTML (inline scripts included)."""
     pixels = []
@@ -49,6 +79,17 @@ def analyze_version(version: Dict[str, Any], site: Optional[Dict[str, List[str]]
     loaders: List[str] = []
     measures: List[str] = []
     for t in active:
+        if str(t.get("type", "")).startswith("cvt_"):  # custom-template tags can carry the pixel too
+            ids, debug, loader = _template_pixels(t)
+            ref = "tag %s (%s)" % (t.get("tagId"), t.get("name"))
+            if loader:
+                loaders.append(ref)
+            for pid in ids:
+                gtm_pixels.setdefault(pid, []).append(ref)
+            if ids and debug:
+                findings.append(_finding("error", "OPENAI_DEBUG_ENABLED",
+                                         "OpenAI pixel %s runs with debug:true in custom-template tag." % ids[0], [ref]))
+            continue
         if t.get("type") != "html":
             continue
         html = _param(t, "html")
@@ -62,10 +103,15 @@ def analyze_version(version: Dict[str, Any], site: Optional[Dict[str, List[str]]
                 continue
             gtm_pixels.setdefault(pm.group("id"), []).append(ref)
             if _DEBUG_TRUE.search(body):
-                findings.append(_finding("warning", "OPENAI_DEBUG_ENABLED",
+                findings.append(_finding("error", "OPENAI_DEBUG_ENABLED",
                                          "OpenAI pixel %s runs with debug:true in the published container." % pm.group("id"), [ref]))
         measures.extend(m.group("ev") for m in _MEASURE.finditer(html))
 
+    for pid in sorted(set(gtm_pixels) | set((site or {}).get("openai_pixels", []))):
+        if pid != CANONICAL_PIXEL:
+            findings.append(_finding("error", "OPENAI_PIXEL_NOT_CANONICAL",
+                                     "OpenAI pixel %s is installed but the only allowed pixel is %s." % (pid, CANONICAL_PIXEL),
+                                     gtm_pixels.get(pid, [])))
     if len(loaders) > 1:
         findings.append(_finding("warning", "OPENAI_DUPLICATE_LOADER",
                                  "%d active tags carry the OpenAI loader; only the first runs but each init still fires." % len(loaders), loaders))
@@ -79,7 +125,7 @@ def analyze_version(version: Dict[str, Any], site: Optional[Dict[str, List[str]]
             findings.append(_finding("error", "OPENAI_SITE_AND_GTM_BOTH",
                                      "OpenAI pixel %s is initialised in the site HTML and in GTM; remove one loader." % pid, gtm_pixels[pid]))
         if site.get("openai_debug_on_site"):
-            findings.append(_finding("warning", "OPENAI_DEBUG_ENABLED_SITE", "Site HTML initialises the OpenAI pixel with debug:true."))
+            findings.append(_finding("error", "OPENAI_DEBUG_ENABLED_SITE", "Site HTML initialises the OpenAI pixel with debug:true."))
         served = site.get("gtm_containers", [])
         if served and version.get("container", {}).get("publicId") and version["container"]["publicId"] not in served:
             findings.append(_finding("warning", "GTM_CONTAINER_NOT_SERVED",

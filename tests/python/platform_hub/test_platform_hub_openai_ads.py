@@ -78,9 +78,14 @@ def adapter(key="KEY123", status=200):
     return oai.OpenAiAdsAdapter(lambda: key, http), http
 
 
+def lead(**over):
+    e = {"id": "lead-1", "type": "lead_created", "timestamp_ms": NOW, "action_source": "web", "source_url": "https://wecare.digital/",
+         "data": {"type": "customer_action"}}
+    e.update(over)
+    return e
 def test_server_validate_uses_validate_only_and_bearer_key():
     a, http = adapter()
-    out = a.validate_events({"pixel_id": PIX, "events": [ev()], "server_validate": True})
+    out = a.validate_events({"pixel_id": PIX, "events": [lead()], "server_validate": True})
     c = http.calls[0]
     assert out["serverValidated"]["validateOnly"] is True and c["json"]["validate_only"] is True
     assert c["url"] == "%s?pid=%s" % (oai.ENDPOINT, PIX) and c["headers"]["Authorization"] == "Bearer KEY123"
@@ -89,7 +94,7 @@ def test_server_validate_uses_validate_only_and_bearer_key():
 
 def test_invalid_events_never_reach_the_network():
     a, http = adapter()
-    bad = ev(type="nope")
+    bad = ev(type="nope", id="x1")
     assert a.validate_events({"pixel_id": PIX, "events": [bad], "server_validate": True})["serverValidated"] is None
     with pytest.raises(HubError, match="validation"):
         a.send_events({"pixel_id": PIX, "events": [bad], "dry_run": False})
@@ -98,18 +103,18 @@ def test_invalid_events_never_reach_the_network():
 
 def test_send_is_dry_run_by_default_and_real_send_stores():
     a, http = adapter()
-    assert a.send_events({"pixel_id": PIX, "events": [ev()]})["dryRun"] is True and http.calls == []
-    out = a.send_events({"pixel_id": PIX, "events": [ev()], "dry_run": False})
+    assert a.send_events({"pixel_id": PIX, "events": [lead()]})["dryRun"] is True and http.calls == []
+    out = a.send_events({"pixel_id": PIX, "events": [lead()], "dry_run": False})
     assert out["validateOnly"] is False and http.calls[0]["json"]["validate_only"] is False
 
 
 def test_missing_key_rejected_key_and_pixel_errors_are_safe():
     a, _ = adapter(key="")
     with pytest.raises(HubError, match="not configured"):
-        a.validate_events({"pixel_id": PIX, "events": [ev()], "server_validate": True})
+        a.validate_events({"pixel_id": PIX, "events": [lead()], "server_validate": True})
     a, _ = adapter(status=401)
     with pytest.raises(HubError, match="rejected") as ei:
-        a.validate_events({"pixel_id": PIX, "events": [ev()], "server_validate": True})
+        a.validate_events({"pixel_id": PIX, "events": [lead()], "server_validate": True})
     assert "KEY123" not in str(ei.value)
     with pytest.raises(HubError, match="registered"):
         a.validate_events({"pixel_id": "Unknown12345", "events": [ev()]})

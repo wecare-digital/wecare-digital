@@ -52,7 +52,9 @@ def front_door(strip_discovery=True):
 
 
 def test_every_discovery_url_a_client_may_try_works_with_the_front_door_rules(table):
-    res = acc.run_checks(front_door(), BASE, register=True)
+    removed, shortened = [], []
+    res = acc.run_checks(front_door(), BASE, register=True, client_hooks=(lambda cid, ttl: shortened.append((cid, ttl)), removed.append))
+    assert len(removed) == 1 and shortened == [(removed[0], acc.TEST_CLIENT_TTL)]  # test client capped and deleted
     failed = [r for r in res if not r[1]]
     assert not failed, failed
     assert len(res) >= 20
@@ -64,6 +66,9 @@ def test_without_the_front_door_change_path_insertion_probes_fail_but_append_sti
     assert res["protected-resource (from challenge)"] and res["AS metadata (OIDC path append)"]  # the fallback the doc relied on
 
 
+def test_register_without_cleanup_hooks_is_a_failed_check(table):
+    res = acc.run_checks(front_door(), BASE, register=True)
+    assert [n for n, ok, _ in res if not ok and "removed" in n]
 def test_acceptance_detects_a_broken_server(table, monkeypatch):
     import gm_oauth
     real = gm_oauth.authorization_server_metadata
