@@ -1,0 +1,155 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/router';
+import Button from '../../ui/Button';
+import StatusBadge from '../../ui/StatusBadge';
+import Table, { type Column } from '../../ui/Table';
+import { type AiTool } from '../../../lib/wsAiAccess';
+import {
+  MCP_BASE, MCP_URL, authorizeUrl, describeToolResult, isSafeToVerify, parseCallback, randomToken, redirectUri, s256, summarize,
+  type McpTool, type VerifyRow,
+} from '../../../lib/googleMcpConnect';
+import { getJson, newId, postJson } from './aiApi';
+
+const CLIENT_KEY = 'wecare.gmcp.client';
+const PENDING_KEY = 'wecare.gmcp.pending';
+const TOKEN_KEY = 'wecare.gmcp.token';
+interface Token { access: string; exp: number }
+type Rpc<T> = { result?: T; error?: { message?: string } };
+
+const readToken = (): Token | null => {
+  try { const t = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null') as Token | null; return t && t.exp > Date.now() + 30_000 ? t : null; } catch { return null; }
+};
+async function rpc<T>(token: string, id: number, method: string, params?: unknown): Promise<{ status: number; body: Rpc<T> }> {
+  const res = await fetch(MCP_URL, { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ jsonrpc: '2.0', id, method, params: params ?? {} }) });
+  return { status: res.status, body: (await res.json().catch(() => ({}))) as Rpc<T> };
+}
+const COLUMNS: Column<VerifyRow>[] = [
+  { key: 'name', header: 'Tool', rowHeader: true },
+  { key: 'outcome', header: 'Result', render: r => <StatusBadge tone={r.outcome === 'ok' ? 'success' : r.outcome === 'failed' ? 'failed' : 'pending'}>{r.outcome === 'ok' ? 'Passed' : r.outcome === 'failed' ? 'Failed' : 'Skipped'}</StatusBadge> },
+  { key: 'detail', header: 'Detail' },
+];
+
+/** Connect or reconnect the Google MCP (owner sign-in with PKCE), then run every read-only tool that needs no arguments. */
+export default function AiConnections() {
+  const router = useRouter();
+  const [token, setToken] = useState<Token | null>(() => (typeof window === 'undefined' ? null : readToken()));
+  const [notice, setNotice] = useState<string>('');
+  const [googleRows, setGoogleRows] = useState<VerifyRow[]>([]);
+  const [wsRows, setWsRows] = useState<VerifyRow[]>([]);
+  const [busy, setBusy] = useState<'' | 'google' | 'workspace'>('');
+  const handled = useRef(false);
+
+  // Return from Google: exchange the one-time code. The verifier never leaves this tab.
+  useEffect(() => {
+    if (!router.isReady || handled.current) return;
+    const pending = (() => { try { return JSON.parse(sessionStorage.getItem(PENDING_KEY) || 'null') as { verifier: string; state: string; clientId: string } | null; } catch { return null; } })();
+    const cb = parseCallback(router.query as Record<string, string | string[] | undefined>, pending?.state ?? null);
+    if (cb.kind === 'none') return;
+    handled.current = true;
+    sessionStorage.removeItem(PENDING_KEY);
+    void router.replace({ pathname: '/ws/ai', query: { view: 'connections' } }, undefined, { shallow: true });
+    if (cb.kind === 'error' || !pending) { const m = cb.kind === 'error' ? cb.message : 'The sign-in response did not match this browser session. Start again.'; queueMicrotask(() => setNotice(m)); return; }
+    void (async () => {
+      try {
+        const res = await fetch(`${MCP_BASE}/oauth/token`, { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ grant_type: 'authorization_code', code: cb.code, code_verifier: pending.verifier, client_id: pending.clientId, redirect_uri: redirectUri(window.location.origin) }).toString() });
+        const body = await res.json().catch(() => ({})) as { access_token?: string; expires_in?: number };
+        if (!res.ok || !body.access_token) { setNotice('The server refused the sign-in. Start again.'); return; }
+        const t = { access: body.access_token, exp: Date.now() + (body.expires_in ?? 3600) * 1000 };
+        sessionStorage.setItem(TOKEN_KEY, JSON.stringify(t));
+        setToken(t);
+        setNotice('Google MCP connected. Tag Manager, Analytics, Search Console and Ads access was re-granted for the owner account.');
+      } catch { setNotice('Network error during sign-in. Start again.'); }
+    })();
+  }, [router, router.isReady, router.query]);
+
+  const connect = useCallback(async () => {
+    setNotice('');
+    try {
+      const uri = redirectUri(window.location.origin);
+      let clientId = localStorage.getItem(CLIENT_KEY) || '';
+      if (!clientId) {
+        const reg = await fetch(`${MCP_BASE}/oauth/register`, { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ client_name: 'WECARE.DIGITAL AI Workspace', redirect_uris: [uri], token_endpoint_auth_method: 'none', grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'] }) });
+        const b = await reg.json().catch(() => ({})) as { client_id?: string };
+        if (!reg.ok || !b.client_id) { setNotice('The server refused to register this page as a sign-in client. The redirect address may not be allowed yet.'); return; }
+        clientId = b.client_id;
+        localStorage.setItem(CLIENT_KEY, clientId);
+      }
+      const verifier = randomToken(48), state = randomToken(24);
+      sessionStorage.setItem(PENDING_KEY, JSON.stringify({ verifier, state, clientId }));
+      window.location.assign(authorizeUrl({ clientId, redirectUri: uri, state, challenge: await s256(verifier) }));
+    } catch (e) { setNotice((e as Error).message); }
+  }, []);
+
+  const disconnect = () => { sessionStorage.removeItem(TOKEN_KEY); setToken(null); setGoogleRows([]); };
+
+  const verifyGoogle = useCallback(async () => {
+    const t = readToken();
+    if (!t) { setToken(null); setNotice('Sign in with Google first.'); return; }
+    setBusy('google'); setGoogleRows([]);
+    const rows: VerifyRow[] = [];
+    try {
+      const init = await rpc<{ serverInfo?: { name?: string } }>(t.access, 1, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'wecare-ai-workspace', version: '1' } });
+      rows.push({ name: 'initialize', outcome: init.status === 200 && init.body.result ? 'ok' : 'failed', detail: init.status === 200 ? (init.body.result?.serverInfo?.name ?? 'No server info') : `HTTP ${init.status}` });
+      const list = await rpc<{ tools?: McpTool[] }>(t.access, 2, 'tools/list');
+      const tools = list.body.result?.tools ?? [];
+      rows.push({ name: 'tools/list', outcome: list.status === 200 && tools.length ? 'ok' : 'failed', detail: list.status === 200 ? `${tools.length} tools listed` : `HTTP ${list.status}` });
+      setGoogleRows([...rows]);
+      let id = 3;
+      for (const tool of tools) {
+        if (!isSafeToVerify(tool)) { rows.push({ name: tool.name, outcome: 'skipped', detail: tool.inputSchema?.required?.length ? 'Needs arguments; run it from the Explorer' : 'Not a read-only tool' }); continue; }
+        const r = await rpc<{ isError?: boolean; content?: Array<{ type?: string; text?: string }> }>(t.access, id++, 'tools/call', { name: tool.name, arguments: {} });
+        const d = r.status === 200 ? describeToolResult(r.body.result) : { ok: false, detail: r.status === 401 ? 'Session expired. Reconnect.' : `HTTP ${r.status}` };
+        rows.push({ name: tool.name, outcome: d.ok ? 'ok' : 'failed', detail: d.detail });
+        setGoogleRows([...rows]);
+      }
+    } catch { rows.push({ name: 'connection', outcome: 'failed', detail: 'Network error' }); }
+    setGoogleRows([...rows]); setBusy('');
+  }, []);
+
+  const verifyWorkspace = useCallback(async () => {
+    setBusy('workspace'); setWsRows([]);
+    const rows: VerifyRow[] = [];
+    const list = await getJson<{ tools: AiTool[] }>('/ws-ai/tools');
+    if (list.state !== 'ready') { setWsRows([{ name: 'GET /ws-ai/tools', outcome: 'failed', detail: list.state === 'error' ? list.message : 'No response' }]); setBusy(''); return; }
+    for (const tool of list.data.tools) {
+      const needs = (tool.inputSchema?.required ?? []).length > 0;
+      if (tool.risk !== 'read' || tool.needsApproval || needs || tool.costClass === 'metered') {
+        rows.push({ name: tool.name, outcome: 'skipped', detail: needs ? 'Needs arguments; run it from the Explorer' : tool.costClass === 'metered' ? 'Metered; run it from the Explorer' : 'Not a plain read tool' });
+        continue;
+      }
+      try {
+        const r = await postJson<{ correlationId?: string; result?: unknown }>('/ws-ai/tools/call', { tool: tool.name, arguments: {} }, { 'Idempotency-Key': newId() });
+        rows.push({ name: tool.name, outcome: r.ok && r.body.result ? 'ok' : 'failed', detail: r.ok ? `Audit ${String(r.body.correlationId ?? '').slice(0, 12)}` : `${r.body.error ?? 'error'} (HTTP ${r.status})` });
+      } catch { rows.push({ name: tool.name, outcome: 'failed', detail: 'Network error' }); }
+      setWsRows([...rows]);
+    }
+    setWsRows([...rows]); setBusy('');
+  }, []);
+
+  const gs = summarize(googleRows), ws = summarize(wsRows);
+  return <section aria-label="MCP connections">
+    <h2>Google MCP</h2>
+    <p>Signs the owner Google account in again (Tag Manager, Analytics, Search Console, Ads) and then runs every read-only tool that needs no arguments. Sign-in uses PKCE and the same owner check as any other client.</p>
+    <p role="status">{token ? `Connected until ${new Date(token.exp).toLocaleTimeString()}.` : 'Not connected in this browser tab.'}</p>
+    {notice && <p role="alert">{notice}</p>}
+    <div className="aiw-filters">
+      <Button onClick={() => void connect()}>{token ? 'Reconnect Google' : 'Connect Google'}</Button>
+      <Button onClick={() => void verifyGoogle()} disabled={!token || busy !== ''}>{busy === 'google' ? 'Verifying…' : 'Verify Google MCP tools'}</Button>
+      {token && <Button size="sm" onClick={disconnect}>Disconnect</Button>}
+    </div>
+    {googleRows.length > 0 && <>
+      <p role="status">{gs.ok} passed, {gs.failed} failed, {gs.skipped} skipped of {gs.total}.</p>
+      <Table<VerifyRow> ariaLabel="Google MCP verification" caption="Google MCP verification" keyField="name" columns={COLUMNS} data={googleRows} />
+    </>}
+    <h2>Workspace tools</h2>
+    <p>Runs every plain read tool you may use through the governed endpoint. Each run is audited and appears in Execution history.</p>
+    <div className="aiw-filters"><Button onClick={() => void verifyWorkspace()} disabled={busy !== ''}>{busy === 'workspace' ? 'Verifying…' : 'Verify workspace tools'}</Button></div>
+    {wsRows.length > 0 && <>
+      <p role="status">{ws.ok} passed, {ws.failed} failed, {ws.skipped} skipped of {ws.total}.</p>
+      <Table<VerifyRow> ariaLabel="Workspace tool verification" caption="Workspace tool verification" keyField="name" columns={COLUMNS} data={wsRows} />
+    </>}
+  </section>;
+}

@@ -184,4 +184,28 @@ assert.ok(/Untrusted output/.test(expl) && /server truncated/.test(res) && /Expo
 assert.ok(/AiResult/.test(expl) && !/ResultPreview/.test(expl), 'the Explorer renders the shared AiResult');
 for (const gone of ['AiOps', 'download']) assert.ok(!existsSync(`src/components/ws/ai/${gone}.${gone === 'download' ? 'ts' : 'tsx'}`), `${gone} was folded into the shared components`);
 assert.ok(!existsSync('src/lib/wsAiExplorer.ts'), 'helpers live only in wsAiAccess.ts');
+
+// Google MCP connect: PKCE S256, fixed redirect, state binding, safe-to-verify filter. The page is an ordinary public OAuth client.
+import { s256, redirectUri, authorizeUrl, parseCallback, isSafeToVerify, summarize, describeToolResult, randomToken, MCP_URL } from '../src/lib/googleMcpConnect.ts';
+assert.equal(await s256('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'), 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', 'RFC 7636 appendix B vector');
+await assert.rejects(() => s256('short'));
+assert.equal(redirectUri('https://wecare.digital'), 'https://wecare.digital/ws/ai/');
+for (const o of ['http://localhost:3000', 'https://evil.example', 'https://wecare.digital.evil.example']) assert.throws(() => redirectUri(o), o);
+const au = new URL(authorizeUrl({ clientId: 'c1', redirectUri: 'https://wecare.digital/ws/ai/', state: 'st', challenge: 'ch' }));
+assert.equal(au.searchParams.get('code_challenge_method'), 'S256'); assert.equal(au.searchParams.get('resource'), MCP_URL); assert.equal(au.searchParams.get('response_type'), 'code');
+assert.deepEqual(parseCallback({}, 'x'), { kind: 'none' });
+assert.deepEqual(parseCallback({ code: 'a', state: 'x' }, 'x'), { kind: 'code', code: 'a' });
+assert.equal(parseCallback({ code: 'a', state: 'y' }, 'x').kind, 'error', 'state mismatch is refused');
+assert.equal(parseCallback({ code: 'a', state: 'x' }, null).kind, 'error', 'no stored state is refused');
+assert.equal(parseCallback({ error: 'access_denied', state: 'x' }, 'x').kind, 'error');
+assert.notEqual(randomToken(), randomToken());
+assert.equal(isSafeToVerify({ name: 'gtm_list_containers' }), true);
+assert.equal(isSafeToVerify({ name: 'gtm_get_entity', inputSchema: { required: ['id'] } }), false, 'tools with required arguments are never auto-run');
+for (const n of ['gtm_create_entity', 'gtm_create_version', 'indexing_publish_url_updated', 'meta_campaign_set_status', 'sinch_rcs_send_text', 'conversion_send']) assert.equal(isSafeToVerify({ name: n }), false, n);
+assert.deepEqual(summarize([{ name: 'a', outcome: 'ok', detail: '' }, { name: 'b', outcome: 'failed', detail: '' }, { name: 'c', outcome: 'skipped', detail: '' }]), { ok: 1, failed: 1, skipped: 1, total: 3 });
+assert.equal(describeToolResult({ isError: true, content: [{ type: 'text', text: 'Reconnect the connector\nsecret line' }] }).detail, 'Reconnect the connector');
+assert.equal(describeToolResult({ content: [{ type: 'text', text: '{"token":"abc"}' }] }).detail, 'Returned data', 'tool output is never echoed on success');
+const conn = readFileSync(new URL('../src/components/ws/ai/AiConnections.tsx', import.meta.url), 'utf8');
+assert.ok(/code_verifier/.test(conn) && /sessionStorage/.test(conn) && !/localStorage\.setItem\(TOKEN_KEY/.test(conn), 'the access token lives in sessionStorage only');
+assert.ok(!/refresh_token/.test(conn.replace(/grant_types: \['authorization_code', 'refresh_token'\]/, '')), 'the browser never stores a refresh token');
 console.log('WS AI Workspace: view routing, role gate, schema forms, pagination, safe CSV and shell contracts passed.');
