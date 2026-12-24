@@ -1,5 +1,5 @@
 /** Pure helpers for the /ws/ai workspace. No network, no React, so they run in the Node contract checks. */
-export type WsAiView = 'chat' | 'tools' | 'executions' | 'approvals' | 'providers' | 'usage' | 'health';
+export type WsAiView = 'chat' | 'tools' | 'executions' | 'approvals' | 'providers' | 'usage' | 'health' | 'connections';
 export const WS_AI_VIEWS: ReadonlyArray<{ id: WsAiView; label: string }> = [
   { id: 'chat', label: 'Chat' },
   { id: 'tools', label: 'MCP Explorer' },
@@ -8,6 +8,7 @@ export const WS_AI_VIEWS: ReadonlyArray<{ id: WsAiView; label: string }> = [
   { id: 'providers', label: 'Model providers' },
   { id: 'usage', label: 'Usage and audit' },
   { id: 'health', label: 'Integration health' },
+  { id: 'connections', label: 'MCP connections' },
 ];
 export function resolveWsAiView(raw: string | string[] | undefined): WsAiView {
   const v = Array.isArray(raw) ? raw[0] : raw;

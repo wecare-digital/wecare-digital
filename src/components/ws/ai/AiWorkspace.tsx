@@ -11,6 +11,7 @@ const AiExecutions = dynamic(() => import('./AiExecutions'), { ssr: false });
 const AiHealth = dynamic(() => import('./AiHealth'), { ssr: false });
 const AiExplorer = dynamic(() => import('./AiExplorer'), { ssr: false });
 const AiUsage = dynamic(() => import('./AiUsage'), { ssr: false });
+const AiConnections = dynamic(() => import('./AiConnections'), { ssr: false });
 interface ProviderRow { id: string; name: string; auth: string; status: string; detail: string; enabled: boolean; storage?: { locator: string | null; present: boolean | null } }
 const PROVIDER_COLUMNS: Column<ProviderRow>[] = [
   { key: 'name', header: 'Provider', rowHeader: true },
@@ -30,7 +31,8 @@ function Providers() {
 
 export default function AiWorkspace() {
   const router = useRouter();
-  const view = resolveWsAiView(router.query.view);
+  // Returning from Google sign-in lands on /ws/ai/?code=&state=; show the connections view so it can finish the exchange.
+  const view = router.query.code && router.query.state ? 'connections' : resolveWsAiView(router.query.view);
   const { role, loading } = useUserRole();
   return <section aria-label="AI Workspace">
     <h1>AI Workspace</h1>
@@ -45,6 +47,7 @@ export default function AiWorkspace() {
     {view === 'providers' && <Providers />}
     {view === 'usage' && <AiUsage />}
     {view === 'health' && <AiHealth />}
+    {view === 'connections' && <AiConnections />}
     <style jsx>{`
       .aiw-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 16px}
       .aiw-tabs :global(a){display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-muted);text-decoration:none}
