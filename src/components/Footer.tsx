@@ -495,7 +495,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
          margin-top sits on top of .ft-brand's 14px gap, so the dash closes the block 18px
          under the tagline - far enough not to be mistaken for the tagline's own hover
          underline, which is lime too and only 2px tall. */
-      .ft-cookie{display:block;margin:12px 0 0;padding:8px 0;min-height:44px;background:none;border:0;font:inherit;font-size:14px;color:var(--public-muted);text-decoration:underline;cursor:pointer}
+      .ft-cookie{display:block;margin:12px 0 0;padding:8px 0;min-height:44px;background:none;border:0;font:inherit;font-size:14px;color:var(--public-body);text-decoration:underline;cursor:pointer}
       .ft-cookie:focus-visible{outline:2px solid currentColor;outline-offset:2px}
       .ft-dash{
         display:block;
