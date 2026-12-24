@@ -1,6 +1,6 @@
 # Service capability matrix
 
-Generated 2026-12-24 07:39 UTC by `scripts/platform_hub.py matrix`. A stage counts only with live, successful, authenticated evidence. `unit tests` are offline and never raise a stage.
+Generated 2026-12-24 09:49 UTC by `scripts/platform_hub.py matrix`. A stage counts only with live, successful, authenticated evidence. `unit tests` are offline and never raise a stage.
 
 | P | Service | Registered | Configured | Authenticated | Tested | Operational | Unit tests | Auth mode | Blocker / next step |
 |---|---|---|---|---|---|---|---|---|---|

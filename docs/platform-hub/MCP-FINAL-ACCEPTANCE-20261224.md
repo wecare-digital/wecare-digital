@@ -150,3 +150,16 @@ Setting `PLATFORM_HUB_GOOGLE_SERVICES=enabled` on `wecare-google-mcp` mounts the
 
 AWS tools through the real Lambda role (v9, temporary `ai.workflows`, removed afterwards): 11 completed (lambda_list 2cf6c45d…, apigw_describe 40a7175f…, cw_alarms b57330e7…, cw_metric_stats d8cc7f06…, ddb_list_tables e36dc3c6…, s3_list_buckets 9d6db4f3…, glue_databases 28c485a9…, glue_tables cd5403ec…, events_buses 2053d5bf…, events_rules b794559a…, scheduler_schedules c216b6ad…). 5 refused `mfa_required` by design (lambda_get_config, logs_insights, ddb_describe_table, s3_list_objects, athena_describe): they need a signed-in Admin with MFA, so run them from the Explorer.
 Still needs the owner: click Connect/Reconnect Google on the new tab and approve consent; then Verify Google MCP tools.
+
+## 11. Fresh audit, 24 Dec 2026 (10:00 UTC)
+| Area | Evidence |
+|---|---|
+| Release | origin head `f60e2412e`. Gen 3 deployment `18ubn1aaql` SUCCEEDED for that commit. Lambda fleet dry-run from an export of that commit: `updated=0 unchanged=62 failed=0 would_update=0`, so every Lambda equals main. Nothing needed deploying |
+| Live Lambdas | `wecare-ai-workspace:live` v9 `NDoeqm…`; `wecare-google-mcp:live` v10 (code `RYghnC…`, environment adds the `/ws/ai/` redirect) |
+| Runtime health, last 3 h | ai-workspace 46 invocations, 0 errors, 0 throttles. google-mcp 37 invocations, 0 errors, 0 throttles. No CloudWatch alarm in ALARM. Release switch `/wecare/release/automatic` is `on` |
+| WIF self-test on google-mcp v10 | role `wecare-google-mcp-role`, STS exchange 200, `generateAccessToken` 200 for `wecare-google-mcp@`, read-only scope |
+| Denial | `/ws-ai/*` GET and POST and the MCP endpoint return 401 without credentials. Function URLs: none on either function |
+| Probes (operator machine) | 103 ok lines, 14 FAIL lines, same set as section 7 (Tag Manager, GA4, Search Console, OpenAI Ads, IndexNow, Merchant, Vertex publisher list, Indexing, Business Profile, Facebook Pages, Sinch) |
+| GuardDuty | 1 unarchived finding, the known `RootCredentialUsage`. Root access key still present (deferred by the owner) |
+
+Finding: the Merchant, Vertex, Indexing and Business Profile probe failures come from the operator probe identity, not necessarily the production service account. `wecare-google-mcp@` already holds `roles/aiplatform.viewer`. The production account cannot be tested directly because the owner account cannot impersonate it (`IAM_PERMISSION_DENIED`, correct) and those tools are not mounted on the MCP. They stay unverified for production until they are mounted (section 9.7).

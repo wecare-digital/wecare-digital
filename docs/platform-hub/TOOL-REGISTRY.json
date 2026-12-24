@@ -22,7 +22,7 @@
    "description": "Resolve IATA/ICAO airline codes to names (Amadeus reference data).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "amadeus",
     "stage": "operational"
    },
@@ -46,7 +46,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -81,7 +81,7 @@
    "description": "Search priced flight offers (up to 3 legs, 10 offers, 330 days ahead; read only, no booking; billed upstream, budgeted per hour).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "amadeus",
     "stage": "operational"
    },
@@ -164,7 +164,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -199,7 +199,7 @@
    "description": "Search airports and cities by keyword (Amadeus reference data, 8 results).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "amadeus",
     "stage": "operational"
    },
@@ -231,7 +231,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -266,7 +266,7 @@
    "description": "Airports within 100 km of a coordinate (Amadeus reference data).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "amadeus",
     "stage": "operational"
    },
@@ -292,7 +292,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -329,7 +329,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -386,7 +386,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -460,7 +460,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -518,7 +518,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -596,7 +596,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -668,7 +668,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -789,7 +789,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -938,7 +938,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -1002,7 +1002,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -1060,7 +1060,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -1130,7 +1130,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -1188,7 +1188,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -1261,7 +1261,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -1409,7 +1409,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -1473,7 +1473,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -1645,7 +1645,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -1703,7 +1703,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -1783,7 +1783,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -1857,7 +1857,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -1915,7 +1915,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -1972,7 +1972,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -2030,7 +2030,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "bing-webmaster",
     "stage": "tested"
    },
@@ -2047,7 +2047,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2084,7 +2084,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "bing-webmaster",
     "stage": "tested"
    },
@@ -2096,7 +2096,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2133,7 +2133,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "bing-webmaster",
     "stage": "tested"
    },
@@ -2150,7 +2150,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2187,7 +2187,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "bing-webmaster",
     "stage": "tested"
    },
@@ -2204,7 +2204,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2627,7 +2627,7 @@
     "blockers": [
      "functional probes not passed: page_info, page_posts"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "facebook-pages",
     "stage": "authenticated"
    },
@@ -2646,7 +2646,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2683,7 +2683,7 @@
     "blockers": [
      "functional probes not passed: page_info, page_posts"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "facebook-pages",
     "stage": "authenticated"
    },
@@ -2707,7 +2707,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2742,7 +2742,7 @@
    "description": "Comment on an issue or pull request in an allow-listed repository. Dry-run by default.",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "github",
     "stage": "operational"
    },
@@ -2779,7 +2779,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2814,7 +2814,7 @@
    "description": "Create an issue in an allow-listed repository. Dry-run by default.",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "github",
     "stage": "operational"
    },
@@ -2851,7 +2851,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2886,7 +2886,7 @@
    "description": "One pull request (metadata only, no diff).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "github",
     "stage": "operational"
    },
@@ -2910,7 +2910,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -2945,7 +2945,7 @@
    "description": "Read one workflow file under .github/workflows (max 100 KB).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "github",
     "stage": "operational"
    },
@@ -2972,7 +2972,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -3007,7 +3007,7 @@
    "description": "Pull requests of an allow-listed repository.",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "github",
     "stage": "operational"
    },
@@ -3039,7 +3039,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -3074,7 +3074,7 @@
    "description": "Repositories of an allow-listed GitHub owner, most recently pushed first.",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "github",
     "stage": "operational"
    },
@@ -3095,7 +3095,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -3130,7 +3130,7 @@
    "description": "Files in .github/workflows of an allow-listed repository.",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "github",
     "stage": "operational"
    },
@@ -3153,7 +3153,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -3188,7 +3188,7 @@
    "description": "GitHub Actions runs of an allow-listed repository.",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "github",
     "stage": "operational"
    },
@@ -3218,7 +3218,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -3763,7 +3763,7 @@
    "description": "List BigQuery datasets in project wecaredigitalbw.",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "google-bigquery",
     "stage": "operational"
    },
@@ -3785,7 +3785,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -3820,7 +3820,7 @@
    "description": "List tables in a BigQuery dataset.",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "google-bigquery",
     "stage": "operational"
    },
@@ -3848,7 +3848,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -3883,7 +3883,7 @@
    "description": "Run one parameterised SELECT in project wecaredigitalbw. Dry-runs first and refuses above max_bytes_billed (default 100 MB, max 1 GiB). Put literals in params, not in sql.",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "google-bigquery",
     "stage": "operational"
    },
@@ -3958,7 +3958,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -3993,7 +3993,7 @@
    "description": "Schema, row count and size of one table (no row data).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "google-bigquery",
     "stage": "operational"
    },
@@ -4017,7 +4017,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -4558,7 +4558,7 @@
    "description": "Current air quality index at coordinates (Air Quality API).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "google-maps",
     "stage": "operational"
    },
@@ -4584,7 +4584,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -4619,7 +4619,7 @@
    "description": "Distance and duration between two points (Routes API, traffic-unaware).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "google-maps",
     "stage": "operational"
    },
@@ -4653,7 +4653,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -4688,7 +4688,7 @@
    "description": "Geocode an address to coordinates (Geocoding API).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "google-maps",
     "stage": "operational"
    },
@@ -4707,7 +4707,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -4742,7 +4742,7 @@
    "description": "Details of one place by id (fixed basic field mask).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "google-maps",
     "stage": "operational"
    },
@@ -4760,7 +4760,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -4795,7 +4795,7 @@
    "description": "Text search for places (Places API New; fixed basic field mask).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "google-maps",
     "stage": "operational"
    },
@@ -4824,7 +4824,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -4859,7 +4859,7 @@
    "description": "Pollen forecast at coordinates (1-5 days).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "google-maps",
     "stage": "operational"
    },
@@ -4890,7 +4890,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -4925,7 +4925,7 @@
    "description": "Reverse geocode coordinates to addresses.",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "google-maps",
     "stage": "operational"
    },
@@ -4951,7 +4951,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -4986,7 +4986,7 @@
    "description": "Current weather conditions at coordinates (Weather API).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "google-maps",
     "stage": "operational"
    },
@@ -5012,7 +5012,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -5047,7 +5047,7 @@
    "description": "Daily weather forecast at coordinates (1-10 days).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "google-maps",
     "stage": "operational"
    },
@@ -5078,7 +5078,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -6888,7 +6888,7 @@
     "blockers": [
      "a newer probe failed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "google-vertex",
     "stage": "tested"
    },
@@ -6915,7 +6915,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -6952,7 +6952,7 @@
     "blockers": [
      "a newer probe failed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "google-vertex",
     "stage": "tested"
    },
@@ -6979,7 +6979,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -7016,7 +7016,7 @@
     "blockers": [
      "a newer probe failed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "google-vertex",
     "stage": "tested"
    },
@@ -7041,7 +7041,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -7194,7 +7194,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "instagram",
     "stage": "tested"
    },
@@ -7213,7 +7213,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -7250,7 +7250,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "instagram",
     "stage": "tested"
    },
@@ -7293,7 +7293,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -7330,7 +7330,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "instagram",
     "stage": "tested"
    },
@@ -7354,7 +7354,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -7391,7 +7391,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "meta-ads",
     "stage": "tested"
    },
@@ -7438,7 +7438,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -7475,7 +7475,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "meta-ads",
     "stage": "tested"
    },
@@ -7487,7 +7487,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -7524,7 +7524,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "meta-ads",
     "stage": "tested"
    },
@@ -7564,7 +7564,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -7601,7 +7601,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "meta-ads",
     "stage": "tested"
    },
@@ -7628,7 +7628,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -7665,7 +7665,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "meta-ads",
     "stage": "tested"
    },
@@ -7727,7 +7727,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -7764,7 +7764,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "meta-ads",
     "stage": "tested"
    },
@@ -7776,7 +7776,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -7813,7 +7813,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "meta-catalogs",
     "stage": "tested"
    },
@@ -7832,7 +7832,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -7869,7 +7869,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "meta-catalogs",
     "stage": "tested"
    },
@@ -7888,7 +7888,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -7925,7 +7925,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "meta-catalogs",
     "stage": "tested"
    },
@@ -7951,7 +7951,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -7986,7 +7986,7 @@
    "description": "Assets of one Business Portfolio: ad accounts, Pages, WABAs, catalogs, pixels, Instagram accounts (read-only).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "meta-devtools",
     "stage": "operational"
    },
@@ -8023,7 +8023,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -8058,7 +8058,7 @@
    "description": "Business Portfolios visible to the system user (via me/businesses and its ad accounts).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "meta-devtools",
     "stage": "operational"
    },
@@ -8070,7 +8070,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -8105,7 +8105,7 @@
    "description": "Token validity, type, expiry and granted scope names for the Meta system user (never the token).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "meta-devtools",
     "stage": "operational"
    },
@@ -8117,7 +8117,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -8154,7 +8154,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "meta-pixel-capi",
     "stage": "tested"
    },
@@ -8240,7 +8240,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -8277,7 +8277,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "meta-pixel-capi",
     "stage": "tested"
    },
@@ -8296,7 +8296,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -8333,7 +8333,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "meta-pixel-capi",
     "stage": "tested"
    },
@@ -8372,7 +8372,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -8605,7 +8605,7 @@
    "description": "Plivo account state and balance (cash credits).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "plivo",
     "stage": "operational"
    },
@@ -8617,7 +8617,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -8652,7 +8652,7 @@
    "description": "Plivo call detail records, newest first, numbers masked.",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "plivo",
     "stage": "operational"
    },
@@ -8690,7 +8690,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -8725,7 +8725,7 @@
    "description": "Plivo numbers owned by the account (masked).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "plivo",
     "stage": "operational"
    },
@@ -8748,7 +8748,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -8785,7 +8785,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "razorpay",
     "stage": "tested"
    },
@@ -8813,7 +8813,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -8850,7 +8850,7 @@
     "blockers": [
      "proven from an operator machine only; deployed hub (production path) not yet probed"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "razorpay",
     "stage": "tested"
    },
@@ -8878,7 +8878,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -9366,7 +9366,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -9431,7 +9431,7 @@
     "blockers": [
      "functional probes not passed: aws_mcp_run_script"
     ],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "aws-core",
     "stage": "authenticated"
    },
@@ -9491,7 +9491,7 @@
    "description": "Preview link for a WhatsApp Flow of an allow-listed WABA (read-only; no flow JSON).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "whatsapp-business",
     "stage": "operational"
    },
@@ -9513,7 +9513,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -9548,7 +9548,7 @@
    "description": "Media metadata (type, size, hash) for a media id; bytes are never fetched (read-only).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "whatsapp-business",
     "stage": "operational"
    },
@@ -9574,7 +9574,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -9609,7 +9609,7 @@
    "description": "Submit a message template for Meta review. Dry-run by default. Never sends a message.",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "whatsapp-business",
     "stage": "operational"
    },
@@ -9657,7 +9657,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -9692,7 +9692,7 @@
    "description": "WhatsApp Flows: ids, names, status, categories (no flow JSON).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "whatsapp-business",
     "stage": "operational"
    },
@@ -9716,7 +9716,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -9751,7 +9751,7 @@
    "description": "WhatsApp Business Account review/verification/health status and Marketing Messages Lite onboarding status.",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "whatsapp-business",
     "stage": "operational"
    },
@@ -9770,7 +9770,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -9805,7 +9805,7 @@
    "description": "WhatsApp phone numbers: status, quality, messaging tier, calling status flags.",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "whatsapp-business",
     "stage": "operational"
    },
@@ -9824,7 +9824,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
@@ -9859,7 +9859,7 @@
    "description": "WhatsApp message template names, status, category, language, quality (no template bodies).",
    "health": {
     "blockers": [],
-    "lastLiveProbeOkAt": 1798097503,
+    "lastLiveProbeOkAt": 1798105496,
     "service": "whatsapp-business",
     "stage": "operational"
    },
@@ -9895,7 +9895,7 @@
     "type": "object"
    },
    "lastSuccessfulExecution": {
-    "at": 1798097503,
+    "at": 1798105496,
     "scope": "service probe (provider API), not this tool"
    },
    "modes": [
