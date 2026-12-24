@@ -885,7 +885,7 @@ const WorkflowTerminal: React.FC = () => {
           position:absolute;top:0;right:0;z-index:3;height:47px;width:52px;box-sizing:border-box;
           display:inline-flex;align-items:center;justify-content:center;
           padding:0;margin:0;border:0;background:transparent;
-          color:#f0a818;font-size:15px;
+          color:#f0a818;font-size:max(15px,var(--public-phone-text-floor));
           cursor:pointer;
           border-top-right-radius:14px;
           box-shadow:inset 0 -2px 0 transparent;
@@ -894,7 +894,7 @@ const WorkflowTerminal: React.FC = () => {
           position:absolute;top:0;right:0;z-index:3;height:47px;width:52px;box-sizing:border-box;
           display:inline-flex;align-items:center;justify-content:center;
           padding:0;margin:0;border:0;background:transparent;
-          color:#f0a818;font-size:15px;
+          color:#f0a818;font-size:max(15px,var(--public-phone-text-floor));
           cursor:pointer;
           border-top-right-radius:14px;
           box-shadow:inset 0 -2px 0 transparent;
@@ -983,8 +983,8 @@ const WorkflowTerminal: React.FC = () => {
            loudest glyphs. .88/.86 on #000 clear AA comfortably (~18:1 / ~17:1). */
         /* min-width/overflow/ellipsis: when the bar has no room, which only happens at 200% zoom
            on a phone, the title truncates with an ellipsis instead of being cut mid-letter. */
-        .wt-bar-title{margin-left:8px;color:rgba(255,255,255,.88);font-size:15px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
-        .wt-bar-state{margin-left:auto;display:flex;align-items:center;gap:7px;color:rgba(255,255,255,.86);font-size:15px;white-space:nowrap}
+        .wt-bar-title{margin-left:8px;color:rgba(255,255,255,.88);font-size:max(15px,var(--public-phone-text-floor));white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+        .wt-bar-state{margin-left:auto;display:flex;align-items:center;gap:7px;color:rgba(255,255,255,.86);font-size:max(15px,var(--public-phone-text-floor));white-space:nowrap}
         /* GREEN status dot. #3da35a is the third light's own value, so no new colour
            enters, and green for a live status is the one hue here that already means
            "healthy/running". Measured on this bar's #3b271a: 4.42:1, well clear of 3:1 on a
@@ -1115,33 +1115,33 @@ const WorkflowTerminal: React.FC = () => {
         /* THE RETURN VALUE. Readable white at .82 (~16:1 on #000) - this is body content, the
            result of the call, so it clears AA comfortably. The "->" glyph takes the step hue. */
         .wt-return .wt-glyph{flex:0 0 auto;color:var(--ink);font-weight:600}
-        .wt-return .wt-line-text{color:rgba(255,255,255,.82);font-size:15px}
+        .wt-return .wt-line-text{color:rgba(255,255,255,.82);font-size:max(15px,var(--public-phone-text-floor))}
         /* THE NOTE / COMMENT. Muted on purpose - it is the aside, not the event - but still at
            .70 (~8:1 on #000), well clear of AA, so it is legible rather than a bare pass. The
            "#" prefix glyph was raised from .52 (nearly invisible) to .62 (~10:1 on #000) so the
            structural mark reads - still a touch dimmer than its own .70 note text, keeping the
            glyph-below-text hierarchy, by OPACITY ONLY (no new colour). */
         .wt-note .wt-glyph{flex:0 0 auto;color:rgba(255,255,255,.62)}
-        .wt-note .wt-line-text{color:rgba(255,255,255,.70);font-size:14.5px}
+        .wt-note .wt-line-text{color:rgba(255,255,255,.70);font-size:max(14.5px,var(--public-phone-text-floor))}
         /* THE SUBSTEP (step 13, ai, compose). Muted-ish white .72 (~8.6:1 on #000), the ">"
            glyph in the step hue so it reads as nested under the call. */
         .wt-sub .wt-glyph{flex:0 0 auto;color:var(--ink);font-weight:600}
-        .wt-sub .wt-line-text{color:rgba(255,255,255,.72);font-size:14.5px}
+        .wt-sub .wt-line-text{color:rgba(255,255,255,.72);font-size:max(14.5px,var(--public-phone-text-floor))}
         /* THE ERROR (step 17, queue, only). Red #dc2626 (4.35:1 on #000) - it is a transient failure
            that the next line recovers, so it reads as a logged error, not an alarm. The error
            TEXT is kept readable by pairing the red glyph with brighter white text. */
         .wt-error .wt-glyph{flex:0 0 auto;color:#374151;font-weight:700}
-        .wt-error .wt-line-text{color:rgba(255,255,255,.82);font-size:15px}
+        .wt-error .wt-line-text{color:rgba(255,255,255,.82);font-size:max(15px,var(--public-phone-text-floor))}
         /* THE INLINE AI DECISION. The "ai >" tag is the one place lime is spent in the panel
            body as a thread marker; the decision TEXT stays white at .82 (~16:1 on #000) so it
            reads as a legible sentence rather than an accent. */
         .wt-ai{align-items:baseline}
-        .wt-ai-tag{flex:0 0 auto;color:#d1f470;font-size:14px;font-weight:600;letter-spacing:.04em}
-        .wt-ai-text{color:rgba(255,255,255,.82);font-size:15px}
+        .wt-ai-tag{flex:0 0 auto;color:#d1f470;font-size:max(14px,var(--public-phone-text-floor));font-weight:600;letter-spacing:.04em}
+        .wt-ai-text{color:rgba(255,255,255,.82);font-size:max(15px,var(--public-phone-text-floor))}
         /* THE VERIFICATION ROLLUP (step 21, platform). Lime ticks before each verified service, wrapping
            inline. The item text is readable white at .82; the tick is lime. */
         .wt-rollup{flex-wrap:wrap;white-space:normal;gap:5px 14px}
-        .wt-rollup-item{display:inline;min-width:0;max-width:100%;overflow-wrap:anywhere;color:rgba(255,255,255,.82);font-size:14.5px}
+        .wt-rollup-item{display:inline;min-width:0;max-width:100%;overflow-wrap:anywhere;color:rgba(255,255,255,.82);font-size:max(14.5px,var(--public-phone-text-floor))}
         .wt-rollup-tick{color:#d1f470;font-weight:700;margin-right:5px}
 
         /* CONCURRENCY, SHOWN AS COLUMNS. The five channel lanes read as simultaneous tracks, so
@@ -1178,8 +1178,8 @@ const WorkflowTerminal: React.FC = () => {
         /* Lane name solid white; lane detail a muted white .74 (~9:1 on #000) BELOW the name so
            the label and its sub-line keep a clear hierarchy rather than both reading as plain
            white. The voice detail now reads "skipped · not eligible". No new hex. */
-        .wt-lane-name{color:#fff;font-size:15.5px;font-weight:600}
-        .wt-lane-detail{color:rgba(255,255,255,.74);font-size:14.5px;line-height:1.45}
+        .wt-lane-name{color:#fff;font-size:max(15.5px,var(--public-phone-text-floor));font-weight:600}
+        .wt-lane-detail{color:rgba(255,255,255,.74);font-size:max(14.5px,var(--public-phone-text-floor));line-height:1.45}
 
         /* THE FOOTER - the ONLY count, and it is live. Running shows the lime dot + "running"
            on the left and the live "N / 21" counter on the right. It matches the call and time
@@ -1288,14 +1288,15 @@ const WorkflowTerminal: React.FC = () => {
           .wt-code{gap:5px}
           .wt-call-text{font-size:16px}
           .wt-time{font-size:16px}
-          .wt-return .wt-line-text{font-size:15.5px}
-          .wt-note .wt-line-text,.wt-sub .wt-line-text{font-size:15px}
-          .wt-error .wt-line-text{font-size:15.5px}
-          .wt-ai-tag{font-size:14.5px}
-          .wt-ai-text{font-size:15.5px}
-          .wt-rollup-item{font-size:15px}
-          .wt-lane-name{font-size:15.5px}
-          .wt-lane-detail{font-size:14.5px}
+          .wt-bar-title,.wt-bar-state,.wt-play{font-size:16px}
+          .wt-return .wt-line-text{font-size:16px}
+          .wt-note .wt-line-text,.wt-sub .wt-line-text{font-size:16px}
+          .wt-error .wt-line-text{font-size:16px}
+          .wt-ai-tag{font-size:16px}
+          .wt-ai-text{font-size:16px}
+          .wt-rollup-item{font-size:16px}
+          .wt-lane-name{font-size:16px}
+          .wt-lane-detail{font-size:16px}
           .wt-foot{font-size:16px;padding-inline:12px;gap:8px;flex-wrap:wrap}
           .wt-step{padding-left:25px;padding-bottom:22px}
           .wt-lanes{grid-template-columns:1fr}
@@ -1330,8 +1331,8 @@ const WorkflowTerminal: React.FC = () => {
           .wt-bar-state{flex:0 0 auto;margin-left:auto;min-width:0}
           .wt-state-dot{display:none}
           .wt-foot-progress{flex-basis:100%;order:3}
-          .wt-bar-title{font-size:14px}
-          .wt-play{width:52px;padding-inline:0;font-size:14px} :global([data-wcs="components-workflowterminal"].wt-play){width:52px;padding-inline:0;font-size:14px}
+          .wt-bar-title{font-size:16px}
+          .wt-play{width:52px;padding-inline:0;font-size:16px} :global([data-wcs="components-workflowterminal"].wt-play){width:52px;padding-inline:0;font-size:16px}
         }
 
         /* Reduced motion starts on the finished state with the loop paused, so by default this

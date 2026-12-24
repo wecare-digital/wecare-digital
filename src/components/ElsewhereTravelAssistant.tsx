@@ -492,7 +492,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
           margin:0;color:var(--public-body);font-size:var(--public-body-size);font-weight:var(--public-body-weight);
           line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);overflow-wrap:anywhere;
         }
-        .eta-line strong{display:inline-block;min-width:58px;color:var(--public-heading);font-size:15px;font-weight:600;line-height:1.3;letter-spacing:-.1px}
+        .eta-line strong{display:inline-block;min-width:58px;color:var(--public-heading);font-size:max(15px,var(--public-phone-text-floor));font-weight:600;line-height:1.3;letter-spacing:-.1px}
         .eta-results{display:flex;flex-direction:column;gap:10px;margin-top:2px}
         .eta-result{
           min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,auto);gap:18px;align-items:start;
@@ -508,16 +508,16 @@ const ElsewhereTravelAssistant: React.FC = () => {
         }
         .eta-rank{
           width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border-radius:999px;
-          background:var(--public-lime-tint);color:var(--public-brand-green);font-size:15px;font-weight:700;line-height:1;
+          background:var(--public-lime-tint);color:var(--public-brand-green);font-size:max(15px,var(--public-phone-text-floor));font-weight:700;line-height:1;
         }
-        .eta-provider,.eta-best{font-size:12px;font-weight:700;line-height:1.2;letter-spacing:.01em}
+        .eta-provider,.eta-best{font-size:max(12px,var(--public-phone-text-floor));font-weight:700;line-height:1.2;letter-spacing:.01em}
         .eta-provider{color:var(--public-muted)}
         .eta-best{color:var(--public-brand-green)}
         .eta-desc{
           margin:8px 0 0;color:var(--public-body);font-size:var(--public-body-size);font-weight:var(--public-body-weight);
           line-height:1.45;letter-spacing:var(--public-body-tracking);overflow-wrap:anywhere;
         }
-        .eta-meta{display:flex;flex-wrap:wrap;gap:0;margin-top:10px;color:var(--public-muted);font-size:14px;font-weight:500;line-height:1.4}
+        .eta-meta{display:flex;flex-wrap:wrap;gap:0;margin-top:10px;color:var(--public-muted);font-size:max(14px,var(--public-phone-text-floor));font-weight:500;line-height:1.4}
         .eta-meta span{display:inline;padding:0;background:none;color:inherit;font:inherit}
         .eta-meta span:not(:last-child)::after{content:' · ';white-space:pre;color:var(--public-muted)}
         .eta-result-side{display:flex;flex-direction:column;align-items:flex-end;gap:9px;text-align:end}
@@ -531,7 +531,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
         }
         .eta-checkout{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
         .eta-checkout-label{
-          color:var(--public-muted);font-size:13px;font-weight:600;line-height:1.3;letter-spacing:-.05px;
+          color:var(--public-muted);font-size:max(13px,var(--public-phone-text-floor));font-weight:600;line-height:1.3;letter-spacing:-.05px;
         }
         .eta-actions{
           display:flex;flex-direction:column;align-items:flex-end;gap:8px;width:auto;max-width:100%;margin-inline-start:auto;
@@ -545,7 +545,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
           stroke-linecap:round;stroke-linejoin:round;opacity:.86;
         }
         .eta-action-icon-whatsapp{opacity:.9}
-        .eta-live-note,.eta-continuation{margin:0;color:var(--public-muted);font-size:13px;font-weight:500;line-height:1.45}
+        .eta-live-note,.eta-continuation{margin:0;color:var(--public-muted);font-size:max(13px,var(--public-phone-text-floor));font-weight:500;line-height:1.45}
         .eta-composer{
           margin-top:var(--space-6);padding:0;border:0;background:transparent;
           cursor:text;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
@@ -556,7 +556,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
         .eta-field textarea{display:block;max-width:100%;overflow-wrap:anywhere}
         .eta-field textarea::placeholder{color:var(--public-muted)}
         .eta-composer-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}
-        .eta-hint{color:var(--public-muted);font-size:15px;font-weight:400;line-height:1.35;letter-spacing:var(--public-body-tracking)}
+        .eta-hint{color:var(--public-muted);font-size:max(15px,var(--public-phone-text-floor));font-weight:400;line-height:1.35;letter-spacing:var(--public-body-tracking)}
         .eta-tools{display:flex;align-items:center;gap:2px;margin-inline-start:auto}
         .eta-keyhint{margin-inline-end:4px;color:var(--public-muted);font-size:12px}
         .eta-material{font-family:'Material Symbols Rounded';font-size:21px;font-weight:500;line-height:1;font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24}
@@ -565,7 +565,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
           border-radius:var(--public-search-mic-radius);touch-action:manipulation;-webkit-tap-highlight-color:transparent;
         }
         .eta-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
-        .eta-loading{display:flex;align-items:center;gap:10px;margin-top:6px;color:var(--public-muted);font-size:13px;font-weight:600;line-height:1.4}
+        .eta-loading{display:flex;align-items:center;gap:10px;margin-top:6px;color:var(--public-muted);font-size:max(13px,var(--public-phone-text-floor));font-weight:600;line-height:1.4}
         .eta-loading-line{position:relative;width:34px;height:3px;flex:0 0 34px;overflow:hidden;border-radius:999px;background:var(--public-lime-tint)}
         .eta-loading-line::after{content:'';position:absolute;inset:0 auto 0 0;width:45%;border-radius:inherit;background:var(--public-brand-lime);animation:eta-loading 1.15s ease-in-out infinite}
         @keyframes eta-loading{0%{transform:translateX(-120%)}50%{transform:translateX(70%)}100%{transform:translateX(240%)}}

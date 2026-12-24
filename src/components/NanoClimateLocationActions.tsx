@@ -51,7 +51,7 @@ export default function NanoClimateLocationActions( { place, mode, enabled, show
         .nc-location-share{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px} :global([data-wcs="components-nanoclimatelocationactions"].nc-location-share){flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px}
         input:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px}
         svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-        .nc-location-notice,.nc-manual-link{grid-column:1/-1;font-size:var(--public-meta-size);line-height:1.45;overflow-wrap:anywhere;min-width:0;margin:4px 0 0}
+        .nc-location-notice,.nc-manual-link{grid-column:1/-1;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));line-height:1.45;overflow-wrap:anywhere;min-width:0;margin:4px 0 0}
         .nc-manual-link{display:grid;gap:4px}
         input{box-sizing:border-box;min-height:44px;width:100%;min-width:0;max-width:100%;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);font:inherit;padding:6px;background:transparent;color:var(--public-body)}
         @media(max-width:220px){.nc-location-title{flex-wrap:wrap}}

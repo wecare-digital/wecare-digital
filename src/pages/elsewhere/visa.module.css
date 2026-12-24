@@ -11,7 +11,7 @@
 .page mark{color:inherit;border-radius:8px;padding:0 .1em;box-decoration-break:clone}
 .page p{margin:0}
 .page a{color:inherit;text-underline-offset:4px}
-.page small{font-size:var(--public-meta-size)}
+.page small{font-size:max(var(--public-meta-size),var(--public-phone-text-floor))}
 .badge,.row,.tools,.pager{display:flex;align-items:center;gap:10px}
 .badge{background:var(--public-brand-lime);border-radius:var(--public-chip-radius);padding:var(--public-chip-padding);width:fit-content;font-weight:var(--public-chip-weight);font-size:var(--public-supporting-size)}
 .badge img,.badge :global(.brand-lockup){width:20px;height:20px}

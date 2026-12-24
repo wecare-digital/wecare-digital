@@ -29,7 +29,7 @@ const ErrorState: React.FC<ErrorStateProps> = ({
   }}>
     <div style={{ marginBottom: 12 }}><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{glyphs.warning}</svg></div>
     <p style={{ fontSize: 16, fontWeight: 600, color: '#374151', margin: '0 0 8px' }}>{message}</p>
-    {detail && <p style={{ fontSize: 13, color: '#6b7280', margin: '0 0 16px' }}>{detail}</p>}
+    {detail && <p style={{ fontSize: 'max(13px,var(--public-phone-text-floor))', color: '#6b7280', margin: '0 0 16px' }}>{detail}</p>}
     {onRetry && (
       <Button variant="secondary" size="sm"
         onClick={onRetry}>

@@ -56,8 +56,8 @@ const NanoClimatePollen: React.FC<{ place: PlaceState; active: boolean }> = ( { 
       <style jsx>{`
         .nc-pollen-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
         .nc-pollen-day{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--public-border,#e8eed9);border-radius:12px;min-width:0}
-        .nc-pollen-day span{display:flex;flex-wrap:wrap;gap:4px;font-size:14px}
-        .nc-pollen-note{margin:10px 0 0;font-size:14px}
+        .nc-pollen-day span{display:flex;flex-wrap:wrap;gap:4px;font-size:max(14px,var(--public-phone-text-floor))}
+        .nc-pollen-note{margin:10px 0 0;font-size:max(14px,var(--public-phone-text-floor))}
       `}</style>
     </section>
   );

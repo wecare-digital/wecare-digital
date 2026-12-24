@@ -57,9 +57,9 @@ export default function MatterCountStyles() {
         .gl-page .gl-report-head h2{margin-top:0}
         .gl-page .gl-meta{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:12px 0}
         @media(min-width:760px){.gl-page .gl-meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
-        .gl-page .gl-meta dt{font-weight:600;color:var(--gl-muted);font-size:15px}
+        .gl-page .gl-meta dt{font-weight:600;color:var(--gl-muted);font-size:max(15px,var(--public-phone-text-floor))}
         .gl-page .gl-meta dd{margin:0;overflow-wrap:anywhere}
-        .gl-page .gl-hash{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;word-break:break-all}
+        .gl-page .gl-hash{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:max(14px,var(--public-phone-text-floor));word-break:break-all}
         .gl-page .gl-banner{border:2px dashed var(--gl-forest);padding:8px 12px;border-radius:8px;background:var(--gl-tint)}
         .gl-page .gl-headline{font-size:clamp(19px,2.4vw,24px);font-weight:700;color:var(--gl-forest);background:var(--gl-lime);padding:12px 14px;border-radius:10px}
         .gl-page [data-public-table-frame]{margin:var(--space-3) 0}
@@ -73,7 +73,7 @@ export default function MatterCountStyles() {
         .gl-page .gl-unknown{font-weight:700;color:var(--gl-ink);border-bottom:2px dashed var(--gl-ink)}
         .gl-page .gl-notachieved{font-weight:700;color:var(--gl-forest);border-bottom:2px dotted var(--gl-forest)}
         .gl-page .gl-steps{padding-left:22px}
-        .gl-page .gl-steps li{margin:6px 0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+        .gl-page .gl-steps li{margin:6px 0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:max(14px,var(--public-phone-text-floor))}
         .gl-page .gl-warnings{padding-left:20px;font-weight:600}
         .gl-page .gl-watermark{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-24deg);font-size:clamp(48px,14vw,150px);font-weight:800;color:rgba(26,58,42,.12);pointer-events:none;letter-spacing:.1em;z-index:0}
         .gl-page [data-gl-tool="energy"] .gl-report>*{position:relative;z-index:1}

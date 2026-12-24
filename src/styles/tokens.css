@@ -374,11 +374,12 @@
   /* Approved Home scale, shared by public pages and equivalent staff roles.
    * Consumer selectors keep compact data and extreme-reflow exceptions. */
   --public-enlarged-hero-size: clamp(30px,10.3vw,44px);
-  --public-enlarged-section-size: clamp(30px,8vw,36px);
+  --public-enlarged-section-size: clamp(32px,8.2vw,36px);
   --public-enlarged-feature-size: clamp(24px,6.2vw,26px);
   --public-enlarged-body-size: 22px;
   --public-enlarged-form-size: 18px;
   --public-enlarged-cta-size: 18px;
+  --public-phone-text-floor: 0px;
 
   /* Font Sizes */
   --text-xs: 12px;
@@ -938,6 +939,11 @@ textarea:focus {
     --public-form-value-size: var(--public-mobile-form-font-size);
     --public-mobile-cta-font-size: var(--public-enlarged-cta-size);
     --public-responsive-cta-size: var(--public-enlarged-cta-size);
+    --public-phone-text-floor: var(--text-base);
+    --public-meta-size: var(--public-phone-text-floor);
+    --public-nav-heading-size: var(--public-phone-text-floor);
+    --public-outlined-label-size: var(--public-phone-text-floor);
+    --public-menu-description-size: var(--public-phone-text-floor);
   }
 }
 @media (max-width: 768px) {
@@ -968,7 +974,7 @@ textarea:focus {
   .btn-secondary,
   .btn-outline {
     padding: 10px 16px;
-    font-size: var(--text-sm);
+    font-size: var(--public-enlarged-cta-size);
     /* The legacy action radius, not the literal 12px this read before. 12px was the only place in
        the button system that bypassed the token, so a button was a full pill on a desktop
        and a rounded rectangle on a phone - the same control, two shapes, decided by a
@@ -979,11 +985,11 @@ textarea:focus {
 
 @media (max-width: 480px) {
   :root {
-    --h1: 28px;
-    --h2: 24px;
-    --h3: 20px;
-    --h4: 17px;
-    --text-2xl: 18px;
+    --h1: var(--public-enlarged-hero-size);
+    --h2: var(--public-enlarged-section-size);
+    --h3: var(--public-enlarged-feature-size);
+    --h4: var(--public-enlarged-form-size);
+    --text-2xl: var(--public-enlarged-cta-size);
   }
 }
 

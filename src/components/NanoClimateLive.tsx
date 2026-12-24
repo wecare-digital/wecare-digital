@@ -3876,7 +3876,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-suggestion-panel[hidden]{display:none}.vl-live-suggestion-panel .vl-live-search-results{position:static;max-height:min(288px,40vh);overflow-y:auto;overscroll-behavior:contain;border:0;padding:0;box-shadow:none;background:#fff}
         .vl-live-suggestion-panel li{min-height:var(--public-picker-option-height);border-radius:var(--public-picker-option-radius);padding:10px 8px;justify-content:center}.vl-live-suggestion-panel li[aria-selected=true]{background:var(--lime)}
          .nc-tabs-bar .vl-live-suggestion-panel{position:static;inset:auto}.nc-tabs-bar .vl-live-search-status{margin:0;padding:8px 10px;background:var(--public-bg);border:1px solid var(--public-hairline);border-radius:var(--public-hover-radius)}
-         .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}.vl-live-place-credit{color:#5e5e5e;font:400 12px/1.4 Roboto,Arial,sans-serif;white-space:nowrap;max-width:100%}
+         .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted);padding:9px 6px}.vl-live-place-credit{color:#5e5e5e;font:400 12px/1.4 Roboto,Arial,sans-serif;white-space:nowrap;max-width:100%}
         .vl-live-route-swap{background:var(--lime);color:var(--green);border:0;border-radius:50%}
         .vl-live-fx-picker{min-width:0;width:100%}
         /* Let the open currency menu use the full utility panel's space instead of
@@ -3903,7 +3903,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-clock-layout .vl-live-air-pollutant-label,.vl-live-clock-layout .vl-live-wx-grid-k{grid-area:label;font-size:var(--public-supporting-size);font-weight:400;overflow-wrap:anywhere}
         .vl-live-clock-layout .vl-live-main-pollutant{display:none}
         .vl-live-clock-layout .vl-live-air-pollutant-value,.vl-live-clock-layout .vl-live-wx-grid-v{grid-area:value;justify-self:start;text-align:start;min-width:0;font-size:var(--public-section-size);line-height:1.2;letter-spacing:var(--public-section-tracking);font-weight:600;color:var(--green);overflow-wrap:anywhere}
-        .vl-live-clock-layout .vl-live-air-pollutant-value small{display:block;margin:4px 0 0;font-size:var(--public-meta-size);font-weight:400;letter-spacing:0}
+        .vl-live-clock-layout .vl-live-air-pollutant-value small{display:block;margin:4px 0 0;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:400;letter-spacing:0}
         .vl-live-clock-layout .vl-live-wx-grid-item:last-child:nth-child(odd){grid-column:auto}
         .vl-live-clock-layout .vl-live-wx-grid-item{grid-template-columns:minmax(0,1fr);grid-template-areas:'label' 'value';gap:8px}
         .vl-live-clock-layout .vl-live-air-pollutant-value,.vl-live-clock-layout .vl-live-wx-grid-v{font-size:var(--vl-card-heading-size);font-weight:var(--vl-card-heading-weight);line-height:var(--vl-card-heading-lh);letter-spacing:var(--vl-card-heading-track)}
@@ -3923,13 +3923,13 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-utility-heading{display:flex;align-items:center;gap:9px;color:var(--green);margin:0 0 16px;font-size:var(--vl-card-heading-size);font-weight:var(--vl-card-heading-weight);line-height:var(--vl-card-heading-lh);letter-spacing:var(--vl-card-heading-track)}
         .vl-live-utility-heading svg{width:23px;height:23px;flex:0 0 23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
         .vl-live-integrated-utilities .vl-live-fx-pair{grid-template-columns:minmax(0,1fr) var(--tap-min) minmax(0,1fr);gap:10px;align-items:start}
-        .vl-live-integrated-utilities .vl-live-place-selection{font-size:var(--public-meta-size);font-weight:400;white-space:normal;overflow-wrap:anywhere}
+        .vl-live-integrated-utilities .vl-live-place-selection{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:400;white-space:normal;overflow-wrap:anywhere}
         .vl-live-integrated-utilities .vl-live-fx-result>strong,.vl-live-integrated-utilities .vl-live-time-difference>strong{font-size:var(--vl-metric-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--green);overflow-wrap:anywhere}
-        .vl-live-integrated-utilities .vl-live-time-difference h4,.vl-live-integrated-utilities .vl-live-converted-label{font-size:var(--public-meta-size);font-weight:400;color:var(--muted);line-height:1.45;letter-spacing:0}
+        .vl-live-integrated-utilities .vl-live-time-difference h4,.vl-live-integrated-utilities .vl-live-converted-label{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:400;color:var(--muted);line-height:1.45;letter-spacing:0}
         .vl-live-integrated-utilities .vl-live-time-city{font-size:var(--public-supporting-size);font-weight:400;color:var(--green)}
         .vl-live-integrated-utilities .vl-live-time-difference,.vl-live-integrated-utilities .vl-live-fx-result{margin-top:24px;padding-top:16px;min-height:0;justify-content:start}
-        .vl-live-integrated-utilities .vl-live-fx-result>small{font-size:var(--public-meta-size);font-weight:400;overflow-wrap:anywhere}
-        .vl-live-integrated-utilities .vl-live-time-input{margin:0 0 16px;font-size:var(--public-meta-size);font-weight:400;color:var(--muted)}
+        .vl-live-integrated-utilities .vl-live-fx-result>small{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:400;overflow-wrap:anywhere}
+        .vl-live-integrated-utilities .vl-live-time-input{margin:0 0 16px;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:400;color:var(--muted)}
         .vl-live-amount-line{display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--lime);min-width:0}
         .vl-live-amount-line:focus-within{border-bottom-color:var(--green)}
         .vl-live-amount-line small{font-size:var(--public-supporting-size);color:var(--green,#1a1a1a)}
@@ -3945,7 +3945,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         /* Approved final Nano Climate visual language. Keep the shared hero and
            Google search behaviour intact; scope every override to this workspace. */
         .vl-live-mode-icon{width:20px;height:20px;flex:0 0 20px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
-        .vl-live-period-label{font-size:var(--public-meta-size);color:var(--muted);margin-bottom:6px}
+        .vl-live-period-label{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--muted);margin-bottom:6px}
         /* History keeps the actual provider-supported ranges and shared pill controls. */
         .vl-live-clock-layout #vl-live-air-forecast-title,.vl-live-clock-layout #vl-live-air-history-title,.vl-live-clock-layout #vl-live-weather-history-title{border-inline-start:0;padding-inline-start:0;margin:0 0 14px;color:var(--public-heading);text-wrap:balance}
         .vl-live-clock-layout .vl-live-section[aria-labelledby="vl-live-air-history-title"] .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-section[aria-labelledby="vl-live-weather-history-title"] :global(.vl-ui-compact-pill){border:0;border-radius:9999px;background:var(--public-bg);box-shadow:inset 0 0 0 1px var(--public-hairline);padding-inline:14px;min-height:var(--tap-min);font-weight:600}
@@ -3983,16 +3983,16 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-shell{max-width:var(--public-content-max)}
         .vl-live-clock-layout .vl-live-trend-grid .vl-live-section-title,.vl-live-utility-heading,.vl-live-clock-layout .vl-live-wx-daily>.vl-live-section-title{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading)}
         .vl-live-clock-layout .vl-live-air-pollutant-value,.vl-live-clock-layout .vl-live-wx-grid-v{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
-        .vl-live-clock-layout .vl-live-air-pollutant-value small{font-size:var(--public-meta-size);letter-spacing:0}
+        .vl-live-clock-layout .vl-live-air-pollutant-value small{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));letter-spacing:0}
         .vl-live-clock-layout .vl-live-current-weather-icon{width:64px;height:64px}
         .vl-live-index-choice{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
         .vl-live-index-choice button{border:0;border-radius:8px;padding:8px 12px;min-height:44px;background:#f3f5f0;color:var(--green);font-size:var(--public-supporting-size);font-weight:600} .vl-live-index-choice :global(button[data-wcs="components-nanoclimatelive"]){border:0;border-radius:8px;padding:8px 12px;min-height:44px;background:#f3f5f0;color:var(--green);font-size:var(--public-supporting-size);font-weight:600}
         .vl-live-index-choice button[aria-pressed=true]{background:var(--lime)} .vl-live-index-choice :global(button[data-wcs="components-nanoclimatelive"][aria-pressed=true]){background:var(--lime)}
         .vl-live-inline-guide{margin-top:16px}.vl-live-inline-guide .vl-live-aqi-bands{padding:0;border:0}
         .vl-live-inline-guide .vl-live-aqi-band-list{display:flex;flex-wrap:wrap;gap:6px 12px}
-        .vl-live-inline-guide .vl-live-aqi-band{border:0;padding:4px 0;min-width:0;font-size:var(--public-meta-size)}
+        .vl-live-inline-guide .vl-live-aqi-band{border:0;padding:4px 0;min-width:0;font-size:max(var(--public-meta-size),var(--public-phone-text-floor))}
         .vl-live-outlook{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;background:var(--public-hover-surface);border-radius:8px;padding:12px;margin-top:12px;color:var(--green)}
-        .vl-live-outlook span,.vl-live-outlook small{font-size:var(--public-meta-size)}
+        .vl-live-outlook span,.vl-live-outlook small{font-size:max(var(--public-meta-size),var(--public-phone-text-floor))}
         .vl-live-outlook strong{font-size:var(--public-card-size);font-weight:var(--public-card-weight)}
         .vl-live-loading-space{min-height:180px;display:flex;align-items:center;color:var(--muted)}
         .vl-live-clock-layout .vl-live-wx-daily-list{gap:8px;padding:4px 4px 12px}
@@ -4001,7 +4001,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-wx-daily-choice[aria-pressed=true]{background:var(--lime)}
         .vl-live-wx-daily-choice:not([aria-pressed=true]):hover{background:var(--public-hover-surface)}
         .vl-live-wx-daily-choice .vl-live-wx-daily-day{font-size:var(--public-supporting-size);font-weight:600}
-        .vl-live-wx-daily-choice .vl-live-wx-daily-cond,.vl-live-wx-daily-choice>small{font-size:var(--public-meta-size);font-weight:400}
+        .vl-live-wx-daily-choice .vl-live-wx-daily-cond,.vl-live-wx-daily-choice>small{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:400}
         .vl-live-daily-temps{display:flex;align-items:baseline;gap:8px;font-size:var(--public-card-size);font-variant-numeric:tabular-nums}
         .vl-live-daily-temps small{font-size:var(--public-data-size);color:var(--body)}
         .vl-live-selected-day{margin-top:16px}
@@ -4052,7 +4052,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-clock-layout .vl-live-wx-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px 20px}
         .vl-live-clock-layout .vl-live-wx-grid-item:nth-child(n){padding:8px 0;gap:6px}
         .vl-live-clock-layout .vl-live-wx-grid-v,.vl-live-clock-layout .vl-live-air-pollutant-value{font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
-        .vl-live-wx-grid-detail{display:block;margin-top:3px;font-size:var(--public-meta-size);font-weight:400;line-height:1.4;letter-spacing:0;color:var(--muted)}
+        .vl-live-wx-grid-detail{display:block;margin-top:3px;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:400;line-height:1.4;letter-spacing:0;color:var(--muted)}
         .vl-live-clock-layout .vl-live-wn3-outlook{min-width:0;margin-top:0;padding:16px;border-radius:var(--public-card-radius);gap:12px}
         .vl-live-clock-layout .vl-live-wn3-head h2{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
         .vl-live-clock-layout .vl-live-wn3-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));overflow:visible;gap:8px;padding:0}
@@ -4070,13 +4070,13 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-clock-layout .vl-live-wx-daily-choice>*{min-width:0;max-width:100%}
         .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-day{color:var(--public-heading);font-size:var(--public-supporting-size);font-weight:600;line-height:var(--public-body-leading);overflow-wrap:anywhere}
         .vl-live-clock-layout .vl-live-wx-daily-choice :global(.vl-live-wx-daily-icon),.vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-icon-spacer{width:32px;height:32px;flex:0 0 32px;object-fit:contain}
-        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-cond{white-space:normal;overflow:visible;text-overflow:clip;font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-muted);overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-cond{white-space:normal;overflow:visible;text-overflow:clip;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-muted);overflow-wrap:anywhere}
         .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-daily-temps{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-width:0;margin-top:auto;white-space:normal;font-variant-numeric:tabular-nums}
-        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-daily-temps small{order:1;font-size:var(--public-meta-size);font-weight:var(--public-body-weight);color:var(--public-muted);overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-daily-temps small{order:1;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:var(--public-body-weight);color:var(--public-muted);overflow-wrap:anywhere}
         .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-daily-temps strong{order:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green);overflow-wrap:anywhere}
         .vl-live-daily-range{display:block;position:relative;order:2;width:100%;height:5px;min-width:0;background:var(--public-hairline);border-radius:var(--pill-r);overflow:hidden}
         .vl-live-daily-range>span{display:block;position:absolute;inset-block:0;background:var(--public-brand-lime);border-radius:var(--pill-r)}
-        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-rain-chance{font-size:var(--public-meta-size);font-weight:var(--public-body-weight);color:var(--public-muted);white-space:normal;overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-rain-chance{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:var(--public-body-weight);color:var(--public-muted);white-space:normal;overflow-wrap:anywhere}
         .vl-live-clock-layout .vl-live-wx-daily-choice[aria-pressed=true]{background:var(--public-bg);box-shadow:inset 0 -3px 0 var(--public-brand-lime)}
         .vl-live-clock-layout .vl-live-wx-daily-choice:hover{background:var(--public-hover-surface);transform:none}
         .vl-live-clock-layout .vl-live-wx-daily-choice:focus-visible{outline:2px solid var(--green);outline-offset:-2px;transform:none}
@@ -4088,7 +4088,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-clock-layout .vl-live-weather-reading .vl-live-weather-temperature{display:flex;align-items:center;flex-wrap:wrap;gap:12px;min-width:0;max-width:100%}
         .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather .vl-live-current-weather-icon{width:48px;height:48px;flex:0 0 48px;object-fit:contain;margin:0} .vl-live-clock-layout .vl-live-weather-reading :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-current-weather-icon{width:48px;height:48px;flex:0 0 48px;object-fit:contain;margin:0}
         .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-aqi-number{font-size:var(--public-hero-size);font-weight:var(--public-hero-weight);line-height:var(--public-hero-leading);letter-spacing:var(--public-hero-tracking)}
-        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-aqi-unit{font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:0;text-transform:none;color:var(--public-muted)}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-aqi-unit{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:0;text-transform:none;color:var(--public-muted)}
         .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-meta{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:start} .vl-live-clock-layout .vl-live-weather-reading :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-meta{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:start}
         .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)} .vl-live-clock-layout .vl-live-weather-reading :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-word{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
         .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-summary-meta{font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-body)}
@@ -4127,7 +4127,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-pair{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:16px}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-side{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>strong{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-brand-green);font-variant-numeric:tabular-nums}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-place-selection,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>small{font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-muted);overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-place-selection,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>small{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-muted);overflow-wrap:anywhere}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input{margin:0;gap:4px}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line{border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);padding:0 10px;background:transparent}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line:focus-within{outline:none;box-shadow:var(--public-search-focus-shadow)}
@@ -4152,7 +4152,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-clock-layout .vl-live-reading-header .vl-live-air-context{display:block;min-width:0;margin:0;padding:0;border:0}
         .vl-live-clock-layout .vl-live-reading-header .vl-live-air-context-item.is-location{display:block;min-width:0}
         .vl-live-clock-layout .vl-live-reading-header .vl-live-air-context-item strong{color:var(--public-brand-green);font-size:24px;font-size:clamp(24px,6cqw,32px);font-weight:var(--public-section-weight);line-height:1.15;letter-spacing:-.025em;overflow-wrap:anywhere}
-        .vl-live-clock-layout .vl-live-reading-header .vl-live-location-address{display:block;font-size:var(--public-meta-size);font-weight:var(--public-body-weight);color:var(--public-muted);line-height:var(--public-body-leading);white-space:normal;overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-reading-header .vl-live-location-address{display:block;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:var(--public-body-weight);color:var(--public-muted);line-height:var(--public-body-leading);white-space:normal;overflow-wrap:anywhere}
         /* One connected capsule with an animated selection. Keep the legacy rollback layout and shared search unchanged. */
         .vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle{position:relative;isolation:isolate;box-sizing:border-box;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-self:end;width:264px;max-width:100%;min-width:0;gap:0;padding:4px;margin:0;border:0;border-radius:999px;background:var(--public-hover-surface);box-shadow:none}
         .vl-live-clock-layout .vl-live-reading-header .vl-live-mode-indicator{position:absolute;z-index:0;inset-block:4px;inset-inline-start:4px;width:calc((100% - 8px) / 2);border-radius:999px;background:var(--public-brand-lime);pointer-events:none;transition:inset-inline-start .2s ease}
@@ -4174,7 +4174,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-clock-layout .vl-live-current-grid .vl-live-section[aria-labelledby$='today-title']>.vl-live-section-title,.vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutants-title{border-inline-start:0;padding-inline-start:0;margin:0 0 14px;color:var(--public-heading);text-wrap:balance}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-gauge-row.is-air{grid-template-columns:minmax(0,1fr);align-items:start;gap:12px;padding:0 0 14px} .vl-live-clock-layout .vl-live-current-grid :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-air){grid-template-columns:minmax(0,1fr);align-items:start;gap:12px;padding:0 0 14px}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-aqi-number{font-size:var(--public-hero-size);font-weight:var(--public-hero-weight);line-height:var(--public-hero-leading);letter-spacing:var(--public-hero-tracking)}
-        .vl-live-clock-layout .vl-live-current-grid .vl-live-air-aqi-unit{font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:0;text-transform:none}
+        .vl-live-clock-layout .vl-live-current-grid .vl-live-air-aqi-unit{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:0;text-transform:none}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-gauge-word{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);text-align:start}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-summary-meta{justify-content:flex-start;text-align:start}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-list{grid-template-columns:minmax(0,1fr);gap:0}
@@ -4183,7 +4183,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-label,.vl-live-clock-layout .vl-live-current-grid .vl-live-wx-grid-k{font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body)}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value,.vl-live-clock-layout .vl-live-current-grid .vl-live-wx-grid-v{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading);font-variant-numeric:tabular-nums}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value{justify-self:end;text-align:end}
-        .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value small{display:inline;margin:0;font-size:var(--public-meta-size);font-weight:var(--public-body-weight);color:var(--public-muted);letter-spacing:0}
+        .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value small{display:inline;margin:0;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:var(--public-body-weight);color:var(--public-muted);letter-spacing:0}
         @media(max-width:860px){.vl-live-clock-layout .vl-live-current-grid{grid-template-columns:minmax(0,1fr);gap:28px}}
         @media(max-width:767px){
           .vl-live-clock-layout .vl-live-current-grid .vl-live-air-aqi-number{font-size:var(--public-mobile-hero-size)}
@@ -4207,7 +4207,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-connected-workspace>.vl-live-shell,.vl-live-connected-workspace>:global(.nc-panel-details)>.vl-live-shell{grid-area:panel;width:100%;max-width:none;margin:0;padding:0 0 24px;min-width:0;container-type:inline-size}
         .vl-live-legacy-workspace .nc-v15-hero-left>.vl-live-workspace-location{max-width:var(--public-content-max);margin:auto;padding-inline:var(--public-safe-gutter-left) var(--public-safe-gutter-right)}
         .vl-live-side-map{grid-area:map;min-width:0;max-width:100%;display:grid;align-self:start;gap:12px;padding:14px;border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:var(--public-bg);margin:0 0 24px;color:var(--public-body);overflow-wrap:anywhere}
-        .vl-live-side-map-context p{margin:0;font-size:var(--public-meta-size);line-height:var(--public-body-leading);color:var(--public-muted)}
+        .vl-live-side-map-context p{margin:0;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));line-height:var(--public-body-leading);color:var(--public-muted)}
         .vl-live-map-layer-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
         .vl-live-map-layer-tabs button,.vl-live-side-map-placeholder button{min-height:44px;max-width:100%;border:1px solid var(--public-hairline);border-radius:9999px;background:var(--public-bg);color:var(--public-brand-green);padding:8px 12px;font-size:var(--public-supporting-size);font-weight:600;white-space:normal;overflow-wrap:anywhere} .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"]), .vl-live-side-map-placeholder :global(button[data-wcs="components-nanoclimatelive"]){min-height:44px;max-width:100%;border:1px solid var(--public-hairline);border-radius:9999px;background:var(--public-bg);color:var(--public-brand-green);padding:8px 12px;font-size:var(--public-supporting-size);font-weight:600;white-space:normal;overflow-wrap:anywhere}
         .vl-live-map-layer-tabs button[aria-pressed=true],.vl-live-side-map-placeholder button{background:var(--public-brand-lime);border-color:var(--public-brand-lime)} .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"][aria-pressed=true]), .vl-live-side-map-placeholder :global(button[data-wcs="components-nanoclimatelive"]){background:var(--public-brand-lime);border-color:var(--public-brand-lime)}
@@ -4239,19 +4239,19 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas :global(button[aria-label="Keyboard shortcuts"]){
           display:none!important;
         }
-        .vl-live-map-loading-note{font-size:var(--public-meta-size);line-height:1.4;color:var(--public-muted);margin:0;overflow-wrap:anywhere}
-        .vl-live-side-map-placeholder{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;padding:16px;background:var(--public-bg);overflow:auto;font-size:var(--public-meta-size);color:var(--public-muted)}
+        .vl-live-map-loading-note{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));line-height:1.4;color:var(--public-muted);margin:0;overflow-wrap:anywhere}
+        .vl-live-side-map-placeholder{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;padding:16px;background:var(--public-bg);overflow:auto;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted)}
         .vl-live-side-map-placeholder>svg{width:32px;height:32px;flex:0 0 auto;fill:none;stroke:var(--public-brand-green);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
         .vl-live-side-map-placeholder>strong{font-size:var(--public-card-size);line-height:var(--public-card-leading);color:var(--public-heading)}.vl-live-side-map-placeholder p{margin:0}
         .vl-live-side-map-context{display:grid;gap:8px;min-width:0}
-        .vl-live-map-point{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;font-size:var(--public-meta-size);color:var(--public-muted)}
+        .vl-live-map-point{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted)}
         .vl-live-map-point strong{color:var(--public-brand-green);font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);overflow-wrap:anywhere}
-        .vl-live-side-map-context .vl-live-air-heatmap-ends{gap:4px;flex-wrap:wrap;font-size:var(--public-meta-size)}
+        .vl-live-side-map-context .vl-live-air-heatmap-ends{gap:4px;flex-wrap:wrap;font-size:max(var(--public-meta-size),var(--public-phone-text-floor))}
         .vl-live-clock-layout .vl-live-trend-grid{grid-template-columns:minmax(0,1fr);gap:24px;padding:0;margin:0}
         .vl-live-clock-layout .vl-live-trend-grid>.vl-live-section+.vl-live-section{border:0;border-top:1px solid var(--public-hairline);padding:24px 0 0;margin:0}
         .vl-live-clock-layout .vl-live-trend-grid .vl-live-section-title,.vl-live-clock-layout .vl-live-wx-daily>.vl-live-section-title{border-inline-start:0;padding-inline-start:0;margin:0 0 14px;text-wrap:balance}
         .vl-live-clock-layout .vl-live-day-periods>.vl-live-open-period{background:var(--public-bg);border:0;border-top:1px solid var(--public-hairline);padding:12px 0}
-        .vl-live-clock-layout .vl-live-freshness,.vl-live-clock-layout .vl-live-data-age.is-stale,.vl-live-clock-layout .vl-live-wx-freshness.is-stale{border:0;border-radius:0;background:transparent;padding:0;color:var(--public-muted);font-size:var(--public-meta-size);font-weight:var(--public-body-weight);white-space:normal}
+        .vl-live-clock-layout .vl-live-freshness,.vl-live-clock-layout .vl-live-data-age.is-stale,.vl-live-clock-layout .vl-live-wx-freshness.is-stale{border:0;border-radius:0;background:transparent;padding:0;color:var(--public-muted);font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:var(--public-body-weight);white-space:normal}
         .vl-live-clock-layout .vl-live-freshness.is-stale{color:var(--public-status-neutral-ink)}
         .vl-live-clock-layout .vl-live-freshness :global(.vl-live-freshness-icon),.vl-live-clock-layout .vl-live-wx-freshness .vl-live-freshness-icon{display:none}
         .vl-live-clock-layout .vl-live-outlook{background:var(--public-bg);border:0;border-bottom:1px solid var(--public-hairline);padding:10px 0;border-radius:0}
@@ -4292,13 +4292,13 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-clock-layout .vl-live-trend-grid>.vl-live-section.vl-live-history-card{background:var(--public-bg);border:1px solid var(--public-hairline);border-radius:var(--radius-xl,14px);padding:18px;margin:0;min-width:0;scroll-margin-top:100px}
         .vl-live-clock-layout .vl-live-history-card .vl-live-loading-space{min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--public-muted)}
         .vl-live-clock-layout .vl-live-history-card :global(.vl-air-timeline),.vl-live-clock-layout .vl-live-history-card :global(.vl-timeline){margin-top:12px}
-        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-daily-date{font-size:var(--public-meta-size);color:var(--public-muted);line-height:1.3}
+        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-daily-date{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted);line-height:1.3}
         .vl-live-side-map{border-radius:var(--radius-xl,14px);gap:8px;padding:12px}
         .vl-live-map-layer-tabs{margin:0;justify-content:space-between;gap:2px 6px}
-        .vl-live-map-layer-tabs button{flex:1 1 auto;font-size:var(--public-meta-size)} .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"]){flex:1 1 auto;font-size:var(--public-meta-size)}
+        .vl-live-map-layer-tabs button{flex:1 1 auto;font-size:max(var(--public-meta-size),var(--public-phone-text-floor))} .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"]){flex:1 1 auto;font-size:max(var(--public-meta-size),var(--public-phone-text-floor))}
         .vl-live-side-map-stage{border-radius:10px}
         .vl-live-side-map-context{gap:4px}
-        .vl-live-side-map-context .vl-live-air-heatmap-legend>strong{font-size:var(--public-meta-size)}
+        .vl-live-side-map-context .vl-live-air-heatmap-legend>strong{font-size:max(var(--public-meta-size),var(--public-phone-text-floor))}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-pair{gap:8px;margin-top:8px}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-side{gap:4px}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-difference{margin-top:12px;padding-top:8px;border-top:1px solid var(--public-hairline)}
@@ -4323,37 +4323,37 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value,.vl-live-clock-layout .vl-live-current-grid .vl-live-wx-grid-v{font-size:17px;line-height:1.35;letter-spacing:0}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-row:nth-child(n){grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) 44px;gap:4px;padding:4px 0}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,48px);align-items:baseline;gap:4px;justify-self:stretch;text-align:end}
-        .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value small{font-size:12px;text-align:end;overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value small{font-size:max(12px,var(--public-phone-text-floor));text-align:end;overflow-wrap:anywhere}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-wx-grid{grid-template-columns:minmax(0,1fr);gap:0}
         .vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid-item:nth-child(n){grid-template-columns:20px minmax(0,1fr) minmax(0,1fr);grid-template-areas:'icon label value';align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--public-hairline)}
         .vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid-item:last-child{border-bottom:0}
         .vl-live-clock-layout .vl-live-weather-reading .vl-live-weather-metric-icon{width:18px;height:18px;margin:0}
         .vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid-v{justify-self:end;text-align:end}
         .vl-live-clock-layout .vl-live-inline-guide{margin-top:6px;padding:0;border:0}
-        .vl-live-clock-layout .vl-live-inline-guide>summary{min-height:44px;font-size:14px}
+        .vl-live-clock-layout .vl-live-inline-guide>summary{min-height:44px;font-size:max(14px,var(--public-phone-text-floor))}
         .vl-live-clock-layout .vl-live-trend-grid{gap:16px}
         .vl-live-clock-layout .vl-live-trend-grid .vl-live-section-title{margin:0 0 10px;font-size:22px}
         .vl-live-clock-layout .vl-live-trend-grid>.vl-live-section+.vl-live-section{padding-top:16px}
         .vl-live-clock-layout .vl-live-trend-grid>.vl-live-section.vl-live-history-card{padding:14px}
-        .vl-live-clock-layout .vl-live-selected-date{font-size:15px;font-weight:600;margin:12px 0 6px;color:var(--public-heading)}
+        .vl-live-clock-layout .vl-live-selected-date{font-size:max(15px,var(--public-phone-text-floor));font-weight:600;margin:12px 0 6px;color:var(--public-heading)}
         .vl-live-clock-layout .vl-live-wx-daily-list>li{width:100px;flex-basis:100px}
         .vl-live-clock-layout .vl-live-wx-daily-choice{min-height:116px;gap:4px;padding:6px}
         .vl-live-clock-layout .vl-live-daily-temps strong,.vl-live-clock-layout .vl-live-daily-temps small{font-size:18px}
-        .vl-live-clock-layout .vl-live-wx-daily-cond{font-size:12px;line-height:1.25}
+        .vl-live-clock-layout .vl-live-wx-daily-cond{font-size:max(12px,var(--public-phone-text-floor));line-height:1.25}
         .vl-live-clock-layout .vl-live-selected-day{margin-top:12px;padding:0;border:0;border-top:1px solid var(--public-hairline);background:transparent}
-        .vl-live-clock-layout .vl-live-selected-day>summary{min-height:44px;font-size:14px}
+        .vl-live-clock-layout .vl-live-selected-day>summary{min-height:44px;font-size:max(14px,var(--public-phone-text-floor))}
         .vl-live-clock-layout .vl-live-wx-history .vl-live-loading-space,.vl-live-clock-layout .vl-live-selected-hours .vl-live-loading-space{min-height:100px}
         .vl-live-clock-layout .vl-live-integrated-utilities{gap:16px 20px;padding-block:8px}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-utility-heading{font-size:22px;margin:0 0 10px}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line>input{font-size:22px;letter-spacing:-.2px}
         .vl-live-clock-layout .vl-live-side-map{padding:8px;border:0}
-        .vl-live-clock-layout .vl-live-map-palette{font-size:12px;color:var(--public-muted)}
+        .vl-live-clock-layout .vl-live-map-palette{font-size:max(12px,var(--public-phone-text-floor));color:var(--public-muted)}
         @container (max-width:540px){.vl-live-clock-layout .vl-live-current-grid,.vl-live-clock-layout .vl-live-current-grid.vl-live-weather-reading{grid-template-columns:minmax(0,1fr);gap:16px}}
         @media(max-width:319px){.vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-row:nth-child(n){grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:'label info' 'value value'}.vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value{justify-self:stretch;text-align:start;grid-template-columns:minmax(0,1fr) minmax(0,48px)}}
         @container(max-width:300px){.vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-row:nth-child(n){grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:'label info' 'value value'}.vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid-item:nth-child(n){grid-template-columns:20px minmax(0,1fr);grid-template-areas:'icon label' 'value value'}.vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid-v{justify-self:start;text-align:start}}
         @media(max-width:279px){.vl-live-clock-layout .vl-live-reading-header .vl-live-air-context-item strong{font-size:22px}.vl-live-clock-layout .vl-live-current-grid .vl-live-air-aqi-number{font-size:clamp(18px,12vw,28px)}.vl-live-clock-layout .vl-live-trend-grid>.vl-live-section.vl-live-history-card{padding:8px}}
 
-        .vl-live-clock-layout .vl-live-loading-space{min-height:112px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;font-size:var(--public-meta-size)}
+        .vl-live-clock-layout .vl-live-loading-space{min-height:112px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;font-size:max(var(--public-meta-size),var(--public-phone-text-floor))}
         .vl-live-clock-layout .vl-live-loading-space::before{content:'';display:block;width:min(100%,280px);height:40px;border-radius:6px;background:linear-gradient(90deg,#f3f5f0 30%,var(--public-hover-surface) 50%,#f3f5f0 70%);background-size:200% 100%;animation:vl-reading-loading 1.8s ease-in-out infinite}
         @keyframes vl-reading-loading{from{background-position:100% 0}to{background-position:-100% 0}}
         @media(prefers-reduced-motion:reduce){.vl-live-clock-layout .vl-live-loading-space::before{animation:none}}
@@ -4363,21 +4363,21 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-shared-location-notice{font-size:var(--public-supporting-size);color:var(--public-body);margin:0 0 12px}
         .vl-live-map-pick{display:grid;gap:4px;min-width:0;border-bottom:1px solid var(--public-hairline);padding-bottom:4px}
         .vl-live-map-pick>div{display:flex;gap:4px;flex-wrap:wrap}
-        .vl-live-map-pick button{min-height:44px;max-width:100%;border:0;background:transparent;color:var(--public-brand-green);font:inherit;font-size:var(--public-meta-size);font-weight:600;text-align:start;padding:6px 8px;overflow-wrap:anywhere;cursor:pointer} .vl-live-map-pick :global(button[data-wcs="components-nanoclimatelive"]){min-height:44px;max-width:100%;border:0;background:transparent;color:var(--public-brand-green);font:inherit;font-size:var(--public-meta-size);font-weight:600;text-align:start;padding:6px 8px;overflow-wrap:anywhere;cursor:pointer}
+        .vl-live-map-pick button{min-height:44px;max-width:100%;border:0;background:transparent;color:var(--public-brand-green);font:inherit;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:600;text-align:start;padding:6px 8px;overflow-wrap:anywhere;cursor:pointer} .vl-live-map-pick :global(button[data-wcs="components-nanoclimatelive"]){min-height:44px;max-width:100%;border:0;background:transparent;color:var(--public-brand-green);font:inherit;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:600;text-align:start;padding:6px 8px;overflow-wrap:anywhere;cursor:pointer}
         .vl-live-map-pick button:first-child{box-shadow:inset 0 -2px 0 var(--public-brand-lime)} .vl-live-map-pick :global(button[data-wcs="components-nanoclimatelive"]:first-child){box-shadow:inset 0 -2px 0 var(--public-brand-lime)}
         .vl-live-map-pick button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px} .vl-live-map-pick :global(button[data-wcs="components-nanoclimatelive"]:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:-2px}
-        .vl-live-unit-prefs{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0 0 8px}.vl-live-unit-prefs button{min-height:44px;border:1px solid var(--public-hairline);border-radius:6px;background:var(--public-bg);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size);padding:8px 12px;cursor:pointer} .vl-live-unit-prefs :global(button[data-wcs="components-nanoclimatelive"]){min-height:44px;border:1px solid var(--public-hairline);border-radius:6px;background:var(--public-bg);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size);padding:8px 12px;cursor:pointer}.vl-live-unit-prefs button[aria-pressed=true]{background:var(--public-brand-lime);border-color:var(--public-brand-green)} .vl-live-unit-prefs :global(button[data-wcs="components-nanoclimatelive"][aria-pressed=true]){background:var(--public-brand-lime);border-color:var(--public-brand-green)}.vl-live-unit-prefs button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px} .vl-live-unit-prefs :global(button[data-wcs="components-nanoclimatelive"]:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px}.vl-live-history-change{font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-body);margin:8px 0;overflow-wrap:anywhere}.vl-live-history-change p{margin:4px 0}.vl-live-history-change small{display:block;font-size:12px;color:var(--public-muted)}
+        .vl-live-unit-prefs{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0 0 8px}.vl-live-unit-prefs button{min-height:44px;border:1px solid var(--public-hairline);border-radius:6px;background:var(--public-bg);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size);padding:8px 12px;cursor:pointer} .vl-live-unit-prefs :global(button[data-wcs="components-nanoclimatelive"]){min-height:44px;border:1px solid var(--public-hairline);border-radius:6px;background:var(--public-bg);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size);padding:8px 12px;cursor:pointer}.vl-live-unit-prefs button[aria-pressed=true]{background:var(--public-brand-lime);border-color:var(--public-brand-green)} .vl-live-unit-prefs :global(button[data-wcs="components-nanoclimatelive"][aria-pressed=true]){background:var(--public-brand-lime);border-color:var(--public-brand-green)}.vl-live-unit-prefs button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px} .vl-live-unit-prefs :global(button[data-wcs="components-nanoclimatelive"]:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px}.vl-live-history-change{font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-body);margin:8px 0;overflow-wrap:anywhere}.vl-live-history-change p{margin:4px 0}.vl-live-history-change small{display:block;font-size:max(12px,var(--public-phone-text-floor));color:var(--public-muted)}
         .vl-live-location-label{display:flex;flex-direction:column;gap:3px;min-width:0;max-width:100%}
         .vl-live-location-label small{font-size:var(--public-supporting-size);font-weight:400;color:var(--public-body);line-height:1.4;overflow-wrap:anywhere}
-        .vl-live-scale-direction{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-size:var(--public-meta-size);color:var(--public-body);margin-top:5px}
-        .vl-live-dominant-tag{display:block;font-weight:600;font-size:var(--public-meta-size);color:var(--public-body);line-height:1.35;text-decoration:none;margin-top:3px}
+        .vl-live-scale-direction{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-body);margin-top:5px}
+        .vl-live-dominant-tag{display:block;font-weight:600;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-body);line-height:1.35;text-decoration:none;margin-top:3px}
         .vl-live-clock-layout .vl-live-air-pollutant-row.is-dominant .vl-live-air-pollutant-label{text-decoration:none}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-row.is-dominant{border-inline-start:3px solid #9849e8;padding-inline-start:8px}
         .vl-live-clock-layout .vl-live-freshness.is-stale{color:var(--public-status-neutral-ink);font-weight:600}
-        .vl-live-time-unavailable{color:var(--public-body);font-size:var(--public-meta-size)}
+        .vl-live-time-unavailable{color:var(--public-body);font-size:max(var(--public-meta-size),var(--public-phone-text-floor))}
         .vl-live-clock-layout .vl-live-workspace-location .vl-live-wx-alerts{margin:0 0 16px}
         .vl-live-clock-layout .vl-live-workspace-location .vl-live-wx-alert.sev-extreme,.vl-live-clock-layout .vl-live-workspace-location .vl-live-wx-alert.sev-severe{border-inline-start-color:#a63732}
-        .vl-live-overlay-opacity{display:grid;gap:2px;color:var(--public-body);font-size:var(--public-meta-size);margin-top:4px;min-width:0}
+        .vl-live-overlay-opacity{display:grid;gap:2px;color:var(--public-body);font-size:max(var(--public-meta-size),var(--public-phone-text-floor));margin-top:4px;min-width:0}
         .vl-live-overlay-opacity>span{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
         .vl-live-overlay-opacity input{width:100%;min-width:0;margin:0;height:44px;accent-color:var(--public-brand-green);cursor:pointer}
         .vl-live-overlay-opacity input:focus-visible,.vl-live-map-layer-tabs button:focus-visible,.vl-live-index-choice button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px} .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"]:focus-visible), .vl-live-index-choice :global(button[data-wcs="components-nanoclimatelive"]:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:-2px}
@@ -4427,20 +4427,20 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-air-dial.has-scale .vl-live-air-dial-readout{width:54%;margin-top:-30%}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-dial .vl-live-air-aqi-number{font-size:clamp(24px,18cqw,64px);font-weight:var(--public-hero-weight);line-height:1.04;letter-spacing:-.04em;text-align:center;color:var(--public-brand-green);max-width:100%;overflow-wrap:anywhere}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-dial .vl-live-air-gauge-word{font-size:clamp(12px,4.5cqw,16px);font-weight:600;text-align:center;color:var(--public-heading);overflow-wrap:anywhere;max-width:100%}
-        .vl-live-air-dial-ends{display:flex;justify-content:space-between;width:100%;padding-inline:7.5%;box-sizing:border-box;gap:8px;font-size:var(--public-meta-size);color:var(--public-muted);font-variant-numeric:tabular-nums;margin-top:4px}
-        .vl-live-dial-direction{font-size:var(--public-meta-size);color:var(--public-muted);text-align:center;margin:0}
+        .vl-live-air-dial-ends{display:flex;justify-content:space-between;width:100%;padding-inline:7.5%;box-sizing:border-box;gap:8px;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted);font-variant-numeric:tabular-nums;margin-top:4px}
+        .vl-live-dial-direction{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted);text-align:center;margin:0}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-freshness{justify-content:center;text-align:center;gap:4px}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-dominant-summary{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:16px 0 0;color:var(--public-muted)}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-dominant-summary strong{color:var(--public-brand-green)}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-pollutant-heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding-top:16px;border-top:1px solid var(--public-hairline)}
-        .vl-live-pollutant-heading>span{font-size:var(--public-meta-size);color:var(--public-muted)}
+        .vl-live-pollutant-heading>span{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted)}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-pollutant-row.is-dominant{border-inline-start:0;padding-inline-start:0}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-pollutant-row.is-dominant .vl-live-air-pollutant-label::before{content:'';display:inline-block;width:6px;height:6px;margin-inline-end:7px;border-radius:50%;background:var(--public-brand-green);vertical-align:middle}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-gauge-row.is-weather .vl-live-air-aqi-number{font-size:clamp(38px,14cqw,76px);font-weight:var(--public-hero-weight);color:var(--public-brand-green);line-height:1.06;letter-spacing:-.04em} .vl-live-connected-workspace .vl-live-current-slot :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-air-aqi-number{font-size:clamp(38px,14cqw,76px);font-weight:var(--public-hero-weight);color:var(--public-brand-green);line-height:1.06;letter-spacing:-.04em}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-temperature{justify-content:space-between;gap:8px;width:100%}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-temperature .vl-live-current-weather-icon{width:clamp(48px,20cqw,96px);height:auto;flex:0 0 auto;max-width:35%;margin:0}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-air-gauge-word{font-size:var(--public-section-size);font-weight:var(--public-section-weight);color:var(--public-heading)}
-        .vl-live-current-temp-range{display:grid;gap:8px;margin-top:16px;color:var(--public-muted);font-size:var(--public-meta-size)}
+        .vl-live-current-temp-range{display:grid;gap:8px;margin-top:16px;color:var(--public-muted);font-size:max(var(--public-meta-size),var(--public-phone-text-floor))}
         .vl-live-current-temp-track{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
         .vl-live-current-temp-track strong{font-size:var(--public-data-size);font-variant-numeric:tabular-nums;color:var(--public-heading);overflow-wrap:anywhere;min-width:0}
         .vl-live-current-temp-bar{position:relative;height:6px;background:linear-gradient(90deg,#a8cbd4,#efcd70);border-radius:6px}
@@ -4465,18 +4465,18 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-heading{gap:8px 12px}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-freshness{margin:0;justify-content:flex-start;text-align:start}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-freshness{margin:0 0 8px}
-        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-daypart{font-size:var(--public-meta-size);color:var(--public-muted)}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-daypart{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted)}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-dominant-summary{margin:8px 0 0}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-row:nth-child(n){grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:'label info' 'value value';gap:0 4px;padding:2px 0 8px;min-width:0;border:0;border-bottom:1px solid var(--public-hairline);border-radius:0}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-label{overflow-wrap:anywhere;color:var(--public-muted)}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-value{display:flex;flex-wrap:wrap;align-items:baseline;justify-self:start;gap:2px 6px;max-width:100%;min-width:0;text-align:start;color:var(--public-brand-green);font-size:22px;line-height:1.3;overflow-wrap:anywhere}
-        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-value small{font-size:var(--public-meta-size);text-align:start;overflow-wrap:anywhere}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-value small{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));text-align:start;overflow-wrap:anywhere}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid{gap:8px 16px}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-item:nth-child(n){grid-template-columns:minmax(0,1fr);grid-template-areas:'value' 'label';gap:2px 8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--public-hairline)}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-item.has-metric-icon:nth-child(n){grid-template-columns:24px minmax(0,1fr);grid-template-areas:'icon value' 'icon label'}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-v{font-size:20px;font-size:clamp(17px,5cqw,22px);color:var(--public-brand-green);text-align:start;min-width:0;overflow-wrap:anywhere}
-        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-k{font-size:var(--public-meta-size);color:var(--public-muted);overflow-wrap:anywhere}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-k{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted);overflow-wrap:anywhere}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-weather-metric-icon{align-self:center}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-dial .vl-live-air-aqi-number{font-size:48px;font-size:clamp(24px,18cqw,64px)}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-gauge-row.is-weather .vl-live-air-aqi-number{font-size:54px;font-size:clamp(38px,14cqw,76px)} .vl-live-connected-workspace .vl-live-current-slot :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-air-aqi-number{font-size:54px;font-size:clamp(38px,14cqw,76px)}
@@ -4527,7 +4527,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-environment-details .vl-live-current-grid .vl-live-wx-grid-item.has-metric-icon:nth-child(n){grid-template-columns:24px minmax(0,1fr);grid-template-areas:'icon label' 'icon value'}
         .vl-live-environment-details .vl-live-current-grid .vl-live-air-pollutant-label,.vl-live-environment-details .vl-live-current-grid .vl-live-wx-grid-k{font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);color:var(--public-body);line-height:1.35;overflow-wrap:anywhere}
         .vl-live-environment-details .vl-live-current-grid .vl-live-air-pollutant-value,.vl-live-environment-details .vl-live-current-grid .vl-live-wx-grid-v{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-start;justify-self:start;gap:2px 6px;min-width:0;max-width:100%;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green);text-align:start;overflow-wrap:anywhere}
-        .vl-live-environment-details .vl-live-current-grid .vl-live-air-pollutant-value small{font-size:var(--public-meta-size);font-weight:400;letter-spacing:0;overflow-wrap:anywhere}
+        .vl-live-environment-details .vl-live-current-grid .vl-live-air-pollutant-value small{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:400;letter-spacing:0;overflow-wrap:anywhere}
         .vl-live-environment-details .vl-live-current-grid .vl-live-wx-grid+.vl-live-wx-grid{margin-top:12px}
         .vl-live-precipitation-detail{margin-top:24px;padding:0;min-width:0}
         @media(min-width:600px){.vl-live-environment-details .vl-live-current-grid .vl-live-wx-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -4543,9 +4543,9 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-street-action{font:inherit;font-size:var(--public-supporting-size);font-weight:600;line-height:1.3;min-height:44px;max-width:100%;min-width:44px;padding:8px 12px;border:0;border-radius:8px;background:var(--public-hover-surface);color:var(--public-brand-green);cursor:pointer;overflow-wrap:anywhere}
         .vl-live-street-action:disabled{opacity:.65;cursor:default}
         .vl-live-street-action:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
-        .vl-live-street-notice{font-size:var(--public-meta-size);margin:0;overflow-wrap:anywhere}
+        .vl-live-street-notice{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));margin:0;overflow-wrap:anywhere}
         .vl-live-connected-workspace .vl-live-side-map-stage{height:clamp(280px,31vw,400px);border-radius:10px}
-        .vl-live-connected-workspace .vl-live-side-map-context{font-size:var(--public-meta-size)}
+        .vl-live-connected-workspace .vl-live-side-map-context{font-size:max(var(--public-meta-size),var(--public-phone-text-floor))}
         @media(max-width:1100px){.vl-live-connected-workspace .vl-live-side-map-stage{height:clamp(260px,54vw,400px)}}
         @media(max-height:600px){.vl-live-connected-workspace .vl-live-side-map-stage{height:clamp(240px,55vh,320px)}}
         .vl-live-connected-workspace .vl-live-trend-grid{gap:32px}
@@ -4604,7 +4604,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-v10-scene-heading{grid-area:scenehead;display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;min-width:0;margin:16px 0 18px}
         .vl-v10-section-title{font-size:var(--public-section-size);line-height:var(--public-section-leading);font-weight:var(--public-section-weight);letter-spacing:var(--public-section-tracking);margin:0;color:var(--public-heading)}
         .vl-v10-scene-meta{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;color:var(--public-brand-green);min-width:0}
-        .vl-v10-scene-meta small{font-size:var(--public-meta-size);line-height:1.4}.vl-v10-scene-meta small.is-stale{font-weight:600;color:var(--public-status-neutral-ink)}
+        .vl-v10-scene-meta small{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));line-height:1.4}.vl-v10-scene-meta small.is-stale{font-weight:600;color:var(--public-status-neutral-ink)}
         .vl-v10-scene-meta .vl-v10-units{display:flex;flex:none;background:var(--public-lime-tint,#f2f9de);border-radius:8px;gap:0;padding:4px;margin:0}
         .vl-v10-scene-meta .vl-v10-units button{border:0;border-radius:6px;box-shadow:none;min-height:44px;min-width:44px} .vl-v10-scene-meta .vl-v10-units :global(button[data-wcs="components-nanoclimatelive"]){border:0;border-radius:6px;box-shadow:none;min-height:44px;min-width:44px}
         .vl-live-connected-workspace .vl-live-side-map{align-self:start;margin:0;gap:8px}
@@ -4615,7 +4615,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-v10-gauge-svg{display:block;width:100%;height:auto;overflow:visible}
         .vl-v10-gauge-number{position:absolute;inset-inline:8%;bottom:11%;text-align:center;font-size:clamp(45px,23cqw,74px);font-weight:650;line-height:1.05;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--public-brand-green)}
         .vl-v10-gauge-labels,.vl-v10-range-labels{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
-        .vl-v10-gauge-labels{font-size:var(--public-meta-size);line-height:1.35;color:var(--public-brand-green)}
+        .vl-v10-gauge-labels{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));line-height:1.35;color:var(--public-brand-green)}
         .vl-v10-gauge-labels span{white-space:nowrap}
         .vl-v10-category strong{display:block;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:1.25;letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
         .vl-v10-support{font-size:var(--public-supporting-size);line-height:1.4;font-weight:var(--public-body-weight);margin:0;color:var(--public-brand-green)}
@@ -4660,10 +4660,10 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .nc-v10-amount-field{display:block;margin-top:18px;min-width:0;font-size:16px;line-height:1.4}
         .nc-v10-amount-line{display:flex;align-items:baseline;gap:8px;min-height:52px;border-bottom:2px solid var(--public-brand-lime)}
         .nc-v10-amount-line input{width:100%;min-width:0;border:0;background:transparent;font-size:30px;line-height:1.3;font-weight:600;color:var(--public-brand-green);padding:8px 0;font-variant-numeric:tabular-nums}
-        .nc-v10-amount-line small{font-size:14px;flex:none;white-space:nowrap}
+        .nc-v10-amount-line small{font-size:max(14px,var(--public-phone-text-floor));flex:none;white-space:nowrap}
         .nc-v10-fx-result{display:flex;flex-direction:column;gap:0;margin-top:18px;min-width:0}
         .nc-v10-fx-result>strong{font-size:30px;line-height:1.3;font-weight:600;min-height:52px;padding:8px 0;border-bottom:2px solid var(--public-brand-lime);color:var(--public-brand-green);overflow-wrap:break-word;font-variant-numeric:tabular-nums}
-        .nc-v10-fx-result small{font-size:14px;line-height:1.45;margin-top:12px;overflow-wrap:break-word}
+        .nc-v10-fx-result small{font-size:max(14px,var(--public-phone-text-floor));line-height:1.45;margin-top:12px;overflow-wrap:break-word}
         .nc-v10-fx-result>span{font-size:16px;line-height:1.4}
         @media(max-width:1120px){.nc-v10-utility-grid{grid-template-columns:minmax(0,1fr);gap:64px}}
         @media(max-width:767px){.nc-v10-utility-grid{gap:56px;margin-top:64px}}
@@ -4692,8 +4692,8 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-connected-workspace[data-v13-mode] .nc-v13-health{grid-area:guidance;background:var(--nc-health-surface,#f2f7e1);border-color:var(--nc-health-line,#e8eed9);padding:22px 21px;gap:9px}
         .nc-v13-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
         .nc-v13-card-heading h2,.nc-v13-health>h2{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:-.25px;margin:0;color:var(--nc-ink)}
-        .nc-v13-card-heading small,.nc-v13-card-date{font-size:var(--public-meta-size);line-height:1.35;color:var(--public-body)}
-        .nc-v13-card-date{font-size:var(--public-meta-size);margin-top:auto}
+        .nc-v13-card-heading small,.nc-v13-card-date{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));line-height:1.35;color:var(--public-body)}
+        .nc-v13-card-date{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));margin-top:auto}
         .nc-v13-reading-line{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;line-height:1;margin:3px 0}
         .nc-v13-reading-line .nc-v13-reading-number,.nc-v13-current .nc-v13-reading-number{position:static;inset:auto;text-align:start;display:inline-block;font-size:var(--public-reading-size);font-variant-numeric:tabular-nums;color:var(--nc-ink);font-weight:730;letter-spacing:-.06em;line-height:.98}
         .nc-v13-current .vl-v10-temperature .nc-v13-reading-number{font-size:var(--public-temperature-size)}
@@ -4702,21 +4702,21 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .nc-v13-current .vl-v10-support{color:var(--nc-body);font-size:var(--public-supporting-size);line-height:1.42;margin:0}
         .nc-v13-current .vl-v10-measure{font-size:26px;color:var(--nc-ink);font-weight:700}
         .nc-v13-current .vl-v10-panel-rule{border-top:1px solid #e1e7d5;padding-top:12px}
-        .nc-v13-current .vl-v10-measure span{font-size:14px;color:var(--nc-body);font-weight:400}
-        .nc-v13-scale{margin-top:auto;min-width:0;color:#536259;font-size:11px}
+        .nc-v13-current .vl-v10-measure span{font-size:max(14px,var(--public-phone-text-floor));color:var(--nc-body);font-weight:400}
+        .nc-v13-scale{margin-top:auto;min-width:0;color:#536259;font-size:max(11px,var(--public-phone-text-floor))}
         .nc-v13-scale svg{display:block;width:100%;height:16px;overflow:visible}
-        .nc-v13-scale .vl-v10-gauge-labels{font-size:10px;margin-top:6px;color:#536259;gap:3px}
+        .nc-v13-scale .vl-v10-gauge-labels{font-size:max(10px,var(--public-phone-text-floor));margin-top:6px;color:#536259;gap:3px}
         .nc-v13-weather-temp{font-size:var(--public-temperature-size);font-variant-numeric:tabular-nums;font-weight:730;letter-spacing:-.04em;line-height:1.05;color:var(--nc-ink);margin:12px 0 0;overflow-wrap:break-word}
-        .nc-v13-weather-condition{font-size:13px;line-height:1.45;color:var(--nc-body)}
+        .nc-v13-weather-condition{font-size:max(13px,var(--public-phone-text-floor));line-height:1.45;color:var(--nc-body)}
         .nc-v13-context-rows{border-top:1px solid #e5e8de;margin-top:2px}
-        .nc-v13-context-rows>div{display:flex;align-items:center;gap:8px;min-height:46px;font-size:14px;line-height:1.35;border-bottom:1px solid #eceee5;min-width:0;flex-wrap:wrap}
+        .nc-v13-context-rows>div{display:flex;align-items:center;gap:8px;min-height:46px;font-size:max(14px,var(--public-phone-text-floor));line-height:1.35;border-bottom:1px solid #eceee5;min-width:0;flex-wrap:wrap}
         .nc-v13-context-rows>div:last-child{border:0}
         .nc-v13-context-rows>div b{margin-inline-start:auto;font-weight:650;color:var(--nc-ink);text-align:end;white-space:normal}
         .nc-v13-context-rows svg{width:20px;height:20px;flex:none;fill:none;stroke:#49614d;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-side-map{grid-area:map;display:flex;align-self:stretch;justify-content:stretch;min-height:310px;max-width:none;width:100%;margin:0;padding:0;border:0;background:transparent;box-shadow:none;border-radius:var(--nc-radius);gap:5px}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-side-map-stage{flex:1 1 auto;min-height:280px;height:auto;max-height:none;border-radius:var(--nc-radius);border:0;overflow:hidden}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-map-toolbar{justify-content:center;flex-wrap:wrap}
-        .vl-live-connected-workspace[data-v13-mode] .vl-live-map-layer-action{min-height:44px;font-size:13px;background:#fff;color:var(--nc-ink);border-radius:9px;border:1px solid #e3e9d7}
+        .vl-live-connected-workspace[data-v13-mode] .vl-live-map-layer-action{min-height:44px;font-size:max(13px,var(--public-phone-text-floor));background:#fff;color:var(--nc-ink);border-radius:9px;border:1px solid #e3e9d7}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-map-layer-action[aria-pressed=true]{background:var(--public-brand-lime)}
         .nc-v13-unitbar{grid-area:scenehead;justify-content:flex-end!important;margin:0!important;min-height:0}
         .vl-live-connected-workspace[data-v13-mode]>.nc-v10-measurements{margin:16px 0 0}
@@ -4733,17 +4733,17 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .nc-v13-measure-table{min-width:0;border:1px solid var(--public-card-hairline);border-radius:var(--nc-radius);padding:10px 18px 12px;background:var(--public-bg);box-shadow:none}
         .nc-v13-measure-table .nc-v10-measure-grid{display:grid;grid-template-columns:1fr;margin:0;gap:0}
         .nc-v13-table-head,.nc-v13-measure-table .nc-v10-measure{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.95fr) minmax(0,1fr) minmax(0,.8fr);align-items:center;gap:13px;padding:6px 4px}
-        .nc-v13-table-head{font-size:12px;line-height:1.3;color:#68736b;align-items:end}
+        .nc-v13-table-head{font-size:max(12px,var(--public-phone-text-floor));line-height:1.3;color:#68736b;align-items:end}
         .nc-v13-measure-table .nc-v10-measure{min-height:44px;border:0;border-top:1px solid #e9ebe1}
         .nc-v13-measure-table .nc-v10-measure-head{justify-content:flex-start;gap:2px;font-size:16px;font-weight:650;color:var(--nc-ink);line-height:1.3}
         .nc-v13-measure-head span,.nc-v13-measure-table .nc-v10-measure-head>span{display:flex;gap:10px;align-items:center;min-width:0}
         .nc-v13-measure-table .nc-v10-measure-head i{width:10px;height:10px;flex:none;border-radius:50%;background:#a7c742}
         .nc-v13-is-dominant .nc-v10-measure-head i{background:#e5974c}
         .nc-v13-measure-table .nc-v10-measure-value{font-size:18px;font-weight:680;line-height:1.35;display:flex;gap:4px;align-items:baseline;flex-wrap:wrap;color:var(--nc-ink)}
-        .nc-v13-measure-table .nc-v10-measure-value small{font-size:12px;color:#536259;font-weight:400;margin:0}
-        .nc-v13-measure-table .nc-v10-measure-desc{font-size:13px;line-height:1.4;margin:0;color:#536259}
+        .nc-v13-measure-table .nc-v10-measure-value small{font-size:max(12px,var(--public-phone-text-floor));color:#536259;font-weight:400;margin:0}
+        .nc-v13-measure-table .nc-v10-measure-desc{font-size:max(13px,var(--public-phone-text-floor));line-height:1.4;margin:0;color:#536259}
         .nc-v13-pollutant-bar{min-width:0}
-        .nc-v13-peak-missing,.nc-v13-table-note{font-size:11px;line-height:1.4;color:#58645b}
+        .nc-v13-peak-missing,.nc-v13-table-note{font-size:max(11px,var(--public-phone-text-floor));line-height:1.4;color:#58645b}
         .nc-v13-table-note{margin:9px 4px 0}
         .nc-v13-weather-table .nc-v10-measure-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:0 24px}
         .nc-v13-weather-table .nc-v10-measure{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:14px 0;border-top:0;border-bottom:1px solid #e5e8de}
@@ -4754,21 +4754,21 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-trend-grid .vl-live-section-title{font-size:var(--public-section-size);font-weight:var(--public-section-weight);margin:0 0 18px;color:var(--nc-ink)}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-fx-result>strong,.vl-live-connected-workspace[data-v13-mode] .nc-v10-amount-line input{font-size:29px;color:var(--nc-ink)}
         @media(max-width:900px){.vl-live-connected-workspace[data-v13-mode],.vl-live-connected-workspace[data-v13-mode=weather]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'search search' 'location location' 'current map' 'guidance context' 'details details' 'content content';gap:14px}.vl-live-connected-workspace[data-v13-hero=true],.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'ncHero ncHero' 'current map' 'guidance context' 'details details' 'content content'}.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-areas:'ncHero ncHero' 'current map' 'context context' 'details details' 'content content'}.nc-v13-hero-copy,.nc-v13-hero-clock{margin-inline:0}.vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-map-search,.vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-workspace-location{margin-inline:0}.nc-v13-pollutant-layout{grid-template-columns:minmax(0,.85fr) minmax(0,2fr)}.nc-v13-table-head{display:none}.nc-v13-measure-table .nc-v10-measure{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6px 12px;padding:12px 0}.nc-v13-measure-table .nc-v10-measure-value{justify-content:flex-end}.nc-v13-measure-table .nc-v10-measure-desc{text-align:end}.nc-v13-measure-table .nc-v10-measure:first-child{border-top:0}.nc-v13-weather-table .nc-v10-measure-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
-        @media(max-width:640px),(horizontal-viewport-segments:2){.vl-live-connected-workspace[data-v13-mode],.vl-live-connected-workspace[data-v13-hero=true],.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-columns:minmax(0,1fr);grid-template-areas:'ncHero' 'current' 'map' 'guidance' 'context' 'details' 'content';gap:12px;padding-top:20px}.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-areas:'ncHero' 'current' 'map' 'context' 'details' 'content'}.nc-v13-hero-clock{margin:0 0 15px}.vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-workspace-location{margin:0 0 10px}.vl-live-connected-workspace[data-v13-mode] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode] .nc-v13-context,.vl-live-connected-workspace[data-v13-mode] .nc-v13-health{min-height:0;padding:20px;gap:12px}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map{min-height:235px}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map-stage{min-height:235px;height:235px;flex:none}.nc-v13-card-heading h2{font-size:var(--public-card-size)}.nc-v13-current .nc-v13-reading-number{font-size:68px}.nc-v13-current .vl-v10-temperature .nc-v13-reading-number{font-size:44px}.nc-v13-pollutant-layout{grid-template-columns:minmax(0,1fr)}.nc-v13-section-head{gap:5px;align-items:start;flex-direction:column}.nc-v13-measure-table{padding:8px 13px 11px}.nc-v13-dominant{padding:19px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-trend-grid{margin-top:28px;gap:28px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-grid{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:26px}.vl-live-connected-workspace[data-v13-mode] .vl-live-air-toggle-btn{min-width:78px;min-height:44px;font-size:13px}.vl-live-connected-workspace[data-v13-mode] .vl-live-location-label strong{font-size:22px}}
-        @media(max-width:340px){.vl-live-connected-workspace[data-v13-mode]{padding-inline:var(--public-responsive-gutter)}.nc-v13-measure-table .nc-v10-measure-value{font-size:16px}.nc-v13-measure-table .nc-v10-measure-head{font-size:14px}}
+        @media(max-width:640px),(horizontal-viewport-segments:2){.vl-live-connected-workspace[data-v13-mode],.vl-live-connected-workspace[data-v13-hero=true],.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-columns:minmax(0,1fr);grid-template-areas:'ncHero' 'current' 'map' 'guidance' 'context' 'details' 'content';gap:12px;padding-top:20px}.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-areas:'ncHero' 'current' 'map' 'context' 'details' 'content'}.nc-v13-hero-clock{margin:0 0 15px}.vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-workspace-location{margin:0 0 10px}.vl-live-connected-workspace[data-v13-mode] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode] .nc-v13-context,.vl-live-connected-workspace[data-v13-mode] .nc-v13-health{min-height:0;padding:20px;gap:12px}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map{min-height:235px}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map-stage{min-height:235px;height:235px;flex:none}.nc-v13-card-heading h2{font-size:var(--public-card-size)}.nc-v13-current .nc-v13-reading-number{font-size:68px}.nc-v13-current .vl-v10-temperature .nc-v13-reading-number{font-size:44px}.nc-v13-pollutant-layout{grid-template-columns:minmax(0,1fr)}.nc-v13-section-head{gap:5px;align-items:start;flex-direction:column}.nc-v13-measure-table{padding:8px 13px 11px}.nc-v13-dominant{padding:19px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-trend-grid{margin-top:28px;gap:28px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-grid{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:26px}.vl-live-connected-workspace[data-v13-mode] .vl-live-air-toggle-btn{min-width:78px;min-height:44px;font-size:max(13px,var(--public-phone-text-floor))}.vl-live-connected-workspace[data-v13-mode] .vl-live-location-label strong{font-size:22px}}
+        @media(max-width:340px){.vl-live-connected-workspace[data-v13-mode]{padding-inline:var(--public-responsive-gutter)}.nc-v13-measure-table .nc-v10-measure-value{font-size:16px}.nc-v13-measure-table .nc-v10-measure-head{font-size:max(14px,var(--public-phone-text-floor))}}
 
 
         /* V13.1: semantic surfaces and homepage-scale headings, without changing provider data. */
         .vl-live-connected-workspace[data-v13-mode=weather] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode=air] .nc-v13-context{background:var(--nc-weather-surface,#eff6ff);border-color:var(--nc-weather-line,#d6e3f5)}
         .vl-live-connected-workspace[data-v13-mode=weather] .nc-v13-current .vl-v10-panel-rule,.vl-live-connected-workspace[data-v13-mode=air] .nc-v13-context .nc-v13-context-rows,.vl-live-connected-workspace[data-v13-mode=air] .nc-v13-context .nc-v13-context-rows>div{border-color:var(--nc-weather-line,#d6e3f5)}
         .vl-live-connected-workspace[data-v13-mode] .nc-v13-card-heading .vl-live-unit-prefs{display:flex;gap:0;flex-wrap:nowrap;background:#fff;border-radius:999px;padding:0}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v13-card-heading .vl-live-unit-prefs button{border-radius:999px;font-size:14px} .vl-live-connected-workspace[data-v13-mode] .nc-v13-card-heading .vl-live-unit-prefs :global(button[data-wcs="components-nanoclimatelive"]){border-radius:999px;font-size:14px}
+        .vl-live-connected-workspace[data-v13-mode] .nc-v13-card-heading .vl-live-unit-prefs button{border-radius:999px;font-size:max(14px,var(--public-phone-text-floor))} .vl-live-connected-workspace[data-v13-mode] .nc-v13-card-heading .vl-live-unit-prefs :global(button[data-wcs="components-nanoclimatelive"]){border-radius:999px;font-size:max(14px,var(--public-phone-text-floor))}
         .nc-v13-weather-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-width:0}
-        .nc-v14-reading-change{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:0;color:#536259;font-size:12px;line-height:1.4}.nc-v14-reading-change strong{color:var(--nc-ink);font-weight:650;font-size:14px;font-variant-numeric:tabular-nums}
+        .nc-v14-reading-change{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:0;color:#536259;font-size:max(12px,var(--public-phone-text-floor));line-height:1.4}.nc-v14-reading-change strong{color:var(--nc-ink);font-weight:650;font-size:max(14px,var(--public-phone-text-floor));font-variant-numeric:tabular-nums}
         .nc-v14-humidity-track{display:block;width:100%;max-width:210px;margin:6px 0 0}.nc-v14-uv-track{display:block;position:relative;width:100%;height:8px;border-radius:99px;max-width:210px;margin:6px 0 0}
-        .nc-v14-uv{display:flex;flex-direction:column;gap:4px;width:100%;max-width:210px;font-size:13px;color:#536259}.nc-v14-uv-track{background:linear-gradient(to right,#6ba557 0 20%,#d4cc48 20% 40%,#e9a743 40% 60%,#d46a51 60% 80%,#9464aa 80% 100%);margin:9px 0 0}.nc-v14-uv-track:dir(rtl){background:linear-gradient(to left,#6ba557 0 20%,#d4cc48 20% 40%,#e9a743 40% 60%,#d46a51 60% 80%,#9464aa 80% 100%)}
+        .nc-v14-uv{display:flex;flex-direction:column;gap:4px;width:100%;max-width:210px;font-size:max(13px,var(--public-phone-text-floor));color:#536259}.nc-v14-uv-track{background:linear-gradient(to right,#6ba557 0 20%,#d4cc48 20% 40%,#e9a743 40% 60%,#d46a51 60% 80%,#9464aa 80% 100%);margin:9px 0 0}.nc-v14-uv-track:dir(rtl){background:linear-gradient(to left,#6ba557 0 20%,#d4cc48 20% 40%,#e9a743 40% 60%,#d46a51 60% 80%,#9464aa 80% 100%)}
         .nc-v14-uv-track i{position:absolute;top:-5px;width:3px;height:17px;background:#1a1a1a;border-radius:2px;transform:translateX(-50%)}.nc-v14-uv-track:dir(rtl) i{transform:translateX(50%)}.nc-v14-uv-labels{display:flex;justify-content:space-between}
-        .nc-v14-wind-compass{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#40584a}.nc-v14-wind-compass svg{width:82px;height:82px;max-width:100%;flex:none}.nc-v14-wind-compass small{font-size:12px;color:#536259}
+        .nc-v14-wind-compass{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#40584a}.nc-v14-wind-compass svg{width:82px;height:82px;max-width:100%;flex:none}.nc-v14-wind-compass small{font-size:max(12px,var(--public-phone-text-floor));color:#536259}
         @media(forced-colors:active){.nc-v14-uv-track{border:1px solid CanvasText}.nc-v14-uv-track i{background:Highlight}}
         .nc-v13-weather-group-title{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);color:var(--public-heading);margin:8px 0 12px}
         .nc-v13-weather-groups .nc-v13-weather-table .nc-v10-measure-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
@@ -4817,7 +4817,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .ui-location-panel .ui-location-results{position:static;max-height:min(288px,40vh);overflow-y:auto;overscroll-behavior:contain;border:0;padding:0;box-shadow:none;background:#fff}
         .ui-location-panel li{min-height:var(--public-picker-option-height);border-radius:var(--public-picker-option-radius);padding:10px 8px;justify-content:center}
         .ui-location-panel li[aria-selected=true]{background:var(--lime)}
-        .ui-location-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}
+        .ui-location-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted);padding:9px 6px}
         .ui-location-credit{color:#5e5e5e;font:400 12px/1.4 Roboto,Arial,sans-serif;white-space:nowrap;max-width:100%}
         .vl-live-clock-layout .ui-location-panel{border-top:0;border-radius:0 0 var(--public-search-shell-radius) var(--public-search-shell-radius);box-shadow:var(--public-picker-panel-shadow)}
         .vl-live-clock-layout .ui-location-count{border:0}
@@ -4839,7 +4839,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .nc-current-air .nc-v13-reading-number,.nc-current-weather .nc-v13-reading-number{font-size:clamp(32px,4vw,52px);overflow-wrap:anywhere}
         .nc-combined-subheading{margin-block:var(--space-4) var(--space-3);font-size:var(--public-card-size);color:var(--public-heading)}
         .nc-detail-selection{min-width:0;display:flex;flex-direction:column;gap:var(--space-1)}
-        .nc-detail-caption{font-size:var(--public-meta-size);color:var(--public-muted)}
+        .nc-detail-caption{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted)}
         .nc-detail-selection :global(.nc-detail-tabs){max-width:100%;min-width:0;flex-wrap:wrap}
         /* Reading-first layout; reuse the public card and selection-control tokens. */
         .nc-current-air,.nc-current-weather{min-block-size:300px;box-sizing:border-box;align-self:stretch}
@@ -4885,7 +4885,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         /* Global because ClimatePanel is a separate component: styled-jsx scope would not reach this node. */
         .vl-live .nc-panel-details>.nc-source-label{grid-area:source}
         .vl-live .nc-panel-now>.nc-source-label{margin-block-end:var(--space-3)!important}
-        .vl-live .nc-panel>.nc-source-label,.vl-live .nc-trend-panel>.nc-source-label{grid-column:1/-1;margin:0;padding:8px 14px;border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);background:var(--public-hover-surface);color:var(--public-body,inherit);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+        .vl-live .nc-panel>.nc-source-label,.vl-live .nc-trend-panel>.nc-source-label{grid-column:1/-1;margin:0;padding:8px 14px;border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);background:var(--public-hover-surface);color:var(--public-body,inherit);font-size:max(14px,var(--public-phone-text-floor));line-height:1.4;overflow-wrap:anywhere}
       `}</style>
     </section>
   );

@@ -793,14 +793,14 @@ const ContactLocation: React.FC = () => {
           min-width:0;max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere;
         }
         /* Uppercase micro-label, same 12px/700/.08em as every eyebrow on the site. */
-        .cl-chip-k{font-size:var(--public-meta-size);font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--public-muted)}
+        .cl-chip-k{font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--public-muted)}
         /* tabular-nums keeps the clock from shifting width as the digits change, which is
            what makes a ticking time look like a bug. */
         .cl-chip-v{font-size:16px;font-weight:700;letter-spacing:-.1px;color:var(--public-brand-green);font-variant-numeric:tabular-nums}
 
         .cl-copy{min-width:0}
         .cl-label{
-          margin:0 0 6px;font-size:12px;font-weight:700;
+          margin:0 0 6px;font-size:max(12px,var(--public-phone-text-floor));font-weight:700;
           letter-spacing:.08em;text-transform:uppercase;color:var(--public-muted);
         }
         .cl-label:not(:first-child){margin-top:20px}
