@@ -71,8 +71,8 @@ const ConsentBanner: React.FC = () => {
         <Link href="/privacy/">Privacy policy</Link>
       </p>
       <div className="cb-actions">
-        <Button variant="primary" size="sm" glyph={ false } onClick={ () => choose( 'denied' ) }>Reject</Button>
-        <Button variant="primary" size="sm" glyph={ false } onClick={ () => choose( 'granted' ) }>Accept</Button>
+        <Button variant="primary" glyph={ false } onClick={ () => choose( 'denied' ) }>Reject</Button>
+        <Button variant="primary" glyph={ false } onClick={ () => choose( 'granted' ) }>Accept</Button>
       </div>
       <style jsx>{`
         .cb{position:fixed;left:16px;bottom:16px;z-index:2147483000;max-width:380px;box-sizing:border-box;
