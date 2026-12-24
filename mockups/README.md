@@ -40,3 +40,11 @@ Pushing a change under `mockups/` to `wecare.digital` runs the workflow, which u
 this folder as the Pages artifact. The workflow can also be started by hand
 (`workflow_dispatch`). GitHub Pages must be set to "GitHub Actions" as its source in the
 repository settings before the first deploy succeeds.
+
+### Cache busting
+
+Pages reference assets as `assets/mockup.css?v=__MOCKUP_VERSION__` (also `page.js` and
+`viewer.js`). The workflow replaces `__MOCKUP_VERSION__` in `mockups/*.html` with the short
+commit SHA before upload, so every deploy uses new asset URLs. `viewer.js` reads the same
+version from its own script URL and appends it to the iframe page URLs. Keep the placeholder
+in new pages. Opened locally, the placeholder is just an unused query string.
