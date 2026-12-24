@@ -1,0 +1,41 @@
+# Mockups
+
+Static HTML mockups of WECARE.DIGITAL pages, published to GitHub Pages by
+`.github/workflows/mockups-pages.yml`. This folder is not part of the deployed site:
+it is not under `public/` or `src/pages/`, and nothing in the Next.js build reads it.
+
+Open `index.html` for the page picker and the width switcher (Phone 390, Tablet 768,
+Desktop 1280). Each page renders inside an iframe of that width, so the real media
+queries (phone type sizes, 64px mobile and 96px desktop section spacing) apply.
+
+## Files
+
+- `index.html`: viewer with the page picker and width switcher.
+- `home.html`: the Home page.
+- `assets/mockup.css`: design tokens, button styles and page styles copied from
+  `src/styles/tokens.css`, `src/styles/button.css` and the components.
+- `assets/page.js`: headline pill rotation and consent banner dismissal.
+- `assets/viewer.js`: the `PAGES` list and the width switcher.
+
+## Add a page
+
+1. Copy `home.html` to `mockups/<name>.html`. Keep the `noindex` meta tag and the
+   `assets/mockup.css` link.
+2. Replace the markup inside `<main>` with the new page. Reuse the classes in
+   `assets/mockup.css`. Add page specific styles to that file under a comment naming
+   the source component.
+3. Add one line to `PAGES` in `assets/viewer.js`:
+   `{ file: '<name>.html', label: '<Label>' },`
+
+Rules for every page:
+
+- No analytics, pixels, fonts or images loaded from other hosts. Pages must work offline.
+- Copy text and tokens from the real source files. Do not invent values.
+- Do not add a Cookie settings button to the footer (removed in #4105).
+
+## Publish
+
+Pushing a change under `mockups/` to `wecare.digital` runs the workflow, which uploads
+this folder as the Pages artifact. The workflow can also be started by hand
+(`workflow_dispatch`). GitHub Pages must be set to "GitHub Actions" as its source in the
+repository settings before the first deploy succeeds.
