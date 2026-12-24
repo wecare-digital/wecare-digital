@@ -11,7 +11,8 @@ const pagePath = fileURLToPath(pageRoot);
 function walk(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]);
 }
-const excluded = new Set(['/404']);
+// /404 is an error document; /design-preview is the unlinked internal noindex design viewer.
+const excluded = new Set(['/404', '/design-preview']);
 const routes = walk(pagePath).filter(p => p.endsWith('.tsx')).map(p => '/' + relative(pagePath, p).split(sep).join('/').replace(/\.tsx$/, '').replace(/(^|\/)index$/, '')).map(p => p.replace(/\/$/, '') || '/').filter(p => !excluded.has(p) && !/^\/(?:_|api(?:\/|$)|workspace(?:\/|$)|ws(?:\/|$)|admin(?:\/|$))/.test(p));
 assert.deepEqual(Object.keys(policies).sort(), [...new Set(routes)].sort(), 'Every applicable public page must have an explicit data-policy entry (or reviewed exception)');
 const forbiddenLabels = ['Data and information sources', 'Licensing and intellectual property', 'Accuracy and freshness', 'Privacy and data handling', 'Corrections and removal'];
@@ -47,7 +48,7 @@ assert.match(policies['/elsewhere/arogya-yatra'].rows[0].text, /does not confirm
 
 const ui = read('src/components/public/PolicyDetails.tsx');
 assert.ok(ui.includes('productDataPolicyForRoute(pathname)') && ui.includes('const baseRows = commerce ?') && ui.includes('...contextualRows'), 'Shared row selection and conditional commerce');
-assert.ok(!policies['/404'] && policies['/'].rows.some(row => row.label === 'Applicable policies'), 'Home policy and error-document 404 exception');
+assert.ok(!policies['/404'] && !policies['/design-preview'] && policies['/'].rows.some(row => row.label === 'Applicable policies'), 'Home policy and error-document 404 exception');
 // Dedicated pages retain their specific policies. Canonical Shop-only pages use
 // the dynamic commerce policy; no alternate URL mapping survives.
 for (const route of ['/hilos','/elsewhere/visa','/elsewhere/trip','/expo-week',
