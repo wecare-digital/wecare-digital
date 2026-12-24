@@ -19,6 +19,7 @@
   var params = new URLSearchParams( window.location.search );
 
   var compareBtn = document.getElementById( 'compare-toggle' );
+  var consentBtn = document.getElementById( 'consent-reopen' );
   var paneBase = document.getElementById( 'pane-base' );
   var paneLabel = document.getElementById( 'pane-label' );
   var frameBase = document.getElementById( 'preview-base' );
@@ -33,6 +34,22 @@
   for ( i = 0; i < WIDTHS.length; i += 1 ) {
     if ( String( WIDTHS[ i ].px ) === params.get( 'w' ) ) currentWidth = WIDTHS[ i ].px;
   }
+
+  // Shared Button markup (src/components/ui/Button.tsx): secondary, small, no trailing glyph.
+  var makeShared = function ( el ) {
+    el.setAttribute( 'data-wc-action', 'secondary' );
+    el.setAttribute( 'data-public-ui', '' );
+    el.setAttribute( 'data-wc-action-size', 'sm' );
+    el.setAttribute( 'data-wc-action-glyph-less', '' );
+  };
+  makeShared( compareBtn );
+  makeShared( consentBtn );
+  var showConsent = function () {
+    [ frame, frameBase ].forEach( function ( f ) {
+      if ( f.contentWindow ) f.contentWindow.postMessage( { type: 'wc-mockup-show-consent' }, '*' );
+    } );
+  };
+  consentBtn.addEventListener( 'click', showConsent );
 
   var buttons = [];
   var render = function () {
@@ -69,6 +86,7 @@
     var button = document.createElement( 'button' );
     button.type = 'button';
     button.className = 'btn btn-secondary btn-sm';
+    makeShared( button );
     button.textContent = width.label;
     button.addEventListener( 'click', function () { currentWidth = width.px; render(); } );
     widthsBox.appendChild( button );

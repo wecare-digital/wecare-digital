@@ -15,7 +15,7 @@ queries (phone type sizes, 64px mobile and 96px desktop section spacing) apply.
 - `home-proposal.html`: proposed Home with numbered tags; see `proposals/home.md`. The viewer has a "Compare with current" button for it.
 - `assets/mockup.css`: design tokens, button styles and page styles copied from
   `src/styles/tokens.css`, `src/styles/button.css` and the components.
-- `assets/page.js`: headline pill rotation and consent banner dismissal.
+- `assets/page.js`: headline pill rotation, consent banner dismissal and re-open (from the viewer button "Show cookie banner again").
 - `assets/viewer.js`: the `PAGES` list and the width switcher.
 
 ## Add a page

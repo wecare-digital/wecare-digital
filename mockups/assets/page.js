@@ -59,5 +59,13 @@
     for ( var b = 0; b < buttons.length; b += 1 ) {
       buttons[ b ].addEventListener( 'click', function () { banner.hidden = true; } );
     }
+    // The viewer (index.html) can show the banner again after it was dismissed.
+    window.addEventListener( 'message', function ( event ) {
+      if ( event.origin !== window.location.origin && window.location.protocol !== 'file:' ) return;
+      if ( !event.data || event.data.type !== 'wc-mockup-show-consent' ) return;
+      banner.hidden = true;
+      void banner.offsetWidth;
+      banner.hidden = false;
+    } );
   }
 }() );
