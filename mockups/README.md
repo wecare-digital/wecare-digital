@@ -19,6 +19,8 @@ Read [`.kiro/steering/mockup-first.md`](../.kiro/steering/mockup-first.md) befor
 - `index.html`: viewer with the page picker and width switcher.
 - `home.html`: the Home page.
 - `home-proposal.html`: proposed Home with numbered tags; see `proposals/home.md`. The viewer has a "Compare with current" button for it.
+- `home-refine.html`: refined Home (R1 onward); see `proposals/home-refine.md`. The viewer has a "Compare with current" button for it.
+- `assets/refine.js`: behaviour for `home-refine.html` only (active highlight cycle, scroll reveal, headline pill width glide).
 - `assets/mockup.css`: design tokens, button styles and page styles copied from
   `src/styles/tokens.css`, `src/styles/button.css` and the components.
 - `assets/page.js`: headline pill rotation, consent banner dismissal and re-open (from the viewer button "Show cookie banner again").

@@ -6,6 +6,7 @@
   var PAGES = [
     { file: 'home.html', label: 'Home' },
     { file: 'home-proposal.html', label: 'Home: proposal', base: 'home.html' },
+    { file: 'home-refine.html', label: 'Home: refined', base: 'home.html' },
   ];
   var WIDTHS = [
     { px: 390, label: 'Phone 390' },
