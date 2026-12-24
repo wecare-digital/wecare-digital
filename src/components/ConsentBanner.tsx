@@ -65,29 +65,30 @@ const ConsentBanner: React.FC = () => {
 
   return (
     <section className="cb" role="region" aria-labelledby="cb-title" aria-describedby="cb-desc" data-consent-banner>
-      <h2 id="cb-title" className="cb-title" tabIndex={ -1 } ref={ headingRef }>Cookies and advertising measurement</h2>
+      <h2 id="cb-title" className="cb-title" tabIndex={ -1 } ref={ headingRef }>Cookies</h2>
       <p id="cb-desc" className="cb-text">
-        We use advertising pixels from Meta and OpenAI, and Google measurement, to see which ads lead to
-        visits and orders. They load only if you accept. Your choice is saved on this device and you can
-        change it any time from Cookie settings in the footer.{ ' ' }
-        <Link href="/privacy/">Privacy notice</Link>
+        We use cookies to measure ads. They load only if you accept. Change this anytime in Cookie settings.{ ' ' }
+        <Link href="/privacy/">Privacy</Link>
       </p>
       <div className="cb-actions">
-        <Button variant="secondary" size="sm" glyph={ false } onClick={ () => choose( 'denied' ) }>Reject</Button>
-        <Button variant="secondary" size="sm" glyph={ false } onClick={ () => choose( 'granted' ) }>Accept</Button>
+        <Button variant="primary" size="sm" glyph={ false } onClick={ () => choose( 'denied' ) }>Reject</Button>
+        <Button variant="primary" size="sm" glyph={ false } onClick={ () => choose( 'granted' ) }>Accept</Button>
       </div>
       <style jsx>{`
-        .cb{position:fixed;left:16px;bottom:16px;z-index:2147483000;max-width:440px;box-sizing:border-box;
-          padding:16px;background:var(--public-bg,#fff);color:var(--public-text,#111);
-          border:1px solid var(--public-hairline,#d9d9d9);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.14);
-          margin-bottom:env(safe-area-inset-bottom)}
-        .cb-title{margin:0 0 6px;font-size:16px;line-height:1.3;font-weight:600}
-        .cb-title:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-        .cb-text{margin:0 0 12px;font-size:14px;line-height:1.5}
-        .cb-text :global(a){color:inherit;text-decoration:underline}
-        .cb-text :global(a:focus-visible){outline:2px solid currentColor;outline-offset:2px}
+        .cb{position:fixed;left:16px;bottom:16px;z-index:2147483000;max-width:380px;box-sizing:border-box;
+          padding:16px;background:var(--public-bg);color:var(--public-body);
+          border:var(--public-home-surface-border);border-radius:var(--public-home-surface-radius);box-shadow:var(--public-lift-shadow);
+          margin-bottom:env(safe-area-inset-bottom);
+          animation:cb-in var(--motion-duration-slow) var(--ease-out) both}
+        .cb-title{margin:0 0 6px;font-size:var(--public-body-size);line-height:var(--public-card-leading);font-weight:var(--public-card-weight);color:var(--public-heading)}
+        .cb-title:focus-visible{outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
+        .cb-text{margin:0 0 12px;font-size:var(--public-supporting-size);line-height:var(--public-body-leading);color:var(--public-body)}
+        .cb-text :global(a){color:var(--public-brand-green);text-decoration:underline}
+        .cb-text :global(a:focus-visible){outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
         .cb-actions{display:flex;gap:8px}
         .cb-actions :global(button){flex:1 1 0}
+        @keyframes cb-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+        @media(prefers-reduced-motion:reduce){.cb{animation:none}}
         @media(max-width:560px){.cb{left:8px;right:8px;bottom:8px;max-width:none}}
       `}</style>
     </section>
