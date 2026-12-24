@@ -407,6 +407,11 @@
       "scope": "public-or-customer-flow"
     },
     {
+      "source": "src/pages/design-preview.tsx",
+      "route": "/design-preview",
+      "scope": "public-or-customer-flow"
+    },
+    {
       "source": "src/pages/elsewhere/activities.tsx",
       "route": "/elsewhere/activities",
       "scope": "public-or-customer-flow"
