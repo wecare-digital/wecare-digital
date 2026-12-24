@@ -421,7 +421,21 @@ button.btn[data-wc-action][aria-pressed="true"] { --wc-action-fill: var(--public
 .cb-banner-text a { color: var(--public-brand-green); text-decoration: underline; }
 .cb-banner-text a:focus-visible { outline: var(--public-focus-outline); outline-offset: var(--public-focus-gap); }
 .cb-actions { display: flex; gap: 8px; }
-.cb-actions button { flex: 1 1 0; }
+.cb-actions .cb-btn { flex: 1 1 0; }
+/* Banner Reject/Accept: dedicated class, not .btn/.btn-primary/.btn-sm/[data-wc-action], so no legacy rule
+ * can add a border or pill radius. Values match the default-size foundation Button (Home CTA). */
+.cb-btn {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  min-height: var(--public-cta-height); padding: 9px 16px; border: 0; border-radius: var(--public-cta-radius);
+  background: var(--public-brand-lime); color: var(--public-forest-ink);
+  font: 600 var(--public-cta-font-size)/1.35 var(--font-sans); text-align: center; cursor: pointer;
+  touch-action: manipulation; transition: background-color .2s ease, transform .2s ease;
+}
+@media (hover: hover) and (pointer: fine) { .cb-btn:hover:not(:disabled) { background: var(--public-button-hover); } }
+.cb-btn:active:not(:disabled) { transform: scale(.98); }
+.cb-btn:focus-visible { outline: 3px solid var(--public-control-focus); outline-offset: 3px; }
+@media (max-width: 1024px) { .cb-btn { font-size: var(--public-mobile-cta-font-size); } }
+@media (prefers-reduced-motion: reduce) { .cb-btn { transition: none; } .cb-btn:active:not(:disabled) { transform: none; } }
 @keyframes cb-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .cb-banner { animation: none; } }
 @media (max-width: 767px) { .cb-banner-text { font-size: 18px; } }
