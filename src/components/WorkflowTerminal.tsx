@@ -1,6 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import IconButton from './ui/IconButton';
 import { prefersReducedMotion } from '../lib/motion';
+import { PUBLIC_SHELF_CARD_PALETTE } from '../lib/publicHeroRotation';
+import { paletteTokens as palette } from '../lib/design-tokens.generated';
+
+/** Shop card colours 1 to 5 (amber, purple, green, royal blue, lime). dot = tick, underline,
+ *  status dot (3:1 graphics rule); edge = text and tile border. Same order as the shop cards. */
+const WT_ACCENTS = [
+  { dot: palette.amberDot, edge: PUBLIC_SHELF_CARD_PALETTE[ 0 ].accent },
+  { dot: palette.purpleDot, edge: PUBLIC_SHELF_CARD_PALETTE[ 1 ].accent },
+  { dot: palette.greenDot, edge: PUBLIC_SHELF_CARD_PALETTE[ 2 ].accent },
+  { dot: palette.blueDot, edge: PUBLIC_SHELF_CARD_PALETTE[ 3 ].accent },
+  { dot: PUBLIC_SHELF_CARD_PALETTE[ 4 ].accent, edge: PUBLIC_SHELF_CARD_PALETTE[ 4 ].accent },
+] as const;
 
 /**
  * Animated workflow terminal, from the owner's HTML mock, restyled onto the site.
@@ -71,7 +83,7 @@ import { prefersReducedMotion } from '../lib/motion';
  *   'lanes'  the nested 5-channel dispatch box (step 15, messaging, only).
  */
 type LineType = '$' | '->' | '#' | '!' | 'tick' | 'ai' | '>' | 'lanes';
-type Lane = { name: string; detail: string; on?: boolean };
+type Lane = { name: string; detail: string; on?: boolean; active?: boolean };
 interface Line {
   type: LineType;
   /** The line text for every type except 'lanes' / 'tick'. */
@@ -104,10 +116,10 @@ interface Step {
  * a0817515f2db set the AI-at-every-decision framing; this pass makes the surface pure
  * code). The stream shows one order (#WD-4821) executing end to end across twenty-one
  * services - inbound, gateway, auth, contacts, crm, catalog, media, commerce, payments,
- * whatsapp (wa.pay), attribution, kb, ai, shortener, messaging, automation, queue, analytics,
- * sla, whatsapp (wa.order_status), platform.
- * It opens where a real order opens: a WhatsApp message arrives (inbound), and the note
- * on that step is honest - WhatsApp is the conversation surface, the website is where the
+ * chat (chat.pay), attribution, kb, ai, shortener, messaging, automation, queue, analytics,
+ * sla, chat (chat.order_status), platform.
+ * It opens where a real order opens: a chat message arrives (inbound), and the note
+ * on that step is honest - chat is the conversation surface, the website is where the
  * payment happens. At each step that involves a judgement the panel names the AI decision
  * inline with a lime "ai >" marker: the intent is read, the product image is selected, the
  * request is validated, the transaction is risk-checked, the order is credited to the
@@ -117,8 +129,8 @@ interface Step {
  *
  * NINE STEPS CARRY AN ai DECISION (4,7,8,9,11,12,13,15,21 - contacts, media, commerce,
  * payments, attribution, kb, ai, messaging, platform), which is the "AI at 9 decisions"
- * the done footer reports. The two WhatsApp beats inserted at step 10 (wa.pay, native
- * in-chat payment offered) and step 20 (wa.order_status, status pushed outside the 24h
+ * the done footer reports. The two chat beats inserted at step 10 (chat.pay, native
+ * in-chat payment offered) and step 20 (chat.order_status, status pushed outside the 24h
  * window) carry NO ai marker - they are surface mechanics, not judgements, so the count
  * stays nine. The remaining steps are platform mechanics - inbound receiving
  * a message, a gateway accepting a request, auth verifying access, a CRM write, a catalog
@@ -147,7 +159,7 @@ const STEPS: Step[] = [
     lines: [
       { type: '$', text: 'inbound.receive(message)' },
       { type: '->', text: 'text="where\'s my order?"  media=0' },
-      { type: '#', text: 'whatsapp is the surface · website is checkout' },
+      { type: '#', text: 'chat is the surface · website is checkout' },
     ],
   },
   {
@@ -217,9 +229,9 @@ const STEPS: Step[] = [
     ],
   },
   {
-    service: 'whatsapp', time: '384ms',
+    service: 'chat', time: '384ms',
     lines: [
-      { type: '$', text: 'wa.pay(#WD-4821)  in_chat' },
+      { type: '$', text: 'chat.pay(#WD-4821)  in_chat' },
       { type: '->', text: 'offered  provider=payment_gateway  config=active' },
       { type: '#', text: 'in-chat pay option · invoice/service path · not a second capture' },
     ],
@@ -267,7 +279,7 @@ const STEPS: Step[] = [
       { type: '$', text: 'messaging.dispatch(draft, channels=5)' },
       { type: 'ai', text: 'selected the channels this customer actually uses' },
       { type: 'lanes', lanes: [
-        { name: 'whatsapp', detail: 'delivered · pay-link', on: true },
+        { name: 'chat', detail: 'delivered · pay-link', on: true, active: true },
         { name: 'rcs', detail: 'available · not selected', on: true },
         { name: 'sms', detail: 'sent', on: true },
         { name: 'email', detail: 'sent', on: true },
@@ -301,7 +313,7 @@ const STEPS: Step[] = [
     service: 'analytics', time: '2.08s',
     lines: [
       { type: '$', text: 'analytics.track(delivery)' },
-      { type: '->', text: 'opened=whatsapp  ctr=logged' },
+      { type: '->', text: 'opened=chat  ctr=logged' },
       { type: '#', text: 'delivery + opens recorded' },
     ],
   },
@@ -316,9 +328,9 @@ const STEPS: Step[] = [
   },
   {
     benefit: 'updates',
-    service: 'whatsapp', time: '2.1s',
+    service: 'chat', time: '2.1s',
     lines: [
-      { type: '$', text: 'wa.order_status(#WD-4821)' },
+      { type: '$', text: 'chat.order_status(#WD-4821)' },
       { type: '->', text: 'processing -> shipped' },
       { type: '#', text: 'status in-chat · outside the 24h window' },
     ],
@@ -622,7 +634,7 @@ const WorkflowTerminal: React.FC = () => {
           screen reader should not receive twenty-one nodes appearing on timers. */}
       <p className="wt-sr">
         An illustration of one customer order moving through twenty-one of our services with
-        nine illustrative AI decisions: a WhatsApp message arrives on the conversation surface while the
+        nine illustrative AI decisions: a chat message arrives on the conversation surface while the
         website remains where payment happens; the request is accepted at the edge; access is
         verified against one scoped identity; the customer context is loaded while AI reads the
         intent; the interaction is logged to the CRM against one customer record; the catalogue
@@ -630,7 +642,7 @@ const WorkflowTerminal: React.FC = () => {
         product image is generated by AI to match the request; the order is committed; payment
         is captured on the website; a native in-chat payment option is also offered on the
         invoice/service path with live config, which is an option rather than a second capture,
-        while the cart money flow stays the website payment-gateway capture and WhatsApp remains
+        while the cart money flow stays the website payment-gateway capture and chat remains
         the conversation and status surface; the order is attributed to the campaign that drove
         it; the knowledge base is queried on the delivery topic and the reply is grounded in the
         retrieved sources; AI drafts the response from that evidence rather than a template; a
@@ -638,7 +650,7 @@ const WorkflowTerminal: React.FC = () => {
         deliver the one reply in parallel; an automation rule fires a follow-up on its own; a
         failed send is retried and confirmed by the platform so nothing is dropped; delivery and
         opens are recorded; the service level is checked against its target; the
-        order status is pushed to WhatsApp outside the 24-hour window; and finally all
+        order status is pushed to chat outside the 24-hour window; and finally all
         twenty-one services and the AI are verified on one shared foundation. The AI
         understands, decides and drafts while the platform executes, and the timings shown are
         illustrative rather than measured.
@@ -716,11 +728,19 @@ const WorkflowTerminal: React.FC = () => {
               const last = i === STEPS.length - 1;
               return (
                 /* KEY IS THE INDEX, NOT step.service. The service label is no longer unique:
-                   both WhatsApp beats (wa.pay, wa.order_status) carry service: 'whatsapp', so
+                   both chat beats (chat.pay, chat.order_status) carry service: 'chat', so
                    keying on the name would collide. The list is a fixed, ordered sequence that
                    is never reordered or filtered - only sliced from the front by `shown` - so
                    the positional index is a stable, correct key here. */
-                <div key={ i } className={ `wt-step ${state} ${last ? 'is-last' : ''}`.trim() }>
+                <div
+                  key={ i }
+                  className={ `wt-step ${state} ${last ? 'is-last' : ''}`.trim() }
+                  style={ {
+                    '--dot': WT_ACCENTS[ i % WT_ACCENTS.length ].dot,
+                    '--ink': WT_ACCENTS[ i % WT_ACCENTS.length ].edge,
+                    '--wt-edge': WT_ACCENTS[ i % WT_ACCENTS.length ].edge,
+                  } as React.CSSProperties }
+                >
                   <span className="wt-dot" />
                   {/* Keep wrapped code inline for styled-jsx scoping. */}
                   <div className="wt-code">
@@ -802,9 +822,15 @@ const WorkflowTerminal: React.FC = () => {
                            hollow white ring when available-but-not (voice). NO emoji. */
                         return (
                           <div key={ j } className="wt-lanes">
-                            { line.lanes?.map( lane => (
-                              <div key={ lane.name } className="wt-lane">
-                                <span className="wt-lane-bar" />
+                            { line.lanes?.map( ( lane, k ) => (
+                              <div
+                                key={ lane.name }
+                                className={ `wt-lane ${lane.active ? 'is-active' : ''}`.trim() }
+                                style={ {
+                                  '--tc-dot': WT_ACCENTS[ k % WT_ACCENTS.length ].dot,
+                                  '--tc-edge': WT_ACCENTS[ k % WT_ACCENTS.length ].edge,
+                                } as React.CSSProperties }
+                              >
                                 <span className="wt-lane-head">
                                   <span className={ `wt-lane-dot ${lane.on ? 'is-on' : 'is-off'}` } />
                                   <span className="wt-lane-name">{ lane.name }</span>
@@ -847,17 +873,6 @@ const WorkflowTerminal: React.FC = () => {
       {/* The same settled index drives is-running and the adjacent home benefit.
           Keep the existing paging for steps taller than the terminal. */}
       <style jsx global>{`
-        .home-flow .wt-wrap[data-benefit="context"]{--sync-glow:#7df59c;--sync-shade:#153b29}
-        .home-flow .wt-wrap[data-benefit="updates"]{--sync-glow:#7bb6ff;--sync-shade:#142d52}
-        .home-flow .wt-wrap[data-benefit="followup"]{--sync-glow:#ce92ff;--sync-shade:#351d4c}
-        .home-flow .wt-wrap[data-benefit] .wt-step.is-running .wt-code{
-          background:linear-gradient(90deg,var(--sync-shade),transparent);
-          box-shadow:-5px 0 var(--sync-shade);border-radius:7px;--ink:var(--sync-glow)
-        }
-        .home-flow .wt-wrap[data-benefit] .wt-step.is-running .wt-dot{
-          background:var(--sync-glow);border-color:var(--sync-glow);
-          box-shadow:0 0 0 4px var(--sync-shade),0 0 13px var(--sync-glow)
-        }
         .home-flow:has(.wt-wrap[data-benefit="context"]) .home-flow-list li:first-child{--sync-fill:#e8f8eb;--sync-on:1}
         .home-flow:has(.wt-wrap[data-benefit="updates"]) .home-flow-list li:nth-child(2){--sync-fill:#edf3ff;--sync-on:1}
         .home-flow:has(.wt-wrap[data-benefit="followup"]) .home-flow-list li:nth-child(3){--sync-fill:#f4ecff;--sync-on:1}
@@ -1016,7 +1031,7 @@ const WorkflowTerminal: React.FC = () => {
            LIME SEPARATORS: the connector spine between steps carries the accent at low alpha
            instead of neutral white. Low alpha matters - at full strength a 1px lime line down
            the whole panel competes with the lime step dots that mark actual state. */
-        .wt-step{position:relative;padding:0 0 26px 36px;opacity:1;transform:translateY(0);animation:wt-in .35s ease both}
+        .wt-step{position:relative;padding:0 0 24px 36px;opacity:1;transform:translateY(0);animation:wt-in .35s ease both}
         .wt-step::before{content:'';position:absolute;left:5px;top:19px;bottom:-1px;width:1px;background:rgba(209,244,112,.38)}
         .wt-step.is-last::before{display:none}
         @keyframes wt-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
@@ -1082,17 +1097,19 @@ const WorkflowTerminal: React.FC = () => {
 
         /* Running fills and pulses; done fills. The glow is NEUTRAL white at .10 rather than a
            lime halo: a lime halo around a blue or purple dot reads as two colours fighting. */
-        .wt-step.is-running .wt-dot{border-color:var(--dot);background:var(--dot);box-shadow:0 0 0 4px rgba(255,255,255,.10);animation:wt-pulse 1.2s ease-in-out infinite}
+        .wt-step.is-running .wt-dot{border-color:var(--dot);background:var(--dot);animation:wt-pulse 1.2s ease-in-out infinite}
         .wt-step.is-done .wt-dot{border-color:var(--dot);background:var(--dot)}
         .wt-wrap.is-playing .wt-step.is-done .wt-code{opacity:.90}
         .wt-step.is-pending .wt-code{opacity:.82}
         .wt-step.is-pending .wt-dot{border-color:var(--dot);opacity:.65}
-        .wt-step.is-running .wt-ai-text{color:#d1f470}
-        .wt-step.is-running .wt-call-text{color:#fff}
+        .wt-step.is-running .wt-ai-text{color:var(--wt-edge)}
+        /* T1 option C: a short tick at the left and a 2px underline under the command, in the step's shop colour. No fill. */
+        .wt-step.is-running .wt-code::before{content:'';position:absolute;inset-inline-start:-9px;inset-block-start:6px;inline-size:3px;block-size:20px;border-radius:2px;background:var(--dot)}
+        .wt-step.is-running .wt-call-text{color:#fff;font-weight:600;text-decoration:underline;text-decoration-color:var(--dot);text-decoration-thickness:2px;text-underline-offset:5px}
         @keyframes wt-pulse{0%,100%{opacity:.5;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}
 
         /* Wrap statements with hanging indents rather than clipping them. */
-        .wt-code{position:relative;margin-top:1px;padding:3px 0 0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+        .wt-code{position:relative;margin-top:1px;padding:3px 0 0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
         .wt-line{display:flex;align-items:baseline;min-width:0;gap:9px;line-height:1.6;white-space:normal}
         /* Keep intentional spaces in the trace but wrap them at the edge too.
            pre-wrap hangs trailing spaces outside a line box at compact widths. */
@@ -1100,12 +1117,12 @@ const WorkflowTerminal: React.FC = () => {
         /* The call line: a muted "$" prompt, the call text in solid white, the step time
            right-aligned. On desktop the time sits at the end of the row; at <=767px it stacks
            under the call (see the media block). 16px matches the request line's floor. */
-        .wt-call{justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
-        .wt-call-main{display:flex;align-items:baseline;gap:9px;min-width:0;max-width:100%;flex:1 1 160px}
-        .wt-prompt{flex:0 0 auto;color:rgba(255,255,255,.70)}
+        .wt-call{justify-content:space-between;flex-wrap:nowrap;gap:4px 16px}
+        .wt-call-main{display:flex;align-items:baseline;gap:9px;min-width:0;max-width:100%;flex:1 1 0}
+        .wt-prompt{flex:0 0 auto;color:rgba(255,255,255,.72)}
         .wt-call-text{color:#fff;font-size:16px}
         /* The cumulative elapsed clock. Muted but readable at .70 (~8:1 on #000), right of the call. */
-        .wt-time{flex:0 0 auto;margin-left:auto;white-space:nowrap;color:rgba(255,255,255,.70);font-size:16px}
+        .wt-time{flex:0 0 auto;margin-left:auto;min-inline-size:5ch;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:rgba(255,255,255,.72);font-size:16px}
         /* THE RETURN VALUE. Readable white at .82 (~16:1 on #000) - this is body content, the
            result of the call, so it clears AA comfortably. The "->" glyph takes the step hue. */
         .wt-return .wt-glyph{flex:0 0 auto;color:var(--ink);font-weight:600}
@@ -1115,8 +1132,8 @@ const WorkflowTerminal: React.FC = () => {
            "#" prefix glyph was raised from .52 (nearly invisible) to .62 (~10:1 on #000) so the
            structural mark reads - still a touch dimmer than its own .70 note text, keeping the
            glyph-below-text hierarchy, by OPACITY ONLY (no new colour). */
-        .wt-note .wt-glyph{flex:0 0 auto;color:rgba(255,255,255,.62)}
-        .wt-note .wt-line-text{color:rgba(255,255,255,.70);font-size:max(14.5px,var(--public-phone-text-floor))}
+        .wt-note .wt-glyph{flex:0 0 auto;color:rgba(255,255,255,.72)}
+        .wt-note .wt-line-text{color:rgba(255,255,255,.72);font-size:max(14.5px,var(--public-phone-text-floor))}
         /* THE SUBSTEP (step 13, ai, compose). Muted-ish white .72 (~8.6:1 on #000), the ">"
            glyph in the step hue so it reads as nested under the call. */
         .wt-sub .wt-glyph{flex:0 0 auto;color:var(--ink);font-weight:600}
@@ -1153,11 +1170,8 @@ const WorkflowTerminal: React.FC = () => {
            A fixed column count per breakpoint means no row is ever orphaned and there is never a
            whole-page horizontal scroll. white-space is reset to normal so the lane details can
            wrap inside their cells rather than forcing the grid wide. */
-        .wt-lanes{margin:2px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:8px;white-space:normal}
-        .wt-lane{min-width:0;padding:9px 10px;background:rgba(255,255,255,.04);border:1px solid rgba(209,244,112,.22);border-radius:6px;display:flex;flex-direction:column;gap:3px}
-        /* A short lime rule at the top of each lane, so the five read as parallel tracks
-           starting together rather than as five unrelated cards. */
-        .wt-lane-bar{display:block;width:22px;height:2px;border-radius:2px;background:#d1f470;margin-bottom:3px}
+        .wt-lanes{margin:2px 0;display:grid;grid-auto-rows:1fr;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:8px;white-space:normal;align-items:stretch}
+        .wt-lane{min-width:0;padding:9px 10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);border-radius:6px;display:flex;flex-direction:column;gap:3px}
         /* The lane header: a CSS-drawn status dot beside the channel name. The dot is NOT a
            glyph - several of this site's fonts have no symbol coverage, so a literal circle
            would render as tofu somewhere, the same trap the tick and the window lights avoid. */
@@ -1166,14 +1180,18 @@ const WorkflowTerminal: React.FC = () => {
            (6.58:1 on #000, the same hue the chrome state dot uses for "healthy"); an
            available-but-not-selected channel (voice) takes a hollow, dimmed white ring with no
            fill, so "not selected" reads as off/muted without introducing a new colour. */
-        .wt-lane-dot{width:7px;height:7px;flex:0 0 auto;border-radius:50%}
-        .wt-lane-dot.is-on{background:#3da35a}
-        .wt-lane-dot.is-off{background:transparent;border:1px solid rgba(255,255,255,.30)}
+        .wt-lane-dot{box-sizing:border-box;width:8px;height:8px;flex:0 0 auto;border-radius:50%}
+        .wt-lane-dot.is-on{background:rgba(255,255,255,.4)}
+        .wt-lane-dot.is-off{background:transparent;border:1.5px solid rgba(255,255,255,.55)}
+        /* Only the active (delivered) tile is coloured: 1px edge border, edge-coloured name, dot-coloured status dot. */
+        .wt-lane.is-active{border-color:var(--tc-edge)}
+        .wt-lane.is-active .wt-lane-dot.is-on{background:var(--tc-dot)}
+        .wt-lane.is-active .wt-lane-name{color:var(--tc-edge)}
         /* Lane name solid white; lane detail a muted white .74 (~9:1 on #000) BELOW the name so
            the label and its sub-line keep a clear hierarchy rather than both reading as plain
            white. The voice detail now reads "skipped · not eligible". No new hex. */
         .wt-lane-name{color:#fff;font-size:max(15.5px,var(--public-phone-text-floor));font-weight:600}
-        .wt-lane-detail{color:rgba(255,255,255,.74);font-size:max(14.5px,var(--public-phone-text-floor));line-height:1.45}
+        .wt-lane-detail{color:rgba(255,255,255,.76);font-size:max(14.5px,var(--public-phone-text-floor));line-height:1.45}
 
         /* THE FOOTER - the ONLY count, and it is live. Running shows the lime dot + "running"
            on the left and the live "N / 21" counter on the right. It matches the call and time
@@ -1277,7 +1295,7 @@ const WorkflowTerminal: React.FC = () => {
              miniaturised to fit the viewport. */
           .wt-request{font-size:17px;line-height:1.55}
           .wt-line{line-height:1.5;gap:8px}
-          .wt-code{gap:5px}
+          .wt-code{gap:6px}
           .wt-call-text{font-size:16px}
           .wt-time{font-size:16px}
           .wt-bar-title,.wt-bar-state,.wt-play{font-size:16px}
@@ -1290,8 +1308,9 @@ const WorkflowTerminal: React.FC = () => {
           .wt-lane-name{font-size:16px}
           .wt-lane-detail{font-size:16px}
           .wt-foot{font-size:16px;padding-inline:12px;gap:8px;flex-wrap:wrap}
-          .wt-step{padding-left:25px;padding-bottom:22px}
-          .wt-lanes{grid-template-columns:1fr}
+          .wt-step{padding-left:25px;padding-bottom:24px}
+          .wt-lanes{grid-template-columns:repeat(2,minmax(0,1fr))}
+          .wt-lane:last-child:nth-child(odd){grid-column:1 / -1}
           .wt-call{align-items:baseline;gap:4px 10px}
           .wt-time{margin-left:auto}
         }
