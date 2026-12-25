@@ -22,6 +22,8 @@ Workflow: change one section at a time. Each change gets its own mockup (Current
 
 ## Files
 
+- `prs/index.html`: the PR board, the default viewer page ("Home: PR board"). One card per pending change in the recommended order, plus Done and Reverted lists.
+- `prs/<code>.html` (`f1`, `t1`, `r5`, `s2`, `s1`, `s3`): one PR-style page per change. Styles: `assets/prs.css`, on top of `changes.css`, `home-v2.css` and, for F1 and T1, `home-v3.css`.
 - `index.html`: viewer with the page picker and width switcher.
 - `home-changes.html`: section-only comparison for the Home refinements (R1 to R7). Each block shows only the changed section, Current and Proposed side by side (stacked on phones). This is the default page in the viewer. Styles: `assets/changes.css`; behaviour: `assets/changes.js`.
 - `assets/fonts/`: Inter v4.1 variable font, the same file the site serves. Pages use it through an `@font-face` in `mockup.css`, so no external request.
@@ -37,6 +39,10 @@ Workflow: change one section at a time. Each change gets its own mockup (Current
 ## Show only what changes
 
 New mockups show only the sections being changed, as Current and Proposed side by side, not full pages. Copy a block from `home-changes.html`. Sections must match the live look (Inter, the real logo mark, token colors). Keep text at 16px or more on phones.
+
+## One PR = one mockup page
+
+Each pending change gets its own page in `prs/` and a card on `prs/index.html`. Update the card status (Proposed, Approved, Live, Reverted) when the change ships or is reverted. Pages in `prs/` load assets as `../assets/x?v=__MOCKUP_VERSION__`.
 
 ## Add a page
 
@@ -64,7 +70,7 @@ repository settings before the first deploy succeeds.
 ### Cache busting
 
 Pages reference assets as `assets/mockup.css?v=__MOCKUP_VERSION__` (also `page.js` and
-`viewer.js`). The workflow replaces `__MOCKUP_VERSION__` in `mockups/*.html` with the short
+`viewer.js`). The workflow replaces `__MOCKUP_VERSION__` in `mockups/*.html` and `mockups/prs/*.html` with the short
 commit SHA before upload, so every deploy uses new asset URLs. `viewer.js` reads the same
 version from its own script URL and appends it to the iframe page URLs. Keep the placeholder
 in new pages. Opened locally, the placeholder is just an unused query string.
