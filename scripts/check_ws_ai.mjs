@@ -228,4 +228,20 @@ assert.ok('skip' in planArguments({ name: 'ga4_run_report' }, {}, NOW), 'no prop
 assert.ok('skip' in planArguments({ name: 'gtm_create_entity', inputSchema: { required: ['x'] } }, cx, NOW), 'writes are never run');
 assert.ok('skip' in planArguments({ name: 'unknown_tool', inputSchema: { required: ['x'] } }, cx, NOW));
 assert.ok(/SELECT customer\.id FROM customer LIMIT 1/.test(JSON.stringify(planArguments({ name: 'ads_search' }, cx, NOW))), 'Ads uses a read-only GAQL query');
+
+// Workspace verify chains Meta ids from earlier hub results; payment/call tools are never given invented ids.
+import { updateWsContext, planWsArguments, orderForVerify } from '../src/lib/googleMcpConnect.ts';
+let wc = {};
+wc = updateWsContext('hub.meta_businesses', { count: 2, rows: [{ id: '1', verification_status: null }, { id: '2', verification_status: 'verified' }] }, wc);
+wc = updateWsContext('hub.meta_allowed_assets', { ad_accounts: ['act_506155527842845'], wabas: ['111'] }, wc);
+wc = updateWsContext('hub.meta_business_assets', { owned_pages: { rows: [{ id: 'p1' }] }, owned_instagram_accounts: { rows: [{ id: 'ig1' }] }, owned_pixels: { rows: [{ id: 'px1' }] }, owned_product_catalogs: { rows: [{ id: 'c1' }] } }, wc);
+assert.deepEqual(wc, { businessId: '2', adAccount: 'act_506155527842845', wabaId: '111', pageId: 'p1', igId: 'ig1', pixelId: 'px1', catalogId: 'c1' });
+assert.deepEqual(planWsArguments({ name: 'hub.meta_business_assets', inputSchema: { required: ['business_id'] } }, wc, NOW), { args: { business_id: '2' } });
+assert.deepEqual(planWsArguments({ name: 'hub.meta_insights', inputSchema: { required: ['ad_account_id'] } }, wc, NOW), { args: { ad_account_id: 'act_506155527842845', since: '2026-12-17', until: '2026-12-23' } });
+assert.deepEqual(planWsArguments({ name: 'hub.meta_waba_templates', inputSchema: { required: ['waba_id'] } }, wc, NOW), { args: { waba_id: '111' } });
+assert.ok('skip' in planWsArguments({ name: 'hub.meta_pixel_stats', inputSchema: { required: ['pixel_id'] } }, {}, NOW));
+assert.ok('skip' in planWsArguments({ name: 'hub.sinch_rcs_message_status', inputSchema: { required: ['message_id'] } }, wc, NOW), 'no invented message id');
+assert.ok('skip' in planWsArguments({ name: 'hub.conversion_reconcile_captured', inputSchema: { required: ['claims'] } }, wc, NOW));
+assert.deepEqual(planWsArguments({ name: 'ws.ai_usage_summary' }, {}, NOW), { args: {} });
+assert.deepEqual(orderForVerify([{ name: 'hub.meta_pixel_stats' }, { name: 'hub.meta_business_assets' }, { name: 'hub.meta_businesses' }]).map(t => t.name), ['hub.meta_businesses', 'hub.meta_business_assets', 'hub.meta_pixel_stats']);
 console.log('WS AI Workspace: view routing, role gate, schema forms, pagination, safe CSV and shell contracts passed.');

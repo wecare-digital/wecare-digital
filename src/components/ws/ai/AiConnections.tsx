@@ -8,7 +8,7 @@ import Select from '../../ui/Select';
 import AiResult from './AiResult';
 import { FieldControl } from './AiExplorer';
 import {
-  MCP_BASE, MCP_URL, authorizeUrl, describeToolResult, isSafeToVerify, parseCallback, planArguments, randomToken, redirectUri, s256, summarize, updateContext,
+  MCP_BASE, MCP_URL, authorizeUrl, describeToolResult, isSafeToVerify, orderForVerify, parseCallback, planArguments, planWsArguments, updateWsContext, type WsContext, randomToken, redirectUri, s256, summarize, updateContext,
   type McpTool, type VerifyContext, type VerifyRow,
 } from '../../../lib/googleMcpConnect';
 import { ErrorNotice, getJson, newId, postJson, useToolData } from './aiApi';
@@ -166,15 +166,18 @@ export default function AiConnections() {
     const rows: VerifyRow[] = [];
     const list = await getJson<{ tools: AiTool[] }>('/ws-ai/tools');
     if (list.state !== 'ready') { setWsRows([{ name: 'GET /ws-ai/tools', outcome: 'failed', detail: list.state === 'error' ? list.message : 'No response' }]); setBusy(''); return; }
-    for (const tool of list.data.tools) {
-      const needs = (tool.inputSchema?.required ?? []).length > 0;
-      if (tool.risk !== 'read' || tool.needsApproval || needs || tool.costClass === 'metered') {
-        rows.push({ name: tool.name, outcome: 'skipped', detail: needs ? 'Needs arguments; run it from the Explorer' : tool.costClass === 'metered' ? 'Metered; run it from the Explorer' : 'Not a plain read tool' });
+    let ctx: WsContext = {};
+    for (const tool of orderForVerify(list.data.tools)) {
+      if (tool.risk !== 'read' || tool.needsApproval || tool.costClass === 'metered') {
+        rows.push({ name: tool.name, outcome: 'skipped', detail: tool.costClass === 'metered' ? 'Metered; run it from MCP Explorer' : 'Not a plain read tool' });
         continue;
       }
+      const plan = planWsArguments(tool, ctx, new Date());
+      if ('skip' in plan) { rows.push({ name: tool.name, outcome: 'skipped', detail: plan.skip }); continue; }
       try {
-        const r = await postJson<{ correlationId?: string; result?: unknown }>('/ws-ai/tools/call', { tool: tool.name, arguments: {} }, { 'Idempotency-Key': newId() });
-        rows.push({ name: tool.name, outcome: r.ok && r.body.result ? 'ok' : 'failed', detail: r.ok ? `Audit ${String(r.body.correlationId ?? '').slice(0, 12)}` : `${r.body.error ?? 'error'} (HTTP ${r.status})` });
+        const r = await postJson<{ correlationId?: string; result?: { data?: unknown } }>('/ws-ai/tools/call', { tool: tool.name, arguments: plan.args }, { 'Idempotency-Key': newId() });
+        if (r.ok && r.body.result) ctx = updateWsContext(tool.name, r.body.result.data, ctx);
+        rows.push({ name: tool.name, outcome: r.ok && r.body.result ? 'ok' : 'failed', detail: r.ok ? `Audit ${String(r.body.correlationId ?? '').slice(0, 12)}` : `${r.body.message ?? r.body.error ?? 'error'} (HTTP ${r.status})`.slice(0, 160) });
       } catch { rows.push({ name: tool.name, outcome: 'failed', detail: 'Network error' }); }
       setWsRows([...rows]);
     }
