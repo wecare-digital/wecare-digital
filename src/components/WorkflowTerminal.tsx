@@ -116,10 +116,10 @@ interface Step {
  * a0817515f2db set the AI-at-every-decision framing; this pass makes the surface pure
  * code). The stream shows one order (#WD-4821) executing end to end across twenty-one
  * services - inbound, gateway, auth, contacts, crm, catalog, media, commerce, payments,
- * chat (chat.pay), attribution, kb, ai, shortener, messaging, automation, queue, analytics,
- * sla, chat (chat.order_status), platform.
- * It opens where a real order opens: a chat message arrives (inbound), and the note
- * on that step is honest - chat is the conversation surface, the website is where the
+ * whatsapp (wa.pay), attribution, kb, ai, shortener, messaging, automation, queue, analytics,
+ * sla, whatsapp (wa.order_status), platform.
+ * It opens where a real order opens: a WhatsApp message arrives (inbound), and the note
+ * on that step is honest - WhatsApp is the conversation surface, the website is where the
  * payment happens. At each step that involves a judgement the panel names the AI decision
  * inline with a lime "ai >" marker: the intent is read, the product image is selected, the
  * request is validated, the transaction is risk-checked, the order is credited to the
@@ -129,8 +129,8 @@ interface Step {
  *
  * NINE STEPS CARRY AN ai DECISION (4,7,8,9,11,12,13,15,21 - contacts, media, commerce,
  * payments, attribution, kb, ai, messaging, platform), which is the "AI at 9 decisions"
- * the done footer reports. The two chat beats inserted at step 10 (chat.pay, native
- * in-chat payment offered) and step 20 (chat.order_status, status pushed outside the 24h
+ * the done footer reports. The two WhatsApp beats inserted at step 10 (wa.pay, native
+ * in-chat payment offered) and step 20 (wa.order_status, status pushed outside the 24h
  * window) carry NO ai marker - they are surface mechanics, not judgements, so the count
  * stays nine. The remaining steps are platform mechanics - inbound receiving
  * a message, a gateway accepting a request, auth verifying access, a CRM write, a catalog
@@ -159,7 +159,7 @@ const STEPS: Step[] = [
     lines: [
       { type: '$', text: 'inbound.receive(message)' },
       { type: '->', text: 'text="where\'s my order?"  media=0' },
-      { type: '#', text: 'chat is the surface · website is checkout' },
+      { type: '#', text: 'whatsapp is the surface · website is checkout' },
     ],
   },
   {
@@ -229,9 +229,9 @@ const STEPS: Step[] = [
     ],
   },
   {
-    service: 'chat', time: '384ms',
+    service: 'whatsapp', time: '384ms',
     lines: [
-      { type: '$', text: 'chat.pay(#WD-4821)  in_chat' },
+      { type: '$', text: 'wa.pay(#WD-4821)  in_chat' },
       { type: '->', text: 'offered  provider=payment_gateway  config=active' },
       { type: '#', text: 'in-chat pay option · invoice/service path · not a second capture' },
     ],
@@ -279,7 +279,7 @@ const STEPS: Step[] = [
       { type: '$', text: 'messaging.dispatch(draft, channels=5)' },
       { type: 'ai', text: 'selected the channels this customer actually uses' },
       { type: 'lanes', lanes: [
-        { name: 'chat', detail: 'delivered · pay-link', on: true, active: true },
+        { name: 'whatsapp', detail: 'delivered · pay-link', on: true, active: true },
         { name: 'rcs', detail: 'available · not selected', on: true },
         { name: 'sms', detail: 'sent', on: true },
         { name: 'email', detail: 'sent', on: true },
@@ -313,7 +313,7 @@ const STEPS: Step[] = [
     service: 'analytics', time: '2.08s',
     lines: [
       { type: '$', text: 'analytics.track(delivery)' },
-      { type: '->', text: 'opened=chat  ctr=logged' },
+      { type: '->', text: 'opened=whatsapp  ctr=logged' },
       { type: '#', text: 'delivery + opens recorded' },
     ],
   },
@@ -328,9 +328,9 @@ const STEPS: Step[] = [
   },
   {
     benefit: 'updates',
-    service: 'chat', time: '2.1s',
+    service: 'whatsapp', time: '2.1s',
     lines: [
-      { type: '$', text: 'chat.order_status(#WD-4821)' },
+      { type: '$', text: 'wa.order_status(#WD-4821)' },
       { type: '->', text: 'processing -> shipped' },
       { type: '#', text: 'status in-chat · outside the 24h window' },
     ],
@@ -634,7 +634,7 @@ const WorkflowTerminal: React.FC = () => {
           screen reader should not receive twenty-one nodes appearing on timers. */}
       <p className="wt-sr">
         An illustration of one customer order moving through twenty-one of our services with
-        nine illustrative AI decisions: a chat message arrives on the conversation surface while the
+        nine illustrative AI decisions: a WhatsApp message arrives on the conversation surface while the
         website remains where payment happens; the request is accepted at the edge; access is
         verified against one scoped identity; the customer context is loaded while AI reads the
         intent; the interaction is logged to the CRM against one customer record; the catalogue
@@ -642,7 +642,7 @@ const WorkflowTerminal: React.FC = () => {
         product image is generated by AI to match the request; the order is committed; payment
         is captured on the website; a native in-chat payment option is also offered on the
         invoice/service path with live config, which is an option rather than a second capture,
-        while the cart money flow stays the website payment-gateway capture and chat remains
+        while the cart money flow stays the website payment-gateway capture and WhatsApp remains
         the conversation and status surface; the order is attributed to the campaign that drove
         it; the knowledge base is queried on the delivery topic and the reply is grounded in the
         retrieved sources; AI drafts the response from that evidence rather than a template; a
@@ -650,7 +650,7 @@ const WorkflowTerminal: React.FC = () => {
         deliver the one reply in parallel; an automation rule fires a follow-up on its own; a
         failed send is retried and confirmed by the platform so nothing is dropped; delivery and
         opens are recorded; the service level is checked against its target; the
-        order status is pushed to chat outside the 24-hour window; and finally all
+        order status is pushed to WhatsApp outside the 24-hour window; and finally all
         twenty-one services and the AI are verified on one shared foundation. The AI
         understands, decides and drafts while the platform executes, and the timings shown are
         illustrative rather than measured.
@@ -728,7 +728,7 @@ const WorkflowTerminal: React.FC = () => {
               const last = i === STEPS.length - 1;
               return (
                 /* KEY IS THE INDEX, NOT step.service. The service label is no longer unique:
-                   both chat beats (chat.pay, chat.order_status) carry service: 'chat', so
+                   both WhatsApp beats (wa.pay, wa.order_status) carry service: 'whatsapp', so
                    keying on the name would collide. The list is a fixed, ordered sequence that
                    is never reordered or filtered - only sliced from the front by `shown` - so
                    the positional index is a stable, correct key here. */
