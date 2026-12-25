@@ -1,5 +1,5 @@
 {
- "count": 147,
+ "count": 213,
  "notFound": "Providers with no tool yet are listed in docs/platform-hub/MCP-COMPLETION-20261224.md (gap list).",
  "schemaVersion": 1,
  "tools": [
@@ -307,6 +307,359 @@
    "rateLimit": null,
    "risk": "read",
    "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Resolve IATA/ICAO airline codes to names (Amadeus reference data).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.amadeus_airlines",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "codes": {
+      "items": {
+       "pattern": "^[A-Z0-9]{2,3}$",
+       "type": "string"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "type": "array"
+     }
+    },
+    "required": [
+     "codes"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (amadeus). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "amadeus",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Search priced flight offers (up to 3 legs, 10 offers, 330 days ahead; read only, no booking; billed upstream, budgeted per hour).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.amadeus_flight_search",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "adults": {
+      "maximum": 9,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "children": {
+      "maximum": 8,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+     },
+     "dates": {
+      "description": "YYYY-MM-DD, in order",
+      "items": {
+       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+       "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "type": "array"
+     },
+     "destinations": {
+      "description": "IATA codes",
+      "items": {
+       "pattern": "^[A-Za-z]{3}\\+?$",
+       "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "type": "array"
+     },
+     "infants": {
+      "maximum": 9,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "max_offers": {
+      "maximum": 10,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "nonstop": {
+      "type": "boolean"
+     },
+     "origins": {
+      "description": "IATA codes",
+      "items": {
+       "pattern": "^[A-Za-z]{3}\\+?$",
+       "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "type": "array"
+     },
+     "travel_class": {
+      "enum": [
+       "FIRST",
+       "BUSINESS",
+       "ECONOMY",
+       "PREMIUM_ECONOMY"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "origins",
+     "destinations",
+     "dates"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (amadeus). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "amadeus",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Search airports and cities by keyword (Amadeus reference data, 8 results).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.amadeus_locations",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "country_code": {
+      "maxLength": 2,
+      "minLength": 2,
+      "type": "string"
+     },
+     "keyword": {
+      "maxLength": 30,
+      "type": "string"
+     },
+     "sub_type": {
+      "enum": [
+       "AIRPORT",
+       "CITY",
+       "AIRPORT,CITY"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "keyword"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (amadeus). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "amadeus",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Airports within 100 km of a coordinate (Amadeus reference data).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.amadeus_nearest_airports",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "lat": {
+      "maximum": 90,
+      "minimum": -90,
+      "type": "number"
+     },
+     "lon": {
+      "maximum": 180,
+      "minimum": -180,
+      "type": "number"
+     }
+    },
+    "required": [
+     "lat",
+     "lon"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (amadeus). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "amadeus",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
   },
   {
    "approval": {
@@ -2226,6 +2579,257 @@
     "required": false
    },
    "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Crawl statistics for the site.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.bing_crawl_stats",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "site_url": {
+      "description": "wecare.digital or www.wecare.digital; scheme, www and trailing slash are normalised.",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (bing-webmaster). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "bing-webmaster",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "List Bing Webmaster sites and verification state.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.bing_list_sites",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (bing-webmaster). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "bing-webmaster",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Submitted sitemaps/feeds and their status.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.bing_sitemaps",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "site_url": {
+      "description": "wecare.digital or www.wecare.digital; scheme, www and trailing slash are normalised.",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (bing-webmaster). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "bing-webmaster",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Remaining daily URL submission quota.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.bing_url_submission_quota",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "site_url": {
+      "description": "wecare.digital or www.wecare.digital; scheme, www and trailing slash are normalised.",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (bing-webmaster). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "bing-webmaster",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
     "correlationId": false,
     "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
    },
@@ -2555,6 +3159,262 @@
     "required": false
    },
    "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Revenue and last-touch attribution from Razorpay payments with status captured only (net of refunds), with excluded failed/authorized/refunded payments listed.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.conversion_attribution_report",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "from_ts": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "join_key": {
+      "type": "string"
+     },
+     "to_ts": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "touchpoints": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (conversions). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "conversions",
+   "rateLimit": {
+    "perMinute": 10,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Compare conversions platforms claim with captured Razorpay payments and list reconciliation gaps.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.conversion_reconcile_captured",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "claims": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "from_ts": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "join_key": {
+      "type": "string"
+     },
+     "to_ts": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "claims"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (conversions). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "conversions",
+   "rateLimit": {
+    "perMinute": 10,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Validate a canonical event, evaluate consent and duplicate state, and preview each destination payload (hashes only). Optional server_validate uses OpenAI validate_only and the GA4 debug endpoint; nothing is stored.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.conversion_validate_event",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "destinations": {
+      "items": {
+       "enum": [
+        "openai",
+        "google_ads",
+        "ga4",
+        "meta",
+        "microsoft"
+       ],
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "event": {
+      "description": "Canonical envelope (EVENT-REGISTRY.md): eventId, eventName, source, occurredAt, tenant, consent, dedupKey, value/currency/orderId/paymentId, attribution, user.",
+      "type": "object"
+     },
+     "google_conversion_action_id": {
+      "type": "string"
+     },
+     "google_customer_id": {
+      "type": "string"
+     },
+     "meta_pixel_id": {
+      "type": "string"
+     },
+     "meta_test_event_code": {
+      "type": "string"
+     },
+     "microsoft_conversion_name": {
+      "type": "string"
+     },
+     "openai_pixel_id": {
+      "type": "string"
+     },
+     "server_validate": {
+      "type": "boolean"
+     },
+     "source_url": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "event"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (conversions). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "conversions",
+   "rateLimit": {
+    "perMinute": 10,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
     "correlationId": false,
     "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
    },
@@ -2605,6 +3465,209 @@
    "rateLimit": null,
    "risk": "read",
    "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Look up a case by CNR (READ only). Refuses with 'contract unknown' until the provider API contract is supplied.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.ecourts_case_status",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "cnr": {
+      "pattern": "^[A-Z]{4}[0-9A-Z]{12}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "cnr"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (ecourts). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "ecourts",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Facebook Page profile and linked Instagram account. Needs the Page assigned to the system user.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_page_info",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "page_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "page_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (facebook-pages). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "facebook-pages",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Recent public Page post metadata (no inbox, conversations or comments). Needs the Page assigned to the system user.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_page_posts",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 50,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "page_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "page_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (facebook-pages). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "facebook-pages",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
   },
   {
    "approval": {
@@ -3236,6 +4299,445 @@
   },
   {
    "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "One pull request (metadata only, no diff).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.github_get_pull",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "number": {
+      "minimum": 1,
+      "type": "integer"
+     },
+     "repo": {
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "repo",
+     "number"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (github). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "github",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Read one workflow file under .github/workflows (max 100 KB).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.github_get_workflow_file",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "ref": {
+      "maxLength": 100,
+      "type": "string"
+     },
+     "repo": {
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "repo",
+     "path"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (github). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "github",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Pull requests of an allow-listed repository.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.github_list_pulls",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 30,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "repo": {
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "open",
+       "closed",
+       "all"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "repo"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (github). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "github",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Repositories of an allow-listed GitHub owner, most recently pushed first.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.github_list_repos",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 30,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "owner": {
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (github). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "github",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Files in .github/workflows of an allow-listed repository.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.github_list_workflow_files",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "ref": {
+      "maxLength": 100,
+      "type": "string"
+     },
+     "repo": {
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "repo"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (github). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "github",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "GitHub Actions runs of an allow-listed repository.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.github_list_workflow_runs",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "branch": {
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 30,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "repo": {
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "repo"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (github). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "github",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
     "kind": "signed one-use token bound to tool + exact arguments (5 min)",
     "required": true
    },
@@ -3631,6 +5133,288 @@
    "rateLimit": null,
    "risk": "read",
    "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Read the CI configuration file of an authorized project (max 100 KB).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.gitlab_get_ci_file",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "project": {
+      "description": "Exact path of an authorized project (config GITLAB_ALLOWED_PROJECTS).",
+      "type": "string"
+     },
+     "ref": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "project"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (gitlab). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "gitlab",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Merge requests of an authorized project.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.gitlab_list_merge_requests",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 30,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "project": {
+      "description": "Exact path of an authorized project (config GITLAB_ALLOWED_PROJECTS).",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "project"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (gitlab). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "gitlab",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "CI pipelines of an authorized project.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.gitlab_list_pipelines",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 30,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "project": {
+      "description": "Exact path of an authorized project (config GITLAB_ALLOWED_PROJECTS).",
+      "type": "string"
+     },
+     "ref": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "project"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (gitlab). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "gitlab",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Authorized GitLab projects (fails closed while GitLab is not configured).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.gitlab_list_projects",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (gitlab). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "gitlab",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
   },
   {
    "approval": {
@@ -4538,6 +6322,669 @@
    "rateLimit": null,
    "risk": "write",
    "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Current air quality index at coordinates (Air Quality API).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.maps_air_quality",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "latitude": {
+      "maximum": 90,
+      "minimum": -90,
+      "type": "number"
+     },
+     "longitude": {
+      "maximum": 180,
+      "minimum": -180,
+      "type": "number"
+     }
+    },
+    "required": [
+     "latitude",
+     "longitude"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (google-maps). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "google-maps",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Distance and duration between two points (Routes API, traffic-unaware).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.maps_compute_route",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "destination": {
+      "description": "{address} or {latitude, longitude}",
+      "type": "object"
+     },
+     "origin": {
+      "description": "{address} or {latitude, longitude}",
+      "type": "object"
+     },
+     "travel_mode": {
+      "enum": [
+       "DRIVE",
+       "WALK",
+       "BICYCLE",
+       "TWO_WHEELER",
+       "TRANSIT"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "origin",
+     "destination"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (google-maps). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "google-maps",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Geocode an address to coordinates (Geocoding API).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.maps_geocode",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "address": {
+      "maxLength": 300,
+      "type": "string"
+     }
+    },
+    "required": [
+     "address"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (google-maps). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "google-maps",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Details of one place by id (fixed basic field mask).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.maps_place_details",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "place_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "place_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (google-maps). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "google-maps",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Text search for places (Places API New; fixed basic field mask).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.maps_places_search",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "max_results": {
+      "maximum": 20,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "query": {
+      "maxLength": 300,
+      "type": "string"
+     },
+     "region_code": {
+      "maxLength": 2,
+      "minLength": 2,
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (google-maps). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "google-maps",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Pollen forecast at coordinates (1-5 days).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.maps_pollen_forecast",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "days": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "latitude": {
+      "maximum": 90,
+      "minimum": -90,
+      "type": "number"
+     },
+     "longitude": {
+      "maximum": 180,
+      "minimum": -180,
+      "type": "number"
+     }
+    },
+    "required": [
+     "latitude",
+     "longitude"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (google-maps). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "google-maps",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Reverse geocode coordinates to addresses.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.maps_reverse_geocode",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "latitude": {
+      "maximum": 90,
+      "minimum": -90,
+      "type": "number"
+     },
+     "longitude": {
+      "maximum": 180,
+      "minimum": -180,
+      "type": "number"
+     }
+    },
+    "required": [
+     "latitude",
+     "longitude"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (google-maps). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "google-maps",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Current weather conditions at coordinates (Weather API).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.maps_weather_current",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "latitude": {
+      "maximum": 90,
+      "minimum": -90,
+      "type": "number"
+     },
+     "longitude": {
+      "maximum": 180,
+      "minimum": -180,
+      "type": "number"
+     }
+    },
+    "required": [
+     "latitude",
+     "longitude"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (google-maps). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "google-maps",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Daily weather forecast at coordinates (1-10 days).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.maps_weather_forecast",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "days": {
+      "maximum": 10,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "latitude": {
+      "maximum": 90,
+      "minimum": -90,
+      "type": "number"
+     },
+     "longitude": {
+      "maximum": 180,
+      "minimum": -180,
+      "type": "number"
+     }
+    },
+    "required": [
+     "latitude",
+     "longitude"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (google-maps). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "google-maps",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
   },
   {
    "approval": {
@@ -7059,6 +9506,65 @@
   },
   {
    "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Check that the IndexNow key file is hosted on the site and matches the stored key (never returns the key).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.indexnow_verify_key",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (indexnow). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "indexnow",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
     "kind": "signed one-use token bound to tool + exact arguments (5 min)",
     "required": true
    },
@@ -7172,6 +9678,233 @@
    "rateLimit": null,
    "risk": "read",
    "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Linked Instagram business account profile counts.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_instagram_account",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "instagram_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "instagram_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (instagram). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "instagram",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "One Instagram account insight metric as a total (optional range of at most 30 days).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_instagram_insights",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "instagram_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     },
+     "metric": {
+      "enum": [
+       "reach",
+       "profile_views",
+       "accounts_engaged",
+       "total_interactions",
+       "likes",
+       "comments",
+       "shares",
+       "saves",
+       "views",
+       "website_clicks"
+      ],
+      "type": "string"
+     },
+     "since": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+     },
+     "until": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "instagram_id",
+     "metric"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (instagram). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "instagram",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Recent Instagram media metadata (type, time, permalink, counts, caption). No DMs or comments.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_instagram_media",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "instagram_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 50,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "instagram_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (instagram). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "instagram",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
   },
   {
    "approval": {
@@ -7369,6 +10102,401 @@
    "rateLimit": null,
    "risk": "read",
    "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "List campaigns, ad sets, ads or creatives (ids, names, status, thumbnail URLs only) for an ad account.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_ads_list",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "ad_account_id": {
+      "pattern": "^act_\\d{5,20}$",
+      "type": "string"
+     },
+     "effective_status": {
+      "enum": [
+       "ACTIVE",
+       "PAUSED",
+       "ARCHIVED",
+       "DELETED",
+       "PENDING_REVIEW",
+       "DISAPPROVED",
+       "WITH_ISSUES",
+       "CAMPAIGN_PAUSED",
+       "ADSET_PAUSED"
+      ],
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "campaigns",
+       "adsets",
+       "ads",
+       "creatives"
+      ],
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 50,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "ad_account_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (meta-ads). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "meta-ads",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "List the allow-listed ad account and WABA ids the Meta write and discovery tools accept (read-only).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_allowed_assets",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (meta-ads). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "meta-ads",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Click-to-WhatsApp ads (ad set destination WHATSAPP) with optional conversation-start insights for a date range of at most 90 days.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_ctwa_ads",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "ad_account_id": {
+      "pattern": "^act_\\d{5,20}$",
+      "type": "string"
+     },
+     "since": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+     },
+     "until": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ad_account_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (meta-ads). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "meta-ads",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Spend, clicks, conversions and ROAS by level for a date range of at most 90 days (read-only).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_insights",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "ad_account_id": {
+      "pattern": "^act_\\d{5,20}$",
+      "type": "string"
+     },
+     "fields": {
+      "items": {
+       "enum": [
+        "spend",
+        "impressions",
+        "clicks",
+        "reach",
+        "ctr",
+        "cpc",
+        "actions",
+        "action_values",
+        "purchase_roas",
+        "frequency",
+        "cpm",
+        "cost_per_action_type",
+        "inline_link_clicks",
+        "unique_clicks",
+        "conversions"
+       ],
+       "type": "string"
+      },
+      "maxItems": 12,
+      "type": "array"
+     },
+     "level": {
+      "enum": [
+       "account",
+       "campaign",
+       "adset",
+       "ad"
+      ],
+      "type": "string"
+     },
+     "since": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+     },
+     "until": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ad_account_id",
+     "since",
+     "until"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (meta-ads). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "meta-ads",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "List Meta ad accounts (read-only).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_list_ad_accounts",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (meta-ads). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "meta-ads",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
   },
   {
    "approval": {
@@ -7798,6 +10926,211 @@
     "required": false
    },
    "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Catalog diagnostics (issues Meta found in the catalog).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_catalog_diagnostics",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "catalog_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "catalog_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (meta-catalogs). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "meta-catalogs",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Product catalog summary (product and feed counts) and product feed upload status.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_catalog_feeds",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "catalog_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "catalog_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (meta-catalogs). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "meta-catalogs",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Products in a catalog of an allow-listed business (read-only).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_catalog_products",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "after": {
+      "type": "string"
+     },
+     "catalog_id": {
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "catalog_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (meta-catalogs). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "meta-catalogs",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
     "correlationId": false,
     "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
    },
@@ -7973,6 +11306,208 @@
     "required": false
    },
    "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Assets of one Business Portfolio: ad accounts, Pages, WABAs, catalogs, pixels, Instagram accounts (read-only).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_business_assets",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "asset": {
+      "enum": [
+       "owned_ad_accounts",
+       "client_ad_accounts",
+       "owned_pages",
+       "owned_whatsapp_business_accounts",
+       "client_whatsapp_business_accounts",
+       "owned_product_catalogs",
+       "owned_pixels",
+       "owned_instagram_accounts"
+      ],
+      "type": "string"
+     },
+     "business_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 50,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "business_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (meta-devtools). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "meta-devtools",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Business Portfolios visible to the system user (via me/businesses and its ad accounts).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_businesses",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (meta-devtools). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "meta-devtools",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Token validity, type, expiry and granted scope names for the Meta system user (never the token).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_permissions",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (meta-devtools). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "meta-devtools",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
     "correlationId": false,
     "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
    },
@@ -8132,6 +11667,158 @@
    "rateLimit": null,
    "risk": "read",
    "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Pixel / Conversions API health checks (pass/fail per check).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_pixel_diagnostics",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "pixel_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "pixel_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (meta-pixel-capi). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "meta-pixel-capi",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Pixel last-fired time and event counts for up to 31 days; aggregation=event_source splits browser from server (Conversions API) events.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_pixel_stats",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "aggregation": {
+      "enum": [
+       "event",
+       "event_source",
+       "event_total_counts",
+       "event_detection_method",
+       "event_processing_results",
+       "host",
+       "device_type"
+      ],
+      "type": "string"
+     },
+     "pixel_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     },
+     "since": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+     },
+     "until": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "pixel_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (meta-pixel-capi). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "meta-pixel-capi",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
   },
   {
    "approval": {
@@ -8394,6 +12081,84 @@
     "required": false
    },
    "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Validate Conversions API events against the documented contract; optional server-side validate_only (nothing stored).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.openai_ads_validate_events",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "events": {
+      "items": {
+       "type": "object"
+      },
+      "maxItems": 1000,
+      "minItems": 1,
+      "type": "array"
+     },
+     "pixel_id": {
+      "description": "Registered WECARE pixel id",
+      "type": "string"
+     },
+     "server_validate": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "pixel_id",
+     "events"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (openai-ads). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "openai-ads",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
     "correlationId": false,
     "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
    },
@@ -8592,6 +12357,217 @@
     "required": false
    },
    "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Plivo account state and balance (cash credits).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.plivo_account",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (plivo). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "plivo",
+   "rateLimit": {
+    "perMinute": 10,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Plivo call detail records, newest first, numbers masked.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.plivo_list_calls",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "call_direction": {
+      "enum": [
+       "inbound",
+       "outbound"
+      ],
+      "type": "string"
+     },
+     "end_time__gte": {
+      "description": "UTC 'YYYY-MM-DD HH:MM[:SS]'",
+      "type": "string"
+     },
+     "end_time__lte": {
+      "description": "UTC 'YYYY-MM-DD HH:MM[:SS]'",
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 20,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "offset": {
+      "maximum": 10000,
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (plivo). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "plivo",
+   "rateLimit": {
+    "perMinute": 10,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Plivo numbers owned by the account (masked).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.plivo_list_numbers",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 20,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "offset": {
+      "maximum": 10000,
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (plivo). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "plivo",
+   "rateLimit": {
+    "perMinute": 10,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
     "correlationId": false,
     "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
    },
@@ -8770,6 +12746,154 @@
     "required": false
    },
    "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "List payments (read-only). Contact data is never returned; notes are limited to attemptId, paymentAttemptId, orderRef.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.razorpay_list_payments",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "count": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "from_ts": {
+      "type": "integer"
+     },
+     "skip": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "to_ts": {
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (razorpay). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "razorpay",
+   "rateLimit": {
+    "perMinute": 10,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "List settlements (read-only).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.razorpay_list_settlements",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "count": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "from_ts": {
+      "type": "integer"
+     },
+     "skip": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "to_ts": {
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (razorpay). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "razorpay",
+   "rateLimit": {
+    "perMinute": 10,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
     "correlationId": false,
     "sink": "hub AuditLog (tool, risk, argument hash, decision, outcome)"
    },
@@ -8893,6 +13017,335 @@
    "rateLimit": null,
    "risk": "read",
    "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Extract and validate the JSON-LD structured data of one wecare.digital page.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.schema_audit_url",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "url": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (schema-org). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "schema-org",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Generate validated Organization, Product or BreadcrumbList JSON-LD from inputs (no network).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.schema_generate_jsonld",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "brand": {
+      "maxLength": 100,
+      "type": "string"
+     },
+     "contact_points": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "contact_type": {
+         "type": "string"
+        },
+        "email": {
+         "type": "string"
+        },
+        "telephone": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "contact_type"
+       ],
+       "type": "object"
+      },
+      "maxItems": 5,
+      "type": "array"
+     },
+     "description": {
+      "maxLength": 5000,
+      "type": "string"
+     },
+     "image": {
+      "items": {
+       "pattern": "^https://",
+       "type": "string"
+      },
+      "maxItems": 6,
+      "minItems": 1,
+      "type": "array"
+     },
+     "items": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "url": {
+         "pattern": "^https://",
+         "type": "string"
+        }
+       },
+       "required": [
+        "name",
+        "url"
+       ],
+       "type": "object"
+      },
+      "maxItems": 10,
+      "minItems": 1,
+      "type": "array"
+     },
+     "logo": {
+      "pattern": "^https://",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 150,
+      "type": "string"
+     },
+     "offer": {
+      "additionalProperties": false,
+      "properties": {
+       "availability": {
+        "enum": [
+         "InStock",
+         "OutOfStock",
+         "PreOrder",
+         "BackOrder",
+         "Discontinued",
+         "SoldOut",
+         "LimitedAvailability",
+         "OnlineOnly"
+        ],
+        "type": "string"
+       },
+       "price": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "price_currency": {
+        "type": "string"
+       },
+       "url": {
+        "pattern": "^https://",
+        "type": "string"
+       }
+      },
+      "required": [
+       "price",
+       "price_currency"
+      ],
+      "type": "object"
+     },
+     "same_as": {
+      "items": {
+       "pattern": "^https://",
+       "type": "string"
+      },
+      "maxItems": 10,
+      "minItems": 1,
+      "type": "array"
+     },
+     "sku": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "Organization",
+       "Product",
+       "BreadcrumbList"
+      ],
+      "type": "string"
+     },
+     "url": {
+      "pattern": "^https://",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (schema-org). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "schema-org",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Audit robots.txt, the sitemap(s) and a sample of listed URLs for status, redirects, noindex and canonical (wecare.digital only, HTTPS, no redirects followed).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.seo_audit_site",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "host": {
+      "enum": [
+       "wecare.digital",
+       "www.wecare.digital"
+      ],
+      "type": "string"
+     },
+     "sample": {
+      "maximum": 20,
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (schema-org). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "schema-org",
+   "rateLimit": {
+    "perMinute": 20,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator"
+   ],
+   "servedBy": "ai-workspace"
   },
   {
    "approval": {
@@ -9192,6 +13645,71 @@
    "rateLimit": null,
    "risk": "read",
    "servedBy": "google-mcp (platform hub)"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Status of one Sinch RCS message by id (Conversation API; unverified live while gap G-15 is open).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.sinch_rcs_message_status",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "message_id": {
+      "maxLength": 128,
+      "type": "string"
+     }
+    },
+    "required": [
+     "message_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (sinch). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "sinch",
+   "rateLimit": {
+    "perMinute": 10,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin"
+   ],
+   "servedBy": "ai-workspace"
   },
   {
    "approval": {
@@ -9542,6 +14060,428 @@
     "Admin",
     "Operator",
     "Viewer"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Preview link for a WhatsApp Flow of an allow-listed WABA (read-only; no flow JSON).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_wa_flow_preview",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "flow_id": {
+      "type": "string"
+     },
+     "waba_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "waba_id",
+     "flow_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (whatsapp-business). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "whatsapp-business",
+   "rateLimit": {
+    "perMinute": 10,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Media metadata (type, size, hash) for a media id; bytes are never fetched (read-only).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_wa_media_info",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "media_id": {
+      "type": "string"
+     },
+     "phone_number_id": {
+      "type": "string"
+     },
+     "waba_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "waba_id",
+     "phone_number_id",
+     "media_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (whatsapp-business). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "whatsapp-business",
+   "rateLimit": {
+    "perMinute": 10,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "WhatsApp Flows: ids, names, status, categories (no flow JSON).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_waba_flows",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 50,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "waba_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "waba_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (whatsapp-business). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "whatsapp-business",
+   "rateLimit": {
+    "perMinute": 10,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "WhatsApp Business Account review/verification/health status and Marketing Messages Lite onboarding status.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_waba_overview",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "waba_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "waba_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (whatsapp-business). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "whatsapp-business",
+   "rateLimit": {
+    "perMinute": 10,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "WhatsApp phone numbers: status, quality, messaging tier, calling status flags.",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_waba_phone_numbers",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "waba_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "waba_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (whatsapp-business). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "whatsapp-business",
+   "rateLimit": {
+    "perMinute": 10,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "WhatsApp message template names, status, category, language, quality (no template bodies).",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "hub.meta_waba_templates",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 50,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "status": {
+      "enum": [
+       "APPROVED",
+       "PENDING",
+       "REJECTED",
+       "PAUSED",
+       "DISABLED",
+       "IN_APPEAL",
+       "FLAGGED"
+      ],
+      "type": "string"
+     },
+     "waba_id": {
+      "pattern": "^\\d{5,20}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "waba_id"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Platform hub read tool (whatsapp-business). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
+   "provider": "whatsapp-business",
+   "rateLimit": {
+    "perMinute": 10,
+    "scope": "per user"
+   },
+   "requiresMfa": true,
+   "risk": "read",
+   "roles": [
+    "Admin"
    ],
    "servedBy": "ai-workspace"
   },

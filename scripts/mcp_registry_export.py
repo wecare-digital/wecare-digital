@@ -161,8 +161,14 @@ def build_registry():
             "deployment": _deployment(True),
         })
     import aw_tools
+    import aw_hub
+    class _NoSecrets:
+        def get(self, name):
+            return {}
+        def get_text(self, name):
+            return ""
     ws = aw_tools.build_tools(lambda n: True, lambda: {}, lambda: {}, lambda: {}, lambda n: [], lambda n: [], budget_view=lambda s, a: {},
-                              aws_clients=lambda svc: None)
+                              aws_clients=lambda svc: None, hub_tools=lambda: aw_hub.build(lambda: aw_hub.build_gateway(_NoSecrets(), object())))
     for name, tool in sorted(ws.items()):
         pol = tool.policy
         mfa = pol.requires_mfa if pol.requires_mfa is not None else pol.risk != "read"

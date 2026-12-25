@@ -16,6 +16,7 @@ export default function AiChat() {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [attach, setAttach] = useState<string[]>([]);
+  const [autoTools, setAutoTools] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -47,7 +48,7 @@ export default function AiChat() {
       const r = await postJson<ChatTurnStatus>('/ws-ai/chat', {
         provider: choice.provider, model: choice.model, message, requestId,
         ...(conversationId ? { conversationId } : {}),
-        ...(attach.length ? { tools: attach.map(tool => ({ tool, arguments: {} })) } : {}),
+        ...(attach.length ? { tools: attach.map(tool => ({ tool, arguments: {} })) } : autoTools ? { autoTools: true } : {}),
       }, undefined, ctl.signal);
       if (!r.ok) { setError(`${r.body.message || 'The request failed.'} (${r.body.error ?? `HTTP ${r.status}`})`); return; }
       // The reply is produced by a background worker; poll its status and render the text as it arrives.
@@ -72,7 +73,8 @@ export default function AiChat() {
         const usage = s.costMicroUsd != null ? ` · ${s.inputTokens ?? 0} in / ${s.outputTokens ?? 0} out · ${formatMicroUsd(s.costMicroUsd)}` : '';
         if (s.status === 'completed') {
           if (s.conversationId) setConversationId(s.conversationId);
-          patch(shown, { meta: `${s.model ?? choice.model}${usage}` });
+          const used = s.toolsUsed?.length ? ` · tools: ${s.toolsUsed.join(', ')}` : '';
+          patch(shown, { meta: `${s.model ?? choice.model}${usage}${used}` });
           if (s.saved === false) setNotice('The reply was not saved to history because the conversation changed in another tab.');
           setHistKey(k => k + 1);
         } else if (s.status === 'cancelled') {
@@ -87,7 +89,7 @@ export default function AiChat() {
     } catch (e) {
       setError((e as Error).name === 'AbortError' ? 'Stopped waiting. The reply may still finish; check History before sending again.' : 'Network error. The reply was not confirmed. Check History before sending again.');
     } finally { setBusy(false); active.current = null; }
-  }, [attach, busy, choice, conversationId, text]);
+  }, [attach, autoTools, busy, choice, conversationId, text]);
   const cancel = async () => {
     const a = active.current;
     if (!a) return;
@@ -135,12 +137,13 @@ export default function AiChat() {
               <div><Select id="aic-model" label="Model" value={choice.model} options={modelsFor.map(m => ({ value: m, label: m }))}
                 onChange={v => setChoice({ ...choice, model: v })} /></div>
             </div>
-            {readTools.length > 0 && <fieldset><legend>Attach read-only tool results (optional)</legend>
+            <label className="aic-check"><Checkbox checked={autoTools} onChange={e => setAutoTools(e.target.checked)} /> Let the assistant choose and run read-only tools (Meta, WhatsApp, Razorpay, Maps, AWS, docs and more). Each run is audited.</label>
+            {readTools.length > 0 && <fieldset><legend>Or attach specific tool results (turns automatic choice off)</legend>
               {readTools.map(t => <label key={t.name} className="aic-check"><Checkbox checked={attach.includes(t.name)}
                 onChange={e => setAttach(a => (e.target.checked ? [...a, t.name].slice(0, 3) : a.filter(x => x !== t.name)))} /> {t.name}</label>)}
             </fieldset>}
             <div role="log" aria-live="polite" aria-label="Messages" className="aic-log" tabIndex={0}>
-              {messages.length === 0 && !busy && <p>Ask something. Replies appear as they are written (the page checks for new text about once a second). Nothing here can change data; changes go through MCP Explorer with a human approval.</p>}
+              {messages.length === 0 && !busy && <p>Ask something, for example “list my Meta ad accounts”, “show WhatsApp template status” or “how do I roll back the AI Workspace?”. The assistant picks read-only tools, runs them and answers from the results. Nothing here can change data; changes go through MCP Explorer with a human approval.</p>}
               {messages.map((m, i) => <div key={i} className={`aic-msg aic-${m.role}`}><strong>{m.role === 'user' ? 'You' : 'Assistant'}</strong><p>{m.content}</p>{m.streaming && <small role="status">Writing…</small>}{m.meta && <small>{m.meta}</small>}</div>)}
               {busy && !messages[messages.length - 1]?.streaming && <p role="status">Sending…</p>}
               <div ref={endRef} />

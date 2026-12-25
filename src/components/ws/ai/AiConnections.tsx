@@ -3,9 +3,12 @@ import { useRouter } from 'next/router';
 import Button from '../../ui/Button';
 import StatusBadge from '../../ui/StatusBadge';
 import Table, { type Column } from '../../ui/Table';
-import { type AiTool } from '../../../lib/wsAiAccess';
+import { buildFormFields, buildToolArguments, type AiTool, type ToolSchema } from '../../../lib/wsAiAccess';
+import Select from '../../ui/Select';
+import AiResult from './AiResult';
+import { FieldControl } from './AiExplorer';
 import {
-  MCP_BASE, MCP_URL, authorizeUrl, describeToolResult, parseCallback, planArguments, randomToken, redirectUri, s256, summarize, updateContext,
+  MCP_BASE, MCP_URL, authorizeUrl, describeToolResult, isSafeToVerify, parseCallback, planArguments, randomToken, redirectUri, s256, summarize, updateContext,
   type McpTool, type VerifyContext, type VerifyRow,
 } from '../../../lib/googleMcpConnect';
 import { ErrorNotice, getJson, newId, postJson, useToolData } from './aiApi';
@@ -50,7 +53,12 @@ export default function AiConnections() {
   const [notice, setNotice] = useState<string>('');
   const [googleRows, setGoogleRows] = useState<VerifyRow[]>([]);
   const [wsRows, setWsRows] = useState<VerifyRow[]>([]);
-  const [busy, setBusy] = useState<'' | 'google' | 'workspace'>('');
+  const [busy, setBusy] = useState<'' | 'google' | 'workspace' | 'run'>('');
+  const [gTools, setGTools] = useState<McpTool[]>([]);
+  const [gPick, setGPick] = useState('');
+  const [gRaw, setGRaw] = useState<Record<string, string>>({});
+  const [gErrors, setGErrors] = useState<Record<string, string>>({});
+  const [gOut, setGOut] = useState<{ ok: boolean; data: unknown } | null>(null);
   const handled = useRef(false);
   const [catalog, reloadCatalog] = useToolData<{ integrations: Integration[] }>('ws.integrations_catalog');
 
@@ -109,6 +117,7 @@ export default function AiConnections() {
       rows.push({ name: 'initialize', outcome: init.status === 200 && init.body.result ? 'ok' : 'failed', detail: init.status === 200 ? (init.body.result?.serverInfo?.name ?? 'No server info') : `HTTP ${init.status}` });
       const list = await rpc<{ tools?: McpTool[] }>(t.access, 2, 'tools/list');
       const tools = list.body.result?.tools ?? [];
+      setGTools(tools);
       rows.push({ name: 'tools/list', outcome: list.status === 200 && tools.length ? 'ok' : 'failed', detail: list.status === 200 ? `${tools.length} tools listed` : `HTTP ${list.status}` });
       setGoogleRows([...rows]);
       let id = 3;
@@ -125,6 +134,32 @@ export default function AiConnections() {
     } catch { rows.push({ name: 'connection', outcome: 'failed', detail: 'Network error' }); }
     setGoogleRows([...rows]); setBusy('');
   }, []);
+
+  const loadGoogleTools = async () => {
+    const t = readToken();
+    if (!t) { setToken(null); setNotice('Sign in with Google first.'); return; }
+    const list = await rpc<{ tools?: McpTool[] }>(t.access, 1, 'tools/list');
+    if (list.status === 200 && list.body.result?.tools) setGTools(list.body.result.tools);
+    else setNotice(list.status === 401 ? 'Session expired. Reconnect Google.' : `Could not list tools (HTTP ${list.status}).`);
+  };
+  const gTool = gTools.find(x => x.name === gPick);
+  const gFields = buildFormFields(gTool?.inputSchema as Pick<ToolSchema, 'properties' | 'required'> | undefined);
+  const runGoogle = async () => {
+    const t = readToken();
+    if (!t || !gTool) { setNotice('Sign in with Google and pick a tool first.'); return; }
+    const { args, errors } = buildToolArguments(gTool.inputSchema as Pick<ToolSchema, 'properties' | 'required'>, gRaw);
+    setGErrors(errors);
+    if (Object.keys(errors).length) return;
+    setBusy('run'); setGOut(null);
+    try {
+      const r = await rpc<{ isError?: boolean; content?: Array<{ type?: string; text?: string }> }>(t.access, 99, 'tools/call', { name: gTool.name, arguments: args });
+      const text = r.body.result?.content?.find(c => c.type === 'text')?.text ?? '';
+      let data: unknown = text;
+      try { data = JSON.parse(text); } catch { /* plain text result */ }
+      setGOut({ ok: r.status === 200 && !r.body.result?.isError, data: r.status === 200 ? data : `HTTP ${r.status}` });
+    } catch { setGOut({ ok: false, data: 'Network error' }); }
+    setBusy('');
+  };
 
   const verifyWorkspace = useCallback(async () => {
     setBusy('workspace'); setWsRows([]);
@@ -161,8 +196,23 @@ export default function AiConnections() {
       <p role="status">{gs.ok} passed, {gs.failed} failed, {gs.skipped} skipped of {gs.total}.</p>
       <Table<VerifyRow> ariaLabel="Google MCP verification" caption="Google MCP verification" keyField="name" columns={COLUMNS} data={googleRows} />
     </>}
+    <h3>Run a Google MCP tool with arguments</h3>
+    {!token ? <p>Connect Google first.</p> : <>
+      <div className="aiw-filters">
+        {gTools.length === 0 && <Button size="sm" onClick={() => void loadGoogleTools()}>Load Google MCP tools</Button>}
+        {gTools.length > 0 && <Select id="gmcp-tool" label="Tool" value={gPick} placeholder="Choose…"
+          options={[{ value: '', label: 'Choose…' }, ...gTools.filter(x => isSafeToVerify({ name: x.name })).map(x => ({ value: x.name, label: x.name }))]}
+          onChange={v => { setGPick(v); setGRaw({}); setGErrors({}); setGOut(null); }} />}
+      </div>
+      {gTool && <form onSubmit={e => { e.preventDefault(); void runGoogle(); }}>
+        <p>{gTool.description}</p>
+        {gFields.map(f => <FieldControl key={f.key} f={f} value={gRaw[f.key] ?? ''} error={gErrors[f.key]} onChange={v => setGRaw(r => ({ ...r, [f.key]: v }))} />)}
+        <Button type="submit" variant="primary" size="sm" loading={busy === 'run'}>Run</Button>
+      </form>}
+      {gOut && (gOut.ok ? <AiResult data={gOut.data} name={gPick} /> : <p role="alert">{typeof gOut.data === 'string' ? gOut.data : 'The tool reported an error.'}</p>)}
+    </>}
     <h2>Workspace tools</h2>
-    <p>Runs every plain read tool you may use through the governed endpoint. Each run is audited and appears in Execution history.</p>
+    <p>Runs every plain read tool you may use through the governed endpoint, including the platform tools (hub.*: Meta, WhatsApp, Instagram, catalogs, Pixel, Razorpay, Bing, Maps, Sinch, Plivo, Amadeus, GitHub). Tools that need arguments are run from MCP Explorer. Each run is audited and appears in Execution history.</p>
     <div className="aiw-filters"><Button onClick={() => void verifyWorkspace()} disabled={busy !== ''}>{busy === 'workspace' ? 'Verifying…' : 'Verify workspace tools'}</Button></div>
     {wsRows.length > 0 && <>
       <p role="status">{ws.ok} passed, {ws.failed} failed, {ws.skipped} skipped of {ws.total}.</p>
