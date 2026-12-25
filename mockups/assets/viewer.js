@@ -12,10 +12,19 @@
     { file: 'home-proposal.html', label: 'Home: proposal', base: 'home.html' },
     { file: 'home-refine.html', label: 'Home: refined', base: 'home.html' },
   ];
+  // Standard device views (CSS px). Keep in step with the table in mockups/README.md.
+  // Listed by width. A frame is width only; h is shown in the button title as a reference for the visible height.
   var WIDTHS = [
-    { px: 390, label: 'Phone 390' },
-    { px: 768, label: 'Tablet 768' },
-    { px: 1280, label: 'Desktop 1280' },
+    { px: 320, h: 568, label: 'Small phone 320', title: 'Small phone 320x568 (iPhone SE 1st gen, small Android)' },
+    { px: 344, h: 882, label: 'Fold, folded 344', title: 'Foldable, folded 344x882' },
+    { px: 360, h: 800, label: 'Android 360', title: 'Android phone 360x800' },
+    { px: 390, h: 844, label: 'Phone 390', title: 'iPhone 390x844' },
+    { px: 430, h: 932, label: 'Large phone 430', title: 'Large phone 430x932' },
+    { px: 673, h: 841, label: 'Fold, open 673', title: 'Foldable, unfolded 673x841 (Galaxy Z Fold inner)' },
+    { px: 768, h: 1024, label: 'Tablet 768', title: 'Tablet portrait 768x1024' },
+    { px: 1024, h: 768, label: 'Laptop 1024', title: 'Tablet landscape / small laptop 1024x768' },
+    { px: 1280, h: 800, label: 'Desktop 1280', title: 'Desktop 1280x800' },
+    { px: 1440, h: 900, label: 'Large desktop 1440', title: 'Large desktop 1440x900' },
   ];
 
   // Deploy version from this script's own ?v= query, so frame pages are not served stale.
@@ -38,7 +47,7 @@
   var stage = document.querySelector( '.viewer-stage' );
   var compare = params.get( 'compare' ) === '1';
   var currentFile = PAGES[ 0 ].file;
-  var currentWidth = WIDTHS[ 0 ].px;
+  var currentWidth = 390;
   var i;
   for ( i = 0; i < PAGES.length; i += 1 ) {
     if ( PAGES[ i ].file === params.get( 'page' ) ) currentFile = PAGES[ i ].file;
@@ -100,6 +109,7 @@
     button.className = 'btn btn-secondary btn-sm';
     makeShared( button );
     button.textContent = width.label;
+    button.title = width.title;
     button.addEventListener( 'click', function () { currentWidth = width.px; render(); } );
     widthsBox.appendChild( button );
     buttons.push( { px: width.px, button: button } );

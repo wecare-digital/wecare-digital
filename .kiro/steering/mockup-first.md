@@ -23,7 +23,7 @@ Applies to every agent in every session. Follow it unless the owner says otherwi
 ## One section at a time
 - Change one section at a time.
 - Each change gets its own mockup (Current vs Proposed, that section only), owner approval, and its own small site PR.
-- After the Amplify deploy, verify that change on live https://wecare.digital/ at 390, 768, 1024 and 1280.
+- After the Amplify deploy, verify that change on live https://wecare.digital/ at all ten device views (see "Device views").
 - Only then start the next section.
 - Never bundle several sections in one site PR.
 
@@ -31,6 +31,12 @@ Applies to every agent in every session. Follow it unless the owner says otherwi
 - Each pending change gets its own PR-style mockup page in `mockups/prs/<code>.html` and a card on the board `mockups/prs/index.html` (first entry in `PAGES`, "Home: PR board").
 - Update the card status when the change ships (Live, with its PR link) or is reverted (Reverted). Do it in the same PR.
 - Page assets use `../assets/...?v=__MOCKUP_VERSION__`.
+
+## Device views
+Every mockup is checked, and every site change is verified (locally before merge, and on live after deploy), at all of these views (CSS px): 320×568 small phone, 360×800 Android phone, 390×844 iPhone, 430×932 large phone, 344×882 foldable folded, 673×841 foldable unfolded, 768×1024 tablet portrait, 1024×768 tablet landscape / small laptop, 1280×800 desktop, 1440×900 large desktop.
+- Per view: no horizontal overflow, phone text 16px or more, tap targets 44px or more, nothing hidden by the fixed chat pill or cookie banner, hero pill on one line.
+- Use Playwright device emulation where it helps (`devices['iPhone 13']`, `devices['Pixel 7']`, touch, iOS and Android user agents). There is no Galaxy Z Fold descriptor, so use custom viewports for the fold sizes.
+- Show Proposed at every view with the device strip. Details: skill "Device views" and `mockups/README.md`.
 
 ## Keep mockups hidden
 - `noindex` meta on every page, never linked from the site, no trackers, no external requests.
@@ -50,7 +56,7 @@ Applies to every agent in every session. Follow it unless the owner says otherwi
   - code panel gap #4108
   - R3 #4131, R6 #4132, R7 #4133, R1 #4134, F1 #4138
 - Merged, not yet live: T1 option C #4142. Verify on live: no gradient box on the running step; tick, underline and dot cycle amber, purple, green, royal blue, lime; only the active tile is outlined; "chat" not "whatsapp" in the panel.
-- Pending owner approval, one PR each, mockups in `mockups/prs/`: R5 wording edits, S2 How it works strip, S1 real services on Home, S3 services catalogue.
+- Pending owner approval, one PR each, mockups in `mockups/prs/`: R5 wording edits, S2 heading above the code panel, S1 real services on Home, S3 services catalogue.
 - Open question: rename the floating "WhatsApp" support button?
 - Not wanted: R4, `home-proposal.html`, design preview on the site (#4103 reverted in #4107).
 - Reverted bundle: #4122 and #4124, reverted in #4125.

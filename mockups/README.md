@@ -4,8 +4,8 @@ Static HTML mockups of WECARE.DIGITAL pages, published to GitHub Pages by
 `.github/workflows/mockups-pages.yml`. This folder is not part of the deployed site:
 it is not under `public/` or `src/pages/`, and nothing in the Next.js build reads it.
 
-Open `index.html` for the page picker and the width switcher (Phone 390, Tablet 768,
-Desktop 1280). Each page renders inside an iframe of that width, so the real media
+Open `index.html` for the page picker and the device-view switcher (one button per view in the
+table below, including both foldable views). Each page renders inside an iframe of that width, so the real media
 queries (phone type sizes, 64px mobile and 96px desktop section spacing) apply.
 
 ## Workflow for agents
@@ -18,13 +18,13 @@ Read [`.kiro/steering/mockup-first.md`](../.kiro/steering/mockup-first.md) befor
 
 Home is back to the pre-#4122 design (revert merged in #4125). R1 to R7 are NOT applied. The owner will pick the first section to change. `home-refine.html` and `home-changes.html` stay as reference only. R4 and `home-proposal.html` are not wanted.
 
-Workflow: change one section at a time. Each change gets its own mockup (Current vs Proposed, that section only), owner approval, and its own small site PR. After the Amplify deploy, verify that change on live wecare.digital at 390, 768, 1024 and 1280. Only then start the next section. Never bundle several sections in one site PR.
+Workflow: change one section at a time. Each change gets its own mockup (Current vs Proposed, that section only), owner approval, and its own small site PR. After the Amplify deploy, verify that change on live wecare.digital at all ten device views. Only then start the next section. Never bundle several sections in one site PR.
 
 ## Files
 
 - `prs/index.html`: the PR board, the default viewer page ("Home: PR board"). One card per pending change in the recommended order, plus Done and Reverted lists.
 - `prs/<code>.html` (`f1`, `t1`, `r5`, `s2`, `s1`, `s3`): one PR-style page per change. Styles: `assets/prs.css`, on top of `changes.css`, `home-v2.css` and, for F1 and T1, `home-v3.css`.
-- `index.html`: viewer with the page picker and width switcher.
+- `index.html`: viewer with the page picker and device-view switcher.
 - `home-changes.html`: section-only comparison for the Home refinements (R1 to R7). Each block shows only the changed section, Current and Proposed side by side (stacked on phones). This is the default page in the viewer. Styles: `assets/changes.css`; behaviour: `assets/changes.js`.
 - `assets/fonts/`: Inter v4.1 variable font, the same file the site serves. Pages use it through an `@font-face` in `mockup.css`, so no external request.
 - `home.html`: the full Home page (kept for reference).
@@ -34,7 +34,89 @@ Workflow: change one section at a time. Each change gets its own mockup (Current
 - `assets/mockup.css`: design tokens, button styles and page styles copied from
   `src/styles/tokens.css`, `src/styles/button.css` and the components.
 - `assets/page.js`: headline pill rotation, consent banner dismissal and re-open (from the viewer button "Show cookie banner again").
-- `assets/viewer.js`: the `PAGES` list and the width switcher.
+- `assets/viewer.js`: the `PAGES` list and the device-view switcher.
+- `assets/devices.css`: the device strip (see "Device strip").
+
+## Device views
+
+Every mockup is checked, and every site change is verified (locally before merge, and on live after deploy), at all of these views:
+
+| View | Size (CSS px) |
+| --- | --- |
+| Small phone | 320×568 (iPhone SE 1st gen, small Android) |
+| Android phone | 360×800 |
+| iPhone | 390×844 |
+| Large phone | 430×932 |
+| Foldable, folded | 344×882 |
+| Foldable, unfolded | 673×841 (Galaxy Z Fold inner) |
+| Tablet portrait | 768×1024 |
+| Tablet landscape / small laptop | 1024×768 |
+| Desktop | 1280×800 |
+| Large desktop | 1440×900 |
+
+The list lives in `WIDTHS` in `assets/viewer.js`. `?w=390`, `?w=768` and `?w=1280` in the viewer URL still work.
+
+Check at every view:
+
+- No horizontal overflow (`document.documentElement.scrollWidth <= innerWidth`).
+- Phone text is at least 16px (every view under 768px wide, including both foldable views).
+- Tap targets are at least 44px high and wide.
+- Nothing is hidden by the fixed chat pill or the cookie banner. Scroll to the bottom and dismiss the banner to check both states.
+- The hero pill stays on one line.
+- Images load and the heading and lead stay inside their frame.
+
+Playwright device emulation, where it helps:
+
+- Built-in descriptors set viewport, touch and user agent together: `devices['iPhone SE']` (320), `devices['iPhone 13']` (390, iOS Safari agent), `devices['iPhone 14 Pro Max']` (430), `devices['Pixel 7']` (412, Android Chrome agent), `devices['iPad Mini']` (768). Use them with `browser.newContext({ ...devices['iPhone 13'] })`.
+- `devices['Galaxy Z Fold 5']` does not exist in the installed Playwright. Check with `Object.keys(devices)` first. For the fold views and any size without a descriptor, use a custom context: `{ viewport: { width: 344, height: 882 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3, userAgent: <Pixel 7 userAgent> }` (673×841 for unfolded).
+- Phones and foldables: `hasTouch: true`, `isMobile: true`, and the iOS or Android user agent. Tablets: touch on. Desktop views: plain viewport, no touch.
+- Emulation does not replace the matrix. Run all ten sizes, even when a descriptor exists for only some of them.
+
+### Device strip
+
+`assets/devices.css` shows one change at several widths on a per-change page. Load it after `home-v2.css`. Each `<li class="ds-item">` has a caption and a fixed-width frame. The frame is a size container, so container queries inside it follow the frame width, not the browser window, like `.ft-frame` in `home-v3.css`.
+
+```html
+<ul class="ds-strip">
+  <li class="ds-item">
+    <p class="ds-cap">Small phone 320&times;568 <span>iPhone SE 1st gen</span></p>
+    <div class="ds-scroll"><div class="ds-frame" style="--fw:320px"> ...the section... </div></div>
+  </li>
+</ul>
+```
+
+Write the section's responsive rules as `@container (min-width: 768px)`, not `@media`. A frame wider than the page scrolls inside its `.ds-scroll` box. See `prs/s2.html` for a full example with all ten views.
+
+## Prompt: create a mockup
+
+Copy, fill the angle brackets, and give it to a new session.
+
+```text
+Create a mockup for ONE change on WECARE.DIGITAL: <the change in one sentence>.
+Page: <Home>. Card code: <S4>. Mockup and docs only, no src/ changes. Don't push.
+
+Read first: .agents/skills/design-mockup/SKILL.md, .kiro/steering/mockup-first.md,
+docs/handoff/home-redesign.md.
+
+1. Current: a real screenshot of the area from a local build (run
+   `node scripts/generate-vendor-css.js`, then `npx next dev`, started and captured in one
+   command with Playwright Chromium). Save as WebP in mockups/assets/shots/<code>/.
+2. Proposed: live HTML in mockups/prs/<code>.html with the real Inter font, the real logo,
+   and the live section size, body size and spacing (64px phone, 96px desktop).
+3. Show Proposed at every view in the device matrix (320, 360, 390, 430, 344 folded,
+   673 unfolded, 768, 1024, 1280, 1440) with the device strip (assets/devices.css).
+4. If the wording is open, offer 2 or 3 options on the page, recommended first (A, B, C).
+5. Update the board card (mockups/prs/index.html) and the entry in
+   mockups/proposals/<page>.md. Status: Proposed.
+6. Validate with Playwright on `python3 -m http.server` in mockups/, at all ten views, with
+   device emulation where it helps (touch, iOS and Android user agents): no horizontal
+   overflow, images load, phone text 16px or more, tap targets 44px or more, nothing hidden
+   by the chat pill or cookie banner, hero pill on one line, heading and lead inside the frame.
+7. Run `node scripts/check-retired-public-pages.cjs` and
+   `~/.cache/v/bin/python scripts/check_release_contracts.py`. Commit.
+
+Report: the wording options, and a measurement table per view.
+```
 
 ## Show only what changes
 
