@@ -243,5 +243,8 @@ assert.ok('skip' in planWsArguments({ name: 'hub.meta_pixel_stats', inputSchema:
 assert.ok('skip' in planWsArguments({ name: 'hub.sinch_rcs_message_status', inputSchema: { required: ['message_id'] } }, wc, NOW), 'no invented message id');
 assert.ok('skip' in planWsArguments({ name: 'hub.conversion_reconcile_captured', inputSchema: { required: ['claims'] } }, wc, NOW));
 assert.deepEqual(planWsArguments({ name: 'ws.ai_usage_summary' }, {}, NOW), { args: {} });
+assert.deepEqual(updateWsContext('hub.maps_places_search', { places: [{ id: 'ChIJx' }] }, {}), { placeId: 'ChIJx' });
+assert.deepEqual(planWsArguments({ name: 'hub.maps_place_details', inputSchema: { required: ['place_id'] } }, { placeId: 'ChIJx' }, NOW), { args: { place_id: 'ChIJx' } });
+assert.deepEqual(planWsArguments({ name: 'hub.maps_pollen_forecast', inputSchema: { required: ['latitude'] } }, {}, NOW), { args: { latitude: 51.5072, longitude: -0.1276 } });
 assert.deepEqual(orderForVerify([{ name: 'hub.meta_pixel_stats' }, { name: 'hub.meta_business_assets' }, { name: 'hub.meta_businesses' }]).map(t => t.name), ['hub.meta_businesses', 'hub.meta_business_assets', 'hub.meta_pixel_stats']);
 console.log('WS AI Workspace: view routing, role gate, schema forms, pagination, safe CSV and shell contracts passed.');

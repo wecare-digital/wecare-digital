@@ -72,13 +72,67 @@ def test_auto_tools_runs_chosen_tools_in_ai_mode_and_reports_tool_errors_inline(
     gw = PlanGw('{"tools":[{"tool":"ws.knowledge_search","arguments":{"query":"tag gateway"}},{"tool":"hub.meta_list_ad_accounts","arguments":{}}]}')
     svc = aw_chat.ChatService(gw, store=None, pipeline=pipe(), rate_ok=lambda *a: True, audit=lambda r: "id")
     ctx, floor, used, cost = svc._auto_tools(p.Principal("a", "Admin", True, None, None), "bedrock", "m", "where is the tag gateway?", "internal", "internal", "cid")
-    assert used == ["ws.knowledge_search", "hub.meta_list_ad_accounts"] and cost == 7
+    assert used == ["ws.knowledge_search", "hub.meta_list_ad_accounts"] and cost == 14   # round 2 repeats the same picks, so planning stops
     assert "[Tool results: ws.knowledge_search" in ctx and "[Tool error: hub.meta_list_ad_accounts] tool_error" in ctx
     prompt = gw.calls[0][3][0]["content"]
-    assert "hub.razorpay_list_payments" in prompt and "ws.knowledge_search" in prompt
+    assert "ws.knowledge_search" in prompt and "hub.meta_waba_templates" in prompt
+    # customer-data tools are never offered to a provider approved only for public/internal data, and the model is told why
+    assert "hub.razorpay_list_payments" not in prompt and "customer-data tools" in ctx
 def test_auto_tools_catalog_respects_role_and_mfa():
     gw = PlanGw('{"tools":[{"tool":"hub.razorpay_list_payments","arguments":{}}]}')
     svc = aw_chat.ChatService(gw, store=None, pipeline=pipe(), rate_ok=lambda *a: True, audit=lambda r: "id")
     ctx, _, used, _ = svc._auto_tools(p.Principal("o", "Operator", True, None, None), "bedrock", "m", "payments?", "internal", "internal", "cid")
     assert used == [] and ctx == ""          # an Operator never sees or runs Admin-only tools
     assert "hub.razorpay_list_payments" not in gw.calls[0][3][0]["content"]
+
+def test_planner_arguments_are_coerced_to_the_schema_types():
+    schema = {"properties": {"waba_id": {"type": "string", "pattern": "^\\d{5,25}$"}, "limit": {"type": "integer"}, "lat": {"type": "number"},
+                             "codes": {"type": "array", "items": {"type": "string"}}, "flag": {"type": "boolean"}}}
+    assert aw_chat.coerce_args(schema, {"waba_id": 2094615664435155, "limit": "5", "lat": "18.9", "codes": [1, "AI"], "flag": True, "x": 1}) == \
+        {"waba_id": "2094615664435155", "limit": 5, "lat": 18.9, "codes": ["1", "AI"], "flag": True, "x": 1}
+    assert aw_chat.coerce_args(schema, {"limit": "five"}) == {"limit": "five"}   # left for the validator to refuse
+def test_whatsapp_configuration_tools_are_internal_and_media_is_customer():
+    pols = {pl.name: pl for pl, _, _ in hub()}
+    for n in ("hub.meta_waba_templates", "hub.meta_waba_overview", "hub.meta_waba_phone_numbers", "hub.meta_waba_flows"):
+        assert pols[n].sensitivity == "internal" and "Operator" in pols[n].roles, n
+    assert pols["hub.meta_wa_media_info"].sensitivity == "customer" and pols["hub.meta_wa_media_info"].requires_mfa is True
+
+def test_masked_ids_are_restored_only_from_values_already_held_and_only_when_unique():
+    srcs = ["WABA 2094615664435155", '{"ad_accounts": ["act_506155527842845"]}']
+    assert aw_chat.unmask_args({"waba_id": "[phone ***55]", "a": "act_[phone ***45]"}, srcs) == {"waba_id": "2094615664435155", "a": "act_506155527842845"}
+    assert aw_chat.unmask_args({"waba_id": "[phone ***99]"}, srcs) == {"waba_id": "[phone ***99]"}          # unknown: left for the validator
+    assert aw_chat.unmask_args({"id": "[phone ***55]"}, srcs + ["1234567890155"]) == {"id": "[phone ***55]"}  # ambiguous: no guess
+class SeqGw:
+    def __init__(self, texts): self.texts, self.calls = list(texts), []
+    def chat(self, *a, **k):
+        self.calls.append(a)
+        return Res(self.texts.pop(0) if self.texts else '{"tools":[]}')
+def test_second_round_can_use_first_round_results():
+    gw = SeqGw(['{"tools":[{"tool":"ws.knowledge_search","arguments":{"query":"gateway"}}]}',
+                '{"tools":[{"tool":"ws.knowledge_search","arguments":{"query":"rollback"}}]}'])
+    svc = aw_chat.ChatService(gw, store=None, pipeline=pipe(), rate_ok=lambda *a: True, audit=lambda r: "id")
+    ctx, _, used, cost = svc._auto_tools(p.Principal("a", "Admin", True, None, None), "bedrock", "m", "q", "internal", "internal", "cid")
+    assert used == ["ws.knowledge_search", "ws.knowledge_search"] and cost == 21 and len(gw.calls) == 3   # round 3 chose nothing
+    assert "Results so far" in gw.calls[1][3][0]["content"]
+def test_redaction_keeps_platform_object_ids_but_still_masks_phone_numbers():
+    import aw_safety as s
+    import aw_models as m
+    d = {"id": "382642103987922", "pixel_id": "4554612361454941", "ad_accounts": ["act_506155527842845"], "wabas": ["2094615664435155"],
+         "display_phone_number": "+91 93306 94004", "wa_id": "919330694004", "phone": "9330694004", "contacts": [{"id": "+919330694004"}],
+         "short": {"id": "919330694004"}, "note": "call 9330694004 or 2094615664435155"}
+    r = s.redact(d)
+    assert r["id"] == "382642103987922" and r["pixel_id"] == "4554612361454941" and r["ad_accounts"] == ["act_506155527842845"]
+    assert r["wabas"] == ["2094615664435155"]
+    for k in ("display_phone_number", "wa_id", "phone"):
+        assert r[k].startswith("[phone ***"), k
+    assert r["contacts"][0]["id"].startswith("[phone ***") and r["short"]["id"].startswith("[phone ***")   # 12-digit phone under "id"
+    assert "9330694004" not in r["note"] and "2094615664435155" not in r["note"]     # free text is never trusted
+    t = m.scrub(json.dumps(d))
+    assert '"pixel_id": "4554612361454941"' in t and "act_506155527842845" in t and "919330694004" not in t and "9330694004" not in t
+
+def test_iso_dates_are_not_masked_as_phone_numbers():
+    import aw_safety as s
+    assert s.redact_text("since 2026-12-18 until 2026-12-24") == "since 2026-12-18 until 2026-12-24"
+    assert s.redact_text("2026-12-25T07:49:55Z") == "2026-12-25T07:49:55Z"
+    assert "93306" not in s.redact_text("+91 93306 94004") and "9330694004" not in s.redact_text("9330694004")
+    assert "4004" not in s.redact_text("2026-9330-694004")   # not a real date shape: still masked
