@@ -16,7 +16,7 @@ Read [`.kiro/steering/mockup-first.md`](../.kiro/steering/mockup-first.md) befor
 
 ## State
 
-Home refinements R1, R2, R3, R5, R6 and R7 are approved and applied to the real site. R4 and `home-proposal.html` were not wanted. Next is unifying the other pages, see `proposals/unify-design.md`.
+Home refinements: R1 to R7 were applied in #4122 and #4124, then reverted at the owner's request because the live result broke the design. Future site changes must be checked against the live site at 390, 768, 1024 and 1280 before merging. Use a local `next dev` (run `node scripts/generate-vendor-css.js` first) and headless Chromium. R4 and `home-proposal.html` were not wanted. Next is unifying the other pages, see `proposals/unify-design.md`.
 
 ## Files
 

@@ -1091,13 +1091,6 @@ const SupportWidget: React.FC = () => {
           .wc-arw{display:none}
           .wc-sep{height:22px}
         }
-        /* Smaller pill on small phones: tighter inset and padding, 44px touch targets kept.
-           The consent banner sits above it (ConsentBanner bottom offset). */
-        @media(max-width:560px){
-          .wc-langbar{--wc-inset:8px;bottom:calc(8px + env(safe-area-inset-bottom))}
-          .wc-langbar.is-appshell{bottom:calc(72px + env(safe-area-inset-bottom))}
-          .wc-pill{padding:2px}
-        }
         @media print{.wc-langbar{display:none}}
         @media(prefers-reduced-motion:reduce){
           .wc-chip,.wc-wa,.wc-arw,.wc-row{transition:none} :global([data-wcs="components-supportwidget"].wc-chip), :global([data-wcs="components-supportwidget"].wc-row){transition:none}

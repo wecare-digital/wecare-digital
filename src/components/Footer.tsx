@@ -312,9 +312,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
          palette.
          The bottom padding keeps the safe-area inset the Capacitor iOS/Android shells
          depend on. */
-      .ft-footer{background:#fff;border-top:1px solid #eef0e6;padding:56px 0 40px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-      /* Room under the last line so the fixed chat and language pill never covers it. */
-      @media(max-width:560px){.ft-footer{padding-bottom:calc(140px + env(safe-area-inset-bottom))}}
+      .ft-footer{background:#fff;border-top:1px solid #eef0e6;padding:56px 0 40px;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
       .ft-in{max-width:var(--public-content-max);margin:0 auto;padding:0 var(--public-responsive-gutter);padding-left:var(--public-safe-gutter-left);padding-right:var(--public-safe-gutter-right);min-width:0}
 
       /* Left-aligned with nothing opposite it, by instruction. Kept as a flex row rather
@@ -371,7 +369,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
          Keep the desktop rhythm and enlarge it to 18px on narrow screens,
          allowing translations and small devices to wrap within the footer. */
       .ft-tagline{
-        font-size:18px;line-height:1.5;color:var(--public-muted);
+        font-size:var(--public-supporting-size);line-height:1.6;color:var(--public-muted);
         margin:0;max-width:min(340px,100%);overflow-wrap:anywhere;text-wrap:balance;
         /* AN ENTRANCE, NOT A HOVER - and that distinction is the whole point.
            The default below is the FINAL state, per the .is-armed pattern this file already

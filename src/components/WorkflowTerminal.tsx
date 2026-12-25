@@ -147,7 +147,7 @@ const STEPS: Step[] = [
     lines: [
       { type: '$', text: 'inbound.receive(message)' },
       { type: '->', text: 'text="where\'s my order?"  media=0' },
-      { type: '#', text: 'chat is the surface · website is checkout' },
+      { type: '#', text: 'whatsapp is the surface · website is checkout' },
     ],
   },
   {
@@ -858,10 +858,20 @@ const WorkflowTerminal: React.FC = () => {
           background:var(--sync-glow);border-color:var(--sync-glow);
           box-shadow:0 0 0 4px var(--sync-shade),0 0 13px var(--sync-glow)
         }
-        .home-flow:has(.wt-wrap[data-benefit="context"]) .home-flow-list li:first-child{--sync-fill:#e8f8eb}
-        .home-flow:has(.wt-wrap[data-benefit="updates"]) .home-flow-list li:nth-child(2){--sync-fill:#edf3ff}
-        .home-flow:has(.wt-wrap[data-benefit="followup"]) .home-flow-list li:nth-child(3){--sync-fill:#f4ecff}
+        .home-flow .home-flow-list li{position:relative;border-radius:0 12px 12px 0}
+        .home-flow:has(.wt-wrap[data-benefit="context"]) .home-flow-list li:first-child{--sync-fill:#e8f8eb;--sync-marker:""}
+        .home-flow:has(.wt-wrap[data-benefit="updates"]) .home-flow-list li:nth-child(2){--sync-fill:#edf3ff;--sync-marker:""}
+        .home-flow:has(.wt-wrap[data-benefit="followup"]) .home-flow-list li:nth-child(3){--sync-fill:#f4ecff;--sync-marker:""}
         .home-flow .home-flow-list li{background-color:var(--sync-fill,transparent)}
+        @media(prefers-reduced-motion:no-preference){
+          .home-flow .home-flow-list li{transition:background-color .33s ease}
+          .home-flow .home-flow-list li::after{
+            content:var(--sync-marker,none);position:absolute;inset-block:0;inset-inline-start:0;
+            border-inline-start:3px solid;border-inline-start-color:inherit;
+            transform-origin:top;animation:home-sync-line .45s ease-out
+          }
+          @keyframes home-sync-line{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+        }
       `}</style>
       <style jsx>{`
         /* position:relative so .wt-play can be placed over the title bar while living OUTSIDE

@@ -32,6 +32,7 @@ Applies to every agent in every session. Follow it unless the owner says otherwi
 
 ## State of work
 - Agent skill with the full procedure: `.agents/skills/design-mockup/SKILL.md`.
-- Home refinements approved and applied to the real site: R1, R2, R3, R5, R6, R7.
+- R1 to R7 were applied in #4122 and #4124, then reverted at the owner's request because the live result broke the design. Future site changes must be checked against the live site at 390, 768, 1024 and 1280 before merging. Use a local `next dev` (run `node scripts/generate-vendor-css.js` first) and headless Chromium.
+- The Home refinements are not on the real site now. Re-apply only if the owner asks.
 - Not wanted: R4, and the old `mockups/home-proposal.html`. Do not apply them.
 - Next: unify the design across the other pages per `mockups/proposals/unify-design.md`, page by page, mockup first.

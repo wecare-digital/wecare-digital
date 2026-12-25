@@ -41,6 +41,8 @@ If styles look stale, check cache busting first.
 
 ## After approval
 
+State: R1 to R7 were applied in #4122 and #4124, then reverted at the owner's request because the live result broke the design. Future site changes must be checked against the live site at 390, 768, 1024 and 1280 before merging. Use a local `next dev` (run `node scripts/generate-vendor-css.js` first) and headless Chromium.
+
 1. Apply only the named changes to `src/`. Skip anything the owner did not approve.
 2. Never add preview or mockup routes to the Next.js site.
 3. After the AWS Amplify deploy, verify on https://wecare.digital/ that the `buildId` has changed, then check the change at 390 and 1280.
