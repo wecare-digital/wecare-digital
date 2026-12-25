@@ -42,7 +42,7 @@ try{
     const selectors=['.home-head-line','.home-sub','.home-flow-title','.home-flow-lead','.home-flow-list > li:nth-child(1)','.home-flow-list > li:nth-child(2)','.home-flow-list > li:nth-child(3)','.home-close .cb-eyebrow','.home-close .cb-rule','.home-close .cb-points > li:nth-child(1)','.home-close .cb-points > li:nth-child(2)','.home-close .cb-points > li:nth-child(3)','.home-close .cb-cta','.ps-kicker','.ps-contribute','.ps-subscribe','.ps-review','.ps-share-trigger','.ft-tagline'];
     const names=['headline','description','flow-title','flow-lead','feature1','feature2','feature3','closing-eyebrow','closing-rule','closing1','closing2','closing3','closing-cta','dock-label','dock1','dock2','dock3','dock4','footer-sweep'];
     document.addEventListener('animationstart',e=>{
-      if(!(e.target instanceof HTMLElement)||!(/home-readable-rise|cb-eyebrow-enter|cb-home-rule-enter|cb-home-point-enter|cb-home-action-rise|ps-eyebrow-enter|ps-icon-enter|ft-run/.test(e.animationName)))return;
+      if(!(e.target instanceof HTMLElement)||!(/home-readable-rise|home-section-rise|cb-eyebrow-enter|cb-home-rule-enter|cb-home-point-enter|cb-home-action-rise|ps-eyebrow-enter|ps-icon-enter|ft-run/.test(e.animationName)))return;
       const i=selectors.findIndex(s=>e.target.matches(s));
       if(i<0)return;
       const anim=e.target.getAnimations().find(a=>a.animationName===e.animationName);

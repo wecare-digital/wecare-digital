@@ -167,11 +167,11 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
         }
         .rp-cyc-word{
           grid-area:1/1;position:relative;display:block;min-width:0;align-self:center;
-          white-space:normal;overflow-wrap:anywhere;opacity:0;transform:translateY(.42em);
-          transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1);
+          white-space:nowrap;opacity:0;transform:translateY(.28em);
+          transition:opacity .3s cubic-bezier(.16,1,.3,1),transform .3s cubic-bezier(.16,1,.3,1);
         }
         .rp-cyc-word.on{opacity:1;transform:translateY(0);position:relative;display:block}
-        .rp-cyc-word.on{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+        .rp-cyc-word.on{white-space:nowrap}
         .rp-sr-only{
           position:absolute;width:1px;height:1px;padding:0;margin:-1px;
           overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
