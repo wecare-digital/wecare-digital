@@ -5,10 +5,10 @@ import StatusBadge from '../../ui/StatusBadge';
 import Table, { type Column } from '../../ui/Table';
 import { type AiTool } from '../../../lib/wsAiAccess';
 import {
-  MCP_BASE, MCP_URL, authorizeUrl, describeToolResult, isSafeToVerify, parseCallback, randomToken, redirectUri, s256, summarize,
-  type McpTool, type VerifyRow,
+  MCP_BASE, MCP_URL, authorizeUrl, describeToolResult, parseCallback, planArguments, randomToken, redirectUri, s256, summarize, updateContext,
+  type McpTool, type VerifyContext, type VerifyRow,
 } from '../../../lib/googleMcpConnect';
-import { getJson, newId, postJson } from './aiApi';
+import { ErrorNotice, getJson, newId, postJson, useToolData } from './aiApi';
 
 const CLIENT_KEY = 'wecare.gmcp.client';
 const PENDING_KEY = 'wecare.gmcp.pending';
@@ -24,6 +24,19 @@ async function rpc<T>(token: string, id: number, method: string, params?: unknow
     body: JSON.stringify({ jsonrpc: '2.0', id, method, params: params ?? {} }) });
   return { status: res.status, body: (await res.json().catch(() => ({}))) as Rpc<T> };
 }
+interface Integration { id: string; name: string; servedBy: string; auth: string; tools: string[] }
+/** What a person can do with an integration today, from where the catalog says it is served. */
+export function integrationState(i: Pick<Integration, 'servedBy'>): string {
+  if (i.servedBy === 'ai-workspace') return 'Live in this workspace';
+  if (i.servedBy === 'google-mcp' || i.servedBy === 'google-mcp (platform hub)') return 'Live through the Google MCP (connect above)';
+  if (i.servedBy === 'planned') return 'Planned, no tool yet';
+  return 'Not connected: no live MCP serves it yet';
+}
+const INTEGRATION_COLUMNS: Column<Integration>[] = [
+  { key: 'name', header: 'Integration', rowHeader: true },
+  { key: 'servedBy', header: 'State', render: r => <StatusBadge tone={integrationState(r).startsWith('Live') ? 'success' : 'pending'}>{integrationState(r)}</StatusBadge> },
+  { key: 'auth', header: 'Authentication' },
+];
 const COLUMNS: Column<VerifyRow>[] = [
   { key: 'name', header: 'Tool', rowHeader: true },
   { key: 'outcome', header: 'Result', render: r => <StatusBadge tone={r.outcome === 'ok' ? 'success' : r.outcome === 'failed' ? 'failed' : 'pending'}>{r.outcome === 'ok' ? 'Passed' : r.outcome === 'failed' ? 'Failed' : 'Skipped'}</StatusBadge> },
@@ -39,6 +52,7 @@ export default function AiConnections() {
   const [wsRows, setWsRows] = useState<VerifyRow[]>([]);
   const [busy, setBusy] = useState<'' | 'google' | 'workspace'>('');
   const handled = useRef(false);
+  const [catalog, reloadCatalog] = useToolData<{ integrations: Integration[] }>('ws.integrations_catalog');
 
   // Return from Google: exchange the one-time code. The verifier never leaves this tab.
   useEffect(() => {
@@ -98,10 +112,13 @@ export default function AiConnections() {
       rows.push({ name: 'tools/list', outcome: list.status === 200 && tools.length ? 'ok' : 'failed', detail: list.status === 200 ? `${tools.length} tools listed` : `HTTP ${list.status}` });
       setGoogleRows([...rows]);
       let id = 3;
+      let ctx: VerifyContext = {};
       for (const tool of tools) {
-        if (!isSafeToVerify(tool)) { rows.push({ name: tool.name, outcome: 'skipped', detail: tool.inputSchema?.required?.length ? 'Needs arguments; run it from the Explorer' : 'Not a read-only tool' }); continue; }
-        const r = await rpc<{ isError?: boolean; content?: Array<{ type?: string; text?: string }> }>(t.access, id++, 'tools/call', { name: tool.name, arguments: {} });
+        const plan = planArguments(tool, ctx, new Date());
+        if ('skip' in plan) { rows.push({ name: tool.name, outcome: 'skipped', detail: plan.skip }); continue; }
+        const r = await rpc<{ isError?: boolean; content?: Array<{ type?: string; text?: string }> }>(t.access, id++, 'tools/call', { name: tool.name, arguments: plan.args });
         const d = r.status === 200 ? describeToolResult(r.body.result) : { ok: false, detail: r.status === 401 ? 'Session expired. Reconnect.' : `HTTP ${r.status}` };
+        if (d.ok) ctx = updateContext(tool.name, r.body.result?.content?.find(c => c.type === 'text')?.text ?? '', ctx);
         rows.push({ name: tool.name, outcome: d.ok ? 'ok' : 'failed', detail: d.detail });
         setGoogleRows([...rows]);
       }
@@ -151,5 +168,10 @@ export default function AiConnections() {
       <p role="status">{ws.ok} passed, {ws.failed} failed, {ws.skipped} skipped of {ws.total}.</p>
       <Table<VerifyRow> ariaLabel="Workspace tool verification" caption="Workspace tool verification" keyField="name" columns={COLUMNS} data={wsRows} />
     </>}
+    <h2>All integrations</h2>
+    <p>Every approved integration and whether anything can call it today. Only the workspace tools and the Google MCP are live. The others have tools in code that no live MCP serves yet.</p>
+    {catalog.state === 'loading' && <p role="status">Loading…</p>}
+    {catalog.state === 'error' && <ErrorNotice error={catalog.error} retry={reloadCatalog} />}
+    {catalog.state === 'ready' && <Table<Integration> ariaLabel="All integrations" caption="All integrations" keyField="id" columns={INTEGRATION_COLUMNS} data={catalog.data.integrations} />}
   </section>;
 }

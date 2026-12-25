@@ -80,7 +80,7 @@ def _ads_headers():
 
 
 def _ads_base():
-    return "https://googleads.googleapis.com/" + c.env("GOOGLE_ADS_API_VERSION", "v21")
+    return "https://googleads.googleapis.com/" + c.env("GOOGLE_ADS_API_VERSION", "v26")
 
 
 def ads_list_customers(owner):
