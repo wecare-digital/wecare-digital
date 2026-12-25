@@ -784,7 +784,10 @@ const HomePage: React.FC = () => {
 
         @media(max-width:767px){
           /* Leave room below the closing card for the fixed support pill. */
-          :global(.cb.home-close .home-close-panel){padding-block:24px}
+          :global(.cb.home-close .home-close-panel){padding:24px 20px}
+          /* R3: 48px icons share one left edge; the shared CTA spans the card with no arrow. */
+          :global(.cb.home-close .home-close-points svg){width:48px;height:48px;padding:11px}
+          :global(.cb.home-close .home-close-cta[data-wc-action]){display:flex;justify-self:stretch;inline-size:100%;margin-block-start:8px;min-block-size:var(--public-cta-height);font-size:var(--public-mobile-cta-font-size)}
           /* Let the elapsed time wrap before it splits a command. */
           .home-flow-panel :global(.wt-call-main){flex-basis:max-content}
           .home-flow-panel :global(.wt-call-text),
