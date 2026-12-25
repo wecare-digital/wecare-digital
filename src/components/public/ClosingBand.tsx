@@ -31,7 +31,7 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, renderP
       <ul className={ `cb-points ${id}-points` }>{ points.map( ( point, index ) => <li key={ point }>{ renderPoint ? renderPoint( point, index ) : point }</li> ) }</ul>
       {/* ActionLink renders outside this scope, so the .cb-cta rules below are :global and keep
           the scoped specificity through [data-wc-action]. */}
-      <ActionLink className={ `cb-cta ${id}-cta` } href={ href } variant="primary">{ action }</ActionLink>
+      <ActionLink className={ `cb-cta ${id}-cta` } href={ href } variant="primary" arrow={ false } data-wc-action-glyph-less="">{ action }</ActionLink>
     </div>
     <style jsx>{`        .cb-panel{
           padding:clamp(28px,4vw,56px);min-width:0;overflow-wrap:anywhere;
@@ -81,19 +81,12 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, renderP
           transition:transform var(--public-form-motion);
         }
         @media(hover:hover) and (pointer:fine){:global(.cb-cta[data-wc-action]:hover){background:var(--public-button-hover);box-shadow:none}}
-        :global(.cb-cta[data-wc-action]::after){content:"";display:block;flex:0 0 22px;inline-size:22px;block-size:22px;background:currentColor;mask:var(--public-direction-arrow);transition:translate var(--public-form-motion);pointer-events:none}
-        :global(.cb-cta[data-wc-action]:dir(rtl)::after){scale:-1 1}
         :global(.cb-cta[data-wc-action]:active){transform:scale(.98)}
-        @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
-          :global(.cb-cta[data-wc-action]:hover::after){translate:3px 0}
-          :global(.cb-cta[data-wc-action]:dir(rtl):hover::after){translate:-3px 0}
-        }
         :global(.cb-cta[data-wc-action]:focus-visible){outline:3px solid var(--public-control-focus);outline-offset:3px}
-        @media(forced-colors:active){:global(.cb-cta[data-wc-action]::after){display:none}:global(.cb-cta[data-wc-action]:focus-visible){outline-color:Highlight}}
+        @media(forced-colors:active){:global(.cb-cta[data-wc-action]:focus-visible){outline-color:Highlight}}
         @media(prefers-reduced-motion:reduce){
           :global(.cb-cta[data-wc-action]){transition:none}
           :global(.cb-cta[data-wc-action]:active){transform:none}
-          :global(.cb-cta[data-wc-action]::after){transition:none;translate:none}
         }
         @media(max-width:767px){
           .cb-title{max-width:none;font-size:var(--public-mobile-section-size)}
@@ -107,7 +100,6 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, renderP
           .cb-title{font-size:26px}
           .cb-panel{padding:clamp(10px,5vw,28px)}
           :global(.cb-cta[data-wc-action]){padding:8px clamp(6px,4vw,14px)}
-          :global(.cb-cta[data-wc-action]::after){display:none}
         }`}</style>
   </section>;
 }
