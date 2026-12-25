@@ -243,7 +243,7 @@ const HomePage: React.FC = () => {
                   someone non-technical: it is the part you are not meant to have to look at. */}
               <h2 className="home-flow-title" id="home-flow-title">What you notice</h2>
               <p className="home-flow-lead">
-                You don’t repeat yourself, and nothing gets lost.
+                Fewer steps for you, and nothing gets lost.
               </p>
               { /* THREE BEATS, EACH ONE SOMETHING A CUSTOMER CAN NOTICE HAPPENING TO THEM.
                    These have now been rewritten twice. First they named components ("Built
