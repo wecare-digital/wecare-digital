@@ -19,7 +19,14 @@
     <h2 id="pending">Pending</h2>
     <ol class="pr-cards">
     <li class="pr-card">
-      <div class="pr-card-top"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-order">1 of 1</span></div>
+      <div class="pr-card-top"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-order">1 of 2</span></div>
+      <h3><a href="home-s5.html">Home: empty space, share icon, spacing</a></h3>
+      <p>Three small changes from the second assessment: fill or remove the blank space under &ldquo;Everything you need, in one place&rdquo; (S5), stop the chat pill covering the share icon at 320px (F2), and use 96px between Home sections from 768px (R9).</p>
+      <dl class="pr-dl"><dt>Src files</dt><dd><code>src/pages/index.tsx</code> <code>src/components/PublicShare.tsx</code></dd><dt>Risk</dt><dd>low for S5 and R9, medium for F2 (shared footer reaches every public page)</dd></dl>
+      <a class="btn btn-secondary btn-md pr-view" href="home-s5.html" data-wc-action="secondary" data-public-ui="" data-wc-action-size="md" data-wc-action-glyph-less>View mockup</a>
+    </li>
+    <li class="pr-card">
+      <div class="pr-card-top"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-order">2 of 2</span></div>
       <h3><a href="t2.html">Home T2: type sizes on desktop and mobile</a></h3>
       <p>One small type scale for Home: the same size for every lead, the code panel at 16, and no text under 16px. T2a, T2b and T2c (the Home-only slice) are merged and live; what is left here is the shared tokens and the other public pages.</p>
       <dl class="pr-dl"><dt>Src files</dt><dd><code>src/styles/tokens.css</code> <code>src/pages/index.tsx</code> <code>src/components/WorkflowTerminal.tsx</code> <code>src/components/public/ClosingBand.tsx</code> <code>src/components/Footer.tsx</code> <code>src/components/ConsentBanner.tsx</code></dd><dt>Risk</dt><dd>medium (shared tokens reach other public pages)</dd></dl>

@@ -107,3 +107,7 @@ Each becomes a mockup card later.
 1. **S5, fill or remove the S4 slot.** Pick option A (remove) or option B (one sentence). Page: Home. Files: `src/pages/index.tsx`.
 2. **F2, give the "Stay connected" share icon room at 320.** Add space below the share row or move the pill, so the 26 x 10px overlap goes away at 320 only. Files: `src/components/Footer.tsx` or the chat pill styles. Risk: shared footer, reaches every public page.
 3. **R9, 96px section rhythm on desktop.** Raise hero sub to S4 heading and S4 slot to S2 heading from 64 to 96 from 768 up, so all section gaps match. Do this after S5, because S5 changes the S4 gaps. Files: `src/pages/index.tsx`.
+
+## Mockup
+
+S5, F2 and R9 are mocked up on `mockups/prs/home-s5.html` (Proposed). Measured on the local build: blank space 208 (phones) and 248 (desktop). S5 option B saves 58.4px on phones and 132px on desktop; option A saves 277px and 291px. F2: the pill also overlaps at 344 (1.7 x 9.9px), so the 24px room applies up to 359px and leaves 14px clearance. R9: all gaps 96px from 768px; with option A only hero to S2 changes.
