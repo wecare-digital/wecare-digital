@@ -23,7 +23,8 @@ Workflow: change one section at a time. Each change gets its own mockup (Current
 ## Files
 
 - `prs/index.html`: the PR board, the default viewer page ("Home: PR board"). One card per pending change in the recommended order, plus Replaced, Done and Reverted lists.
-- `prs/home-final.html` ("Home: final mockup"): the owner's final review of the whole Home page, row by row. Replaces R8, R5, S1 and S3. Extra styles: `assets/final.css` (search box and topic cards).
+- `prs/home-next.html` ("Home: next changes"): what is still open on Home after P1, H1 sub, N1 and C2 shipped (#4162 to #4165): hero words, search box and topic cards, wording repeats, type sizes, tap area. Findings: `proposals/home-assessment.md`.
+- `prs/home-final.html` ("Home: final mockup", partly approved: P1, H1 sub, N1 and C2 shipped, the rest moved to home-next): the owner's final review of the whole Home page, row by row. Replaces R8, R5, S1 and S3. Extra styles: `assets/final.css` (search box and topic cards).
 - `prs/<code>.html` (`f1`, `t1`, `r5`, `s2`, `s1`, `s3`, `c1`, `s4`, `t2`): one PR-style page per change. Styles: `assets/prs.css`, on top of `changes.css`, `home-v2.css` and, for F1 and T1, `home-v3.css`.
 - `index.html`: viewer with the page picker and device-view switcher.
 - `home-changes.html`: section-only comparison for the Home refinements (R1 to R7). Each block shows only the changed section, Current and Proposed side by side (stacked on phones). This is the default page in the viewer. Styles: `assets/changes.css`; behaviour: `assets/changes.js`.
