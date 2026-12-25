@@ -4,7 +4,8 @@
 
 1. Read `.kiro/steering/mockup-first.md` and `.agents/skills/design-mockup/SKILL.md`.
 2. Check whether T1 (#4142) is live, and verify it with the checklist below.
-3. Ask the owner which pending card is next (R5, S2, S1 or S3).
+3. Browser and device default states (selection, focus, accent-color, autofill, backdrop) are specified in `docs/design/foundation/system-states.md`. Follow it; change them in the foundation only.
+4. Ask the owner which pending card is next (R5, S2, S1 or S3).
 
 ## State
 - Live on wecare.digital:
@@ -41,7 +42,8 @@ Create a mockup for ONE change on WECARE.DIGITAL: <the change in one sentence>.
 Page: <Home>. Card code: <S4>. Mockup and docs only, no src/ changes. Don't push.
 
 Read first: .agents/skills/design-mockup/SKILL.md, .kiro/steering/mockup-first.md,
-docs/handoff/home-redesign.md.
+docs/handoff/home-redesign.md,
+docs/design/foundation/system-states.md (browser and device default states, lime selected rule).
 
 1. Current: a real screenshot of the area from a local build (run
    `node scripts/generate-vendor-css.js`, then `npx next dev`, started and captured in one

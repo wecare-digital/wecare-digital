@@ -127,7 +127,8 @@ Create a mockup for ONE change on WECARE.DIGITAL: <the change in one sentence>.
 Page: <Home>. Card code: <S4>. Mockup and docs only, no src/ changes. Don't push.
 
 Read first: .agents/skills/design-mockup/SKILL.md, .kiro/steering/mockup-first.md,
-docs/handoff/home-redesign.md.
+docs/handoff/home-redesign.md,
+docs/design/foundation/system-states.md (browser and device default states, lime selected rule).
 
 1. Current: a real screenshot of the area from a local build (run
    `node scripts/generate-vendor-css.js`, then `npx next dev`, started and captured in one
