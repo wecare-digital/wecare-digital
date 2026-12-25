@@ -19,16 +19,9 @@
     <h2 id="pending">Pending</h2>
     <ol class="pr-cards">
     <li class="pr-card">
-      <div class="pr-card-top"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-order">1 of 2</span></div>
-      <h3><a href="home-next.html">Home: next changes</a></h3>
-      <p>What is still open on Home after a fresh check of the code: hero words, search box and six topic cards, one repeated phrase, a panel with no &ldquo;whatsapp&rdquo;, type sizes under 16px on desktop, and a 44px tap area on the cookie link. Approve H2, S4a, S4b, L1, L2, W1, T2a, T2b, T2c and A1 one by one.</p>
-      <dl class="pr-dl"><dt>Src files</dt><dd><code>src/pages/index.tsx</code> <code>src/components/WorkflowTerminal.tsx</code> <code>src/components/public/ClosingBand.tsx</code> <code>src/components/ConsentBanner.tsx</code> <code>the Header search field, reused</code></dd><dt>Risk</dt><dd>medium</dd></dl>
-      <a class="btn btn-secondary btn-md pr-view" href="home-next.html" data-wc-action="secondary" data-public-ui="" data-wc-action-size="md" data-wc-action-glyph-less>View mockup</a>
-    </li>
-    <li class="pr-card">
-      <div class="pr-card-top"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-order">2 of 2</span></div>
+      <div class="pr-card-top"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-order">1 of 1</span></div>
       <h3><a href="t2.html">Home T2: type sizes on desktop and mobile</a></h3>
-      <p>One small type scale for Home: the same size for every lead, the code panel at 16, and no text under 16px. T2a, T2b and T2c on Home: next changes are the Home-only slice of this card.</p>
+      <p>One small type scale for Home: the same size for every lead, the code panel at 16, and no text under 16px. T2a, T2b and T2c (the Home-only slice) are merged and live; what is left here is the shared tokens and the other public pages.</p>
       <dl class="pr-dl"><dt>Src files</dt><dd><code>src/styles/tokens.css</code> <code>src/pages/index.tsx</code> <code>src/components/WorkflowTerminal.tsx</code> <code>src/components/public/ClosingBand.tsx</code> <code>src/components/Footer.tsx</code> <code>src/components/ConsentBanner.tsx</code></dd><dt>Risk</dt><dd>medium (shared tokens reach other public pages)</dd></dl>
       <a class="btn btn-secondary btn-md pr-view" href="t2.html" data-wc-action="secondary" data-public-ui="" data-wc-action-size="md" data-wc-action-glyph-less>View mockup</a>
     </li>
@@ -38,7 +31,8 @@
   <section class="pr-sec" aria-labelledby="replaced">
     <h2 id="replaced">Replaced</h2>
     <ul class="pr-list pr-done">
-      <li><span class="pr-badge pr-reverted">Partly approved</span> <a href="home-final.html">Home: final mockup</a>: P1, H1 sub, N1 and C2 shipped (see Done); the rest moved to <a href="home-next.html">Home: next changes</a></li>
+      <li><span class="pr-badge pr-reverted">Decided</span> <a href="home-next.html">Home: next changes</a>: L2, T2a-c, A1 shipped; H2, S4a, S4b, L1, W1 declined</li>
+      <li><span class="pr-badge pr-reverted">Partly approved</span> <a href="home-final.html">Home: final mockup</a>: P1, H1 sub, N1 and C2 shipped (see Done); the rest was decided on <a href="home-next.html">Home: next changes</a></li>
       <li><span class="pr-badge pr-reverted">Replaced by the final mockup</span> <strong>R8</strong> <a href="r8.html">Story fit</a>: wording corrected in <a href="home-final.html">Home: final mockup</a></li>
       <li><span class="pr-badge pr-reverted">Replaced by the final mockup</span> <strong>R5</strong> <a href="r5.html">Four small wording edits</a></li>
       <li><span class="pr-badge pr-reverted">Replaced by the final mockup</span> <strong>S1</strong> <a href="s1.html">Real services on the first screen</a>: now S4a and S4b</li>
@@ -49,10 +43,15 @@
   <section class="pr-sec" aria-labelledby="done">
     <h2 id="done">Done</h2>
     <ul class="pr-list pr-done">
-      <li><span class="pr-badge pr-merged">Merged, deploy pending</span> <strong>P1</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4162">#4162</a>: Panel first line &ldquo;One message in. One confirmed order out.&rdquo; on lime, times hidden up to 360px</li>
-      <li><span class="pr-badge pr-merged">Merged, deploy pending</span> <strong>H1 sub</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4163">#4163</a>: &ldquo;Transparent prices, guided steps and real support, in your language.&rdquo; (rotating words not changed, see H2)</li>
-      <li><span class="pr-badge pr-merged">Merged, deploy pending</span> <strong>N1</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4164">#4164</a>: &ldquo;What you notice&rdquo; section</li>
-      <li><span class="pr-badge pr-merged">Merged, deploy pending</span> <strong>C2</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4165">#4165</a>: Closing card copy</li>
+      <li><span class="pr-badge pr-live">Live</span> <strong>A1</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4171">#4171</a>: Privacy policy link in the cookie banner: 44px tap area</li>
+      <li><span class="pr-badge pr-live">Live</span> <strong>T2c</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4170">#4170</a>: One lead size on Home, 22 on phones and 20 on desktop</li>
+      <li><span class="pr-badge pr-live">Live</span> <strong>T2b</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4169">#4169</a>: Closing eyebrow 16px on desktop</li>
+      <li><span class="pr-badge pr-live">Live</span> <strong>T2a</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4168">#4168</a>: Code panel text 16px on desktop</li>
+      <li><span class="pr-badge pr-live">Live</span> <strong>L2</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4167">#4167</a>: &ldquo;What you notice&rdquo; lead: &ldquo;Fewer steps for you, and nothing gets lost.&rdquo;</li>
+      <li><span class="pr-badge pr-live">Live</span> <strong>C2</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4165">#4165</a>: Closing card copy</li>
+      <li><span class="pr-badge pr-live">Live</span> <strong>N1</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4164">#4164</a>: &ldquo;What you notice&rdquo; section</li>
+      <li><span class="pr-badge pr-live">Live</span> <strong>H1 sub</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4163">#4163</a>: &ldquo;Transparent prices, guided steps and real support, in your language.&rdquo; (rotating words not changed, H2 declined)</li>
+      <li><span class="pr-badge pr-live">Live</span> <strong>P1</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4162">#4162</a>: Panel first line &ldquo;One message in. One confirmed order out.&rdquo; on lime, times hidden up to 360px</li>
       <li><span class="pr-badge pr-live">Live</span> <strong>S4</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4155">#4155</a>: &ldquo;Everything you need, in one place&rdquo; heading with reserved space</li>
       <li><span class="pr-badge pr-live">Live</span> <strong>C1</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4153">#4153</a>: Cookie banner text without &ldquo;ads&rdquo; (option A)</li>
       <li><span class="pr-badge pr-live">Live</span> <strong>S2</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4149">#4149</a>: &ldquo;We work in the background&rdquo; heading above the code panel</li>
