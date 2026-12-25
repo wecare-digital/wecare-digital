@@ -100,7 +100,11 @@ export const META_GRAPH: VendorVersion = {
   name: 'Meta Graph API / WhatsApp Cloud API',
   configured: 'v27.0',
   verifiedLatest: 'v27.0',
-  verifiedOn: '2026-11-27',
+  // 2026-12-25: unauthenticated GET graph.facebook.com/v27.0/me is routed (response header
+  // facebook-api-version: v27.0) while v28.0 and v99.0 return "Unknown path components". The public
+  // versions page (developers.facebook.com/docs/graph-api/changelog/versions/) still lists v26.0 as
+  // newest, so treat that page as lagging and re-probe the endpoint instead.
+  verifiedOn: '2026-12-25',
   evidence: 'DOC',
   drift: 'lag-allowed-with-reason',
   rederive: 'https://developers.facebook.com/docs/graph-api/changelog/versions/',
@@ -238,27 +242,24 @@ export const FRONTEND_FRAMEWORK: VendorVersion = {
 } as const;
 
 /**
- * TypeScript as package.json installs it today: `typescript` aliases `@typescript/typescript6@6.0.2`
- * (the 6.0 programmatic API that typescript-eslint and Next.js still need).
+ * TypeScript compiler: `@typescript/native` aliases `typescript@7.1.2`, and `npx tsc` / `npm run typecheck`
+ * run it. That is the registry's latest.
  *
- * `@typescript/native` (TypeScript 7.x, which `npx tsc` runs) is installed alongside it, but
- * the registry entry tracks the `typescript` alias. TypeScript 7 as the resolved `typescript`
- * is not adopted yet and is evaluated separately, so the entry lags the vendor's latest on purpose
- * (`lag-allowed-with-reason`; re-derive with `npm view typescript version`).
+ * The `typescript` package name stays an alias of `@typescript/typescript6@6.0.2`. It only supplies the
+ * TypeScript 6 programmatic API that typescript-eslint and Next.js still load; pointing it at 7.x makes
+ * `npm run lint` fail ("typescript-eslint does not support TS 7"). This is Microsoft's documented
+ * side-by-side setup. Move the alias when typescript-eslint supports TS 7.
  *
- * `@typescript/typescript6@6.0.3` does not exist (6.0.2 is the compat package's own latest
- * release; it installs the real TypeScript 6.0.3 as `@typescript/old`), so pinning it fails
- * fresh resolution with ETARGET.
+ * `@typescript/typescript6@6.0.3` does not exist (6.0.2 is the compat package's own latest release),
+ * so pinning it fails fresh resolution with ETARGET.
  */
 export const TYPESCRIPT: VendorVersion = {
-  name: 'TypeScript',
-  configured: '6.0.2',
-  // `npm view typescript version` on 2026-12-24 returned 7.1.2.
+  name: 'TypeScript (compiler)',
+  configured: '7.1.2',
   verifiedLatest: '7.1.2',
-  verifiedOn: '2026-12-24',
+  verifiedOn: '2026-12-25',
   evidence: 'LIVE',
-  drift: 'lag-allowed-with-reason',
-  upgradeBlockedReason: 'TypeScript 7 not adopted yet; evaluate separately',
+  drift: 'must-be-latest',
   rederive: 'npm view typescript version',
 } as const;
 /** Browser automation, required by the brief for cross-browser tests. Not yet installed. */
