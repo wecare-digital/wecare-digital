@@ -481,6 +481,11 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           .ps-menu{position:relative;top:auto;inset-inline-start:auto;width:min(330px,100%);margin-top:10px}
           .ps-menu::before{display:none}
         }
+        /* F2: at 359px and narrower the fixed chat pill sits over the share icon. 24px of room under
+           the row lifts it clear (about 14px) without moving the pill. */
+        @media(max-width:359px){
+          .public-share{padding-block-end:24px}
+        }
         @media(max-width:390px){
           .ps-row{gap:8px}
           .ps-tip-slot{inline-size:min(216px,100%)}
