@@ -486,9 +486,10 @@ const HomePage: React.FC = () => {
 
            Hue-to-beat is deliberate, not arbitrary: green for continuity, blue for delivery
            (it is the messaging hue elsewhere in this repo), purple for the automated system. */
-        .home-flow-list li{padding-inline-start:18px;border-inline-start:3px solid #3da35a}
-        .home-flow-list li:nth-child(2){border-inline-start-color:#2563eb}
-        .home-flow-list li:nth-child(3){border-inline-start-color:#9849e8}
+        .home-flow-list li{--flow-accent:#3da35a;position:relative;padding:14px 16px 14px 24px;border:0;border-radius:12px}
+        .home-flow-list li:nth-child(2){--flow-accent:#2563eb}
+        .home-flow-list li:nth-child(3){--flow-accent:#9849e8}
+        .home-flow-list li::before{content:"";position:absolute;inset-block:10px;inset-inline-start:10px;inline-size:4px;border-radius:999px;background:var(--flow-accent);opacity:calc(.45 + .55 * var(--sync-on,0));transform:scaleY(calc(.55 + .45 * var(--sync-on,0)))}
         /* Approved readable motion; a fresh return to the top can replay the entrance without changing layout or rotation. */
         @media(prefers-reduced-motion:no-preference){
           .home-flow-title[data-home-motion-in],.home-flow-copy[data-public-motion-in] .home-flow-title{animation:home-section-rise .48s cubic-bezier(.16,1,.3,1) backwards}
