@@ -404,7 +404,6 @@ const HomePage: React.FC = () => {
           margin:0;max-inline-size:40ch;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);
           letter-spacing:var(--public-body-tracking);color:var(--public-body);text-wrap:pretty;overflow-wrap:break-word;
         }
-        @media(min-width:1024px){.home-flow-intro-lead{font-size:22px}}
         /* ZOOM CONTAINMENT (unified-mobile Phase 1). The copy column is the OTHER grid child,
            and a grid item defaults to min-width:auto, so at a 200%-zoom reflow (~160 CSS-px
            layout viewport) its list rows could not shrink below their content and became the
@@ -752,7 +751,7 @@ const HomePage: React.FC = () => {
           grid-area:1/1;align-self:center;width:25px;height:3px;border-radius:3px;background:#99c534
         }
         :global(.cb.home-close .home-close-title){line-height:1.08;max-width:17ch}
-        :global(.cb.home-close .home-close-lead){font-size:18px;line-height:1.52;max-width:397px;text-wrap:balance}
+        :global(.cb.home-close .home-close-lead){font-size:var(--public-body-size);line-height:1.52;max-width:397px;text-wrap:balance}
         :global(.cb.home-close .home-close-points){gap:0;max-width:none}
         :global(.cb.home-close .home-close-panel .home-close-points > li){
           display:flex;align-items:center;gap:20px;padding:23px 0;font-size:18px;line-height:1.45
@@ -782,7 +781,7 @@ const HomePage: React.FC = () => {
         }
         @media(max-width:899px){
           :global(.cb.home-close .home-close-panel){padding:26px 21px;border-radius:14px}
-          :global(.cb.home-close .home-close-lead){font-size:20px;text-wrap:pretty;max-width:54ch}
+          :global(.cb.home-close .home-close-lead){font-size:var(--public-body-size);text-wrap:pretty;max-width:54ch}
           :global(.cb.home-close .home-close-panel .home-close-points > li){gap:14px;padding:16px 0;font-size:18px}
           :global(.cb.home-close .home-close-points strong){font-size:20px}
           :global(.cb.home-close .home-close-points svg){width:44px;height:44px;border-radius:12px;padding:10px}
