@@ -197,9 +197,11 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, visaDes
 
 export default ShopListingView;
 
-export function ShopCard({listing,query,palette,description,price,detail,showReference = false}:{
+export function ShopCard({listing,query,palette,description,price,detail,showReference = false,headingLevel = 2}:{
   listing:ShopDisplayListing; query:string; palette?:{fill:string;accent:string};
   description?:string; price?:string; detail?:string; showReference?:boolean;
+  /** Heading rank of the card title; the shop shelf uses h2, Home nests it under an h3. */
+  headingLevel?:2|4;
 }) {
   const reference = showReference && !registeredShopSku(listing) ? catalogueDisplaySku(listing) : undefined;
   const pending = listing.discoveryStatus === 'Coming soon';
@@ -212,7 +214,9 @@ export function ShopCard({listing,query,palette,description,price,detail,showRef
                 data-shop-reference={reference}
                 style={ { '--shop-card-fill': palette?.fill, '--shop-card-accent': palette?.accent, '--shop-card-glyph-fill': palette?.accent === 'var(--public-brand-lime)' ? 'var(--public-action-primary-glyph-fill)' : palette?.fill } as React.CSSProperties }>
                 <div className="shop-card-mark" aria-hidden="true"><BrandLockup compact iconOnly /></div>
-                <h2 className="shop-card-name"><SearchMatchText text={ listing.name } query={ query } /></h2>
+                { headingLevel === 4
+                  ? <h4 className="shop-card-name"><SearchMatchText text={ listing.name } query={ query } /></h4>
+                  : <h2 className="shop-card-name"><SearchMatchText text={ listing.name } query={ query } /></h2> }
                 <p className="shop-card-tag">{ description ?? shopCardDescription(listing) }</p>
                 {detail && <p className="shop-card-sku shop-card-match"><SearchMatchText text={detail} query={query} /></p>}
                 { (price ?? shopCardPrice(listing.slug, registeredShopSku(listing))) && <p className="shop-card-price">{ (price ?? shopCardPrice(listing.slug, registeredShopSku(listing))) }</p> }
