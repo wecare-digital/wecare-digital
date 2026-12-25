@@ -73,3 +73,12 @@ For local checks before merging, use `next dev` (run `node scripts/generate-vend
 - Cookie banner: Reject and Accept look identical. Short copy with no third-party company names (no Meta, OpenAI, Google). No "Cookie settings" link in the footer.
 - Phone text is at least 16px.
 - Copy is short and crisp.
+
+## Rules and gotchas
+
+- Each change has a card on the board (`mockups/prs/index.html`) and its own per-change page in `mockups/prs/`.
+- Amplify deploy lags GitHub merges, sometimes by more than an hour. Verify with the live buildId and page content, using cache-busting `index.html?t=`.
+- CI's stale-revert guard needs the `Intentional-revert: 988c4e02` trailer when re-touching lines the revert restored. Merge such PRs with a merge commit, not squash, so the trailer is visible.
+- Local verification: run `node scripts/generate-vendor-css.js` then `npx next dev`, in one command with Playwright.
+- Python checks use `~/.cache/v/bin/python`.
+- The shop palette comes from `PUBLIC_SHELF_CARD_PALETTE` in src/lib/publicHeroRotation.ts.
