@@ -50,3 +50,10 @@ All motion is off when the visitor prefers reduced motion, and the page is fully
 
 ## Check on a phone
 No headless browser was available here, so overflow at 390px was checked by reading the CSS (`min-width: 0`, `overflow-x: clip`, wrapping text, wrapping icon row). Please check it in the viewer at Phone 390.
+
+## Desktop layout fix
+- Flow grid at 1025px and up is now `minmax(0,1.45fr) minmax(400px,1fr)` with a 48px gap (was a fixed 380px copy column, which wrapped the title to 3 lines). It stacks to one column at 1024px and below.
+- R tags are `nowrap`, and the title tag is raised so it adds no line.
+- Flow cards are centered against the code panel height.
+- Footer: Stay connected sits in the same row as the brand block from 768px up.
+- Code panel note changed from "whatsapp is the surface" to "chat is the surface" (no company names). Home-refine only.
