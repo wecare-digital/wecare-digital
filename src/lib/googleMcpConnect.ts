@@ -117,3 +117,73 @@ export function planArguments(tool: McpTool, ctx: VerifyContext, now: Date): Arg
     default: return tool.inputSchema?.required?.length ? { skip: 'Needs arguments; run it from the Explorer' } : { args: {} };
   }
 }
+
+/**
+ * Workspace "Verify" chaining for hub.* tools: ids come only from earlier results of the same run (Meta businesses, assets,
+ * allowed assets), plus fixed harmless inputs (a Mumbai landmark, the site URL, two airline codes, a 7-day window).
+ */
+export interface WsContext { businessId?: string; adAccount?: string; wabaId?: string; pageId?: string; igId?: string; pixelId?: string; catalogId?: string; repo?: string }
+const MUMBAI = { latitude: 18.922, longitude: 72.8347 };
+type Rec = Record<string, unknown>;
+const rowsOf = (v: unknown): Rec[] => (v && typeof v === 'object' && Array.isArray((v as Rec).rows) ? (v as { rows: Rec[] }).rows : Array.isArray(v) ? (v as Rec[]) : []);
+const firstId = (v: unknown): string | undefined => { const r = rowsOf(v)[0]; return typeof r?.id === 'string' ? r.id : undefined; };
+export function updateWsContext(tool: string, data: unknown, ctx: WsContext): WsContext {
+  const next = { ...ctx };
+  const d = (data && typeof data === 'object' ? data : {}) as Rec;
+  if (tool === 'hub.meta_businesses') {
+    const rows = rowsOf(d);
+    const pick = rows.find(r => r.verification_status === 'verified') ?? rows[0];
+    if (typeof pick?.id === 'string') next.businessId = pick.id;
+  } else if (tool === 'hub.meta_allowed_assets') {
+    const ads = d.ad_accounts, wabas = d.wabas;
+    if (Array.isArray(ads) && typeof ads[0] === 'string') next.adAccount = ads[0];
+    if (Array.isArray(wabas) && typeof wabas[0] === 'string') next.wabaId = next.wabaId ?? wabas[0];
+  } else if (tool === 'hub.meta_list_ad_accounts') {
+    next.adAccount = next.adAccount ?? rowsOf(d).find(r => r.account_status === 1 && typeof r.id === 'string')?.id as string | undefined;
+  } else if (tool === 'hub.meta_business_assets') {
+    next.pageId = firstId(d.owned_pages) ?? next.pageId;
+    next.igId = firstId(d.owned_instagram_accounts) ?? next.igId;
+    next.pixelId = firstId(d.owned_pixels) ?? next.pixelId;
+    next.catalogId = firstId(d.owned_product_catalogs) ?? next.catalogId;
+    next.wabaId = next.wabaId ?? firstId(d.owned_whatsapp_business_accounts);
+  } else if (tool === 'hub.github_list_repos') {
+    const r = rowsOf(d)[0] ?? (Array.isArray(d.repos) ? (d.repos as Rec[])[0] : undefined);
+    const name = (r?.full_name ?? r?.name) as string | undefined;
+    if (typeof name === 'string') next.repo = name;
+  }
+  return next;
+}
+/** Order matters: producers first, then the tools that consume their ids. */
+export const WS_PRODUCERS = ['hub.meta_businesses', 'hub.meta_allowed_assets', 'hub.meta_list_ad_accounts', 'hub.meta_business_assets', 'hub.github_list_repos'];
+export function orderForVerify<T extends { name: string }>(tools: readonly T[]): T[] {
+  const rank = (n: string) => { const i = WS_PRODUCERS.indexOf(n); return i >= 0 ? i : WS_PRODUCERS.length; };
+  return [...tools].sort((a, b) => rank(a.name) - rank(b.name));
+}
+export function planWsArguments(tool: { name: string; inputSchema?: { required?: string[] } }, ctx: WsContext, now: Date): ArgPlan {
+  const req = tool.inputSchema?.required ?? [];
+  if (!req.length) return { args: {} };
+  const w = dateWindow(now);
+  const need = (v: string | undefined, what: string): ArgPlan | null => (v ? null : { skip: `Needs ${what} from an earlier tool, which returned none` });
+  switch (tool.name) {
+    case 'hub.meta_business_assets': return need(ctx.businessId, 'a Meta business') ?? { args: { business_id: ctx.businessId } };
+    case 'hub.meta_ads_list': case 'hub.meta_ctwa_ads': return need(ctx.adAccount, 'an ad account') ?? { args: { ad_account_id: ctx.adAccount } };
+    case 'hub.meta_insights': return need(ctx.adAccount, 'an ad account') ?? { args: { ad_account_id: ctx.adAccount, since: w.start, until: w.end } };
+    case 'hub.meta_page_info': case 'hub.meta_page_posts': return need(ctx.pageId, 'a Page') ?? { args: { page_id: ctx.pageId } };
+    case 'hub.meta_instagram_account': case 'hub.meta_instagram_media': return need(ctx.igId, 'an Instagram account') ?? { args: { instagram_id: ctx.igId } };
+    case 'hub.meta_pixel_stats': case 'hub.meta_pixel_diagnostics': return need(ctx.pixelId, 'a pixel') ?? { args: { pixel_id: ctx.pixelId } };
+    case 'hub.meta_catalog_products': case 'hub.meta_catalog_feeds': case 'hub.meta_catalog_diagnostics': return need(ctx.catalogId, 'a catalog') ?? { args: { catalog_id: ctx.catalogId } };
+    case 'hub.meta_waba_overview': case 'hub.meta_waba_phone_numbers': case 'hub.meta_waba_templates': case 'hub.meta_waba_flows':
+      return need(ctx.wabaId, 'a WhatsApp Business account') ?? { args: { waba_id: ctx.wabaId } };
+    case 'hub.maps_geocode': return { args: { address: 'Gateway of India, Mumbai' } };
+    case 'hub.maps_places_search': return { args: { query: 'Gateway of India, Mumbai' } };
+    case 'hub.maps_reverse_geocode': case 'hub.maps_air_quality': case 'hub.maps_weather_current': case 'hub.maps_weather_forecast': case 'hub.maps_pollen_forecast':
+      return { args: { ...MUMBAI } };
+    case 'hub.maps_compute_route': return { args: { origin: { address: 'Gateway of India, Mumbai' }, destination: { address: 'Chhatrapati Shivaji Maharaj International Airport, Mumbai' } } };
+    case 'hub.amadeus_airlines': return { args: { codes: ['AI', '6E'] } };
+    case 'hub.amadeus_locations': return { args: { keyword: 'MUM' } };
+    case 'hub.amadeus_nearest_airports': return { args: { lat: MUMBAI.latitude, lon: MUMBAI.longitude } };
+    case 'hub.schema_audit_url': return { args: { url: SITE_URL } };
+    case 'hub.github_list_pulls': case 'hub.github_list_workflow_files': case 'hub.github_list_workflow_runs': return need(ctx.repo, 'a repository') ?? { args: { repo: ctx.repo } };
+    default: return { skip: 'Needs arguments; run it from MCP Explorer' };
+  }
+}
