@@ -9,7 +9,7 @@ import re
 from typing import Any, Dict, List
 _PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "aw_corpus.json")
 _TOKEN = re.compile(r"[a-z0-9_]{2,}")
-_STOP = frozenset("the of and for to in is on at by an or as it be this that with from are was not you can has have".split())
+_STOP = frozenset("the of and for to in is on at by an or as it be this that with from are was not you can has have how do does what which who why when where there will should we our my me".split())
 MAX_QUERY = 200
 _cache: Dict[str, Any] = {}
 def _tokens(text: str) -> List[str]:
@@ -18,7 +18,7 @@ def _load() -> Dict[str, Any]:
     if "idx" not in _cache:
         with open(_PATH, "r", encoding="utf-8") as fh:
             docs = json.load(fh)["passages"]
-        toks = [_tokens(d["title"] + " " + d["text"]) for d in docs]
+        toks = [_tokens(d["title"] + " " + d["title"] + " " + d["text"]) for d in docs]   # heading counts double
         df: Dict[str, int] = {}
         for ts in toks:
             for t in set(ts):
