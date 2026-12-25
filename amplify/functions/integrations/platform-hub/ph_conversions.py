@@ -680,7 +680,7 @@ def reconcile_captured(payments: List[Dict[str, Any]], claims: List[Dict[str, An
 SecretFn = Callable[[], Dict[str, Any]]
 GA4_MP = "https://www.google-analytics.com/mp/collect"
 GA4_DEBUG = "https://www.google-analytics.com/debug/mp/collect"
-META_GRAPH = "https://graph.facebook.com/v21.0/"
+META_GRAPH = core.META_GRAPH_BASE
 OPENAI_WINDOW_MS = oai.MAX_PAST_MS
 
 

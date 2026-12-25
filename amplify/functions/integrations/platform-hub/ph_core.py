@@ -29,6 +29,13 @@ DEPLOY = "deploy"            # production deployment or publish
 DESTRUCTIVE = "destructive"  # delete / irreversible
 RISKS = (READ, WRITE, BUDGET, FINANCIAL, DEPLOY, DESTRUCTIVE)
 
+# Meta Graph version for every adapter in this package. Same default and shape rule as
+# lambda_utils.meta_version (this package ships flat and does not import lambda_utils).
+# `config/vendor-versions.json` carries the fleet value; a test asserts the two agree.
+META_GRAPH_VERSION = os.environ.get("META_API_VERSION", "v27.0").strip()
+if not re.match(r"^v\d{1,3}\.\d$", META_GRAPH_VERSION):
+    raise ImportError("META_API_VERSION must look like 'v27.0', got %r" % META_GRAPH_VERSION)
+META_GRAPH_BASE = "https://graph.facebook.com/%s/" % META_GRAPH_VERSION
 MAX_APPROVAL_TTL = 900  # seconds
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 MAX_TOKEN_BYTES = 4096      # KMS RAW messages above 4096 bytes are rejected; nothing legitimate is near this

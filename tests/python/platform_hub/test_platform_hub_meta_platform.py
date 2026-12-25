@@ -10,7 +10,7 @@ import ph_registry as reg
 from ph_core import HubError, PolicyDenied
 from hub_fakes import FakeHttp, HUB_ENV, approval_kwargs, approve
 
-G = "https://graph.facebook.com/v21.0/"
+G = "https://graph.facebook.com/v27.0/"
 ACT, WABA, PIXEL, BIZ, CAT = "act_506155527842845", "1111111111", "2222222222", "3333333333", "4444444444"
 SECRET = {"access_token": "TOK_SECRET_VALUE", "app_secret": "APP_SECRET_VALUE", "waba_t_id": WABA}
 PROOF = hmac.new(b"APP_SECRET_VALUE", b"TOK_SECRET_VALUE", hashlib.sha256).hexdigest()

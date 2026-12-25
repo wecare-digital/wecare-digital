@@ -7,7 +7,10 @@ no inference. Output: <out>/providers.json
 import base64, hashlib, hmac, json, time, urllib.parse, urllib.request, urllib.error
 from audit_common import *
 
-GRAPH = "https://graph.facebook.com/v21.0"
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+from meta_graph_version import graph_base
+GRAPH = graph_base()
 WABAS = {"waba1": "2094615664435155", "waba2": "2513394156072604"}  # ids documented in repo memory/docs
 
 def http(method, url, headers=None, timeout=25):

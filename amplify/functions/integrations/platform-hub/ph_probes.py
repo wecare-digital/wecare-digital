@@ -194,7 +194,7 @@ def probe_meta(ctx: ProbeContext) -> List[Evidence]:
     proof = hmac.new(app_secret.encode(), token.encode(), hashlib.sha256).hexdigest()
 
     def get(path):
-        status, body = ctx.http.request("GET", "https://graph.facebook.com/v21.0/%s%sappsecret_proof=%s" % (path, "&" if "?" in path else "?", proof),
+        status, body = ctx.http.request("GET", core.META_GRAPH_BASE + "%s%sappsecret_proof=%s" % (path, "&" if "?" in path else "?", proof),
                                         headers={"Authorization": "Bearer " + token})
         if status != 200 or not isinstance(body, dict):
             raise core.HubError("Meta Graph HTTP %s for %s" % (status, path.split("?")[0]))
