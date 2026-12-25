@@ -338,10 +338,10 @@ const HomePage: React.FC = () => {
               the three lines stagger in behind it; small reverse scrolls never restart it. */}
           <ClosingBand id="home-close" managedMotion eyebrow="Everyday Bharat"
             title="Start with what you need today."
-            lead="Bring us what’s next. Think it, say it, send it — in your language, your way. It starts moving the moment you send it."
-            points={ [ 'Know the price before you commit.', 'Tell us once. We remember the context.', 'See where everything stands.' ] }
+            lead="Bring us what’s next, and tell us in your own words."
+            points={ [ 'Prices up front. Know the cost before you commit.', 'Your language. Use the one you’re comfortable in.', 'Clear status. See where everything stands.' ] }
             renderPoint={ ( point, index ) => {
-              const label = [ 'Know the price', 'Tell us once.', 'See where' ][ index ];
+              const label = [ 'Prices up front.', 'Your language.', 'Clear status.' ][ index ];
               return <>
                 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                   strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
