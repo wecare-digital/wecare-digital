@@ -62,3 +62,58 @@ export function describeToolResult(res: { isError?: boolean; content?: Array<{ t
   if (res.isError) return { ok: false, detail: text || 'The tool reported an error' };
   return { ok: true, detail: text ? 'Returned data' : 'Returned an empty result' };
 }
+
+/**
+ * "Verify all" supplies arguments to tools that need them by chaining from earlier read results (list accounts, then containers,
+ * then workspaces, and so on). Only values the server itself returned are reused, plus fixed, harmless values: this site's URL, a
+ * 7-day date window, one metric and a read-only GAQL query. A tool whose input is not available is skipped with the reason.
+ */
+export interface VerifyContext {
+  gaProperty?: string; gscSite?: string; adsCustomer?: string; gtmContainer?: string; gtmWorkspace?: string; entityId?: string; entityKind?: string;
+}
+export const SITE_URL = 'https://wecare.digital/';
+const isoDay = (d: Date): string => d.toISOString().slice(0, 10);
+export function dateWindow(now: Date): { start: string; end: string } {
+  return { start: isoDay(new Date(now.getTime() - 7 * 86_400_000)), end: isoDay(new Date(now.getTime() - 86_400_000)) };
+}
+const first = (text: string, re: RegExp): string | undefined => re.exec(text)?.[1];
+export function updateContext(name: string, text: string, ctx: VerifyContext): VerifyContext {
+  const next = { ...ctx };
+  switch (name) {
+    case 'ga4_list_properties': next.gaProperty = first(text, /properties\/(\d{1,20})/); break;
+    case 'gsc_list_sites': next.gscSite = first(text, /"siteUrl":"([^"]+)"/); break;
+    case 'ads_list_customers': next.adsCustomer = first(text, /customers\/(\d{10})/); break;
+    case 'gtm_list_containers': {
+      const paths = [...text.matchAll(/"path":"(accounts\/\d+\/containers\/\d+)"/g)].map(m => m[1]);
+      const web = first(text, /"path":"(accounts\/\d+\/containers\/\d+)"[^}]*"usageContext":\["web"\]/);
+      next.gtmContainer = web ?? paths[0];
+      break;
+    }
+    case 'gtm_list_workspaces': next.gtmWorkspace = first(text, /"path":"(accounts\/\d+\/containers\/\d+\/workspaces\/\d+)"/); break;
+    case 'gtm_list_entities': next.entityId = first(text, /"(?:tagId|triggerId|variableId)":"(\d+)"/); break;
+    default: break;
+  }
+  return next;
+}
+export type ArgPlan = { args: Record<string, unknown> } | { skip: string };
+export function planArguments(tool: McpTool, ctx: VerifyContext, now: Date): ArgPlan {
+  if (!isSafeToVerify({ name: tool.name })) return { skip: 'Not a read-only tool' };
+  const w = dateWindow(now);
+  const need = (v: string | undefined, what: string): ArgPlan | null => (v ? null : { skip: `Needs ${what} from an earlier tool, which returned none` });
+  switch (tool.name) {
+    case 'ga4_run_report': return need(ctx.gaProperty, 'a GA4 property') ?? { args: { property_id: ctx.gaProperty, start_date: w.start, end_date: w.end, metrics: ['sessions'], limit: 1 } };
+    case 'gsc_search_analytics': return need(ctx.gscSite, 'a Search Console site') ?? { args: { site_url: ctx.gscSite, start_date: w.start, end_date: w.end, row_limit: 1 } };
+    case 'ads_search': return need(ctx.adsCustomer, 'an Ads customer') ?? { args: { customer_id: ctx.adsCustomer, query: 'SELECT customer.id FROM customer LIMIT 1' } };
+    case 'gtm_get_container': case 'gtm_list_workspaces': case 'gtm_list_versions': case 'gtm_live_version':
+      return need(ctx.gtmContainer, 'a Tag Manager container') ?? { args: { container_path: ctx.gtmContainer } };
+    case 'gtm_get_version': return need(ctx.gtmContainer, 'a Tag Manager container') ?? { args: { container_path: ctx.gtmContainer, version: 'live' } };
+    case 'gtm_workspace_status': return need(ctx.gtmWorkspace, 'a workspace') ?? { args: { workspace_path: ctx.gtmWorkspace } };
+    case 'gtm_list_entities': return need(ctx.gtmWorkspace, 'a workspace') ?? { args: { workspace_path: ctx.gtmWorkspace, kind: 'tags' } };
+    case 'gtm_get_entity': return need(ctx.gtmWorkspace, 'a workspace') ?? need(ctx.entityId, 'a tag id') ?? { args: { workspace_path: ctx.gtmWorkspace, kind: 'tags', id: ctx.entityId } };
+    case 'gtm_audit_tracking': case 'gtm_audit_consent': case 'gtm_diagnose_conversions': case 'gtm_gateway_status':
+      return need(ctx.gtmContainer, 'a Tag Manager container') ?? { args: { container_path: ctx.gtmContainer, site_url: SITE_URL } };
+    case 'gtm_gateway_health': return need(ctx.gtmContainer, 'a Tag Manager container') ?? { args: { container_path: ctx.gtmContainer } };
+    case 'schema_audit_url': return { args: { url: SITE_URL } };
+    default: return tool.inputSchema?.required?.length ? { skip: 'Needs arguments; run it from the Explorer' } : { args: {} };
+  }
+}

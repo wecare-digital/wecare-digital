@@ -208,4 +208,24 @@ assert.equal(describeToolResult({ content: [{ type: 'text', text: '{"token":"abc
 const conn = readFileSync(new URL('../src/components/ws/ai/AiConnections.tsx', import.meta.url), 'utf8');
 assert.ok(/code_verifier/.test(conn) && /sessionStorage/.test(conn) && !/localStorage\.setItem\(TOKEN_KEY/.test(conn), 'the access token lives in sessionStorage only');
 assert.ok(!/refresh_token/.test(conn.replace(/grant_types: \['authorization_code', 'refresh_token'\]/, '')), 'the browser never stores a refresh token');
+
+// Verify-all chains arguments from earlier results instead of skipping every tool that needs input.
+import { planArguments, updateContext, dateWindow } from '../src/lib/googleMcpConnect.ts';
+const NOW = new Date('2026-12-24T12:00:00Z');
+assert.deepEqual(dateWindow(NOW), { start: '2026-12-17', end: '2026-12-23' });
+let cx = {};
+cx = updateContext('ga4_list_properties', '{"accountSummaries":[{"propertySummaries":[{"property":"properties/123456789"}]}]}', cx);
+cx = updateContext('gsc_list_sites', '{"siteEntry":[{"siteUrl":"sc-domain:wecare.digital"}]}', cx);
+cx = updateContext('ads_list_customers', '{"resourceNames":["customers/1234567890"]}', cx);
+cx = updateContext('gtm_list_containers', '[{"path":"accounts/9/containers/1","usageContext":["server"]},{"path":"accounts/9/containers/2","usageContext":["web"]}]', cx);
+cx = updateContext('gtm_list_workspaces', '[{"path":"accounts/9/containers/2/workspaces/3"}]', cx);
+cx = updateContext('gtm_list_entities', '{"items":[{"tagId":"42","name":"x"}]}', cx);
+assert.deepEqual(cx, { gaProperty: '123456789', gscSite: 'sc-domain:wecare.digital', adsCustomer: '1234567890', gtmContainer: 'accounts/9/containers/2', gtmWorkspace: 'accounts/9/containers/2/workspaces/3', entityId: '42' });
+assert.deepEqual(planArguments({ name: 'ga4_run_report', inputSchema: { required: ['property_id'] } }, cx, NOW), { args: { property_id: '123456789', start_date: '2026-12-17', end_date: '2026-12-23', metrics: ['sessions'], limit: 1 } });
+assert.deepEqual(planArguments({ name: 'gtm_get_entity', inputSchema: { required: ['id'] } }, cx, NOW), { args: { workspace_path: cx.gtmWorkspace, kind: 'tags', id: '42' } });
+assert.deepEqual(planArguments({ name: 'schema_audit_url', inputSchema: { required: ['url'] } }, {}, NOW), { args: { url: 'https://wecare.digital/' } });
+assert.ok('skip' in planArguments({ name: 'ga4_run_report' }, {}, NOW), 'no property means a stated skip, not a guess');
+assert.ok('skip' in planArguments({ name: 'gtm_create_entity', inputSchema: { required: ['x'] } }, cx, NOW), 'writes are never run');
+assert.ok('skip' in planArguments({ name: 'unknown_tool', inputSchema: { required: ['x'] } }, cx, NOW));
+assert.ok(/SELECT customer\.id FROM customer LIMIT 1/.test(JSON.stringify(planArguments({ name: 'ads_search' }, cx, NOW))), 'Ads uses a read-only GAQL query');
 console.log('WS AI Workspace: view routing, role gate, schema forms, pagination, safe CSV and shell contracts passed.');
