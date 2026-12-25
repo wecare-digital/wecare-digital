@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Cache-Control" content="no-cache">
+  <title>Home C1: cookie banner text without the word &ldquo;ads&rdquo; | WECARE.DIGITAL mockup</title>
+  <link rel="stylesheet" href="../assets/mockup.css?v=__MOCKUP_VERSION__">
+  <link rel="stylesheet" href="../assets/changes.css?v=__MOCKUP_VERSION__">
+  <link rel="stylesheet" href="../assets/home-v2.css?v=__MOCKUP_VERSION__">
+  <link rel="stylesheet" href="../assets/home-v3.css?v=__MOCKUP_VERSION__">
+  <link rel="stylesheet" href="../assets/devices.css?v=__MOCKUP_VERSION__">
+  <link rel="stylesheet" href="../assets/prs.css?v=__MOCKUP_VERSION__">
+</head>
+<body>
+<main class="cmp-page v2 v3 pr-page">
+  <p class="pr-back"><a href="index.html">&larr; Back to the PR board</a></p>
+  <div class="pr-meta"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-risk">Risk: low</span><span class="pr-risk">Order: 1 of 5</span></div>
+  <h1 class="pr-title">Home C1: cookie banner text without the word &ldquo;ads&rdquo;</h1>
+  <p class="pr-sum">One sentence in the cookie banner changes. It still says what the optional cookies are for, without the word &ldquo;ads&rdquo;.</p>
+
+  <section class="pr-sec" aria-labelledby="what">
+    <h2 id="what">What changes</h2>
+    <ul class="pr-list"><li>Today the banner says &ldquo;We use cookies to measure ads. Nothing loads unless you accept.&rdquo; (11 words) with a &ldquo;Privacy policy&rdquo; link. The owner wants the word &ldquo;ads&rdquo; removed.</li><li>Title, link, and the equal Reject and Accept buttons do not change.</li><li>No company names in the wording.</li></ul>
+  </section>
+
+  <section class="pr-sec" aria-labelledby="constraint">
+    <h2 id="constraint">What the wording must still do</h2>
+    <p>Consent has to be informed, so the banner must still tell people what the optional cookies are for. The privacy policy (<code>src/content/legal/privacy.ts</code>, section 3.7) says the optional cookies &ldquo;help us understand usage, measure advertising or personalise your experience&rdquo;. Each option below names a purpose (how people find us, visits and marketing) without the word &ldquo;ads&rdquo;.</p>
+    <p>Each option names one purpose: A how people reach us (which ad or link brought them), B marketing, C visits (usage). B is the closest match to &ldquo;measure advertising&rdquo; in the policy, so it leaves the least room for doubt on informed consent. A is the friendliest. Please check the choice with whoever owns the privacy policy.</p>
+    <p>First drafts were longer (&ldquo;We use optional cookies to see how people find us.&rdquo;, &ldquo;Optional cookies help us measure visits and marketing.&rdquo;, &ldquo;We&rsquo;d like to use cookies to understand how you reach us.&rdquo;). Measured on the real banner, each made it one line taller on desktop (178.2px to 200.6px) and at 320 (211.5px to 236.7px), so they were cut down to the three below.</p>
+  </section>
+
+  <section class="pr-sec" aria-labelledby="pick">
+    <h2 id="pick">Pick the wording</h2>
+    <p class="pr-hint">Option A is recommended. Choose an option and every frame below updates. Reply with the letter. Each is 15 words or fewer, and none contains &ldquo;ads&rdquo; or &ldquo;advert&rdquo; (checked on the page).</p>
+    <fieldset class="s2-pick">
+      <legend class="s2-legend">Banner sentence</legend>
+      <label class="s2-opt"><input type="radio" name="c1opt" value="A" checked><span><b>A (recommended)</b> Cookies show how you reach us. Nothing loads unless you accept.<br><span class="s2-opt-lead">11 words (today: 11), plus the &ldquo;Privacy policy&rdquo; link. Purpose: how people reach us.</span></span></label>
+      <label class="s2-opt"><input type="radio" name="c1opt" value="B"><span><b>B</b> Cookies measure our marketing. Nothing loads unless you accept.<br><span class="s2-opt-lead">9 words (today: 11), plus the &ldquo;Privacy policy&rdquo; link. Purpose: marketing. Closest to the policy wording.</span></span></label>
+      <label class="s2-opt"><input type="radio" name="c1opt" value="C"><span><b>C</b> Cookies help us measure visits. Nothing loads unless you accept.<br><span class="s2-opt-lead">10 words (today: 11), plus the &ldquo;Privacy policy&rdquo; link. Purpose: visits.</span></span></label>
+    </fieldset>
+  </section>
+
+  <section class="pr-sec" aria-labelledby="cur">
+    <h2 id="cur">Current</h2>
+    <p class="pr-hint">Real screenshots of the banner from a local build of the live Home, at 390 and 1280. Banner heights: 211.5px at 390 (text is 3 lines at 18px) and 178.2px at 1280 (2 lines at 16px).</p>
+    <div class="c1-cur">
+      <figure><picture><img class="s2-shot c1-shot" src="../assets/shots/c1/banner-390.webp" width="390" height="243" alt="Current cookie banner at 390 pixels: We use cookies to measure ads. Nothing loads unless you accept. Privacy policy. Reject and Accept buttons." loading="lazy" decoding="async"></picture><figcaption>390&times;844</figcaption></figure>
+      <figure><picture><img class="s2-shot c1-shot" src="../assets/shots/c1/banner-1280.webp" width="412" height="210" alt="Current cookie banner at 1280 pixels, same text and buttons" loading="lazy" decoding="async"></picture><figcaption>1280&times;800</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="pr-sec" aria-labelledby="prop">
+    <h2 id="prop">Proposed, at every device view</h2>
+    <p class="pr-hint">Each frame is its real CSS width, shown as the bottom slice of a screen with the banner in place. Wide frames scroll sideways inside their box. The banner text is 18px under 768px and 16px from 768px up, as live. </p>
+    <ul class="ds-strip">
+      <li class="ds-item"><p class="ds-cap">Small phone <span>320&times;568, iPhone SE 1st gen, small Android</span></p><div class="ds-scroll"><div class="ds-frame" style="--fw:320px" data-view="320x568"><div class="c1-wrap"><div class="c1-stage"><section class="cb-banner c1-banner" role="region" aria-label="Cookies at 320 pixels"><h2 class="cb-banner-title">Cookies</h2><p class="cb-banner-text"><span data-c1="t">Cookies show how you reach us. Nothing loads unless you accept.</span> <a href="#">Privacy policy</a></p><div class="cb-actions"><button type="button" class="cb-btn">Reject</button><button type="button" class="cb-btn">Accept</button></div></section></div></div></div></div></li>
+      <li class="ds-item"><p class="ds-cap">Android phone <span>360&times;800</span></p><div class="ds-scroll"><div class="ds-frame" style="--fw:360px" data-view="360x800"><div class="c1-wrap"><div class="c1-stage"><section class="cb-banner c1-banner" role="region" aria-label="Cookies at 360 pixels"><h2 class="cb-banner-title">Cookies</h2><p class="cb-banner-text"><span data-c1="t">Cookies show how you reach us. Nothing loads unless you accept.</span> <a href="#">Privacy policy</a></p><div class="cb-actions"><button type="button" class="cb-btn">Reject</button><button type="button" class="cb-btn">Accept</button></div></section></div></div></div></div></li>
+      <li class="ds-item"><p class="ds-cap">iPhone <span>390&times;844</span></p><div class="ds-scroll"><div class="ds-frame" style="--fw:390px" data-view="390x844"><div class="c1-wrap"><div class="c1-stage"><section class="cb-banner c1-banner" role="region" aria-label="Cookies at 390 pixels"><h2 class="cb-banner-title">Cookies</h2><p class="cb-banner-text"><span data-c1="t">Cookies show how you reach us. Nothing loads unless you accept.</span> <a href="#">Privacy policy</a></p><div class="cb-actions"><button type="button" class="cb-btn">Reject</button><button type="button" class="cb-btn">Accept</button></div></section></div></div></div></div></li>
+      <li class="ds-item"><p class="ds-cap">Large phone <span>430&times;932</span></p><div class="ds-scroll"><div class="ds-frame" style="--fw:430px" data-view="430x932"><div class="c1-wrap"><div class="c1-stage"><section class="cb-banner c1-banner" role="region" aria-label="Cookies at 430 pixels"><h2 class="cb-banner-title">Cookies</h2><p class="cb-banner-text"><span data-c1="t">Cookies show how you reach us. Nothing loads unless you accept.</span> <a href="#">Privacy policy</a></p><div class="cb-actions"><button type="button" class="cb-btn">Reject</button><button type="button" class="cb-btn">Accept</button></div></section></div></div></div></div></li>
+      <li class="ds-item"><p class="ds-cap">Foldable, folded <span>344&times;882</span></p><div class="ds-scroll"><div class="ds-frame" style="--fw:344px" data-view="344x882"><div class="c1-wrap"><div class="c1-stage"><section class="cb-banner c1-banner" role="region" aria-label="Cookies at 344 pixels"><h2 class="cb-banner-title">Cookies</h2><p class="cb-banner-text"><span data-c1="t">Cookies show how you reach us. Nothing loads unless you accept.</span> <a href="#">Privacy policy</a></p><div class="cb-actions"><button type="button" class="cb-btn">Reject</button><button type="button" class="cb-btn">Accept</button></div></section></div></div></div></div></li>
+      <li class="ds-item"><p class="ds-cap">Foldable, unfolded <span>673&times;841, Galaxy Z Fold inner</span></p><div class="ds-scroll"><div class="ds-frame" style="--fw:673px" data-view="673x841"><div class="c1-wrap"><div class="c1-stage"><section class="cb-banner c1-banner" role="region" aria-label="Cookies at 673 pixels"><h2 class="cb-banner-title">Cookies</h2><p class="cb-banner-text"><span data-c1="t">Cookies show how you reach us. Nothing loads unless you accept.</span> <a href="#">Privacy policy</a></p><div class="cb-actions"><button type="button" class="cb-btn">Reject</button><button type="button" class="cb-btn">Accept</button></div></section></div></div></div></div></li>
+      <li class="ds-item"><p class="ds-cap">Tablet portrait <span>768&times;1024</span></p><div class="ds-scroll"><div class="ds-frame" style="--fw:768px" data-view="768x1024"><div class="c1-wrap"><div class="c1-stage"><section class="cb-banner c1-banner" role="region" aria-label="Cookies at 768 pixels"><h2 class="cb-banner-title">Cookies</h2><p class="cb-banner-text"><span data-c1="t">Cookies show how you reach us. Nothing loads unless you accept.</span> <a href="#">Privacy policy</a></p><div class="cb-actions"><button type="button" class="cb-btn">Reject</button><button type="button" class="cb-btn">Accept</button></div></section></div></div></div></div></li>
+      <li class="ds-item"><p class="ds-cap">Tablet landscape / small laptop <span>1024&times;768</span></p><div class="ds-scroll"><div class="ds-frame" style="--fw:1024px" data-view="1024x768"><div class="c1-wrap"><div class="c1-stage"><section class="cb-banner c1-banner" role="region" aria-label="Cookies at 1024 pixels"><h2 class="cb-banner-title">Cookies</h2><p class="cb-banner-text"><span data-c1="t">Cookies show how you reach us. Nothing loads unless you accept.</span> <a href="#">Privacy policy</a></p><div class="cb-actions"><button type="button" class="cb-btn">Reject</button><button type="button" class="cb-btn">Accept</button></div></section></div></div></div></div></li>
+      <li class="ds-item"><p class="ds-cap">Desktop <span>1280&times;800</span></p><div class="ds-scroll"><div class="ds-frame" style="--fw:1280px" data-view="1280x800"><div class="c1-wrap"><div class="c1-stage"><section class="cb-banner c1-banner" role="region" aria-label="Cookies at 1280 pixels"><h2 class="cb-banner-title">Cookies</h2><p class="cb-banner-text"><span data-c1="t">Cookies show how you reach us. Nothing loads unless you accept.</span> <a href="#">Privacy policy</a></p><div class="cb-actions"><button type="button" class="cb-btn">Reject</button><button type="button" class="cb-btn">Accept</button></div></section></div></div></div></div></li>
+      <li class="ds-item"><p class="ds-cap">Large desktop <span>1440&times;900</span></p><div class="ds-scroll"><div class="ds-frame" style="--fw:1440px" data-view="1440x900"><div class="c1-wrap"><div class="c1-stage"><section class="cb-banner c1-banner" role="region" aria-label="Cookies at 1440 pixels"><h2 class="cb-banner-title">Cookies</h2><p class="cb-banner-text"><span data-c1="t">Cookies show how you reach us. Nothing loads unless you accept.</span> <a href="#">Privacy policy</a></p><div class="cb-actions"><button type="button" class="cb-btn">Reject</button><button type="button" class="cb-btn">Accept</button></div></section></div></div></div></div></li>
+    </ul>
+  </section>
+
+  <section class="pr-sec" aria-labelledby="height">
+    <h2 id="height">Banner height, measured on the real banner</h2>
+    <p class="pr-hint">Measured in a local build of the live Home (<code>next dev</code>, Chromium) by putting each sentence into the real <code>ConsentBanner</code>. Height in CSS px, banner open. No option makes the banner taller than today at any view.</p>
+    <div class="ds-scroll"><table class="c1-table"><thead><tr><th scope="col">View</th><th scope="col">Today</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th></tr></thead><tbody>
+      <tr><td>320&times;568</td><td>211.5</td><td>211.5</td><td>211.5</td><td>211.5</td></tr>
+      <tr><td>360&times;800</td><td>211.5</td><td>211.5</td><td>211.5</td><td>211.5</td></tr>
+      <tr><td>390&times;844</td><td>211.5</td><td>211.5</td><td>211.5</td><td>186.3</td></tr>
+      <tr><td>430&times;932</td><td>186.3</td><td>186.3</td><td>186.3</td><td>186.3</td></tr>
+      <tr><td>344&times;882</td><td>211.5</td><td>211.5</td><td>211.5</td><td>211.5</td></tr>
+      <tr><td>673&times;841</td><td>186.3</td><td>186.3</td><td>186.3</td><td>186.3</td></tr>
+      <tr><td>768&times;1024</td><td>180.7</td><td>180.7</td><td>180.7</td><td>180.7</td></tr>
+      <tr><td>1024&times;768</td><td>178.2</td><td>178.2</td><td>178.2</td><td>178.2</td></tr>
+      <tr><td>1280&times;800</td><td>178.2</td><td>178.2</td><td>178.2</td><td>178.2</td></tr>
+      <tr><td>1440&times;900</td><td>178.2</td><td>178.2</td><td>178.2</td><td>178.2</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section class="pr-sec" aria-labelledby="files">
+    <h2 id="files">Files that will change</h2>
+    <ul class="pr-list"><li><code>src/components/ConsentBanner.tsx</code>: the sentence in <code>.cb-text</code> (line 70)</li></ul>
+    <p class="pr-hint">Site PR touches only this file. Nothing under <code>src/</code> changes until you approve.</p>
+    <p><code>scripts/check_consent_gated_pixels.mjs</code> does not assert the banner wording. It reads <code>ConsentBanner.tsx</code> only to check that Accept and Reject use identical Button props, that the banner is labelled and not modal, and that <code>_app.tsx</code> mounts it. No other file in <code>src/</code>, <code>scripts/</code> or <code>tests/</code> contains the old sentence, so the check passes unchanged. Older mockup pages (<code>home*.html</code>) still show the old text, as references.</p>
+  </section>
+
+  <section class="pr-sec" aria-labelledby="verify">
+    <h2 id="verify">How we&rsquo;ll verify</h2>
+    <p>Locally before merge, and on https://wecare.digital/ after the Amplify deploy (check that the <code>buildId</code> has changed first), at all ten views in the device list in <code>mockups/README.md</code>.</p>
+    <ul class="pr-list"><li>The banner shows the new sentence and not the old one, in a fresh browser profile.</li><li>Banner height is no taller than today at 390 and 1280. No horizontal overflow. Text is at least 16px (18px on phones).</li><li>The banner sits above the chat pill and does not cover the footer content.</li><li><code>node scripts/check_consent_gated_pixels.mjs</code> still passes. Reject and Accept still look identical.</li></ul>
+  </section>
+
+  <aside class="pr-approve" aria-labelledby="approve">
+    <h2 id="approve">Approve</h2>
+    <p>Approve by replying: <strong>C1 yes A</strong> (or B, or C)</p>
+    <p class="pr-hint">Ships as its own small PR. <a href="index.html">Back to the PR board</a></p>
+  </aside>
+</main>
+<script>
+( function () {
+  var OPTS = { A: 'Cookies show how you reach us. Nothing loads unless you accept.', B: 'Cookies measure our marketing. Nothing loads unless you accept.', C: 'Cookies help us measure visits. Nothing loads unless you accept.' };
+  document.querySelectorAll( 'input[name="c1opt"]' ).forEach( function ( r ) {
+    r.addEventListener( 'change', function () {
+      document.querySelectorAll( '[data-c1="t"]' ).forEach( function ( e ) { e.textContent = OPTS[ r.value ]; } );
+    } );
+  } );
+}() );
+</script>
+</body>
+</html>
