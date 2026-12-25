@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Cache-Control" content="no-cache">
+  <title>Home T1: code panel running step without the colour slab (option A) | WECARE.DIGITAL mockup</title>
+  <link rel="stylesheet" href="../assets/mockup.css?v=__MOCKUP_VERSION__">
+  <link rel="stylesheet" href="../assets/changes.css?v=__MOCKUP_VERSION__">
+  <link rel="stylesheet" href="../assets/home-v2.css?v=__MOCKUP_VERSION__">
+  <link rel="stylesheet" href="../assets/home-v3.css?v=__MOCKUP_VERSION__">
+  <link rel="stylesheet" href="../assets/prs.css?v=__MOCKUP_VERSION__">
+</head>
+<body>
+<main class="cmp-page v2 v3 pr-page">
+  <p class="pr-back"><a href="index.html">&larr; Back to the PR board</a></p>
+  <div class="pr-meta"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-risk">Risk: medium</span><span class="pr-risk">Order: 2 of 6</span></div>
+  <h1 class="pr-title">Home T1: code panel running step without the colour slab (option A)</h1>
+  <p class="pr-sum">The heavy blue, green or purple slab behind the running step goes away. Option A, a thin accent line, is recommended.</p>
+
+  <section class="pr-sec" aria-labelledby="what">
+    <h2 id="what">What changes</h2>
+    <ul class="pr-list"><li>Drop the gradient slab behind the running step. Three options below: A (recommended), B and C.</li><li>Channel tiles get equal heights, two columns on phones and one dot size. The lime dash bars go.</li><li>The tile label "whatsapp" becomes "chat", and the same word is fixed in steps 1, 10 and 20.</li><li>Timestamps are right aligned on every width. Muted text stays at or above 72% white.</li></ul>
+  </section>
+
+  <section class="pr-sec cmp-block" aria-labelledby="ba">
+    <h2 id="ba">Before and after</h2>
+    <p class="pr-hint">Before is a screenshot of the live page. After is real HTML and CSS. Use the viewer width buttons (Phone 390, Desktop 1280) to see both layouts: side by side on desktop, stacked on phones.</p>
+    <p class="cmp-desc">Today the running step sits on a blue (green or purple on other steps) gradient slab that stretches across the whole step, tiles included. All three options drop the slab and keep the black panel, lime and mono font. Each is shown at 390 and 1280 with the same panel improvements.</p>
+    <div class="cmp-grid v3-cur">
+      <div class="cmp-side"><p class="cmp-label">Current, 390</p><div class="cmp-body"><picture><img class="v2-shot" width="358" height="621" src="../assets/shots/v3/panel-current-390.webp" alt="Current code panel at 390: running step on a blue gradient slab with five tall channel tiles" loading="lazy" decoding="async"></picture></div></div>
+      <div class="cmp-side"><p class="cmp-label">Current, 1280</p><div class="cmp-body"><picture><img class="v2-shot" width="808" height="651" src="../assets/shots/v3/panel-current-1280.webp" alt="Current code panel at 1280: running step on a blue gradient slab with five channel tiles in a row" loading="lazy" decoding="async"></picture></div></div>
+    </div>
+    <h3 class="v3-h">Panel improvements, in all three options</h3>
+    <ol class="v3-list">
+      <li><strong>Channel tiles:</strong> equal heights, two columns on phones (the odd fifth tile spans both), the lime dash bars removed, and the status dot is the same 8px box for on and off (the hollow dot is 2px bigger today, so it sits off line).</li>
+      <li><strong>Tile label:</strong> "whatsapp" becomes "chat". It names a company, which the owner rule forbids. The same word still appears in steps 1, 10 and 20 of the panel and in the comment text, so those need the same edit when this is applied.</li>
+      <li><strong>Line spacing:</strong> 6px between lines (5px today) and 24px between steps (26px and 22px today), the same on phone and desktop.</li>
+      <li><strong>Timestamps:</strong> tabular figures, right aligned on the first line of the call on every width. Today they drop to their own line on phones.</li>
+      <li><strong>Muted text:</strong> every muted line is at least rgba(255,255,255,.72). Measured contrast is in proposals/home-v3.md.</li>
+    </ol>
+
+    <h3 class="v3-h" id="opt-a">Option A. No fill, thin accent line <span class="pr-badge pr-rec">Recommended</span></h3>
+    <p class="cmp-desc">A 2px accent line on the left of the running step in the benefit colour, a brighter command, the pulsing dot. Quietest option.</p>
+    <div class="v3-pair"><div class="pn-frame w390"><div data-pn="a"></div></div><div class="pn-frame w808"><div data-pn="a"></div></div></div>
+
+    <h3 class="v3-h" id="opt-b">Option B. Subtle neutral card</h3>
+    <p class="cmp-desc">White at 4% with a 1px hairline and 10px radius. No colour at all behind the text.</p>
+    <div class="v3-pair"><div class="pn-frame w390"><div data-pn="b"></div></div><div class="pn-frame w808"><div data-pn="b"></div></div></div>
+
+    <h3 class="v3-h" id="opt-c">Option C. Underline, tick and one active tile</h3>
+    <p class="cmp-desc">A short accent tick and a 2px accent underline on the command. Only the tile that delivered ("chat") gets a benefit coloured border. The others keep a neutral hairline.</p>
+    <div class="v3-pair"><div class="pn-frame w390"><div data-pn="c"></div></div><div class="pn-frame w808"><div data-pn="c"></div></div></div>
+    <p class="cmp-note"><strong>Recommended: A.</strong> It removes the most visual weight, keeps the cleanest text alignment, and the pulsing dot already says "running". B is the safest if the owner wants a visible container. C adds the most detail.</p>
+  </section>
+
+  <section class="pr-sec" aria-labelledby="files">
+    <h2 id="files">Files that will change</h2>
+    <ul class="pr-list"><li><code>src/components/WorkflowTerminal.tsx</code>: the global style block around lines 849 to 860 (slab), the .wt-lane*, .wt-time, .wt-code and .wt-step rules, and the lane data around line 270</li></ul>
+    <p class="pr-hint">Site PR touches only these files. Nothing under <code>src/</code> changes until you approve.</p>
+  </section>
+
+  <section class="pr-sec" aria-labelledby="verify">
+    <h2 id="verify">How we&rsquo;ll verify on live</h2>
+    <p>After the Amplify deploy, check https://wecare.digital/ at 390, 768, 1024 and 1280. No horizontal overflow and phone text at least 16px. Check that the Amplify <code>buildId</code> has changed before testing.</p>
+    <ul class="pr-list"><li>The running step has no fill, and its benefit colour matches the highlighted flow item for context, updates and follow-up.</li><li>Tiles are 2 columns at 390 and 5 across from 768.</li><li>The timestamp does not wrap under long calls at 320.</li><li>Steps taller than the panel still page correctly.</li></ul>
+  </section>
+
+  <aside class="pr-approve" aria-labelledby="approve">
+    <h2 id="approve">Approve</h2>
+    <p>Approve by replying: <strong>T1 yes</strong></p>
+    <p class="pr-hint">Ships as its own small PR. <a href="index.html">Back to the PR board</a></p>
+  </aside>
+</main>
+<script src="../assets/home-v3.js?v=__MOCKUP_VERSION__"></script>
+</body>
+</html>

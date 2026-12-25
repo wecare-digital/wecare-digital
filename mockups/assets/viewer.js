@@ -4,6 +4,7 @@
   'use strict';
 
   var PAGES = [
+    { file: 'prs/index.html', label: 'Home: PR board' },
     { file: 'home-v3.html', label: 'Home v3: footer + code panel' },
     { file: 'home-v2.html', label: 'Home v2: changes' },
     { file: 'home-changes.html', label: 'Home: changes only' },

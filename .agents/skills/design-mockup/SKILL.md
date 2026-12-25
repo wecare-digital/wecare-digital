@@ -17,6 +17,7 @@ Owner rule: every design or UI change, on any page, is shown in the mockup first
 - Logo: inline the real mark from `src/components/BrandMark.tsx`. Do not redraw it.
 - Cache busting: reference assets as `assets/x.css?v=__MOCKUP_VERSION__`. Keep the placeholder in every page.
 - Workflow: `.github/workflows/mockups-pages.yml` stamps the version and deploys on changes under `mockups/`.
+- `mockups/prs/`: the PR board (`index.html`) and one page per pending change. Styles: `assets/prs.css`.
 - Proposals: `mockups/proposals/<page>.md`, one entry per change (R1, R2, ...).
 
 ## How to show a change
@@ -52,6 +53,13 @@ State: Home is back to the pre-#4122 design (revert merged in #4125). R1 to R7 a
 5. Never bundle several sections in one site PR.
 
 For local checks before merging, use `next dev` (run `node scripts/generate-vendor-css.js` first) and headless Chromium.
+
+### One PR = one mockup page
+
+1. Each pending change gets its own PR-style mockup page in `mockups/prs/<code>.html` (title, What changes, Before vs After, Files that will change, How we'll verify on live, "Approve by replying: <code> yes") and one card on the PR board `mockups/prs/index.html` ("Home: PR board", the first entry in `PAGES`).
+2. Cards are in the recommended shipping order. Each card has a PR-style title, a status badge (Proposed, Approved, Live, Reverted), one plain sentence, the src files, the risk and a "View mockup" link.
+3. Update the card status when the change ships (move it to Done with its PR link) or is reverted (move it to Reverted). Do this in the same PR that ships or reverts the change.
+4. Pages in `mockups/prs/` use `../assets/...?v=__MOCKUP_VERSION__` and the workflow stamps `mockups/prs/*.html`.
 
 ### Applying a change
 

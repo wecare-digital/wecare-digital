@@ -27,6 +27,11 @@ Applies to every agent in every session. Follow it unless the owner says otherwi
 - Only then start the next section.
 - Never bundle several sections in one site PR.
 
+## One PR = one mockup page
+- Each pending change gets its own PR-style mockup page in `mockups/prs/<code>.html` and a card on the board `mockups/prs/index.html` (first entry in `PAGES`, "Home: PR board").
+- Update the card status when the change ships (Live, with its PR link) or is reverted (Reverted). Do it in the same PR.
+- Page assets use `../assets/...?v=__MOCKUP_VERSION__`.
+
 ## Keep mockups hidden
 - `noindex` meta on every page, never linked from the site, no trackers, no external requests.
 
