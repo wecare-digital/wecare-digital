@@ -15,7 +15,7 @@ export function publicSupportGeometry(input: PublicSupportGeometryInput) {
   const {layoutHeight, viewportTop, viewportHeight, viewportWidth, headerBottom, footerTop, pillHeight, safeBottom, open} = input;
   const viewportBottom = viewportTop + viewportHeight;
   const topEdge = viewportTop + Math.min(8, viewportHeight / 4);
-  const restingBottom = Math.max(0, layoutHeight - viewportBottom) + 20 + Math.max(0, safeBottom);
+  const restingBottom = Math.max(0, layoutHeight - viewportBottom) + (viewportWidth <= 560 ? 8 : 20) + Math.max(0, safeBottom);
   const baseBottom = Math.min(restingBottom, Math.max(0, layoutHeight - topEdge - pillHeight));
   const available = Math.max(0, layoutHeight - baseBottom - pillHeight - 10 - topEdge);
   const reserve = open ? Math.min(132, available) : 0;

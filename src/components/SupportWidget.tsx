@@ -1085,12 +1085,15 @@ const SupportWidget: React.FC = () => {
              note on the base rule. */
           .wc-langbar{--wc-inset:16px;top:auto;bottom:calc(20px + env(safe-area-inset-bottom))}
           .wc-langbar.is-appshell{bottom:calc(72px + env(safe-area-inset-bottom))}
-          .wc-pill{padding:3px;gap:0}
+          /* R6: the phone pill is 44px tall (the controls are 44px, so no padding or border adds to it)
+             and the lime ring is drawn inside as a shadow. */
+          .wc-pill{padding:0;gap:0;border:0;box-shadow:inset 0 0 0 1.5px var(--public-brand-lime),0 6px 22px rgba(16,32,24,.14)}
           /* Keep the compact code and the 44px touch target. */
-          .wc-chip{min-width:44px;padding:5px 8px;font-size:16px} /* Keep the compact code and the 44px touch target. */ :global([data-wcs="components-supportwidget"].wc-chip){min-width:44px;padding:5px 8px;font-size:16px} :global([data-wcs="components-supportwidget"].wc-chip){min-width:44px;padding:5px 8px;font-size:16px}
+          .wc-chip{min-width:44px;padding:5px 14px;font-size:16px} /* Keep the compact code and the 44px touch target. */ :global([data-wcs="components-supportwidget"].wc-chip){min-width:44px;padding:5px 14px;font-size:16px} :global([data-wcs="components-supportwidget"].wc-chip){min-width:44px;padding:5px 14px;font-size:16px}
           .wc-arw{display:none}
           .wc-sep{height:22px}
         }
+        @media(max-width:560px){.wc-langbar{bottom:calc(8px + env(safe-area-inset-bottom))}.wc-langbar.is-appshell{bottom:calc(72px + env(safe-area-inset-bottom))}}
         @media print{.wc-langbar{display:none}}
         @media(prefers-reduced-motion:reduce){
           .wc-chip,.wc-wa,.wc-arw,.wc-row{transition:none} :global([data-wcs="components-supportwidget"].wc-chip), :global([data-wcs="components-supportwidget"].wc-row){transition:none}
