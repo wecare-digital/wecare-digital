@@ -384,18 +384,23 @@ const HomePage: React.FC = () => {
            lead (22px from 1024px, as in the approved mockup). 16px under the heading and 32px
            under the lead, so the panel sits 32px below the lead whatever the grid gap is. */
         .home-flow-intro{grid-column:1/-1;min-width:0;margin-block-end:-12px}
-        /* S4 heading and reserved slot. Same section rung as the S2 heading. 24px heading to slot,
-           64px slot to S2. The slot stays blank and unoutlined. */
+        /* S4 heading and reserved slot. Same section rung as the S2 heading. 24px heading to slot.
+           The slot stays blank and unoutlined. */
         .home-everything{min-width:0}
-        /* The hero to next-section gap is 64px on phones and on fine-pointer screens over 1024px
-           (PublicPageFoundation trims it there), and 96px in between. Trim it to 64px in between. */
-        @media(min-width:768px) and (max-width:1024px),(min-width:1025px) and (pointer:coarse){.home-everything{margin-block-start:calc(64px - var(--public-hero-section-gap))}}
+        /* R9: from 768px every Home section gap is 96px (the .home-layout gap). Two shared rules
+           would trim the hero gap, so Home cancels them here and the shared token stays as is:
+           the fine-pointer hero margin from PublicPageFoundation (-32px over 1024px), and the
+           old 64px trim for S4 between 768 and 1024px. Phones keep 64px. */
+        @media(min-width:768px){
+          .home-layout > .home-hero{margin-block-end:0}
+          .home-everything{margin-block-start:0}
+        }
         .home-everything-title{
           margin:0;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
           letter-spacing:var(--public-section-tracking);color:var(--public-heading);text-wrap:balance;overflow-wrap:break-word;
         }
         .home-everything-slot{block-size:120px;margin-block:24px 64px}
-        @media(min-width:768px){.home-everything-slot{block-size:160px}}
+        @media(min-width:768px){.home-everything-slot{block-size:160px;margin-block-end:96px}}
         .home-flow-intro-title{
           margin:0 0 16px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
           letter-spacing:var(--public-section-tracking);color:var(--public-heading);text-wrap:balance;overflow-wrap:break-word;
