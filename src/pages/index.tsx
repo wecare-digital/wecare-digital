@@ -204,13 +204,21 @@ const HomePage: React.FC = () => {
               is now the left column of a two-column band, with the section's heading and
               a short list of what the workflow is doing in the right column - so the
               panel is explained rather than just displayed, and the space is used. */}
+          { /* S4: a section heading above the S2 block, with a reserved blank slot under it for
+               content to come. One labelled section holds the heading, the slot and the S2 block,
+               so the heading always has content under it. The slot is aria-hidden, blank and
+               unoutlined. Own classes (not .home-flow-title) so scripts that pick the first
+               .home-flow-title still find the S2 flow title. */ }
+          <section className="home-everything" aria-labelledby="home-everything-title">
+            <h2 className="home-everything-title" id="home-everything-title">Everything you need, in one place</h2>
+            <div className="home-everything-slot" aria-hidden="true" />
           <section className="home-flow" aria-labelledby="home-flow-intro-title">
             { /* S2: a heading block above the code panel, spanning both columns so the panel
                  stays left and the copy stays right. Own classes (not .home-flow-title) so the
                  existing title and lead keep their measured selectors; the R7 reveal hook
                  lists these two classes. */ }
             <div className="home-flow-intro">
-              <h2 className="home-flow-intro-title" id="home-flow-intro-title">We work in the background</h2>
+              <h3 className="home-flow-intro-title" id="home-flow-intro-title">We work in the background</h3>
               <p className="home-flow-intro-lead">
                 One backend runs every service. Here’s a request moving through it, start to finish.
               </p>
@@ -310,6 +318,7 @@ const HomePage: React.FC = () => {
               </ul>
             </div>
           </section>
+          </section>
 
           {/* THE CLOSING BAND, AND WHY IT IS NOT A SERVICE DIRECTORY ANY MORE.
               This slot held a ten-card grid listing every service by name. The owner's
@@ -376,6 +385,18 @@ const HomePage: React.FC = () => {
            lead (22px from 1024px, as in the approved mockup). 16px under the heading and 32px
            under the lead, so the panel sits 32px below the lead whatever the grid gap is. */
         .home-flow-intro{grid-column:1/-1;min-width:0;margin-block-end:-12px}
+        /* S4 heading and reserved slot. Same section rung as the S2 heading. 24px heading to slot,
+           64px slot to S2. The slot stays blank and unoutlined. */
+        .home-everything{min-width:0}
+        /* The hero to next-section gap is 64px on phones and on fine-pointer screens over 1024px
+           (PublicPageFoundation trims it there), and 96px in between. Trim it to 64px in between. */
+        @media(min-width:768px) and (max-width:1024px),(min-width:1025px) and (pointer:coarse){.home-everything{margin-block-start:calc(64px - var(--public-hero-section-gap))}}
+        .home-everything-title{
+          margin:0;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
+          letter-spacing:var(--public-section-tracking);color:var(--public-heading);text-wrap:balance;overflow-wrap:break-word;
+        }
+        .home-everything-slot{block-size:120px;margin-block:24px 64px}
+        @media(min-width:768px){.home-everything-slot{block-size:160px}}
         .home-flow-intro-title{
           margin:0 0 16px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
           letter-spacing:var(--public-section-tracking);color:var(--public-heading);text-wrap:balance;overflow-wrap:break-word;
@@ -705,7 +726,7 @@ const HomePage: React.FC = () => {
            the shared finite CSS entrance. styled-jsx here cannot
            reach a child component's markup, which is why the pill owns its own styles. */
         .home-head-line{display:block;max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
-        .home-sub,.home-flow-intro-title,.home-flow-intro-lead,.home-flow-title,.home-flow-lead,.home-flow-list li{overflow-wrap:anywhere}
+        .home-sub,.home-everything-title,.home-flow-intro-title,.home-flow-intro-lead,.home-flow-title,.home-flow-lead,.home-flow-list li{overflow-wrap:anywhere}
 
         /* Foldable hinge progressive enhancement. Normal responsive widths cannot represent an
            occluded physical hinge. If a browser exposes two side-by-side viewport segments,
@@ -840,7 +861,7 @@ const HomePage: React.FC = () => {
              mobile section rhythm here so the terminal hands off cleanly to the heading below. */
           .home-flow{gap:var(--public-mobile-section-gap)}
           .home-flow-intro{margin-block-end:calc(32px - var(--public-mobile-section-gap))}
-          .home-flow-intro-title,.home-flow-title{font-size:var(--public-mobile-section-size)}
+          .home-flow-intro-title,.home-everything-title,.home-flow-title{font-size:var(--public-mobile-section-size)}
           .home-flow-list strong{font-size:var(--public-feature-heading-size)}
           /* Equal-height rows are useful beside the desktop terminal, where matching colour
              rails read as a set. On a phone the first benefit has substantially more copy, so
