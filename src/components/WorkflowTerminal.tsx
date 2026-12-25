@@ -720,7 +720,7 @@ const WorkflowTerminal: React.FC = () => {
         </div>
 
         <div className="wt-space">
-          <div className="wt-request"><span className="wt-caret">›</span><span>One request. Superintelligence behind every decision.</span></div>
+          <div className="wt-request"><span className="wt-caret">›</span><span><span className="wt-hl">One message in. One confirmed order out.</span></span></div>
 
           <div ref={ streamRef }>
             { visible.map( ( step, i ) => {
@@ -1025,6 +1025,9 @@ const WorkflowTerminal: React.FC = () => {
         }
         .wt-request span:last-child{min-width:0}
         .wt-caret{flex:0 0 auto;color:#d1f470}
+        /* First line sits on a lime highlight (owner-approved, part of the design). Inline, so a
+           wrapped line keeps one box per line fragment. Forest ink on lime is well above 4.5:1. */
+        .wt-hl{padding:1px 6px;border-radius:4px;background:var(--public-brand-lime);color:var(--public-forest-ink);-webkit-box-decoration-break:clone;box-decoration-break:clone}
 
         /* Each step fades up as it arrives. The connector is a ::before rule so it
            cannot be knocked out of alignment by content height.
@@ -1329,6 +1332,11 @@ const WorkflowTerminal: React.FC = () => {
            exceed the compact trace box. Reserve a taller trace, not smaller text. */
         @media(max-width:279px) and (max-height:480px){
           .wt-space{height:360px}
+        }
+        /* At 360px and below, "message" breaks mid-word next to the millisecond times. The times
+           are decoration, so they are hidden here only. */
+        @media(max-width:360px){
+          .wt-time{display:none}
         }
         @media(max-width:319px){
           /* 280px Fold is the only real compromise: drop the status dot before sacrificing
