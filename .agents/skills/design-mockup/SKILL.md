@@ -22,10 +22,12 @@ Owner rule: every design or UI change, on any page, is shown in the mockup first
 
 ## How to show a change
 
-1. Build a section-only page: only the sections that change, each as Current and Proposed side by side (stacked on phones).
-2. Use small labels ("Current", "Proposed") and a short title per change.
+Standard format (owner decision): Current on the left, Changed on the right, aligned row by row, with `<del>`/`<ins>` marks, a yellow dashed outline for layout-only changes, numbered pins (same pin on both sides), one-line notes under each row, and a plain approval list at the bottom. No more than one visual per change. Reuse `mockups/assets/diff.css`. Model page: `mockups/prs/r8.html`. The steps below still apply for content and checks.
+
+1. Build the page as live HTML, Current left and Changed right, aligned row by row (stacked on phones).
+2. Use small labels ("Today", "Changed") and numbered pins.
 3. Add one entry per change to `mockups/proposals/<page>.md` with its number and a one-line description.
-4. Show nothing unchanged. No full pages.
+4. Show the whole page the change sits in, twice (Current and Changed). Mark every difference. Do not split it into per-change blocks.
 5. Match the live look: Inter, the real logo, token colors and sizes. Compare the computed font-family and size with https://wecare.digital/.
 6. Keep `noindex`, no links from the site, no trackers, no external requests.
 7. Add the page to `PAGES` in `viewer.js`.
@@ -130,21 +132,24 @@ Read first: .agents/skills/design-mockup/SKILL.md, .kiro/steering/mockup-first.m
 docs/handoff/home-redesign.md,
 docs/design/foundation/system-states.md (browser and device default states, lime selected rule).
 
-1. Current: a real screenshot of the area from a local build (run
-   `node scripts/generate-vendor-css.js`, then `npx next dev`, started and captured in one
-   command with Playwright Chromium). Save as WebP in mockups/assets/shots/<code>/.
-2. Proposed: live HTML in mockups/prs/<code>.html with the real Inter font, the real logo,
-   and the live section size, body size and spacing (64px phone, 96px desktop).
-3. Show Proposed at every view in the device matrix (320, 360, 390, 430, 344 folded,
-   673 unfolded, 768, 1024, 1280, 1440) with the device strip (assets/devices.css).
-4. If the wording is open, offer 2 or 3 options on the page, recommended first (A, B, C).
-5. Update the board card (mockups/prs/index.html) and the entry in
+1. Standard format: Current on the left, Changed on the right, aligned row by row
+   (mockups/assets/diff.css, model page mockups/prs/r8.html). Both sides are live HTML
+   (no screenshots) with the real Inter font, the real logo, and the live section size,
+   body size and spacing. Mark removed text with <del>, new text with <ins>, layout-only
+   changes with a yellow dashed outline (.diff-moved). Put the same numbered pin on both
+   sides at each change. Under each row, one-line notes. Stacked on phones (Today, then
+   Changed). No more than one visual per change.
+2. If the wording is open, put the recommended option on the page and list the other
+   options as one short line each under the approval list.
+3. End the page with a plain approval list: one line per change with
+   "Reply: <code> yes / no".
+4. Update the board card (mockups/prs/index.html) and the entry in
    mockups/proposals/<page>.md. Status: Proposed.
-6. Validate with Playwright on `python3 -m http.server` in mockups/, at all ten views, with
+5. Validate with Playwright on `python3 -m http.server` in mockups/, at all ten views, with
    device emulation where it helps (touch, iOS and Android user agents): no horizontal
    overflow, images load, phone text 16px or more, tap targets 44px or more, nothing hidden
    by the chat pill or cookie banner, hero pill on one line, heading and lead inside the frame.
-7. Run `node scripts/check-retired-public-pages.cjs` and
+6. Run `node scripts/check-retired-public-pages.cjs` and
    `~/.cache/v/bin/python scripts/check_release_contracts.py`. Commit.
 
 Report: the wording options, and a measurement table per view.

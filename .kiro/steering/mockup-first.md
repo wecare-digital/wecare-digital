@@ -12,7 +12,8 @@ Applies to every agent in every session. Follow it unless the owner says otherwi
 - Shared styles are in `mockups/assets/mockup.css`, copied from `src/styles/tokens.css` and the shared Button.
 - Asset URLs use `?v=__MOCKUP_VERSION__`. `.github/workflows/mockups-pages.yml` stamps it at deploy. If the user sees stale styles, check cache-busting first.
 - Show real HTML previews, not text sketches.
-- Mockups show ONLY the sections being changed, as "Current" and "Proposed" side by side (stacked on phones). Do not mock full pages. Leave out unchanged sections. See `mockups/home-changes.html`.
+- Standard mockup format: every mockup page shows Current on the left and Changed on the right, aligned row by row, with `<del>` (red strike) and `<ins>` (green highlight) marks, a yellow dashed outline for layout-only changes, and numbered pins (the same pin on both sides). One-line notes under each row, and a plain approval list ("Reply: <code> yes / no") at the bottom. No more than one visual per change. Reuse `mockups/assets/diff.css`. Model page: `mockups/prs/r8.html`.
+- Mockups show ONLY the sections being changed or the page they sit in, as "Current" and "Changed" side by side (stacked on phones). Do not mock full pages. Leave out unchanged sections. See `mockups/home-changes.html`.
 - Shown sections must match the live look: the real Inter font (`mockups/assets/fonts`, same file as `public/fonts`), the real logo mark (inlined from `src/components/BrandMark.tsx`), and the real colors and sizes from `src/styles/tokens.css`. Check the computed font-family and size against https://wecare.digital/ before sharing.
 
 - System and browser default states (selection, focus ring, accent-color, placeholder, autofill, backdrop, pressed feedback) follow `docs/design/foundation/system-states.md`. Change them in the shared foundation only, never per page.

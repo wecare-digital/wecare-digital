@@ -98,21 +98,24 @@ Page: <Home>. Card code: <S4>. Mockup and docs only, no src/ changes. Don't push
 Read first: .agents/skills/design-mockup/SKILL.md, .kiro/steering/mockup-first.md,
 docs/handoff/home-redesign.md.
 
-1. Current: a real screenshot of the area from a local build (run
-   `node scripts/generate-vendor-css.js`, then `npx next dev`, started and captured in one
-   command with Playwright Chromium). Save as WebP in mockups/assets/shots/<code>/.
-2. Proposed: live HTML in mockups/prs/<code>.html with the real Inter font, the real logo,
-   and the live section size, body size and spacing (64px phone, 96px desktop).
-3. Show Proposed at every view in the device matrix (320, 360, 390, 430, 344 folded,
-   673 unfolded, 768, 1024, 1280, 1440) with the device strip (assets/devices.css).
-4. If the wording is open, offer 2 or 3 options on the page, recommended first (A, B, C).
-5. Update the board card (mockups/prs/index.html) and the entry in
+1. Standard format: Current on the left, Changed on the right, aligned row by row
+   (mockups/assets/diff.css, model page mockups/prs/r8.html). Both sides are live HTML
+   (no screenshots) with the real Inter font, the real logo, and the live section size,
+   body size and spacing. Mark removed text with <del>, new text with <ins>, layout-only
+   changes with a yellow dashed outline (.diff-moved). Put the same numbered pin on both
+   sides at each change. Under each row, one-line notes. Stacked on phones (Today, then
+   Changed). No more than one visual per change.
+2. If the wording is open, put the recommended option on the page and list the other
+   options as one short line each under the approval list.
+3. End the page with a plain approval list: one line per change with
+   "Reply: <code> yes / no".
+4. Update the board card (mockups/prs/index.html) and the entry in
    mockups/proposals/<page>.md. Status: Proposed.
-6. Validate with Playwright on `python3 -m http.server` in mockups/, at all ten views, with
+5. Validate with Playwright on `python3 -m http.server` in mockups/, at all ten views, with
    device emulation where it helps (touch, iOS and Android user agents): no horizontal
    overflow, images load, phone text 16px or more, tap targets 44px or more, nothing hidden
    by the chat pill or cookie banner, hero pill on one line, heading and lead inside the frame.
-7. Run `node scripts/check-retired-public-pages.cjs` and
+6. Run `node scripts/check-retired-public-pages.cjs` and
    `~/.cache/v/bin/python scripts/check_release_contracts.py`. Commit.
 
 Report: the wording options, and a measurement table per view.
@@ -120,7 +123,7 @@ Report: the wording options, and a measurement table per view.
 
 ## Show only what changes
 
-New mockups show only the sections being changed, as Current and Proposed side by side, not full pages. Copy a block from `home-changes.html`. Sections must match the live look (Inter, the real logo mark, token colors). Keep text at 16px or more on phones.
+Standard mockup format: every page shows Current on the left and Changed on the right, aligned row by row, with `<del>`/`<ins>` marks and numbered pins (the same pin on both sides), one-line notes under each row, and a plain approval list at the bottom. No more than one visual per change. Styles: `assets/diff.css` (legend, `.diff-row`, `.diff-cell`, pins, `del`/`ins`, `.diff-moved`, `.diff-empty`, width switch). Model page: `prs/r8.html`. Older section-only pages (`home-changes.html`) stay as reference. Sections must match the live look (Inter, the real logo mark, token colors). Keep text at 16px or more on phones.
 
 ## One PR = one mockup page
 
