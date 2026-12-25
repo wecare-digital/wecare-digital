@@ -68,3 +68,60 @@
 @container (max-width: 767px) {
   .s2-sec .pn .wt-call-text, .s2-sec .pn .wt-time, .s2-sec .pn .wt-return .wt-line-text, .s2-sec .pn .wt-note .wt-line-text, .s2-sec .pn .wt-ai-tag, .s2-sec .pn .wt-ai-text, .s2-sec .pn .wt-lane-name, .s2-sec .pn .wt-lane-detail, .s2-sec .pn .wt-bar-title, .s2-sec .pn .wt-foot { font-size: 16px; }
 }
+
+/* C1: cookie banner frames. The live banner is fixed at the bottom; here it sits in a static stage so each
+ * frame shows it at the frame's own width. Type sizes follow the frame (container), as live follows the viewport. */
+.c1-cur { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; }
+.c1-cur figure { margin: 0; min-inline-size: 0; max-inline-size: 100%; }
+.c1-cur figcaption { margin-top: 8px; font-size: 16px; color: #52635a; }
+.c1-shot { border: 1px solid #e3e7d6; border-radius: 14px; background: #fff; max-inline-size: 100%; block-size: auto; }
+.c1-wrap { container-type: inline-size; }
+.c1-stage { padding: 16px; background: #f4f6ee; }
+.c1-stage .cb-banner { position: static; margin: 0; max-width: 380px; animation: none; text-rendering: optimizeSpeed; }
+.c1-stage .cb-banner-title { margin: 0 0 6px; font-size: 20px; line-height: 1.27; font-weight: 700; color: var(--public-heading); }
+.c1-stage .cb-banner-text { margin: 0 0 12px; max-width: none; font-size: 16px; line-height: 1.4; }
+@container (max-width: 767px) { .c1-stage .cb-banner-title { font-size: 22px; } .c1-stage .cb-banner-text { font-size: 18px; } }
+@container (max-width: 1024px) { .c1-stage .cb-btn { font-size: 18px; } }
+@container (max-width: 560px) { .c1-stage { padding: 8px; } .c1-stage .cb-banner { max-width: none; } }
+
+/* S4: section above the S2 heading. Frames follow their own width (container), not the browser viewport. */
+.s4-sec { max-inline-size: 1300px; margin-inline: auto; padding: 32px 16px 0; --g: 64px; overflow: hidden; }
+.s4-hero .home-head { font-size: clamp(30px, 10.3cqi, 44px); line-height: 1.1; }
+.s4-hero .home-sub { font-size: 22px; margin-top: 16px; max-inline-size: 560px; }
+.s4-new { margin-top: var(--g); }
+.s4-intro { margin-top: var(--g); }
+.s4-intro .s2-lead { margin-bottom: 32px; }
+.s4-clip { max-block-size: 150px; overflow: hidden; border-radius: 14px 14px 0 0; }
+.s4-clip .pn { margin: 0; }
+[data-s4opt="C"] .s4-sec { --g: 40px; }
+[data-s4opt="C"] .s4-new { display: none; }
+[data-s4opt="C"] .s4-hero + .s4-new + .s4-intro { margin-top: var(--g); }
+[data-s4opt="A"] .s4-band, [data-s4opt="B"] .s4-trust { display: none; }
+[data-s4opt="C"] .s4-trust, [data-s4opt="C"] .s4-band { display: none; }
+.s4-trust { list-style: none; margin: 0; padding: 20px 0; display: grid; gap: 16px; border-block: 1px solid #e3e7d6; }
+.s4-trust li { display: flex; align-items: center; gap: 14px; font-size: 18px; line-height: 1.35; font-weight: 600; color: var(--public-heading); min-width: 0; }
+.s4-trust svg { flex: none; inline-size: 40px; block-size: 40px; padding: 9px; border-radius: 12px; background: #e0f7c8; color: #287a49; }
+.s4-trust li:nth-child(2) svg { background: #dbeafe; color: #3269c4; }
+.s4-trust li:nth-child(3) svg { background: #ede9fe; color: #824bc6; }
+.s4-trust span { min-width: 0; overflow-wrap: break-word; }
+.s4-band-t { margin: 0 0 12px; font-size: 18px; line-height: 1.4; color: var(--public-body); }
+.pr-sec .s4-band-t { font-size: 18px; max-width: none; }
+.s4-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.s4-chip { display: inline-flex; align-items: center; gap: 10px; min-block-size: 44px; padding: 0 18px 0 14px; border-radius: 999px; background: var(--cf); font-size: 18px; font-weight: 600; color: var(--public-heading); }
+.s4-chip i { inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--cd); }
+@container (min-width: 768px) {
+  .s4-sec { padding: 48px 24px 0; }
+  .s4-hero .home-head { font-size: clamp(36px, 4.3cqi, 60px); line-height: 1.04; }
+  .s4-hero .home-sub { font-size: 20px; margin-top: 24px; }
+  .s4-trust { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .s4-trust li { align-items: flex-start; }
+  .s4-intro .s2-h { font-size: clamp(28px, 3.2cqi, 40px); }
+}
+@container (min-width: 1024px) { .s4-intro .s2-lead { font-size: 22px; } }
+@container (max-width: 767px) {
+  .s4-sec .pn .wt-call-text, .s4-sec .pn .wt-time, .s4-sec .pn .wt-return .wt-line-text, .s4-sec .pn .wt-note .wt-line-text, .s4-sec .pn .wt-ai-tag, .s4-sec .pn .wt-ai-text, .s4-sec .pn .wt-lane-name, .s4-sec .pn .wt-lane-detail, .s4-sec .pn .wt-bar-title, .s4-sec .pn .wt-foot { font-size: 16px; }
+}
+.c1-table { border-collapse: collapse; min-inline-size: 100%; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.c1-table th, .c1-table td { padding: 10px 14px; border-bottom: 1px solid #e3e7d6; text-align: right; white-space: nowrap; }
+.c1-table th:first-child, .c1-table td:first-child { text-align: left; }
+.c1-table thead th { color: var(--public-heading); background: #f7fbe6; }
