@@ -92,9 +92,10 @@ export interface VendorVersion {
  * `docs/execution/meta-graph-version-audit-20261001.md`.
  *
  * The v25.0 → v26.0 audit cleared every endpoint this repo calls (zero affected). `config/lambda-env-manifest.json`
- * pins v27.0. Live Lambda `META_API_VERSION` / `META_GRAPH_BASE` values have NOT been read from AWS here, so
- * check them read-only: any function still on v25.0 or older loses the version on 2027-02-23. No live Graph
- * call has been made on v27.0 from this repo (that needs a real token); that is a deploy gate, not a lag.
+ * pins v27.0, and the six live Lambdas that set a Meta version were read on 2026-12-25: all v27.0. The
+ * platform-hub adapters and the audit scripts that still used v21.0/v23.0 now read the central version.
+ * No authenticated Graph call has been made on v27.0 from this repo (that needs a real token); that is a
+ * deploy gate, not a lag.
  */
 export const META_GRAPH: VendorVersion = {
   name: 'Meta Graph API / WhatsApp Cloud API',

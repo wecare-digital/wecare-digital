@@ -23,7 +23,7 @@ import urllib.parse
 from typing import Any, Dict, List, Optional, Sequence
 import ph_core as core
 from ph_core import HubError, ToolSpec, object_schema
-GRAPH = "https://graph.facebook.com/v21.0/"
+GRAPH = core.META_GRAPH_BASE
 _ACT = re.compile(r"^act_\d{5,20}$")
 _ID = re.compile(r"^\d{5,20}$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")

@@ -20,7 +20,8 @@ import urllib.request
 import boto3
 
 REGION = "us-east-1"
-GRAPH = "https://graph.facebook.com/v23.0"
+from meta_graph_version import graph_base
+GRAPH = graph_base()
 AD_ACCOUNT = "act_506155527842845"
 _sm = None
 

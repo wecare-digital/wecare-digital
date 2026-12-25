@@ -23,7 +23,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Set
 import ph_core as core
 from ph_core import HubError, ToolSpec, object_schema
 
-GRAPH = "https://graph.facebook.com/v21.0/"
+GRAPH = core.META_GRAPH_BASE
 DEFAULT_AD_ACCOUNTS = ("act_506155527842845",)   # same account scripts/provider_auth_probe.py reads
 SECRET_TOKEN = "wecare/meta-system-user-token"
 SECRET_PAYMENTS = "wecare/meta/payments"         # waba_accounts: {<waba id>: ...}

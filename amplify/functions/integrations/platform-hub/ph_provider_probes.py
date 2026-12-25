@@ -15,7 +15,7 @@ import ph_meta
 from ph_capability import Evidence
 from ph_probes import ProbeContext, _ev, _need, _run
 
-GRAPH = "https://graph.facebook.com/v21.0/"
+GRAPH = core.META_GRAPH_BASE
 SITE = "https://wecare.digital/"
 G_READ = ("https://www.googleapis.com/auth/webmasters.readonly", "https://www.googleapis.com/auth/analytics.readonly",
           "https://www.googleapis.com/auth/bigquery.readonly", "https://www.googleapis.com/auth/cloud-platform.read-only",
