@@ -188,8 +188,7 @@ const HomePage: React.FC = () => {
             </h1>
 
             <p className="home-sub">
-              Transparent pricing, guided journeys, and dependable support — on one
-              shared foundation.
+              Transparent prices, guided steps and real support, in your language.
             </p>
           </div>
 
