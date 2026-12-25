@@ -4,6 +4,7 @@
   'use strict';
 
   var PAGES = [
+    { file: 'home-v2.html', label: 'Home v2: changes' },
     { file: 'home-changes.html', label: 'Home: changes only' },
     { file: 'home.html', label: 'Home' },
     { file: 'home-proposal.html', label: 'Home: proposal', base: 'home.html' },
