@@ -407,7 +407,7 @@ const HomePage: React.FC = () => {
         /* The one body level: 20px/400/1.4/-.125px. */
         .home-flow-lead{
           font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);
-          color:var(--public-body);margin:0 0 24px;
+          color:var(--public-body);margin:0 0 24px;text-wrap:pretty;
         }
         /* EQUAL-HEIGHT ROWS, AND THAT IS THE FIX RATHER THAN A PREFERENCE.
            Each beat's lime rule is a border-inline-start on its own li, so every bar was
@@ -515,7 +515,7 @@ const HomePage: React.FC = () => {
            this the only body copy on the page at that colour and read as a different, lighter
            treatment than the closing-band list beside it (which was #1a3a2a green). Both
            lists are now on the one neutral body colour so the two sections read as siblings. */
-        .home-flow-list span{display:block;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body)}
+        .home-flow-list span{display:block;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body);text-wrap:pretty}
 
         @media(max-width:1024px){
           .home-flow{grid-template-columns:minmax(0,1fr);gap:32px}
@@ -566,6 +566,8 @@ const HomePage: React.FC = () => {
            .home-hero rather than being two flex children - as siblings they would
            have been pushed 96px apart. */
         .home-layout{
+          /* R2: bottom padding equals the section gap (96px, 64px on phones); Home only. */
+          --public-page-bottom:var(--public-hero-section-gap);
           width:100%;
           max-width:var(--public-content-max);
           margin:0 auto;
@@ -661,14 +663,10 @@ const HomePage: React.FC = () => {
           color:var(--public-body);
           margin:var(--public-hero-description-gap) 0 0;
           max-width:var(--public-copy-max);
-          /* At a flat 560px this sentence broke after "over" and left "scale." alone
-             on the second line. balance evens the two lines instead of filling the
-             first greedily. It is a progressive enhancement - unsupported browsers
-             get the greedy break, which is the current behaviour, not a regression -
-             so it needs no @supports guard. Only safe because this is a short,
-             known-length string; balance is capped at a handful of lines and is the
-             wrong tool for flowing body copy. */
-          text-wrap:balance;
+          /* Body copy uses pretty (R2): it avoids a single word alone on the last line
+             without rebalancing the whole paragraph. Unsupported browsers get the
+             greedy break, so no @supports guard is needed. */
+          text-wrap:pretty;
         }
 
         /* Blocks, so the frame and the pill never share a line. See the note in the
@@ -705,7 +703,7 @@ const HomePage: React.FC = () => {
           grid-area:1/1;align-self:center;width:25px;height:3px;border-radius:3px;background:#99c534
         }
         :global(.cb.home-close .home-close-title){line-height:1.08;max-width:17ch}
-        :global(.cb.home-close .home-close-lead){font-size:18px;line-height:1.52;max-width:397px;text-wrap:balance}
+        :global(.cb.home-close .home-close-lead){font-size:18px;line-height:1.52;max-width:397px;text-wrap:pretty}
         :global(.cb.home-close .home-close-points){gap:0;max-width:none}
         :global(.cb.home-close .home-close-panel .home-close-points > li){
           display:flex;align-items:center;gap:20px;padding:23px 0;font-size:18px;line-height:1.45
@@ -802,10 +800,6 @@ const HomePage: React.FC = () => {
           /* APP-FIRST HOME REFERENCE. These values now come from the shared mobile foundation,
              making Home the locked reference consumer rather than a bag of one-off literals. */
           .home-head{font-size:var(--public-mobile-hero-size);line-height:1.1}
-          /* The Runtime and its explanation are two beats of the same mobile section, but the
-             old 32px tablet gap made them read as one crowded block. Reuse the canonical 64px
-             mobile section rhythm here so the terminal hands off cleanly to the heading below. */
-          .home-flow{gap:var(--public-mobile-section-gap)}
           .home-flow-title{font-size:var(--public-mobile-section-size)}
           .home-flow-list strong{font-size:var(--public-feature-heading-size)}
           /* Equal-height rows are useful beside the desktop terminal, where matching colour
