@@ -30,3 +30,8 @@ def test_tool_is_registered_read_only_and_ai_selectable_for_staff():
 def test_deploy_spec_packages_the_module_and_corpus():
     src = open(os.path.join(ROOT, "scripts/deploy_all_lambdas.py"), encoding="utf-8").read()
     assert '"aw_knowledge.py", "aw_corpus.json"' in src
+def test_ranking_prefers_the_matching_document_and_ignores_question_words():
+    top = kb.search("what is the google tag gateway path", 3)["results"]
+    assert any("GOOGLE-TAG-GATEWAY.md" in x["source"] or "Tag Gateway" in x["heading"] for x in top[:2])
+    top = kb.search("how to rollback the ai workspace lambda", 3)["results"]
+    assert any("ollback" in x["heading"] for x in top[:3])
