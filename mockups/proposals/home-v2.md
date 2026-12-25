@@ -2,7 +2,7 @@
 
 Mockup: `mockups/home-v2.html` (first entry "Home v2: changes" in the viewer). Current is a screenshot of the live page (`mockups/assets/shots/`), Proposed is live HTML and CSS using the real Inter font, the real brand mark, live tokens and the shared Button without an icon. Scan behind this: `proposals/site-scan.md`.
 
-Ship one section per PR. Order: R7 pill fix, R5, R3, R6, R1, then S1, S3, S2. Verify every PR on the live page at 390, 768, 1024 and 1280 (no horizontal overflow, phone text at least 16px, pill on one line).
+Ship one section per PR. Order: R7 pill fix, R5, R3, R6, R1, then S1, S3, S2. Verify every PR, locally and on live, at all ten standard device views in `mockups/README.md` (no horizontal overflow, phone text at least 16px, tap targets at least 44px, pill on one line).
 
 ## Pill root cause and corrected approach (R7)
 
@@ -54,9 +54,17 @@ Corrected approach: never set or animate the width. All words sit in one grid ce
 - Files: `src/pages/shop/index.tsx` (card data and colours), `src/pages/index.tsx`.
 - Risk: medium. Prices must come from the catalogue at render time. Keep the track keyboard focusable.
 
-## S2. How it works: our back end for multiple services
-- Proposed: heading, four steps (ask on any channel, one foundation routes it, the right service handles it, you get updates), then the existing code panel. No third-party names; the word is "chat".
-- Files: `src/pages/index.tsx`, `src/components/WorkflowTerminal.tsx`.
+## S2. We work in the background: heading above the code panel
+- Status: Proposed. Page: `mockups/prs/s2.html`.
+- Current: the hero line, then the code panel directly below. Nothing explains what the panel is.
+- Proposed: a section heading and a one or two line lead directly above the code panel, saying how our backend works. No numbered steps and no space reserved for services (S1 and S3 come later). The code panel stays as it is after T1.
+- Wording (pick one; A is recommended):
+  - A: "We work in the background". Lead: "One backend runs every service. Here's a request moving through it, start to finish."
+  - B: "The work you don't see". Lead: "Behind every service is one shared backend. Watch one request go through it."
+  - C: "Quietly working in the background". Lead: "Every service runs on one backend. Follow a single request from start to finish."
+- Type and spacing match Home: heading 32px on phones, up to 40px on desktop; body 20px (22px from 1024px); 64px spacing on phones and 96px from 768px up.
+- Shown at all ten standard device views (see `mockups/README.md`).
+- Files: `src/pages/index.tsx`.
 - Risk: low. Adds height above the terminal; check the terminal still starts when it scrolls into view.
 
 ## Gaps found in the scan (not in the mockup)

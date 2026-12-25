@@ -1,0 +1,12 @@
+/* Device strip: show one change at every device width on a per-change page.
+ * Usage and the standard view list are in mockups/README.md ("Device strip").
+ * Each frame is a fixed width (--fw) and a size container, so container queries inside
+ * it follow the frame width, not the browser viewport. A frame never shrinks: if it is
+ * wider than the page, its own item scrolls sideways. */
+
+.ds-strip { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; margin: 0 0 24px; padding: 0; list-style: none; }
+.ds-item { min-inline-size: 0; max-inline-size: 100%; display: flex; flex-direction: column; gap: 8px; }
+.ds-cap { margin: 0; font-size: 16px; line-height: 1.4; font-weight: 700; color: #1a3a2a; }
+.ds-cap span { font-weight: 400; color: #52635a; }
+.ds-scroll { max-inline-size: 100%; overflow-x: auto; border: 1px solid #e3e7d6; border-radius: 14px; background: #fff; }
+.ds-frame { box-sizing: content-box; inline-size: var(--fw); flex: none; background: #fff; container-type: inline-size; }

@@ -10,7 +10,7 @@ Owner rule: every design or UI change, on any page, is shown in the mockup first
 ## Where things live
 
 - `mockups/`: one HTML file per change set. Published at https://wecare-digital.github.io/wecare-digital/.
-- `mockups/assets/viewer.js`: the `PAGES` list (add one line per new page) and the width switcher (Phone 390, Tablet 768, Desktop 1280).
+- `mockups/assets/viewer.js`: the `PAGES` list (add one line per new page) and the device-view switcher (ten views, see "Device views").
 - `mockups/assets/mockup.css`: tokens and component styles copied from `src/styles/tokens.css` and the shared Button.
 - `mockups/assets/changes.css` and `changes.js`: layout and behaviour for section-only pages. Copy a block from `mockups/home-changes.html`.
 - `mockups/assets/fonts/`: the real Inter variable font (same file as `public/fonts`), loaded by `@font-face` in `mockup.css`.
@@ -30,12 +30,47 @@ Owner rule: every design or UI change, on any page, is shown in the mockup first
 6. Keep `noindex`, no links from the site, no trackers, no external requests.
 7. Add the page to `PAGES` in `viewer.js`.
 
+## Device views
+
+Every mockup is checked, and every site change is verified (locally before merge, and on live after deploy), at all of these views:
+
+| View | Size (CSS px) |
+| --- | --- |
+| Small phone | 320×568 (iPhone SE 1st gen, small Android) |
+| Android phone | 360×800 |
+| iPhone | 390×844 |
+| Large phone | 430×932 |
+| Foldable, folded | 344×882 |
+| Foldable, unfolded | 673×841 (Galaxy Z Fold inner) |
+| Tablet portrait | 768×1024 |
+| Tablet landscape / small laptop | 1024×768 |
+| Desktop | 1280×800 |
+| Large desktop | 1440×900 |
+
+Check at every view:
+
+- No horizontal overflow (`document.documentElement.scrollWidth <= innerWidth`).
+- Phone text is at least 16px (every view under 768px wide, including both foldable views).
+- Tap targets are at least 44px high and wide.
+- Nothing is hidden by the fixed chat pill or the cookie banner. Scroll to the bottom and dismiss the banner to check both states.
+- The hero pill stays on one line.
+- Images load and the heading and lead stay inside their frame.
+
+Playwright device emulation, where it helps:
+
+- Built-in descriptors set viewport, touch and user agent together: `devices['iPhone SE']` (320), `devices['iPhone 13']` (390, iOS Safari agent), `devices['iPhone 14 Pro Max']` (430), `devices['Pixel 7']` (412, Android Chrome agent), `devices['iPad Mini']` (768). Use them with `browser.newContext({ ...devices['iPhone 13'] })`.
+- `devices['Galaxy Z Fold 5']` does not exist in the installed Playwright. Check with `Object.keys(devices)` first. For the fold views and any size without a descriptor, use a custom context: `{ viewport: { width: 344, height: 882 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3, userAgent: <Pixel 7 userAgent> }` (673×841 for unfolded).
+- Phones and foldables: `hasTouch: true`, `isMobile: true`, and the iOS or Android user agent. Tablets: touch on. Desktop views: plain viewport, no touch.
+- Emulation does not replace the matrix. Run all ten sizes, even when a descriptor exists for only some of them.
+
+Show Proposed at every view on the per-change page with the device strip (`mockups/assets/devices.css`, see `mockups/README.md`). The viewer (`mockups/index.html`) has one button per view.
+
 ## Deploy
 
 1. Open a mockup-only PR (only `mockups/` and `.kiro/steering/` changes).
 2. Merge once the required check "Public release regression checks" passes. No need to ask first.
 3. Wait for the "Mockups Pages" workflow to finish.
-4. Verify in a browser at 390 and 1280 widths. Check fonts, logo and stacking.
+4. Verify in a browser at all ten device views. Check fonts, logo and stacking.
 5. Share links as markdown links: the viewer and the direct page, for example [Viewer](https://wecare-digital.github.io/wecare-digital/) and [Home changes](https://wecare-digital.github.io/wecare-digital/home-changes.html).
 
 If styles look stale, check cache busting first.
@@ -48,7 +83,7 @@ State: Home is back to the pre-#4122 design (revert merged in #4125). R1 to R7 a
 
 1. Change one section at a time.
 2. Each change gets its own mockup (Current vs Proposed, that section only), owner approval, and its own small site PR.
-3. After the Amplify deploy, verify that change on live https://wecare.digital/ at 390, 768, 1024 and 1280. Check that the `buildId` has changed.
+3. After the Amplify deploy, verify that change on live https://wecare.digital/ at all ten device views. Check that the `buildId` has changed.
 4. Only then start the next section.
 5. Never bundle several sections in one site PR.
 
@@ -82,3 +117,34 @@ For local checks before merging, use `next dev` (run `node scripts/generate-vend
 - Local verification: run `node scripts/generate-vendor-css.js` then `npx next dev`, in one command with Playwright.
 - Python checks use `~/.cache/v/bin/python`.
 - The shop palette comes from `PUBLIC_SHELF_CARD_PALETTE` in src/lib/publicHeroRotation.ts.
+
+## Prompt: create a mockup
+
+Copy, fill the angle brackets, and give it to a new session.
+
+```text
+Create a mockup for ONE change on WECARE.DIGITAL: <the change in one sentence>.
+Page: <Home>. Card code: <S4>. Mockup and docs only, no src/ changes. Don't push.
+
+Read first: .agents/skills/design-mockup/SKILL.md, .kiro/steering/mockup-first.md,
+docs/handoff/home-redesign.md.
+
+1. Current: a real screenshot of the area from a local build (run
+   `node scripts/generate-vendor-css.js`, then `npx next dev`, started and captured in one
+   command with Playwright Chromium). Save as WebP in mockups/assets/shots/<code>/.
+2. Proposed: live HTML in mockups/prs/<code>.html with the real Inter font, the real logo,
+   and the live section size, body size and spacing (64px phone, 96px desktop).
+3. Show Proposed at every view in the device matrix (320, 360, 390, 430, 344 folded,
+   673 unfolded, 768, 1024, 1280, 1440) with the device strip (assets/devices.css).
+4. If the wording is open, offer 2 or 3 options on the page, recommended first (A, B, C).
+5. Update the board card (mockups/prs/index.html) and the entry in
+   mockups/proposals/<page>.md. Status: Proposed.
+6. Validate with Playwright on `python3 -m http.server` in mockups/, at all ten views, with
+   device emulation where it helps (touch, iOS and Android user agents): no horizontal
+   overflow, images load, phone text 16px or more, tap targets 44px or more, nothing hidden
+   by the chat pill or cookie banner, hero pill on one line, heading and lead inside the frame.
+7. Run `node scripts/check-retired-public-pages.cjs` and
+   `~/.cache/v/bin/python scripts/check_release_contracts.py`. Commit.
+
+Report: the wording options, and a measurement table per view.
+```

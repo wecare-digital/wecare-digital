@@ -5,106 +5,96 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta http-equiv="Cache-Control" content="no-cache">
-  <title>Home S2: "How it works" strip above the code panel | WECARE.DIGITAL mockup</title>
+  <title>Home S2: &ldquo;We work in the background&rdquo; heading above the code panel | WECARE.DIGITAL mockup</title>
   <link rel="stylesheet" href="../assets/mockup.css?v=__MOCKUP_VERSION__">
   <link rel="stylesheet" href="../assets/changes.css?v=__MOCKUP_VERSION__">
   <link rel="stylesheet" href="../assets/home-v2.css?v=__MOCKUP_VERSION__">
+  <link rel="stylesheet" href="../assets/home-v3.css?v=__MOCKUP_VERSION__">
+  <link rel="stylesheet" href="../assets/devices.css?v=__MOCKUP_VERSION__">
   <link rel="stylesheet" href="../assets/prs.css?v=__MOCKUP_VERSION__">
 </head>
 <body>
-<main class="cmp-page v2 pr-page">
+<main class="cmp-page v2 v3 pr-page">
   <p class="pr-back"><a href="index.html">&larr; Back to the PR board</a></p>
-  <div class="pr-meta"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-risk">Risk: low</span><span class="pr-risk">Order: 4 of 6</span></div>
-  <h1 class="pr-title">Home S2: "How it works" strip above the code panel</h1>
-  <p class="pr-sum">A short four-step strip explains how a request moves through the platform, above the code panel.</p>
+  <div class="pr-meta"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-risk">Risk: low</span><span class="pr-risk">Order: 2 of 4</span></div>
+  <h1 class="pr-title">Home S2: &ldquo;We work in the background&rdquo; heading above the code panel</h1>
+  <p class="pr-sum">A heading and one lead line, placed just above the code panel, say how our backend works. Nothing else is added.</p>
 
   <section class="pr-sec" aria-labelledby="what">
     <h2 id="what">What changes</h2>
-    <ul class="pr-list"><li>New heading and four steps: ask on any channel, one foundation routes it, the right service handles it, you get updates.</li><li>The code panel below is unchanged, so it reads as proof of the steps. The chat note shown in it comes from R5.</li><li>No third-party names. The word is "chat".</li></ul>
+    <ul class="pr-list"><li>A section heading and a one or two line lead go directly above the code panel.</li><li>The wording is about working in the background. It does not say &ldquo;How it works&rdquo;.</li><li>No numbered steps and no space reserved for services. The services content comes later (S1 and S3).</li><li>The code panel is unchanged from T1: black, shop colour accents, &ldquo;chat&rdquo;.</li></ul>
   </section>
 
-  <section class="pr-sec cmp-block" aria-labelledby="ba">
-    <h2 id="ba">Before and after</h2>
-    <p class="pr-hint">Before is a screenshot of the live page. After is real HTML and CSS. Use the viewer width buttons (Phone 390, Desktop 1280) to see both layouts: side by side on desktop, stacked on phones.</p>
-    <p class="cmp-desc">A new heading and four steps above the existing code panel, so the code reads as the proof of the steps. The code panel is unchanged except the chat note from R5.</p>
-    <div class="cmp-grid">
-      <div class="cmp-side"><p class="cmp-label">Current</p><div class="cmp-body"><picture><source media="(max-width: 767px)" srcset="../assets/shots/terminal-390.webp"><img class="v2-shot" src="../assets/shots/terminal-1280.webp" alt="Current code panel with no heading or steps above it" loading="lazy" decoding="async"></picture></div></div>
-      <div class="cmp-side proposed"><p class="cmp-label">Proposed</p><div class="cmp-body"><h3 class="v2-h3" data-reveal>How it works: our back end for multiple services</h3><ol class="v2-steps"><li class="v2-step" data-reveal><span class="v2-step-n" aria-hidden="true">1</span><h3>Ask on any channel</h3><p>Send a message in chat, or use the website. Say it in your language.</p></li><li class="v2-step" data-reveal><span class="v2-step-n" aria-hidden="true">2</span><h3>One foundation routes it</h3><p>Every request reaches the same shared back end, whichever service it is for.</p></li><li class="v2-step" data-reveal><span class="v2-step-n" aria-hidden="true">3</span><h3>The right service handles it</h3><p>Travel, paperwork, learning or guidance: the matching service picks it up with your context. The price is shown first.</p></li><li class="v2-step" data-reveal><span class="v2-step-n" aria-hidden="true">4</span><h3>You get updates</h3><p>Status comes back where you asked. If something fails or needs chasing, we chase it.</p></li></ol><div class="v2-term" data-reveal><div class="wt-window" aria-hidden="true">
-          <div class="wt-bar">
-            <span class="wt-light wt-light-1"></span><span class="wt-light wt-light-2"></span><span class="wt-light wt-light-3"></span>
-            <span class="wt-bar-title">platform</span>
-            <span class="wt-bar-state"><i class="wt-state-dot"></i></span>
-          </div>
-          <div class="wt-space">
-            <div class="wt-request"><span class="wt-caret">›</span><span>One request. Superintelligence behind every decision.</span></div>
-          <div class="wt-step"><i class="wt-dot"></i><div class="wt-code">
-            <div class="wt-line wt-call"><span class="wt-call-main"><span class="wt-prompt">$</span><span class="wt-call-text">inbound.receive(message)</span></span><span class="wt-time">4ms</span></div>
-            <div class="wt-line wt-return"><span class="wt-glyph">-&gt;</span><span class="wt-line-text">text="where's my order?"  media=0</span></div>
-            <div class="wt-line wt-note"><span class="wt-glyph">#</span><span class="wt-line-text">chat is the surface · website is checkout</span></div>
-          </div></div>
-          <div class="wt-step"><i class="wt-dot"></i><div class="wt-code">
-            <div class="wt-line wt-call"><span class="wt-call-main"><span class="wt-prompt">$</span><span class="wt-call-text">gateway.accept  POST /v1/orders</span></span><span class="wt-time">12ms</span></div>
-            <div class="wt-line wt-return"><span class="wt-glyph">-&gt;</span><span class="wt-line-text">200  request accepted</span></div>
-            <div class="wt-line wt-note"><span class="wt-glyph">#</span><span class="wt-line-text">routed=commerce · secure edge</span></div>
-          </div></div>
-          <div class="wt-step"><i class="wt-dot"></i><div class="wt-code">
-            <div class="wt-line wt-call"><span class="wt-call-main"><span class="wt-prompt">$</span><span class="wt-call-text">auth.verify(token)</span></span><span class="wt-time">43ms</span></div>
-            <div class="wt-line wt-return"><span class="wt-glyph">-&gt;</span><span class="wt-line-text">access verified · scoped identity</span></div>
-            <div class="wt-line wt-note"><span class="wt-glyph">#</span><span class="wt-line-text">scoped token · can't reach past grant</span></div>
-          </div></div>
-          <div class="wt-step"><i class="wt-dot"></i><div class="wt-code">
-            <div class="wt-line wt-call"><span class="wt-call-main"><span class="wt-prompt">$</span><span class="wt-call-text">contacts.get(customer)</span></span><span class="wt-time">61ms</span></div>
-            <div class="wt-line wt-return"><span class="wt-glyph">-&gt;</span><span class="wt-line-text">context loaded · consent checked</span></div>
-            <div class="wt-line wt-ai"><span class="wt-ai-tag">ai &gt;</span><span class="wt-ai-text">intent recognised</span></div>
-          </div></div>
-          <div class="wt-step"><i class="wt-dot"></i><div class="wt-code">
-            <div class="wt-line wt-call"><span class="wt-call-main"><span class="wt-prompt">$</span><span class="wt-call-text">crm.log(interaction)</span></span><span class="wt-time">74ms</span></div>
-            <div class="wt-line wt-return"><span class="wt-glyph">-&gt;</span><span class="wt-line-text">customer record linked · order #WD-4821</span></div>
-            <div class="wt-line wt-note"><span class="wt-glyph">#</span><span class="wt-line-text">one customer record · every touch on it</span></div>
-          </div></div>
-          <div class="wt-step"><i class="wt-dot"></i><div class="wt-code">
-            <div class="wt-line wt-call"><span class="wt-call-main"><span class="wt-prompt">$</span><span class="wt-call-text">catalog.resolve(product)</span></span><span class="wt-time">83ms</span></div>
-            <div class="wt-line wt-return"><span class="wt-glyph">-&gt;</span><span class="wt-line-text">item resolved · available</span></div>
-            <div class="wt-line wt-note"><span class="wt-glyph">#</span><span class="wt-line-text">price shown before checkout · catalogue synced</span></div>
-          </div></div>
-          <div class="wt-step"><i class="wt-dot"></i><div class="wt-code">
-            <div class="wt-line wt-call"><span class="wt-call-main"><span class="wt-prompt">$</span><span class="wt-call-text">media.render(product)</span></span><span class="wt-time">101ms</span></div>
-            <div class="wt-line wt-return"><span class="wt-glyph">-&gt;</span><span class="wt-line-text">asset=img_4471  variant=card  cached</span></div>
-            <div class="wt-line wt-ai"><span class="wt-ai-tag">ai &gt;</span><span class="wt-ai-text">image selected to match the request</span></div>
-          </div></div>
-          <div class="wt-step is-last"><i class="wt-dot"></i><div class="wt-code">
-            <div class="wt-line wt-call"><span class="wt-call-main"><span class="wt-prompt">$</span><span class="wt-call-text">order.commit(#WD-4821) · checkout</span></span><span class="wt-time">137ms</span></div>
-            <div class="wt-line wt-return"><span class="wt-glyph">-&gt;</span><span class="wt-line-text">items=1 · state=confirmed</span></div>
-            <div class="wt-line wt-ai"><span class="wt-ai-tag">ai &gt;</span><span class="wt-ai-text">request validated against order</span></div>
-          </div></div>
-          </div>
-          <div class="wt-foot">
-            <span class="wt-foot-left"><i class="wt-foot-tick">✓</i> snapshot</span>
-            <span class="wt-foot-progress"><span class="wt-foot-fill" style="width:38%"></span></span>
-            <span class="wt-foot-right">8 / 21</span>
-          </div>
-        </div></div></div></div>
+  <section class="pr-sec" aria-labelledby="pick">
+    <h2 id="pick">Pick the wording</h2>
+    <p class="pr-hint">Option A is recommended. Choose an option and every frame below updates. Reply with the letter.</p>
+    <fieldset class="s2-pick">
+      <legend class="s2-legend">Heading and lead</legend>
+      <label class="s2-opt"><input type="radio" name="s2opt" value="A" checked><span><b>A (recommended)</b> We work in the background<br><span class="s2-opt-lead">One backend runs every service. Here&rsquo;s a request moving through it, start to finish.</span></span></label>
+      <label class="s2-opt"><input type="radio" name="s2opt" value="B"><span><b>B</b> The work you don&rsquo;t see<br><span class="s2-opt-lead">Behind every service is one shared backend. Watch one request go through it.</span></span></label>
+      <label class="s2-opt"><input type="radio" name="s2opt" value="C"><span><b>C</b> Quietly working in the background<br><span class="s2-opt-lead">Every service runs on one backend. Follow a single request from start to finish.</span></span></label>
+    </fieldset>
+  </section>
+
+  <section class="pr-sec" aria-labelledby="cur">
+    <h2 id="cur">Current</h2>
+    <p class="pr-hint">Real screenshot of the area above the code panel, from a local build of the live Home (hero line, then the code panel). Nothing sits between them.</p>
+    <div class="s2-cur">
+      <picture><source media="(max-width: 767px)" srcset="../assets/shots/s2/above-code-current-390.webp"><img class="s2-shot" src="../assets/shots/s2/above-code-current-1280.webp" width="1280" height="284" alt="Current Home: the hero line, then the code panel directly below, with no heading between them" loading="lazy" decoding="async"></picture>
     </div>
+  </section>
+
+  <section class="pr-sec" aria-labelledby="prop">
+    <h2 id="prop">Proposed, at every device view</h2>
+    <p class="pr-hint">Each frame is its real CSS width, whatever your browser size. Wide frames scroll sideways inside their box. Spacing is 64px on phones and 96px from 768px up. The heading is 32px on phones and grows to 40px on desktop. Body text is 20px, 22px from 1024px.</p>
+    <ul class="ds-strip">
+      <li class="ds-item"><p class="ds-cap">Small phone <span>320&times;568, iPhone SE 1st gen, small Android</span></p><div class="ds-scroll"><div class="ds-frame s2-frame" style="--fw:320px" data-view="320x568"><section class="s2-sec" aria-label="Proposed section at 320 pixels"><h2 class="s2-h" data-s2="h">We work in the background</h2><p class="s2-lead" data-s2="l">One backend runs every service. Here&rsquo;s a request moving through it, start to finish.</p><div data-pn="c"></div></section></div></div></li>
+      <li class="ds-item"><p class="ds-cap">Android phone <span>360&times;800</span></p><div class="ds-scroll"><div class="ds-frame s2-frame" style="--fw:360px" data-view="360x800"><section class="s2-sec" aria-label="Proposed section at 360 pixels"><h2 class="s2-h" data-s2="h">We work in the background</h2><p class="s2-lead" data-s2="l">One backend runs every service. Here&rsquo;s a request moving through it, start to finish.</p><div data-pn="c"></div></section></div></div></li>
+      <li class="ds-item"><p class="ds-cap">iPhone <span>390&times;844</span></p><div class="ds-scroll"><div class="ds-frame s2-frame" style="--fw:390px" data-view="390x844"><section class="s2-sec" aria-label="Proposed section at 390 pixels"><h2 class="s2-h" data-s2="h">We work in the background</h2><p class="s2-lead" data-s2="l">One backend runs every service. Here&rsquo;s a request moving through it, start to finish.</p><div data-pn="c"></div></section></div></div></li>
+      <li class="ds-item"><p class="ds-cap">Large phone <span>430&times;932</span></p><div class="ds-scroll"><div class="ds-frame s2-frame" style="--fw:430px" data-view="430x932"><section class="s2-sec" aria-label="Proposed section at 430 pixels"><h2 class="s2-h" data-s2="h">We work in the background</h2><p class="s2-lead" data-s2="l">One backend runs every service. Here&rsquo;s a request moving through it, start to finish.</p><div data-pn="c"></div></section></div></div></li>
+      <li class="ds-item"><p class="ds-cap">Foldable, folded <span>344&times;882</span></p><div class="ds-scroll"><div class="ds-frame s2-frame" style="--fw:344px" data-view="344x882"><section class="s2-sec" aria-label="Proposed section at 344 pixels"><h2 class="s2-h" data-s2="h">We work in the background</h2><p class="s2-lead" data-s2="l">One backend runs every service. Here&rsquo;s a request moving through it, start to finish.</p><div data-pn="c"></div></section></div></div></li>
+      <li class="ds-item"><p class="ds-cap">Foldable, unfolded <span>673&times;841, Galaxy Z Fold inner</span></p><div class="ds-scroll"><div class="ds-frame s2-frame" style="--fw:673px" data-view="673x841"><section class="s2-sec" aria-label="Proposed section at 673 pixels"><h2 class="s2-h" data-s2="h">We work in the background</h2><p class="s2-lead" data-s2="l">One backend runs every service. Here&rsquo;s a request moving through it, start to finish.</p><div data-pn="c"></div></section></div></div></li>
+      <li class="ds-item"><p class="ds-cap">Tablet portrait <span>768&times;1024</span></p><div class="ds-scroll"><div class="ds-frame s2-frame" style="--fw:768px" data-view="768x1024"><section class="s2-sec" aria-label="Proposed section at 768 pixels"><h2 class="s2-h" data-s2="h">We work in the background</h2><p class="s2-lead" data-s2="l">One backend runs every service. Here&rsquo;s a request moving through it, start to finish.</p><div data-pn="c"></div></section></div></div></li>
+      <li class="ds-item"><p class="ds-cap">Tablet landscape / small laptop <span>1024&times;768</span></p><div class="ds-scroll"><div class="ds-frame s2-frame" style="--fw:1024px" data-view="1024x768"><section class="s2-sec" aria-label="Proposed section at 1024 pixels"><h2 class="s2-h" data-s2="h">We work in the background</h2><p class="s2-lead" data-s2="l">One backend runs every service. Here&rsquo;s a request moving through it, start to finish.</p><div data-pn="c"></div></section></div></div></li>
+      <li class="ds-item"><p class="ds-cap">Desktop <span>1280&times;800</span></p><div class="ds-scroll"><div class="ds-frame s2-frame" style="--fw:1280px" data-view="1280x800"><section class="s2-sec" aria-label="Proposed section at 1280 pixels"><h2 class="s2-h" data-s2="h">We work in the background</h2><p class="s2-lead" data-s2="l">One backend runs every service. Here&rsquo;s a request moving through it, start to finish.</p><div data-pn="c"></div></section></div></div></li>
+      <li class="ds-item"><p class="ds-cap">Large desktop <span>1440&times;900</span></p><div class="ds-scroll"><div class="ds-frame s2-frame" style="--fw:1440px" data-view="1440x900"><section class="s2-sec" aria-label="Proposed section at 1440 pixels"><h2 class="s2-h" data-s2="h">We work in the background</h2><p class="s2-lead" data-s2="l">One backend runs every service. Here&rsquo;s a request moving through it, start to finish.</p><div data-pn="c"></div></section></div></div></li>
+    </ul>
   </section>
 
   <section class="pr-sec" aria-labelledby="files">
     <h2 id="files">Files that will change</h2>
-    <ul class="pr-list"><li><code>src/pages/index.tsx</code>: the new strip above the terminal</li><li><code>src/components/WorkflowTerminal.tsx</code>: only if the chat note from R5 is not applied yet</li></ul>
-    <p class="pr-hint">Site PR touches only these files. Nothing under <code>src/</code> changes until you approve.</p>
+    <ul class="pr-list"><li><code>src/pages/index.tsx</code>: the heading and lead above the code panel</li></ul>
+    <p class="pr-hint">Site PR touches only this file. Nothing under <code>src/</code> changes until you approve.</p>
   </section>
 
   <section class="pr-sec" aria-labelledby="verify">
-    <h2 id="verify">How we&rsquo;ll verify on live</h2>
-    <p>After the Amplify deploy, check https://wecare.digital/ at 390, 768, 1024 and 1280. No horizontal overflow and phone text at least 16px. Check that the Amplify <code>buildId</code> has changed before testing.</p>
-    <ul class="pr-list"><li>The terminal still starts when it scrolls into view.</li><li>Steps stack on phones and form a grid on desktop, with no horizontal overflow.</li><li>The new block adds height above the terminal. Check the gap to the hero.</li></ul>
+    <h2 id="verify">How we&rsquo;ll verify</h2>
+    <p>Locally before merge, and on https://wecare.digital/ after the Amplify deploy (check that the <code>buildId</code> has changed first), at all ten views in the device list in <code>mockups/README.md</code>.</p>
+    <ul class="pr-list"><li>No horizontal overflow. Phone text at least 16px. Tap targets at least 44px.</li><li>The heading and lead stay inside the frame. The hero pill stays on one line.</li><li>Nothing is hidden by the chat pill or the cookie banner.</li><li>The terminal still starts when it scrolls into view.</li></ul>
   </section>
 
   <aside class="pr-approve" aria-labelledby="approve">
     <h2 id="approve">Approve</h2>
-    <p>Approve by replying: <strong>S2 yes</strong></p>
+    <p>Approve by replying: <strong>S2 yes A</strong> (or B, or C)</p>
     <p class="pr-hint">Ships as its own small PR. <a href="index.html">Back to the PR board</a></p>
   </aside>
 </main>
-<script src="../assets/home-v2.js?v=__MOCKUP_VERSION__"></script>
+<script src="../assets/home-v3.js?v=__MOCKUP_VERSION__"></script>
+<script>
+( function () {
+  var OPTS = {
+    A: [ 'We work in the background', 'One backend runs every service. Here\u2019s a request moving through it, start to finish.' ],
+    B: [ 'The work you don\u2019t see', 'Behind every service is one shared backend. Watch one request go through it.' ],
+    C: [ 'Quietly working in the background', 'Every service runs on one backend. Follow a single request from start to finish.' ]
+  };
+  document.querySelectorAll( 'input[name="s2opt"]' ).forEach( function ( r ) {
+    r.addEventListener( 'change', function () {
+      var o = OPTS[ r.value ];
+      document.querySelectorAll( '[data-s2="h"]' ).forEach( function ( e ) { e.textContent = o[ 0 ]; } );
+      document.querySelectorAll( '[data-s2="l"]' ).forEach( function ( e ) { e.textContent = o[ 1 ]; } );
+    } );
+  } );
+}() );
+</script>
 </body>
 </html>

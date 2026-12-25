@@ -452,10 +452,10 @@ button.btn[data-wc-action][aria-pressed="true"] { --wc-action-fill: var(--public
 .viewer-bar h1 { margin: 0; font-size: 16px; font-weight: 700; }
 .viewer-bar label { font-size: 14px; color: var(--text-secondary); margin-right: 6px; }
 .viewer-bar select { font: inherit; font-size: 15px; padding: 8px 10px; border: 2px solid var(--text); border-radius: 10px; background: #fff; color: var(--text); }
-.viewer-widths { display: flex; gap: 8px; }
+.viewer-widths { display: flex; flex-wrap: wrap; gap: 8px; }
 .viewer-note { margin-left: auto; font-size: 13px; color: var(--text-secondary); }
 .viewer-stage { flex: 1; min-height: 0; overflow: auto; display: flex; justify-content: center; padding: 16px; }
-.viewer-frame { height: 100%; min-height: 480px; border: 1px solid var(--border); border-radius: 12px; background: #fff; box-shadow: var(--public-lift-shadow); max-width: 100%; }
+.viewer-frame { height: 100%; min-height: 480px; border: 1px solid var(--border); border-radius: 12px; background: #fff; box-shadow: var(--public-lift-shadow); flex: none; }
 
 /* ===== Home proposal (home-proposal.html only; body.proposal) =====
  * Everything here is a suggestion shown in the preview first. See proposals/home.md. */

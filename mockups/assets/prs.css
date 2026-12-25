@@ -44,3 +44,27 @@
 .pr-done li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .pr-page .cmp-desc code, .pr-page .cmp-intro code { font-size: 1em; }
 .pr-done a { display: inline; min-block-size: 0; }
+
+/* S2: heading and lead above the code panel, one frame per device view (devices.css) */
+.s2-pick { margin: 0; padding: 0; border: 0; display: grid; gap: 12px; max-width: 80ch; }
+.s2-legend { padding: 0; margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--public-heading); }
+.s2-opt { display: flex; align-items: flex-start; gap: 12px; min-block-size: 44px; padding: 12px 14px; border: 1px solid #e3e7d6; border-radius: 12px; background: #fff; font-size: 16px; line-height: 1.5; cursor: pointer; }
+.s2-opt:has(input:checked) { border-color: #c5e76d; background: #f7fbe6; }
+.s2-opt input { inline-size: 22px; block-size: 22px; margin: 2px 0 0; flex: none; accent-color: #1a3a2a; }
+.s2-opt-lead { color: #52635a; }
+.s2-cur { border: 1px solid #e3e7d6; border-radius: 14px; background: #fff; overflow: hidden; }
+.s2-shot { display: block; inline-size: 100%; block-size: auto; }
+.s2-sec { max-inline-size: 1300px; margin-inline: auto; padding: 64px 16px; }
+.pr-sec .s2-h { margin: 0 0 16px; font-size: var(--public-mobile-section-size, 32px); font-weight: var(--public-section-weight); line-height: var(--public-section-leading); letter-spacing: var(--public-section-tracking); color: var(--public-heading); text-wrap: balance; overflow-wrap: break-word; }
+.pr-sec .s2-lead { margin: 0 0 32px; font-size: 20px; line-height: var(--public-body-leading); letter-spacing: var(--public-body-tracking); color: var(--public-body); max-inline-size: 40ch; text-wrap: pretty; overflow-wrap: break-word; }
+@container (min-width: 768px) {
+  .s2-sec { padding: 96px 24px; }
+  .pr-sec .s2-h { font-size: clamp(28px, 3.2cqi, 40px); }
+}
+@container (min-width: 1024px) {
+  .pr-sec .s2-lead { font-size: 22px; }
+}
+/* Live phone type rules follow the viewport (under 768px), so frames under 768 keep 16px code text. */
+@container (max-width: 767px) {
+  .s2-sec .pn .wt-call-text, .s2-sec .pn .wt-time, .s2-sec .pn .wt-return .wt-line-text, .s2-sec .pn .wt-note .wt-line-text, .s2-sec .pn .wt-ai-tag, .s2-sec .pn .wt-ai-text, .s2-sec .pn .wt-lane-name, .s2-sec .pn .wt-lane-detail, .s2-sec .pn .wt-bar-title, .s2-sec .pn .wt-foot { font-size: 16px; }
+}
