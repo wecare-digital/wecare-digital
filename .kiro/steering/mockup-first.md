@@ -7,13 +7,15 @@ Applies to every agent in every session. Follow it unless the owner says otherwi
 
 ## Build in the mockup first
 - Every design or UI change, on any page, is built first in the GitHub Pages mockup, published at https://wecare-digital.github.io/wecare-digital/.
-- The mockup lives in the top-level `mockups/` folder: one HTML file per page, with the page list in `PAGES` in `mockups/assets/viewer.js`.
+- The mockup lives in the top-level `mockups/` folder: one HTML file per change set, with the page list in `PAGES` in `mockups/assets/viewer.js`.
 - Shared styles are in `mockups/assets/mockup.css`, copied from `src/styles/tokens.css` and the shared Button.
 - Asset URLs use `?v=__MOCKUP_VERSION__`. `.github/workflows/mockups-pages.yml` stamps it at deploy. If the user sees stale styles, check cache-busting first.
 - Show real HTML previews, not text sketches.
+- Mockups show ONLY the sections being changed, as "Current" and "Proposed" side by side (stacked on phones). Do not mock full pages. Leave out unchanged sections. See `mockups/home-changes.html`.
+- Shown sections must match the live look: the real Inter font (`mockups/assets/fonts`, same file as `public/fonts`), the real logo mark (inlined from `src/components/BrandMark.tsx`), and the real colors and sizes from `src/styles/tokens.css`. Check the computed font-family and size against https://wecare.digital/ before sharing.
 
 ## Merging and deploying
-- A mockup-only PR (only `mockups/` changes) is merged and deployed directly once required CI passes. Do not ask first. Then verify in a browser and share the preview link.
+- A mockup-only PR (only `mockups/` and `.kiro/steering/` changes) is merged and deployed directly once required CI passes. Do not ask first. Then verify in a browser and share the preview link.
 - The real site (`src/`, wecare.digital, deployed by AWS Amplify) changes only after the owner approves in the mockup and names which changes to apply.
 - Never add preview or mockup routes to the Next.js site. A `/design-preview` page was added and reverted in #4103 and #4107.
 

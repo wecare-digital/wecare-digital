@@ -17,7 +17,9 @@ Read [`.kiro/steering/mockup-first.md`](../.kiro/steering/mockup-first.md) befor
 ## Files
 
 - `index.html`: viewer with the page picker and width switcher.
-- `home.html`: the Home page.
+- `home-changes.html`: section-only comparison for the Home refinements (R1 to R7). Each block shows only the changed section, Current and Proposed side by side (stacked on phones). This is the default page in the viewer. Styles: `assets/changes.css`; behaviour: `assets/changes.js`.
+- `assets/fonts/`: Inter v4.1 variable font, the same file the site serves. Pages use it through an `@font-face` in `mockup.css`, so no external request.
+- `home.html`: the full Home page (kept for reference).
 - `home-proposal.html`: proposed Home with numbered tags; see `proposals/home.md`. The viewer has a "Compare with current" button for it.
 - `home-refine.html`: refined Home (R1 onward); see `proposals/home-refine.md`. The viewer has a "Compare with current" button for it.
 - `assets/refine.js`: behaviour for `home-refine.html` only (active highlight cycle, scroll reveal, headline pill width glide).
@@ -25,6 +27,10 @@ Read [`.kiro/steering/mockup-first.md`](../.kiro/steering/mockup-first.md) befor
   `src/styles/tokens.css`, `src/styles/button.css` and the components.
 - `assets/page.js`: headline pill rotation, consent banner dismissal and re-open (from the viewer button "Show cookie banner again").
 - `assets/viewer.js`: the `PAGES` list and the width switcher.
+
+## Show only what changes
+
+New mockups show only the sections being changed, as Current and Proposed side by side, not full pages. Copy a block from `home-changes.html`. Sections must match the live look (Inter, the real logo mark, token colors). Keep text at 16px or more on phones.
 
 ## Add a page
 
