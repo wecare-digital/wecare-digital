@@ -17,7 +17,7 @@ const HEALTH_TEXT = { ok: 'Healthy', degraded: 'Last run failed', unknown: 'No r
 /** Per-tool health comes from the registry's own run counters, not from a probe. It says nothing until the tool has run. */
 const HealthBadge = ({ tool }: { tool: AiTool }) => <StatusBadge tone={healthTone(tool)} title={healthLabel(tool)}>{HEALTH_TEXT[tool.healthStatus ?? 'unknown']}</StatusBadge>;
 /** One control per schema field. Enumerations and booleans are selects, lists are one value per line, unknown shapes are a validated JSON editor. */
-function FieldControl({ f, value, error, onChange }: { f: FormField; value: string; error?: string; onChange: (v: string) => void }) {
+export function FieldControl({ f, value, error, onChange }: { f: FormField; value: string; error?: string; onChange: (v: string) => void }) {
   const id = `f-${f.key}`;
   const label = `${f.key}${f.required ? ' (required)' : ''}`;
   const help = [f.description, f.hint].filter(Boolean).join(' · ');

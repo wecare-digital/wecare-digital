@@ -47,7 +47,7 @@ OUTPUT_SCHEMAS: Dict[str, Dict[str, Any]] = {
 def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Dict[str, str]], probes: Callable[[], Dict[str, Any]],
                 enabled: Callable[[], Dict[str, bool]], usage_rows: Callable[[int], list],
                 audit_rows: Callable[[int], list], budget_view: Optional[Callable[[str, bool], Dict[str, Any]]] = None,
-                aws_clients: Optional[Callable[[str], Any]] = None) -> Dict[str, ex.Tool]:
+                aws_clients: Optional[Callable[[str], Any]] = None, hub_tools: Optional[Callable[[], list]] = None) -> Dict[str, ex.Tool]:
     def providers_status(principal, args):
         return {"providers": providers.provider_status(secret_exists, probes(), enabled(), None, secret_ids())}
 
@@ -120,6 +120,8 @@ def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Di
                       OBJ, budget_status))
     if aws_clients is not None:      # read-only AWS tools (aw_aws_tools); absent => not registered
         tools.extend(aws_tools.build(aws_clients))
+    if hub_tools is not None:        # platform-hub READ tools (aw_hub), served here as hub.<name>
+        tools.extend(hub_tools())
     return {pol.name: ex.Tool(pol, schema, fn, OUTPUT_SCHEMAS.get(pol.name)) for pol, schema, fn in tools}
 # Approved integration scope (platform hub, 23-24 Dec 2026). Excluded integrations and Cloudflare are deliberately absent, and the
 # retired Workspace MCP is not listed. servedBy says which component runs the tools; "planned" means no tool is implemented yet.
@@ -136,16 +138,15 @@ INTEGRATIONS = (
     {"id": "gtm", "name": "Google Tag Manager", "servedBy": "google-mcp (platform hub)", "tools": ["gtm read tools; writes need PLATFORM_HUB_WRITES and a signed approval"], "auth": "Workload Identity Federation"},
     {"id": "bigquery", "name": "BigQuery", "servedBy": "google-mcp (federation self-test only)", "tools": [], "auth": "Workload Identity Federation"},
     {"id": "google-cloud", "name": "Google Cloud (project wecaredigitalbw)", "servedBy": "google-mcp (federation self-test only)", "tools": [], "auth": "Workload Identity Federation"},
-    {"id": "meta", "name": "Meta (Ads, Pages, Instagram, WhatsApp Business, catalogs, Pixel and CAPI)", "servedBy": "not connected", "tools": [], "auth": "stored Meta system-user token (tools exist in code; not served by a live MCP yet)"},
-    {"id": "razorpay", "name": "Razorpay", "servedBy": "not connected", "tools": [], "auth": "stored Razorpay key (tools exist in code; not served by a live MCP yet)"},
-    {"id": "openai-ads", "name": "OpenAI Ads / conversions", "servedBy": "not connected", "tools": [], "auth": "secret wecare/openai-conversions-api is not created yet"},
-    {"id": "bing", "name": "Bing Webmaster and IndexNow", "servedBy": "not connected", "tools": [], "auth": "stored key (tools exist in code; not served by a live MCP yet)"},
-    {"id": "business-apis", "name": "Sinch, Plivo, Amadeus, eCourts India", "servedBy": "not connected", "tools": [], "auth": "stored keys (tools exist in code; not served by a live MCP yet)"},
+    {"id": "meta", "name": "Meta (Ads, Pages, Instagram, WhatsApp Business, catalogs, Pixel and CAPI)", "servedBy": "ai-workspace", "tools": ["hub.meta_*"], "auth": "stored Meta system-user token (read tools; writes not mounted)"},
+    {"id": "razorpay", "name": "Razorpay and captured-payment conversion reports", "servedBy": "ai-workspace", "tools": ["hub.razorpay_*", "hub.conversion_*"], "auth": "stored Razorpay key (Admin + MFA, read only)"},
+    {"id": "openai-ads", "name": "OpenAI Ads / conversions", "servedBy": "ai-workspace", "tools": ["hub.openai_ads_*"], "auth": "secret wecare/openai-conversions-api (not created yet: tools answer not configured)"},
+    {"id": "bing", "name": "Bing Webmaster and IndexNow", "servedBy": "ai-workspace", "tools": ["hub.bing_*", "hub.indexnow_verify_key"], "auth": "stored Bing key; IndexNow key not created yet"},
+    {"id": "business-apis", "name": "Sinch, Plivo, Amadeus, eCourts India, Google Maps Platform, SEO audit", "servedBy": "ai-workspace", "tools": ["hub.sinch_*", "hub.plivo_*", "hub.amadeus_*", "hub.ecourts_*", "hub.maps_*", "hub.seo_*", "hub.schema_*"], "auth": "stored keys (Plivo and Sinch: Admin + MFA). eCourts has no API contract yet"},
     {"id": "microsoft-ads", "name": "Microsoft Advertising and UET", "servedBy": "not connected", "tools": [], "auth": "no credential exists yet"},
-    {"id": "gitlab", "name": "GitLab", "servedBy": "not connected", "tools": [], "auth": "no project or token named yet"},
-    {"id": "whatsapp-business", "name": "WhatsApp Business", "servedBy": "planned", "tools": [], "auth": "existing WABA integration (no MCP tool yet)"},
-    {"id": "github", "name": "GitHub", "servedBy": "planned", "tools": [], "auth": "GitHub Actions OIDC (no MCP tool yet)"},
-)
+    {"id": "gitlab", "name": "GitHub and GitLab", "servedBy": "ai-workspace", "tools": ["hub.github_*", "hub.gitlab_*"], "auth": "no read token stored yet: tools answer not configured"},
+    {"id": "whatsapp-business", "name": "WhatsApp Business (WABAs, numbers, templates, Flows, calling)", "servedBy": "ai-workspace", "tools": ["hub.meta_waba_*", "hub.meta_wa_*"], "auth": "stored Meta system-user token (Admin + MFA)"},
+    )
 
 
 __all__ = ["build_tools", "safety"]

@@ -39,6 +39,7 @@ import aw_approvals as ap
 import aw_chat
 import aw_exec as ex
 import aw_google
+import aw_hub
 import aw_models as models
 import aw_policy as policy
 import aw_probes
@@ -191,13 +192,19 @@ def _health_read(tool):
 def _approvals():
     approvers = lambda: set(x for x in _config("ai.approvers", []) if isinstance(x, str))  # noqa: E731
     return ap.ApprovalService(store.ApprovalStore(_ddb.Table(APPROVALS)), lambda subject: subject in approvers())
+_HUB: dict = {}
+def _hub_tools():
+    """Platform-hub READ tools, built once per container (no secret read or network call while building)."""
+    if "tools" not in _HUB:
+        _HUB["tools"] = aw_hub.build()
+    return _HUB["tools"]
 def _pipeline():
     tools = aw_tools.build_tools(
         _secret_exists, lambda: _config("ai.providerSecrets", {}), lambda: _config("ai.providerProbes", {}),
         lambda: _config("ai.providersEnabled", {}),
         lambda n: _scan(AI_TABLE, n, ("model", "costMicroUsd", "kind", "userId")),
         lambda n: _scan(AUDIT, n, ("timestamp", "action", "userId", "resourceType", "resourceId")), budget_view=_budget_view,
-        aws_clients=lambda svc: boto3.client(svc, region_name=REGION))
+        aws_clients=lambda svc: boto3.client(svc, region_name=REGION), hub_tools=_hub_tools)
     deps = ex.Deps(rate_ok=_rate_ok, audit=_audit, claim_idempotency=lambda k: _claim("aiidem#", k, 86400),
                    approvals=_approvals(), env=ENV, health_record=_health_record, health_read=_health_read)
     return ex.Pipeline(tools, deps)

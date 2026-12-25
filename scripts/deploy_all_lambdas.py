@@ -461,11 +461,14 @@ SPECS: List[Spec] = [
     # Staff-only AI Workspace API (/ws-ai/*). Reuses the platform-hub approval primitives (ph_core) flat in the zip.
     Spec("wecare-ai-workspace", "integrations/ai-workspace",
          extra_files=["aw_approvals.py", "aw_aws_allowlist.py", "aw_aws_tools.py", "aw_budget.py", "aw_chat.py", "aw_exec.py", "aw_google.py", "aw_models.py", "aw_policy.py",
-                       "aw_probes.py", "aw_providers.py", "aw_safety.py", "aw_store.py", "aw_tools.py", "aw_knowledge.py", "aw_corpus.json"],
+                       "aw_probes.py", "aw_providers.py", "aw_safety.py", "aw_store.py", "aw_tools.py", "aw_knowledge.py", "aw_corpus.json", "aw_hub.py"],
          # ph_google_auth: AWS role -> Google Workload Identity Federation token (no Google key); both flat in the zip.
-         external_files=(("integrations/platform-hub/ph_core.py", "ph_core.py"),
-                         ("integrations/platform-hub/ph_analytics.py", "ph_analytics.py"),
-                         ("integrations/platform-hub/ph_google_auth.py", "ph_google_auth.py")),
+         # ph_*: the platform-hub adapters, mounted READ-only as hub.<tool> by aw_hub (writes are never built here).
+         external_files=tuple(("integrations/platform-hub/%s.py" % m, "%s.py" % m) for m in (
+             "ph_core", "ph_analytics", "ph_google_auth", "ph_hub", "ph_gtm", "ph_openai_ads", "ph_razorpay", "ph_schema", "ph_tracking_audit",
+             "ph_bing", "ph_meta", "ph_meta_platform", "ph_conversions", "ph_gapi", "ph_bigquery", "ph_merchant", "ph_business_profile",
+             "ph_vertex", "ph_maps", "ph_indexing", "ph_business", "ph_comms", "ph_sinch", "ph_plivo", "ph_amadeus", "ph_ecourts",
+             "ph_seo_tools", "ph_vcs")),
          provisioned_by="python scripts/provision_ai_workspace.py --apply"),
     # --- operations ---
     Spec("wecare-billing", "operations/billing"),

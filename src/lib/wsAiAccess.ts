@@ -41,7 +41,7 @@ export const MAX_CHAT_CHARS = 8000;
 export interface ChatTurnStatus {
   requestId: string; status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'; done: boolean; offset: number; delta: string; text?: string;
   conversationId?: string | null; saved?: boolean | null; error?: string | null; errorMessage?: string | null; model?: string | null;
-  inputTokens?: number; outputTokens?: number; costMicroUsd?: number; pollAfterMs?: number;
+  inputTokens?: number; outputTokens?: number; costMicroUsd?: number; pollAfterMs?: number; toolsUsed?: string[];
 }
 export const CHAT_POLL_MIN_MS = 500;
 export const CHAT_POLL_MAX_MS = 3000;
