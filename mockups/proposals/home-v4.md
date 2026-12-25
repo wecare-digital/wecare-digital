@@ -2,7 +2,17 @@
 
 Pages: `mockups/prs/c1.html`, `mockups/prs/s4.html`, `mockups/prs/t2.html` and `mockups/prs/r8.html`, with cards on the PR board (`mockups/prs/index.html`). Current is a real screenshot from a local build of origin/wecare.digital, which includes S2 (`mockups/assets/shots/c1/`, `mockups/assets/shots/s4/`, WebP). Proposed is live HTML at all ten device views.
 
-Board order: R8, T2, R5, S1, S3. C1 (#4153) and S2 (#4149) are Live. S4 (#4155) is merged, deploy pending. Ship one per PR.
+Board order: Home final mockup, T2. R8, R5, S1 and S3 are replaced by the final mockup. C1 (#4153), S2 (#4149) and S4 (#4155) are Live. Ship one per PR.
+
+## Home final mockup
+
+- Status: Proposed. Page: `mockups/prs/home-final.html` (styles `mockups/assets/final.css`). Replaces S1 and S3 (by S4a and S4b) and R5 and R8.
+- H1 hero: pill words travel, documents, rituals, skills; line "Clear prices, guided steps and real support."
+- S4a search box in the empty S4 slot (picture, not wired up). Real box reuses the Header search field (`.nav-search-field`, `PublicSearchLabel`, `PublicSearchAccessories`) and `rankMenuNavigation` in `src/lib/navigationSearch.ts`: same site search, no new engine.
+- S4b six topic cards (Plan a journey, Sort out documents, Prepare a ritual, Build your skills, Find public information, Check on a request) in shop palette 1 to 5, the sixth amber, with a decorative shape each. 2 columns on phones, 3 from 768px. The slot grows from 120/160px to about 650 to 700px on phones and 510 to 555px from 768px.
+- P1 panel first line "One message in. One confirmed order out." and millisecond times hidden at 360px and below.
+- N1 "What you notice" (check the first point against the privacy page). C2 closing lead and points (confirm the supported languages).
+- Header, Stay connected and footer: no change.
 
 ## C1. Cookie banner text without the word "ads"
 
