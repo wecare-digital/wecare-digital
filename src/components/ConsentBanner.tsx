@@ -84,7 +84,7 @@ const ConsentBanner: React.FC = () => {
         .cb-title:focus-visible{outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
         .cb-text{margin:0 0 12px;font-size:var(--public-supporting-size);line-height:var(--public-body-leading);color:var(--public-body)}
         @media(max-width:767px){.cb-text{font-size:18px}}
-        .cb-text :global(a){color:var(--public-brand-green);text-decoration:underline}
+        .cb-text :global(a){color:var(--public-brand-green);text-decoration:underline;padding-block:12px;margin-block:-12px}
         .cb-text :global(a:focus-visible){outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
         .cb-actions{display:flex;gap:8px}
         .cb-actions :global(button){flex:1 1 0}
