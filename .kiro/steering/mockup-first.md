@@ -6,7 +6,6 @@ inclusion: always
 Applies to every agent in every session. Follow it unless the owner says otherwise in the current conversation.
 
 ## Build in the mockup first
-- Follow the skill `.agents/skills/design-mockup/SKILL.md`.
 - Every design or UI change, on any page, is built first in the GitHub Pages mockup, published at https://wecare-digital.github.io/wecare-digital/.
 - The mockup lives in the top-level `mockups/` folder: one HTML file per change set, with the page list in `PAGES` in `mockups/assets/viewer.js`.
 - Shared styles are in `mockups/assets/mockup.css`, copied from `src/styles/tokens.css` and the shared Button.
@@ -31,7 +30,5 @@ Applies to every agent in every session. Follow it unless the owner says otherwi
 - Copy is short and crisp.
 
 ## State of work
-- Agent skill with the full procedure: `.agents/skills/design-mockup/SKILL.md`.
-- Home refinements approved and applied to the real site: R1, R2, R3, R5, R6, R7.
-- Not wanted: R4, and the old `mockups/home-proposal.html`. Do not apply them.
-- Next: unify the design across the other pages per `mockups/proposals/unify-design.md`, page by page, mockup first.
+- The Home proposal (`mockups/home-proposal.html`, `mockups/proposals/home.md`) was NOT liked by the owner. Do not apply it to the real site.
+- The owner will choose the next page.
