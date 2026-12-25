@@ -57,9 +57,10 @@ Every mockup is checked, and every site change is verified (locally before merge
   - footer Cookie settings removed #4105
   - code panel gap #4108
   - R3 #4131, R6 #4132, R7 #4133, R1 #4134, F1 #4138
+  - C1 option A #4153 (cookie banner text without "ads") and S2 option A #4149 ("We work in the background" heading above the code panel)
   - T1 option C #4142 (verified in a browser: no gradient; dots amber, purple, green, blue, lime; only the active tile outlined; no "whatsapp" in the panel)
-- Merged, not yet live: C1 option A #4153 (cookie banner text without "ads"), S2 option A #4149. Verify on live: the heading "We work in the background" and its lead sit above the code panel at all 10 views.
-- Pending owner approval, one PR each, mockups in `mockups/prs/`, in board order: S4 heading above the S2 heading with reserved space under it, T2 type sizes on desktop and mobile, R5 wording edits, S1 real services on Home, S3 services catalogue. S4 and T2 notes: `mockups/proposals/home-v4.md`.
+- Merged, not yet live: S4 #4155 ("Everything you need, in one place" heading with a blank reserved slot). Verify on live at all 10 views once Amplify deploys.
+- Pending owner approval, one PR each, mockups in `mockups/prs/`, in board order: R8 story fit (seven items R8.1 to R8.7, approved one by one, page `mockups/prs/r8.html`), T2 type sizes on desktop and mobile, R5 wording edits (partly covered by R8.5 and R8.7), S1 real services on Home (may be replaced by R8.3), S3 services catalogue. Notes: `mockups/proposals/home-v4.md`.
 - Next workstream: the foundation system states (`docs/design/foundation/system-states.md`, P1 list), mockup first. Pages not yet linked to the foundation: /404, plus the inner-shell note.
 - Open question: rename the floating "WhatsApp" support button?
 - Not wanted: R4, `home-proposal.html`, design preview on the site (#4103 reverted in #4107).
