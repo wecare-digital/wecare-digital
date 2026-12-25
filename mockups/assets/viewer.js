@@ -5,7 +5,8 @@
 
   var PAGES = [
     { file: 'prs/index.html', label: 'Home: PR board' },
-    { file: 'prs/home-final.html', label: 'Home: final mockup' },
+    { file: 'prs/home-next.html', label: 'Home: next changes' },
+    { file: 'prs/home-final.html', label: 'Home: final mockup (partly approved)' },
     { file: 'home-v3.html', label: 'Home v3: footer + code panel' },
     { file: 'home-v2.html', label: 'Home v2: changes' },
     { file: 'home-changes.html', label: 'Home: changes only' },

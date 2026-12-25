@@ -68,3 +68,10 @@ Board order: Home final mockup, T2. R8, R5, S1 and S3 are replaced by the final 
 - Overlaps to watch: R8.1 A lead and the first R8.6 point say nearly the same thing.
 - Files: `src/pages/index.tsx`, `src/components/WorkflowTerminal.tsx` (line 723).
 - Risk: low.
+
+## Home: next changes (after #4162 to #4165)
+
+- Status: Proposed. Page: `mockups/prs/home-next.html`. Findings: `mockups/proposals/home-assessment.md`.
+- Merged, deploy pending: P1 #4162, H1 sub #4163, N1 #4164, C2 #4165. `home-final.html` is partly approved; the rest moved here.
+- Open: H2 hero words (B you / your family / your business / Bharat recommended, A travel / documents / rituals / skills, C keep), S4a search box, S4b six cards, L1 closing point 2 ("Any device." recommended, or "Help when you need it."), L2 notice lead ("Fewer steps for you, and nothing gets lost."), W1 "chat" instead of "whatsapp" in three panel strings, T2a panel text 16px, T2b closing eyebrow 16px, T2c one lead size, A1 44px tap area on the cookie banner Privacy link.
+- Later (site-wide): foundation P1 list, /404, the "WhatsApp" button name, pill over the share icon at 320 with the banner open.

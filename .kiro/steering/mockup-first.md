@@ -61,7 +61,8 @@ Every mockup is checked, and every site change is verified (locally before merge
   - C1 option A #4153 (cookie banner text without "ads") and S2 option A #4149 ("We work in the background" heading above the code panel)
   - T1 option C #4142 (verified in a browser: no gradient; dots amber, purple, green, blue, lime; only the active tile outlined; no "whatsapp" in the panel)
 - Live: S4 #4155 ("Everything you need, in one place" heading with a blank reserved slot; the heading is on live wecare.digital, the slot is still empty until S4a/S4b ship).
-- Pending owner approval, one PR each, mockups in `mockups/prs/`, in board order: Home: final mockup (`mockups/prs/home-final.html`, items H1, S4a, S4b, P1, N1, C2, approved one by one) and T2 type sizes on desktop and mobile. R8, R5, S1 and S3 are replaced by the final mockup (their pages stay as reference). Notes: `mockups/proposals/home-v4.md`.
+- Merged, deploy pending (check live buildId): P1 #4162, H1 sub #4163, N1 #4164, C2 #4165.
+- Pending owner approval, one PR each, mockups in `mockups/prs/`, in board order: Home: next changes (`mockups/prs/home-next.html`, items H2 hero words, S4a, S4b, L1, L2, W1, T2a, T2b, T2c, A1, approved one by one) and the full T2 card. `home-final.html` is partly approved (the rest moved to home-next). R8, R5, S1 and S3 are replaced (their pages stay as reference). Notes: `mockups/proposals/home-v4.md`. Fresh findings: `mockups/proposals/home-assessment.md`.
 - Next workstream: the foundation system states (`docs/design/foundation/system-states.md`, P1 list), mockup first. Pages not yet linked to the foundation: /404, plus the inner-shell note.
 - Open question: rename the floating "WhatsApp" support button?
 - Not wanted: R4, `home-proposal.html`, design preview on the site (#4103 reverted in #4107).

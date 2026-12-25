@@ -67,3 +67,23 @@
   .fm-card { padding: 10px; }
   .fm-card b { font-size: 16px; }
 }
+
+/* Home: next changes (prs/home-next.html). Panel highlight, lane chip, size lists, cookie link sample. */
+.nx-hl { padding: 1px 6px; border-radius: 4px; background: var(--public-brand-lime); color: var(--public-forest-ink, #1a3a2a); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.nx-hl ins, .nx-hl del { background: transparent; }
+.diff-cell .nx-lane { display: inline-block; margin-top: 8px; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, .24); border-radius: 8px; color: #fff; font-size: 16px; line-height: 1.4; }
+.diff-cell .wt-line-text { font-size: 16px; }
+.nx-sizes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.nx-sizes li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin: 0; padding: 8px 12px; border: 1px solid #e3e7d6; border-radius: 10px; background: #fafbf6; font-size: 16px; line-height: 1.4; color: var(--public-body); }
+.nx-sizes li > span { min-inline-size: 0; overflow-wrap: break-word; }
+.nx-sizes b { font-weight: 700; color: var(--public-heading); }
+.nx-eyebrow-note { margin: 12px 0 0; font-size: 16px; color: #52635a; }
+.nx-cb { margin: 0; padding: 14px 16px; border: 2px solid #c5e76d; border-radius: 14px; background: #fff; font-size: 16px; line-height: 1.5; color: var(--public-body); }
+.nx-cb h4 { margin: 0 0 4px; font-size: 18px; font-weight: 700; color: var(--public-heading); }
+.nx-cb p { margin: 0; }
+.nx-cb a { color: inherit; text-decoration: underline; }
+.nx-cb .nx-tap { display: inline-flex; align-items: center; min-block-size: 44px; }
+.nx-later { margin: 0 0 32px; padding: 16px; border: 2px dashed #b9c2b3; border-radius: 14px; background: #fafbf6; }
+.nx-later h2 { margin: 0 0 8px; font-size: 24px; line-height: 1.2; color: var(--public-heading); }
+.nx-later ul { margin: 0; padding-inline-start: 20px; font-size: 16px; line-height: 1.5; color: var(--public-body); }
+.nx-later li + li { margin-top: 6px; }
