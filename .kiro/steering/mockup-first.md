@@ -57,8 +57,10 @@ Every mockup is checked, and every site change is verified (locally before merge
   - footer Cookie settings removed #4105
   - code panel gap #4108
   - R3 #4131, R6 #4132, R7 #4133, R1 #4134, F1 #4138
-- Merged, not yet live: T1 option C #4142. Verify on live: no gradient box on the running step; tick, underline and dot cycle amber, purple, green, royal blue, lime; only the active tile is outlined; "chat" not "whatsapp" in the panel.
-- Pending owner approval, one PR each, mockups in `mockups/prs/`: R5 wording edits, S2 heading above the code panel, S1 real services on Home, S3 services catalogue.
+  - T1 option C #4142 (verified in a browser: no gradient; dots amber, purple, green, blue, lime; only the active tile outlined; no "whatsapp" in the panel)
+- Merged, not yet live: S2 option A #4149. Verify on live: the heading "We work in the background" and its lead sit above the code panel at all 10 views.
+- Pending owner approval, one PR each, mockups in `mockups/prs/`: R5 wording edits, S1 real services on Home, S3 services catalogue.
+- Next workstream: the foundation system states (`docs/design/foundation/system-states.md`, P1 list), mockup first. Pages not yet linked to the foundation: /404, plus the inner-shell note.
 - Open question: rename the floating "WhatsApp" support button?
 - Not wanted: R4, `home-proposal.html`, design preview on the site (#4103 reverted in #4107).
 - Reverted bundle: #4122 and #4124, reverted in #4125.
