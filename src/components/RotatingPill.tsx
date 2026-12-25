@@ -42,6 +42,8 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
   const [ cycleIndex, setCycleIndex ] = useState( 0 );
   const [ paused, setPaused ] = useState( false );
   const markRef = useRef<HTMLSpanElement>( null );
+  const cycleRef = useRef<HTMLSpanElement>( null );
+  const rotatedRef = useRef( false );
 
   // Normal foreground browsing rotates indefinitely. A deliberate press of
   // the pill stops until the next press, even after focus moves elsewhere.
@@ -87,6 +89,22 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
   }, [ words.length, paused ] );
 
   const active = words.length ? cycleIndex % words.length : 0;
+
+  // Width glide: once the clock has moved to another word, the pill eases to that word's own
+  // width (.45s, see .rp-cycle) instead of holding the width of the longest word. Nothing is
+  // set on first paint or under reduced motion, so the no-JS and static layouts are unchanged.
+  useEffect( () => {
+    const cycle = cycleRef.current;
+    if ( cycleIndex !== 0 ) rotatedRef.current = true;
+    if ( !cycle || !rotatedRef.current || words.length <= 1 || typeof document.createRange !== 'function' ) return;
+    if ( window.matchMedia?.( '(prefers-reduced-motion: reduce)' ).matches ) return;
+    const word = cycle.querySelector<HTMLElement>( '.rp-cyc-word.on' );
+    if ( !word ) return;
+    const range = document.createRange();
+    range.selectNodeContents( word );
+    const width = Math.ceil( range.getBoundingClientRect().width );
+    if ( width > 0 ) cycle.style.width = `${width}px`;
+  }, [ cycleIndex, words.length ] );
   const paintedWord = heroWordAt( words, active );
   const markClass = [
     'rp-mark',
@@ -100,7 +118,7 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
   return (
     <span ref={ markRef } className={ markClass } style={ { background: paintedWord?.tint } }>
       <i className="rp-mark-dot" style={ { background: paintedWord?.dot } } aria-hidden="true" />
-      <span className="rp-cycle">
+      <span ref={ cycleRef } className="rp-cycle">
         {/* The rotation is visual only: screen readers get the list once; every animated copy is hidden. */}
         <span className="rp-sr-only">{ words.map( w => w.word ).join( ', ' ) }</span>
         { words.map( ( w, i ) => (
@@ -164,6 +182,9 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
           /* Reserve the font's ascender/descender overhang, not just its line box.
              This keeps the settled glyph range inside the animation clip. */
           box-sizing:border-box;padding-block:.10em;line-height:1.1;overflow:hidden;
+        }
+        @media(prefers-reduced-motion:no-preference){
+          .rp-cycle{transition:width .45s cubic-bezier(.16,1,.3,1)}
         }
         .rp-cyc-word{
           grid-area:1/1;position:relative;display:block;min-width:0;align-self:center;

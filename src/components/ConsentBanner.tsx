@@ -75,7 +75,7 @@ const ConsentBanner: React.FC = () => {
         <Button variant="primary" glyph={ false } onClick={ () => choose( 'granted' ) }>Accept</Button>
       </div>
       <style jsx>{`
-        .cb{position:fixed;left:16px;bottom:16px;z-index:2147483000;max-width:380px;box-sizing:border-box;
+        .cb{position:fixed;left:16px;bottom:80px;z-index:2147483000;max-width:380px;box-sizing:border-box;
           padding:16px;background:var(--public-bg);color:var(--public-body);
           border:var(--public-home-surface-border);border-radius:var(--public-home-surface-radius);box-shadow:var(--public-lift-shadow);
           margin-bottom:env(safe-area-inset-bottom);
@@ -90,7 +90,7 @@ const ConsentBanner: React.FC = () => {
         .cb-actions :global(button){flex:1 1 0}
         @keyframes cb-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
         @media(prefers-reduced-motion:reduce){.cb{animation:none}}
-        @media(max-width:560px){.cb{left:8px;right:8px;bottom:8px;max-width:none}}
+        @media(max-width:560px){.cb{left:8px;right:8px;bottom:64px;max-width:none}}
       `}</style>
     </section>
   );
