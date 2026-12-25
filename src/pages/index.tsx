@@ -491,12 +491,12 @@ const HomePage: React.FC = () => {
         .home-flow-list li:nth-child(3){border-inline-start-color:#9849e8}
         /* Approved readable motion; a fresh return to the top can replay the entrance without changing layout or rotation. */
         @media(prefers-reduced-motion:no-preference){
-          .home-flow-title[data-home-motion-in],.home-flow-copy[data-public-motion-in] .home-flow-title{animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) backwards}
-          .home-flow-lead[data-home-motion-in],.home-flow-copy[data-public-motion-in] .home-flow-lead{animation:home-readable-rise .45s cubic-bezier(.16,1,.3,1) .12s backwards}
-          .home-flow-list li[data-home-motion-in],.home-flow-list[data-public-motion-in] li{animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) backwards}
+          .home-flow-title[data-home-motion-in],.home-flow-copy[data-public-motion-in] .home-flow-title{animation:home-section-rise .48s cubic-bezier(.16,1,.3,1) backwards}
+          .home-flow-lead[data-home-motion-in],.home-flow-copy[data-public-motion-in] .home-flow-lead{animation:home-section-rise .45s cubic-bezier(.16,1,.3,1) .12s backwards}
+          .home-flow-list li[data-home-motion-in],.home-flow-list[data-public-motion-in] li{animation:home-section-rise .48s cubic-bezier(.16,1,.3,1) backwards}
           .home-flow-list li[data-home-motion-in]:nth-child(2),.home-flow-list[data-public-motion-in] li:nth-child(2){animation-delay:.12s}
           .home-flow-list li[data-home-motion-in]:nth-child(3),.home-flow-list[data-public-motion-in] li:nth-child(3){animation-delay:.24s}
-          @keyframes home-readable-rise{from{opacity:.75;transform:translateY(10px)}to{opacity:1;transform:none}}
+          @keyframes home-section-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
         }
         /* Card-heading rung at the small end: 17px/700, a step below .pp-strip-title's
            22px because these sit inside a sidebar rather than on the page. */
@@ -747,13 +747,16 @@ const HomePage: React.FC = () => {
           :global(.cb.home-close .home-close-eyebrow){padding-inline-start:0}
         }
         @media(prefers-reduced-motion:no-preference){
-          @keyframes home-benefit-icon{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+          @keyframes home-benefit-icon{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
           :global(.cb.home-close .home-close-points li[data-home-motion-in] svg){
-            animation:home-benefit-icon .45s ease-out backwards;animation-delay:inherit
+            animation:home-benefit-icon .4s cubic-bezier(.16,1,.3,1) backwards
           }
+          :global(.cb.home-close .home-close-points li:nth-child(1)[data-home-motion-in] svg){animation-delay:.34s}
+          :global(.cb.home-close .home-close-points li:nth-child(2)[data-home-motion-in] svg){animation-delay:.42s}
+          :global(.cb.home-close .home-close-points li:nth-child(3)[data-home-motion-in] svg){animation-delay:.5s}
           :global(.cb.home-close .home-close-eyebrow[data-home-motion-in] ~ .home-close-title),
           :global(.cb.home-close .home-close-eyebrow[data-home-motion-in] ~ .home-close-lead){
-            animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) .07s backwards
+            animation:home-section-rise .48s cubic-bezier(.16,1,.3,1) .07s backwards
           }
           :global(.cb.home-close .home-close-eyebrow[data-home-motion-in] ~ .home-close-lead){animation-delay:.13s}
           :global(.cb.home-close .home-close-points > li[data-home-motion-in]:nth-child(1)){animation-delay:.18s}

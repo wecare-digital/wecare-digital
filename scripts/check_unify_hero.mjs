@@ -120,7 +120,7 @@ test('all rotating pills retain Home timing and the same paint boundary', () => 
   const pill = readFileSync('src/components/RotatingPill.tsx', 'utf8');
   assert.equal(rotation.HERO_ROTATION_INTERVAL_MS, 2400);
   assert.match(pill, /transition:background-color \.52s cubic-bezier\(\.16,1,\.3,1\)/);
-  assert.match(pill, /transition:opacity \.42s cubic-bezier\(\.16,1,\.3,1\),transform \.42s/);
+  assert.match(pill, /transition:opacity \.3s cubic-bezier\(\.16,1,\.3,1\),transform \.3s/);
   assert.match(pill, /animation:rp-shutter-enter \.78s cubic-bezier\(\.16,1,\.3,1\) \.18s backwards/);
   assert.match(pill, /animation:rp-dot-enter \.5s cubic-bezier\(\.34,1\.56,\.64,1\) \.72s backwards/);
   assert.doesNotMatch(pill, /setPhase|is-armed|is-shown/, 'No post-hydration entrance reset');
