@@ -91,7 +91,7 @@ pillow==13.0.0
 pypdf==7.4.0
 python-dateutil==2.9.0.post0  # botocore requires <3.0; Dependabot ignores 3+ (see .github/dependabot.yml)
 PyYAML==6.0.5
-razorpay==2.0.1
+razorpay==2.0.2
 requests==2.34.2
 requests-oauthlib==2.0.0
 s3transfer==0.19.4
