@@ -16,7 +16,9 @@ Read [`.kiro/steering/mockup-first.md`](../.kiro/steering/mockup-first.md) befor
 
 ## State
 
-Home refinements: R1 to R7 were applied in #4122 and #4124, then reverted at the owner's request because the live result broke the design. Future site changes must be checked against the live site at 390, 768, 1024 and 1280 before merging. Use a local `next dev` (run `node scripts/generate-vendor-css.js` first) and headless Chromium. R4 and `home-proposal.html` were not wanted. Next is unifying the other pages, see `proposals/unify-design.md`.
+Home is back to the pre-#4122 design (revert merged in #4125). R1 to R7 are NOT applied. The owner will pick the first section to change. `home-refine.html` and `home-changes.html` stay as reference only. R4 and `home-proposal.html` are not wanted.
+
+Workflow: change one section at a time. Each change gets its own mockup (Current vs Proposed, that section only), owner approval, and its own small site PR. After the Amplify deploy, verify that change on live wecare.digital at 390, 768, 1024 and 1280. Only then start the next section. Never bundle several sections in one site PR.
 
 ## Files
 

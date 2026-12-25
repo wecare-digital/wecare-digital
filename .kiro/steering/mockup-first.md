@@ -20,6 +20,13 @@ Applies to every agent in every session. Follow it unless the owner says otherwi
 - The real site (`src/`, wecare.digital, deployed by AWS Amplify) changes only after the owner approves in the mockup and names which changes to apply.
 - Never add preview or mockup routes to the Next.js site. A `/design-preview` page was added and reverted in #4103 and #4107.
 
+## One section at a time
+- Change one section at a time.
+- Each change gets its own mockup (Current vs Proposed, that section only), owner approval, and its own small site PR.
+- After the Amplify deploy, verify that change on live https://wecare.digital/ at 390, 768, 1024 and 1280.
+- Only then start the next section.
+- Never bundle several sections in one site PR.
+
 ## Keep mockups hidden
 - `noindex` meta on every page, never linked from the site, no trackers, no external requests.
 
@@ -32,7 +39,7 @@ Applies to every agent in every session. Follow it unless the owner says otherwi
 
 ## State of work
 - Agent skill with the full procedure: `.agents/skills/design-mockup/SKILL.md`.
-- R1 to R7 were applied in #4122 and #4124, then reverted at the owner's request because the live result broke the design. Future site changes must be checked against the live site at 390, 768, 1024 and 1280 before merging. Use a local `next dev` (run `node scripts/generate-vendor-css.js` first) and headless Chromium.
-- The Home refinements are not on the real site now. Re-apply only if the owner asks.
-- Not wanted: R4, and the old `mockups/home-proposal.html`. Do not apply them.
-- Next: unify the design across the other pages per `mockups/proposals/unify-design.md`, page by page, mockup first.
+- Home is back to the pre-#4122 design (revert merged in #4125). R1 to R7 are NOT applied. The owner will pick the first section to change.
+- `mockups/home-refine.html` and `mockups/home-changes.html` stay as reference only.
+- Not wanted: R4, and `mockups/home-proposal.html`. Do not apply them.
+- Local checks before merging: `next dev` (run `node scripts/generate-vendor-css.js` first) and headless Chromium.

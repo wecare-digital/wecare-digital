@@ -41,11 +41,22 @@ If styles look stale, check cache busting first.
 
 ## After approval
 
-State: R1 to R7 were applied in #4122 and #4124, then reverted at the owner's request because the live result broke the design. Future site changes must be checked against the live site at 390, 768, 1024 and 1280 before merging. Use a local `next dev` (run `node scripts/generate-vendor-css.js` first) and headless Chromium.
+State: Home is back to the pre-#4122 design (revert merged in #4125). R1 to R7 are NOT applied. The owner will pick the first section to change. `home-refine.html` and `home-changes.html` stay as reference only. R4 and `home-proposal.html` are not wanted.
 
-1. Apply only the named changes to `src/`. Skip anything the owner did not approve.
+### One section at a time
+
+1. Change one section at a time.
+2. Each change gets its own mockup (Current vs Proposed, that section only), owner approval, and its own small site PR.
+3. After the Amplify deploy, verify that change on live https://wecare.digital/ at 390, 768, 1024 and 1280. Check that the `buildId` has changed.
+4. Only then start the next section.
+5. Never bundle several sections in one site PR.
+
+For local checks before merging, use `next dev` (run `node scripts/generate-vendor-css.js` first) and headless Chromium.
+
+### Applying a change
+
+1. Apply only the approved section to `src/`. Skip anything the owner did not approve.
 2. Never add preview or mockup routes to the Next.js site.
-3. After the AWS Amplify deploy, verify on https://wecare.digital/ that the `buildId` has changed, then check the change at 390 and 1280.
 
 ## Owner's design rules
 
