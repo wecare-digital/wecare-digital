@@ -1,12 +1,12 @@
 # Home v4: proposals
 
-Pages: `mockups/prs/c1.html`, `mockups/prs/s4.html` and `mockups/prs/t2.html`, with cards on the PR board (`mockups/prs/index.html`). Current is a real screenshot from a local build of origin/wecare.digital, which includes S2 (`mockups/assets/shots/c1/`, `mockups/assets/shots/s4/`, WebP). Proposed is live HTML at all ten device views.
+Pages: `mockups/prs/c1.html`, `mockups/prs/s4.html`, `mockups/prs/t2.html` and `mockups/prs/r8.html`, with cards on the PR board (`mockups/prs/index.html`). Current is a real screenshot from a local build of origin/wecare.digital, which includes S2 (`mockups/assets/shots/c1/`, `mockups/assets/shots/s4/`, WebP). Proposed is live HTML at all ten device views.
 
-Board order after this change: C1 is done (merged #4153, deploy pending), then S4, T2, R5, S1, S3. Ship one per PR.
+Board order: R8, T2, R5, S1, S3. C1 (#4153) and S2 (#4149) are Live. S4 (#4155) is merged, deploy pending. Ship one per PR.
 
 ## C1. Cookie banner text without the word "ads"
 
-- Status: Merged, deploy pending (#4153, option A). Page: `mockups/prs/c1.html`.
+- Status: Live (#4153, option A). Page: `mockups/prs/c1.html`.
 - Current: title "Cookies", text "We use cookies to measure ads. Nothing loads unless you accept." (11 words) and a "Privacy policy" link. Equal Reject and Accept buttons.
 - Constraint: consent must stay informed, so the banner still names what the optional cookies are for. `src/content/legal/privacy.ts` (3.7) says they "help us understand usage, measure advertising or personalise your experience". No company names. None of the options contains "ads" or "advert".
 - Wording (pick one; A is recommended). The second sentence stays "Nothing loads unless you accept.":
@@ -21,7 +21,7 @@ Board order after this change: C1 is done (merged #4153, deploy pending), then S
 
 ## S4. A heading above "We work in the background"
 
-- Status: Proposed. Page: `mockups/prs/s4.html`.
+- Status: Merged, deploy pending (#4155, heading A, reserved space). Page: `mockups/prs/s4.html`.
 - Owner decision: options A and B (trust strip, needs chips) and C (tighter gap) are rejected. The trust strip and the chips repeated the closing card above the footer ("Know the price", "Tell us once", "See where everything stands"). New ask: a heading above "We work in the background", with the space under it left empty (reserved) until we find the right content.
 - Current: the hero sub line, a 64px gap (measured at 390 and 1280), then the S2 heading and lead, then the code panel.
 - Heading (A is recommended). Short, no company names, no wording from the closing card:
@@ -44,3 +44,17 @@ Board order after this change: C1 is done (merged #4153, deploy pending), then S
 - Files: `src/styles/tokens.css`, `src/pages/index.tsx`, `src/components/WorkflowTerminal.tsx`, `src/components/public/ClosingBand.tsx`; `Footer.tsx` and `ConsentBanner.tsx` checked, no change expected.
 - Shared foundation: tokens reach other public pages. The only token changed is the phone card title (`--public-enlarged-feature-size`, at most 2px). Readers include Contact, Hilos, Blog and posts, Shop product pages, Orders, Get, Bharat Search, Elsewhere, Atmos, Terms and Privacy, Auth. Option: apply it in the Home flow list only.
 - Risk: medium.
+
+## R8. Story fit: seven places where Home's sections do not fit together
+
+- Status: Proposed. Page: `mockups/prs/r8.html`. Current is a real screenshot from a local build of origin/wecare.digital (`mockups/assets/shots/r8/`, WebP). Proposed is live HTML. The page opens with a Story outline (who we are for, what we offer, how it runs, what you get, start now) and ends with an all-recommended preview of the whole Home stack at phone 390 and desktop 1280. Approve each item on its own, for example "R8.1 A, R8.3 A, R8.6 yes".
+- R8.1 "One foundation" said three times (hero sub, S2 lead, section 5 lead). Keep it once, in S2. A (recommended): hero "Transparent prices, guided steps and real support, in your language." and section 5 lead "You don't repeat yourself, and nothing gets lost." B: "Clear prices, simple steps and help when you need it." and "Less chasing, fewer forms, no lost requests."
+- R8.2 Back-to-back headings with one meaning. A (recommended): rename section 5 "What you notice". B: drop the section 5 heading, points sit under S2 (its lead goes too).
+- R8.3 S4 names no service. Fill the reserved slot (120px phone, 160px from 768px) with one scrolling row of eight linked service areas from `config/public-pages.json` (Elsewhere, Dastavez, Aastha, Hunar, Niji Setu, Bharat Search, Atmos, Anew). A (recommended): cards with one line each. B: names only. Replaces S1 if approved.
+- R8.4 Hero pill words are audiences. A (recommended): travel, documents, rituals, skills. B: you, your family, your business, Bharat. Palette unchanged. One line at all ten views, measured.
+- R8.5 "Superintelligence" is hype. A (recommended): "One message in. One confirmed order out." B: "One request, followed through end to end."
+- R8.6 Section 5 points overlap the closing points. Section 5 becomes "Nothing to repeat" / "Updates come to you" / "We chase follow-ups". Closing becomes "Prices up front" / "Your language" / "One tap to begin". Yes or no. With R8.7, "in your language" appears twice in the closing card.
+- R8.7 Em dashes in the hero sub and closing lead. Closing lead A (recommended): "Bring us what's next. Say it in your language, your way, and it starts moving." B: "Tell us what you need, in your language. It starts the moment you send it." The hero sub comma version is only a fallback if R8.1 is not approved. Partly covers R5.
+- Overlaps to watch: R8.1 A lead and the first R8.6 point say nearly the same thing.
+- Files: `src/pages/index.tsx`, `src/components/WorkflowTerminal.tsx` (line 723).
+- Risk: low.
