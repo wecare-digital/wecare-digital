@@ -461,7 +461,7 @@ SPECS: List[Spec] = [
     # Staff-only AI Workspace API (/ws-ai/*). Reuses the platform-hub approval primitives (ph_core) flat in the zip.
     Spec("wecare-ai-workspace", "integrations/ai-workspace",
          extra_files=["aw_approvals.py", "aw_aws_allowlist.py", "aw_aws_tools.py", "aw_budget.py", "aw_chat.py", "aw_exec.py", "aw_google.py", "aw_models.py", "aw_policy.py",
-                       "aw_probes.py", "aw_providers.py", "aw_safety.py", "aw_store.py", "aw_tools.py"],
+                       "aw_probes.py", "aw_providers.py", "aw_safety.py", "aw_store.py", "aw_tools.py", "aw_knowledge.py", "aw_corpus.json"],
          # ph_google_auth: AWS role -> Google Workload Identity Federation token (no Google key); both flat in the zip.
          external_files=(("integrations/platform-hub/ph_core.py", "ph_core.py"),
                          ("integrations/platform-hub/ph_analytics.py", "ph_analytics.py"),

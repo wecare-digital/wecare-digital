@@ -16,7 +16,7 @@ def pipe(**deps):
     return ex.Pipeline(tools(), ex.Deps(rate_ok=lambda *a: True, audit=lambda r: "id", claim_idempotency=lambda k: True, **deps))
 def test_every_tool_exposes_all_registry_fields_and_real_output_schemas():
     cat = pipe().catalog(ADMIN)
-    assert len(cat) == 6
+    assert len(cat) == 7
     for t in cat:
         for k in FIELDS:
             assert k in t, (t["name"], k)

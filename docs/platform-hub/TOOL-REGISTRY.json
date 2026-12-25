@@ -1,5 +1,5 @@
 {
- "count": 146,
+ "count": 147,
  "notFound": "Providers with no tool yet are listed in docs/platform-hub/MCP-COMPLETION-20261224.md (gap list).",
  "schemaVersion": 1,
  "tools": [
@@ -9469,6 +9469,79 @@
    "risk": "read",
    "roles": [
     "Admin"
+   ],
+   "servedBy": "ai-workspace"
+  },
+  {
+   "approval": {
+    "kind": null,
+    "required": false
+   },
+   "audit": {
+    "correlationId": true,
+    "sink": "AuditLogsTable via record_audit, intent row first"
+   },
+   "classification": "read",
+   "costControl": null,
+   "credentialLocator": "Lambda execution role wecare-ai-workspace-role (no secret read)",
+   "deployment": {
+    "mounted": true,
+    "note": "served by the live Lambda"
+   },
+   "description": "Search the bundled platform documentation (architecture, MCP, providers, owner actions) and return cited passages",
+   "health": {
+    "blockers": [
+     "functional probes not passed: aws_mcp_run_script"
+    ],
+    "lastLiveProbeOkAt": 1798105496,
+    "service": "aws-core",
+    "stage": "authenticated"
+   },
+   "id": "ws.knowledge_search",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "maximum": 8,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "query": {
+      "maxLength": 200,
+      "minLength": 2,
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   },
+   "lastSuccessfulExecution": {
+    "at": null,
+    "scope": "see /ws-ai/executions (audit log)"
+   },
+   "modes": [
+    "ai",
+    "direct",
+    "workflow"
+   ],
+   "outputSchema": {
+    "description": "JSON object. No per-tool output schema is declared in code yet.",
+    "type": "object"
+   },
+   "permissions": "Reads a read-only document bundle shipped in this function. No database, secret or customer data is read.",
+   "provider": "wecare",
+   "rateLimit": {
+    "perMinute": 30,
+    "scope": "per user"
+   },
+   "requiresMfa": false,
+   "risk": "read",
+   "roles": [
+    "Admin",
+    "Operator",
+    "Viewer"
    ],
    "servedBy": "ai-workspace"
   },

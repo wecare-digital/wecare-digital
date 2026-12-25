@@ -9,6 +9,7 @@ from typing import Any, Callable, Dict, Optional
 
 import aw_aws_tools as aws_tools
 import aw_exec as ex
+import aw_knowledge as knowledge
 import aw_policy as p
 import aw_providers as providers
 import aw_safety as safety
@@ -35,6 +36,9 @@ OUTPUT_SCHEMAS: Dict[str, Dict[str, Any]] = {
     "ws.integrations_catalog": {"type": "object", "properties": {"note": _NOTE, "integrations": {"type": "array", "items": {
         "type": "object", "properties": {"id": _S, "name": _S, "servedBy": _S, "auth": _S, "tools": {"type": "array", "items": _S}},
         "required": ["id", "name", "servedBy"]}}}, "required": ["integrations"]},
+    "ws.knowledge_search": {"type": "object", "properties": {"query": _S, "note": _NOTE, "corpus": {"type": "object"}, "results": {"type": "array", "items": {
+        "type": "object", "properties": {"source": _S, "heading": _S, "score": {"type": "number"}, "text": _S}, "required": ["source", "text"]}}},
+        "required": ["results"]},
     "ws.ai_budget_status": {"type": "object", "properties": {"day": _S, "month": _S, "currency": _S, "available": _B,
         "own": {"type": "object", "properties": {"spentToday": _I, "dailyLimit": {"type": ["integer", "null"]}}},
         "global": {"type": "object", "properties": {"spentToday": _I, "dailyLimit": {"type": ["integer", "null"]}, "spentThisMonth": _I,
@@ -82,6 +86,8 @@ def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Di
         return {"integrations": [dict(i) for i in INTEGRATIONS],
                 "note": "Where each approved integration is served. Only tools listed in this catalog with servedBy=ai-workspace run here; "
                         "the others run in the Google MCP (platform hub) under its own OAuth/WIF identity and approvals."}
+    def knowledge_search(principal, args):
+        return knowledge.search(args["query"], args.get("limit", 5))
     lim = lambda hi: {"type": "object", "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": hi}},  # noqa: E731
                       "additionalProperties": False}
     tools = [
@@ -100,6 +106,12 @@ def build_tools(secret_exists: Callable[[str], Any], secret_ids: Callable[[], Di
         (p.ToolPolicy("ws.integrations_catalog", p.READ, R({"Admin", "Operator", "Viewer"}), provider="aws", rate_per_minute=20,
                       description="Approved platform integrations and where each is served",
                       permission="Static metadata. No credential, account or customer data is read."), OBJ, integrations_catalog),
+        (p.ToolPolicy("ws.knowledge_search", p.READ, R({"Admin", "Operator", "Viewer"}), ai_exposed=True, provider="wecare", rate_per_minute=30,
+                      description="Search the bundled platform documentation (architecture, MCP, providers, owner actions) and return cited passages",
+                      permission="Reads a read-only document bundle shipped in this function. No database, secret or customer data is read."),
+         {"type": "object", "properties": {"query": {"type": "string", "minLength": 2, "maxLength": knowledge.MAX_QUERY},
+                                           "limit": {"type": "integer", "minimum": 1, "maximum": 8}}, "required": ["query"], "additionalProperties": False},
+         knowledge_search),
     ]
     if budget_view is not None:
         tools.append((p.ToolPolicy("ws.ai_budget_status", p.READ, R({"Admin", "Operator"}), provider="aws", rate_per_minute=20,
