@@ -43,9 +43,32 @@ SYSTEM_PROMPT = ("You are the WECARE staff workspace assistant. Answer concisely
                  "anything; state-changing work needs a separate human approval.")
 PLANNER_SYSTEM = ("You choose read-only workspace tools for a staff question. Reply with JSON only, no prose: "
                   '{"tools":[{"tool":"<name>","arguments":{...}}]} with at most 3 tools, or {"tools":[]} when no tool helps. '
-                  "Use only tool names and argument names from the list. Never invent ids: use a list tool first when an id is unknown.")
+                  "Use only tool names and argument names from the list. Tools run in rounds: you will see the results and can choose "
+                  "follow-up tools next round, so now choose only tools whose arguments you already know (use a list tool first when an "
+                  "id is unknown; never write placeholders).")
 MAX_PLAN_CATALOG_CHARS = 16000
 PLAN_MAX_TOKENS = 500
+PLAN_ROUNDS = 3
+MAX_AUTO_TOOLS = 5
+PLAN_RESULTS_CHARS = 8000
+_MASK = re.compile(r"\[(?:phone|card)[^\]]*?\*{3}(\d{2,4})\]")
+_DIGITS = re.compile(r"(?<!\d)\d{5,25}(?!\d)")
+def unmask_args(args: Dict[str, Any], sources: List[str]) -> Dict[str, Any]:
+    """Replace a masked id like "[phone ***55]" (or "act_[phone ***45]") with the one digit run in `sources` that ends in those
+    digits. Ambiguous or unknown masks are left alone, so the schema validator refuses them instead of a guess being used."""
+    cands = set()
+    for src in sources:
+        cands.update(_DIGITS.findall(src or ""))
+    def fix(v):
+        if isinstance(v, str):
+            def rep(m):
+                hits = [c for c in cands if c.endswith(m.group(1))]
+                return hits[0] if len(hits) == 1 else m.group(0)
+            return _MASK.sub(rep, v)
+        if isinstance(v, list):
+            return [fix(x) for x in v]
+        return v
+    return {k: fix(v) for k, v in args.items()}
 def _tool_line(t: Dict[str, Any]) -> str:
     props = (t.get("inputSchema") or {}).get("properties") or {}
     req = set((t.get("inputSchema") or {}).get("required") or [])
@@ -55,20 +78,49 @@ def _tool_line(t: Dict[str, Any]) -> str:
         enum = v.get("enum") if isinstance(v, dict) else None
         args.append("%s%s:%s" % (k, "" if k in req else "?", "|".join(map(str, enum[:6])) if enum else (kind if isinstance(kind, str) else "any")))
     return "- %s(%s): %s" % (t["name"], ", ".join(args), str(t.get("description", ""))[:140])
+def _types(prop: Any) -> List[str]:
+    t = prop.get("type") if isinstance(prop, dict) else None
+    return [t] if isinstance(t, str) else [x for x in t if isinstance(x, str)] if isinstance(t, list) else []
+def coerce_args(schema: Dict[str, Any], args: Dict[str, Any]) -> Dict[str, Any]:
+    """Models often send ids as numbers ("waba_id": 2094...) or numbers as strings. Convert only between number and string
+    where the schema asks for the other one; everything else is left for the schema validator to accept or refuse."""
+    props = (schema or {}).get("properties") or {}
+    def one(prop, v):
+        ts = _types(prop)
+        if "string" in ts and isinstance(v, (int, float)) and not isinstance(v, bool):
+            return str(v)
+        if ("integer" in ts or "number" in ts) and isinstance(v, str) and re.fullmatch(r"-?\d+(\.\d+)?", v.strip()):
+            return int(v) if "integer" in ts and re.fullmatch(r"-?\d+", v.strip()) else float(v)
+        if "array" in ts and isinstance(v, list) and isinstance(prop.get("items"), dict):
+            return [one(prop["items"], x) for x in v]
+        return v
+    return {k: one(props.get(k, {}), v) for k, v in args.items()}
+def _json_objects(text: str):
+    """Every balanced {...} object in the text that parses as JSON, in order (fenced blocks and prose around them are skipped)."""
+    dec = json.JSONDecoder()
+    i = text.find("{")
+    while 0 <= i < len(text):
+        try:
+            obj, end = dec.raw_decode(text, i)
+            yield obj
+            i = text.find("{", end)
+        except ValueError:
+            i = text.find("{", i + 1)
 def parse_plan(text: str, allowed: Dict[str, Any]) -> List[Dict[str, Any]]:
     """The planner's JSON, reduced to at most MAX_TOOLS known tools with object arguments. Anything else is dropped."""
     if not isinstance(text, str):
         return []
-    start, end = text.find("{"), text.rfind("}")
-    if start < 0 or end <= start:
-        return []
-    try:
-        data = json.loads(text[start:end + 1])
-    except ValueError:
+    data = None
+    for cand in _json_objects(text):
+        if isinstance(cand, dict) and isinstance(cand.get("tools"), list):
+            data = cand
+            break
+    if data is None:
         return []
     out = []
     for t in (data.get("tools") if isinstance(data, dict) else None) or []:
-        if isinstance(t, dict) and t.get("tool") in allowed and isinstance(t.get("arguments", {}), dict) and len(out) < MAX_TOOLS:
+        if isinstance(t, dict) and t.get("tool") in allowed and isinstance(t.get("arguments", {}), dict) and len(out) < MAX_TOOLS \
+                and "{{" not in json.dumps(t.get("arguments", {})):
             if all(x["tool"] != t["tool"] or x["arguments"] != t.get("arguments", {}) for x in out):
                 out.append({"tool": t["tool"], "arguments": t.get("arguments", {})})
     return out
@@ -119,14 +171,25 @@ class ChatService:
             blocks.append("[Tool results: %s]\n%s" % (t["tool"], json.dumps(out["result"], default=str)[:MAX_TOOL_CHARS]))
         return "\n\n" + "\n\n".join(blocks), floor
     def _auto_tools(self, p: policy.Principal, provider: str, model: str, message: str, data_class: str, floor: str, cid: str):
-        """The model picks up to MAX_TOOLS read-only tools (one small extra inference, budgeted like any other), then they run
-        through the same pipeline in mode "ai". A failing tool becomes an error line for the model, not a failed turn."""
-        catalog = []   # only tools this person can run right now in mode "ai" (MFA state included); no per-tool health reads
+        """The model picks read-only tools (a small extra inference per round, budgeted like any other), they run through the same
+        pipeline in mode "ai", and a second round may use the first round's results (for example geocode, then weather). A failing
+        tool becomes an error line for the model, not a failed turn. Ids the gateway masked before the model saw them
+        ("[phone ***55]") are restored from values this function already holds: the user's own message and earlier tool results."""
+        try:   # tools whose output class this provider may not receive are never offered (the reply would be refused)
+            allowed_classes = set(self.gw.config().data_classes.get(provider, []))
+        except Exception:  # noqa: BLE001
+            allowed_classes = {"public", "internal"}
+        catalog, withheld = [], 0   # only tools this person can run right now in mode "ai" (MFA state included); no per-tool health reads
         for t in self.pipe.tools.values():
             if t.policy.ai_exposed and t.policy.read_only and policy.decide(p, t.policy, "ai", self.pipe._probe_args(p, t)).allow:  # noqa: SLF001
+                if t.policy.sensitivity not in allowed_classes:
+                    withheld += 1
+                    continue
                 catalog.append({"name": t.policy.name, "description": t.policy.description, "inputSchema": t.schema})
+        note = ("\n\n[Note] %d customer-data tools (payments, calls, messages, media) are not sent to this AI provider under the data "
+                "policy. Say they can be run in MCP Explorer if the question needs them." % withheld) if withheld else ""
         if not catalog:
-            return "", "internal", [], 0
+            return note, "internal", [], 0
         lines, size = [], 0
         for t in catalog:
             line = _tool_line(t)
@@ -134,21 +197,35 @@ class ChatService:
                 break
             lines.append(line)
             size += len(line) + 1
-        prompt = "Tools:\n%s\n\nToday (UTC): %s\nQuestion: %s" % ("\n".join(lines), time.strftime("%Y-%m-%d", time.gmtime(self.now())), message[:2000])
-        res = self.gw.chat(p.subject, provider, model, [{"role": "user", "content": prompt}], PLAN_MAX_TOKENS, data_class, PLANNER_SYSTEM, floor)
-        picks = parse_plan(res.text, {t["name"]: t for t in catalog})
-        blocks, hi = [], "internal"
-        for t in picks:
-            tool = self.pipe.tools.get(t["tool"])
-            try:
-                out = self.pipe.execute(p, "ai", t["tool"], t["arguments"], None, None, cid)
-                blocks.append("[Tool results: %s %s]\n%s" % (t["tool"], json.dumps(t["arguments"])[:300], json.dumps(out["result"], default=str)[:MAX_TOOL_CHARS]))
-                if tool is not None and models._ORDER[tool.policy.sensitivity] > models._ORDER[hi]:  # noqa: SLF001
-                    hi = tool.policy.sensitivity
-            except ex.ExecError as e:
-                blocks.append("[Tool error: %s] %s: %s" % (t["tool"], e.code, str(e.message)[:200]))
-        ctx = ("\n\n" + "\n\n".join(blocks)) if blocks else ""
-        return ctx, hi, [t["tool"] for t in picks], int(res.cost_micro_usd or 0)
+        known = {t["name"]: t for t in catalog}
+        base = "Tools:\n%s\n\nToday (UTC): %s\nQuestion: %s" % ("\n".join(lines), time.strftime("%Y-%m-%d", time.gmtime(self.now())), message[:2000])
+        sources, blocks, used, cost, hi, seen = [message], [], [], 0, "internal", set()
+        for rnd in range(PLAN_ROUNDS):
+            prompt = base if rnd == 0 else base + ("\n\nResults so far:\n%s\n\nIf another tool is needed to answer (for example one that needs an id or "
+                                                   "coordinates from these results), choose it now; otherwise reply {\"tools\":[]}." % "\n\n".join(blocks)[:PLAN_RESULTS_CHARS])
+            res = self.gw.chat(p.subject, provider, model, [{"role": "user", "content": prompt}], PLAN_MAX_TOKENS, data_class, PLANNER_SYSTEM, floor)
+            cost += int(res.cost_micro_usd or 0)
+            picks = [t for t in parse_plan(res.text, known) if json.dumps(t, sort_keys=True) not in seen][:MAX_AUTO_TOOLS - len(used)]
+            if not picks:
+                break
+            for t in picks:
+                seen.add(json.dumps(t, sort_keys=True))
+                tool = self.pipe.tools.get(t["tool"])
+                args = unmask_args(coerce_args(tool.schema if tool is not None else {}, t["arguments"]), sources)
+                used.append(t["tool"])
+                try:
+                    out = self.pipe.execute(p, "ai", t["tool"], args, None, None, cid)
+                    raw = json.dumps(out["result"], default=str)
+                    sources.append(raw)
+                    blocks.append("[Tool results: %s %s]\n%s" % (t["tool"], json.dumps(args)[:300], raw[:MAX_TOOL_CHARS]))
+                    if tool is not None and models._ORDER[tool.policy.sensitivity] > models._ORDER[hi]:  # noqa: SLF001
+                        hi = tool.policy.sensitivity
+                except ex.ExecError as e:
+                    blocks.append("[Tool error: %s] %s: %s" % (t["tool"], e.code, str(e.message)[:200]))
+            if len(used) >= MAX_AUTO_TOOLS:
+                break
+        ctx = (("\n\n" + "\n\n".join(blocks)) if blocks else "") + note
+        return ctx, hi, used, cost
     @staticmethod
     def _hi(*classes: str) -> str:
         return max(classes, key=models._ORDER.__getitem__)  # noqa: SLF001

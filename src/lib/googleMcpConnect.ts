@@ -122,7 +122,7 @@ export function planArguments(tool: McpTool, ctx: VerifyContext, now: Date): Arg
  * Workspace "Verify" chaining for hub.* tools: ids come only from earlier results of the same run (Meta businesses, assets,
  * allowed assets), plus fixed harmless inputs (a Mumbai landmark, the site URL, two airline codes, a 7-day window).
  */
-export interface WsContext { businessId?: string; adAccount?: string; wabaId?: string; pageId?: string; igId?: string; pixelId?: string; catalogId?: string; repo?: string }
+export interface WsContext { placeId?: string; businessId?: string; adAccount?: string; wabaId?: string; pageId?: string; igId?: string; pixelId?: string; catalogId?: string; repo?: string }
 const MUMBAI = { latitude: 18.922, longitude: 72.8347 };
 type Rec = Record<string, unknown>;
 const rowsOf = (v: unknown): Rec[] => (v && typeof v === 'object' && Array.isArray((v as Rec).rows) ? (v as { rows: Rec[] }).rows : Array.isArray(v) ? (v as Rec[]) : []);
@@ -146,6 +146,9 @@ export function updateWsContext(tool: string, data: unknown, ctx: WsContext): Ws
     next.pixelId = firstId(d.owned_pixels) ?? next.pixelId;
     next.catalogId = firstId(d.owned_product_catalogs) ?? next.catalogId;
     next.wabaId = next.wabaId ?? firstId(d.owned_whatsapp_business_accounts);
+  } else if (tool === 'hub.maps_places_search') {
+    const pl = Array.isArray(d.places) ? (d.places as Rec[])[0] : undefined;
+    if (typeof pl?.id === 'string') next.placeId = pl.id;
   } else if (tool === 'hub.github_list_repos') {
     const r = rowsOf(d)[0] ?? (Array.isArray(d.repos) ? (d.repos as Rec[])[0] : undefined);
     const name = (r?.full_name ?? r?.name) as string | undefined;
@@ -154,7 +157,7 @@ export function updateWsContext(tool: string, data: unknown, ctx: WsContext): Ws
   return next;
 }
 /** Order matters: producers first, then the tools that consume their ids. */
-export const WS_PRODUCERS = ['hub.meta_businesses', 'hub.meta_allowed_assets', 'hub.meta_list_ad_accounts', 'hub.meta_business_assets', 'hub.github_list_repos'];
+export const WS_PRODUCERS = ['hub.maps_places_search', 'hub.meta_businesses', 'hub.meta_allowed_assets', 'hub.meta_list_ad_accounts', 'hub.meta_business_assets', 'hub.github_list_repos'];
 export function orderForVerify<T extends { name: string }>(tools: readonly T[]): T[] {
   const rank = (n: string) => { const i = WS_PRODUCERS.indexOf(n); return i >= 0 ? i : WS_PRODUCERS.length; };
   return [...tools].sort((a, b) => rank(a.name) - rank(b.name));
@@ -176,8 +179,13 @@ export function planWsArguments(tool: { name: string; inputSchema?: { required?:
       return need(ctx.wabaId, 'a WhatsApp Business account') ?? { args: { waba_id: ctx.wabaId } };
     case 'hub.maps_geocode': return { args: { address: 'Gateway of India, Mumbai' } };
     case 'hub.maps_places_search': return { args: { query: 'Gateway of India, Mumbai' } };
-    case 'hub.maps_reverse_geocode': case 'hub.maps_air_quality': case 'hub.maps_weather_current': case 'hub.maps_weather_forecast': case 'hub.maps_pollen_forecast':
+    case 'hub.maps_reverse_geocode': case 'hub.maps_air_quality': case 'hub.maps_weather_current': case 'hub.maps_weather_forecast':
       return { args: { ...MUMBAI } };
+    // Google's Pollen API does not cover India (HTTP 400 for Mumbai and Delhi), so its health check uses London.
+    case 'hub.maps_pollen_forecast': return { args: { latitude: 51.5072, longitude: -0.1276 } };
+    case 'hub.maps_place_details': return need(ctx.placeId, 'a place') ?? { args: { place_id: ctx.placeId } };
+    case 'hub.meta_instagram_insights': return need(ctx.igId, 'an Instagram account') ?? { args: { instagram_id: ctx.igId, metric: 'reach' } };
+    case 'hub.schema_generate_jsonld': return { args: { type: 'Organization', name: 'WECARE.DIGITAL', url: SITE_URL } };
     case 'hub.maps_compute_route': return { args: { origin: { address: 'Gateway of India, Mumbai' }, destination: { address: 'Chhatrapati Shivaji Maharaj International Airport, Mumbai' } } };
     case 'hub.amadeus_airlines': return { args: { codes: ['AI', '6E'] } };
     case 'hub.amadeus_locations': return { args: { keyword: 'MUM' } };

@@ -23,7 +23,9 @@ DEFAULT_ENV = {
     "PLATFORM_HUB_ENV": "ai-workspace",
 }
 # Adapters whose output can contain customer, payment or call data: Admin with MFA only, data class "customer".
-SENSITIVE_ADAPTERS = frozenset({"razorpay", "conversions", "plivo", "sinch", "meta-whatsapp", "whatsapp-business"})
+SENSITIVE_ADAPTERS = frozenset({"razorpay", "conversions", "plivo", "sinch"})
+# WhatsApp account configuration (numbers, templates, Flows) is internal; message media is customer data.
+SENSITIVE_TOOLS = frozenset({"meta_wa_media_info"})
 # Never mounted here (they need an identity this function does not have, or they are writes).
 SKIP_ADAPTERS = frozenset({"google-tag-manager", "google-wif", "athena"})
 PREFIX = "hub."
@@ -41,7 +43,7 @@ def build_gateway(secrets=None, http=None):
     import ph_hub
     return ph_hub.build_gateway(_env(), secrets=secrets or ph_hub.SecretCache(), http=http, extra_services=True, google_services=True)
 def _policy(spec) -> p.ToolPolicy:
-    sensitive = spec.adapter in SENSITIVE_ADAPTERS or spec.name.startswith(("razorpay_", "conversion", "plivo_", "sinch_"))
+    sensitive = spec.adapter in SENSITIVE_ADAPTERS or spec.name in SENSITIVE_TOOLS or spec.name.startswith(("razorpay_", "conversion", "plivo_", "sinch_"))
     return p.ToolPolicy(
         PREFIX + spec.name, p.READ, R({"Admin"}) if sensitive else R({"Admin", "Operator"}), ai_exposed=True,
         requires_mfa=True if sensitive else None, provider=spec.adapter, rate_per_minute=10 if sensitive else 20, timeout_s=20,
