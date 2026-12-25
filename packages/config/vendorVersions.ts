@@ -262,20 +262,19 @@ export const TYPESCRIPT: VendorVersion = {
   drift: 'must-be-latest',
   rederive: 'npm view typescript version',
 } as const;
-/** Browser automation, required by the brief for cross-browser tests. Not yet installed. */
+/**
+ * Browser automation. `playwright` and `@axe-core/playwright` are root devDependencies; the cloud QA
+ * runner (tools/cloud-qa/run.sh) pins the same `playwright` version.
+ */
 export const PLAYWRIGHT: VendorVersion = {
-  name: '@playwright/test',
-  configured: 'not-installed',
+  name: 'playwright',
+  configured: '1.66.1',
   verifiedLatest: '1.66.1',
-  verifiedOn: '2026-12-24',
+  verifiedOn: '2026-12-25',
   evidence: 'LIVE',
-  drift: 'lag-allowed-with-reason',
-  upgradeBlockedReason:
-    'Not a dependency yet. tools/browser/ vendors playwright-core as a measurement ' +
-    'harness, deliberately outside the app package. The E2E suite introduces the runner.',
-  rederive: 'npm view @playwright/test version',
+  drift: 'must-be-latest',
+  rederive: 'npm view playwright version',
 } as const;
-
 /** Every tracked version, keyed by a stable id used in reports and in the JSON mirror. */
 export const VENDOR_VERSIONS = {
   metaGraph: META_GRAPH,
