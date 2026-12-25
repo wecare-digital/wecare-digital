@@ -188,7 +188,7 @@ const HomePage: React.FC = () => {
             </h1>
 
             <p className="home-sub">
-              Transparent pricing, guided journeys, and dependable support — on one
+              Transparent pricing, guided journeys, and dependable support, on one
               shared foundation.
             </p>
           </div>
@@ -287,7 +287,7 @@ const HomePage: React.FC = () => {
               <ul className="home-flow-list">
                 <li>
                   <strong>Pick up where you left off.</strong>
-                  <span>What you’ve already shared stays connected, so the next thing you need isn’t a fresh start.</span>
+                  <span>What you’ve shared stays connected. The next thing is never a fresh start.</span>
                 </li>
                 <li>
                   <strong>Updates find you.</strong>
@@ -320,7 +320,7 @@ const HomePage: React.FC = () => {
               the three lines stagger in behind it; small reverse scrolls never restart it. */}
           <ClosingBand id="home-close" managedMotion eyebrow="Everyday Bharat"
             title="Start with what you need today."
-            lead="Bring us what’s next. Think it, say it, send it — in your language, your way. It starts moving the moment you send it."
+            lead="Think it, say it, send it, in your language. It starts moving the moment you send it."
             points={ [ 'Know the price before you commit.', 'Tell us once. We remember the context.', 'See where everything stands.' ] }
             renderPoint={ ( point, index ) => {
               const label = [ 'Know the price', 'Tell us once.', 'See where' ][ index ];
@@ -349,9 +349,17 @@ const HomePage: React.FC = () => {
            panel where it introduces it. */
         .home-flow{
           display:grid;
-          grid-template-columns:minmax(0,1fr) 380px;
-          gap:44px;
+          grid-template-columns:minmax(0,1fr);
+          gap:32px;
           align-items:start;
+        }
+        /* Desktop: code panel about 59%, copy about 41% and never under 400px, so the title
+           stays on two lines. Stacks at 1024px and below. The copy column is centred against
+           the panel height. */
+        @media(min-width:1025px){
+          .home-flow{grid-template-columns:minmax(0,1.45fr) minmax(400px,1fr);gap:48px;align-items:stretch}
+          .home-flow-copy{display:flex;flex-direction:column;justify-content:center}
+          .home-flow-list{gap:14px}
         }
         /* min-width:0 lets this grid child shrink below the terminal's intrinsic width (PR #932);
            overflow-x:clip is the ZOOM-CONTAINMENT addition - at a 200%-zoom reflow (~160 CSS-px
@@ -486,9 +494,27 @@ const HomePage: React.FC = () => {
 
            Hue-to-beat is deliberate, not arbitrary: green for continuity, blue for delivery
            (it is the messaging hue elsewhere in this repo), purple for the automated system. */
-        .home-flow-list li{padding-inline-start:18px;border-inline-start:3px solid #3da35a}
-        .home-flow-list li:nth-child(2){border-inline-start-color:#2563eb}
-        .home-flow-list li:nth-child(3){border-inline-start-color:#9849e8}
+        /* Each item is a 12px rounded card with an inset rounded accent bar. The active item
+           (WorkflowTerminal sets --sync-fill from data-benefit) gets the tint and a full-height
+           bar. Padding is the same in every state, so nothing shifts. */
+        .home-flow-list li{
+          --flow-accent:#3da35a;
+          position:relative;padding:14px 16px 14px 24px;border:0;border-radius:12px;
+          transition:background-color .35s ease-out;
+        }
+        .home-flow-list li:nth-child(2){--flow-accent:#2563eb}
+        .home-flow-list li:nth-child(3){--flow-accent:#9849e8}
+        .home-flow-list li::before{
+          content:"";position:absolute;inset-block:10px;inset-inline-start:10px;inline-size:4px;
+          border-radius:999px;background:var(--flow-accent);opacity:.45;transform:scaleY(.55);
+          transition:transform .35s ease-out,opacity .35s ease-out;
+        }
+        .home-flow:has(.wt-wrap[data-benefit="context"]) .home-flow-list li:nth-child(1)::before,
+        .home-flow:has(.wt-wrap[data-benefit="updates"]) .home-flow-list li:nth-child(2)::before,
+        .home-flow:has(.wt-wrap[data-benefit="followup"]) .home-flow-list li:nth-child(3)::before{opacity:1;transform:none}
+        @media(prefers-reduced-motion:reduce){
+          .home-flow-list li,.home-flow-list li::before{transition:none}
+        }
         /* Approved readable motion; a fresh return to the top can replay the entrance without changing layout or rotation. */
         @media(prefers-reduced-motion:no-preference){
           .home-flow-title[data-home-motion-in],.home-flow-copy[data-public-motion-in] .home-flow-title{animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) backwards}
@@ -496,7 +522,7 @@ const HomePage: React.FC = () => {
           .home-flow-list li[data-home-motion-in],.home-flow-list[data-public-motion-in] li{animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) backwards}
           .home-flow-list li[data-home-motion-in]:nth-child(2),.home-flow-list[data-public-motion-in] li:nth-child(2){animation-delay:.12s}
           .home-flow-list li[data-home-motion-in]:nth-child(3),.home-flow-list[data-public-motion-in] li:nth-child(3){animation-delay:.24s}
-          @keyframes home-readable-rise{from{opacity:.75;transform:translateY(10px)}to{opacity:1;transform:none}}
+          @keyframes home-readable-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
         }
         /* Card-heading rung at the small end: 17px/700, a step below .pp-strip-title's
            22px because these sit inside a sidebar rather than on the page. */
@@ -732,12 +758,16 @@ const HomePage: React.FC = () => {
           :global(.cb.home-close .home-close-points){grid-area:points;align-self:center}
         }
         @media(max-width:899px){
-          :global(.cb.home-close .home-close-panel){padding:26px 21px;border-radius:14px}
+          :global(.cb.home-close .home-close-panel){padding:26px 20px;border-radius:14px}
           :global(.cb.home-close .home-close-lead){font-size:20px;text-wrap:pretty;max-width:54ch}
           :global(.cb.home-close .home-close-panel .home-close-points > li){gap:14px;padding:16px 0;font-size:18px}
           :global(.cb.home-close .home-close-points strong){font-size:20px}
-          :global(.cb.home-close .home-close-points svg){width:44px;height:44px;border-radius:12px;padding:10px}
+          :global(.cb.home-close .home-close-points svg){width:48px;height:48px;border-radius:12px;padding:11px;flex:0 0 48px}
           :global(.cb.home-close .home-close-cta[data-wc-action]){margin-block-start:0}
+        }
+        /* Phones: the shared button spans the card (54px, 18px text, no end icon). */
+        @media(max-width:767px){
+          :global(.cb.home-close .home-close-cta[data-wc-action]){display:flex;inline-size:100%;justify-self:stretch;margin-block-start:8px;min-block-size:54px;font-size:18px}
         }
         @media(max-width:319px){
           :global(.cb.home-close .home-close-panel .home-close-points > li){flex-direction:column;align-items:flex-start;gap:8px}
@@ -745,7 +775,7 @@ const HomePage: React.FC = () => {
           :global(.cb.home-close .home-close-eyebrow){padding-inline-start:0}
         }
         @media(prefers-reduced-motion:no-preference){
-          @keyframes home-benefit-icon{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+          @keyframes home-benefit-icon{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
           :global(.cb.home-close .home-close-points li[data-home-motion-in] svg){
             animation:home-benefit-icon .45s ease-out backwards;animation-delay:inherit
           }
@@ -755,8 +785,8 @@ const HomePage: React.FC = () => {
           }
           :global(.cb.home-close .home-close-eyebrow[data-home-motion-in] ~ .home-close-lead){animation-delay:.13s}
           :global(.cb.home-close .home-close-points > li[data-home-motion-in]:nth-child(1)){animation-delay:.18s}
-          :global(.cb.home-close .home-close-points > li[data-home-motion-in]:nth-child(2)){animation-delay:.25s}
-          :global(.cb.home-close .home-close-points > li[data-home-motion-in]:nth-child(3)){animation-delay:.32s}
+          :global(.cb.home-close .home-close-points > li[data-home-motion-in]:nth-child(2)){animation-delay:.26s}
+          :global(.cb.home-close .home-close-points > li[data-home-motion-in]:nth-child(3)){animation-delay:.34s}
           :global(.cb.home-close .home-close-cta[data-home-motion-in]:not(:focus)){animation-delay:.5s}
         }
         :global(.cb.home-close .home-close-cta){font-size:18px;max-width:100%;min-width:0;justify-content:center;text-align:center;overflow-wrap:anywhere}
