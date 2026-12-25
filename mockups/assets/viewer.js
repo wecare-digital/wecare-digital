@@ -5,7 +5,8 @@
 
   var PAGES = [
     { file: 'prs/index.html', label: 'Home: PR board' },
-    { file: 'prs/home-s5.html', label: 'Home: empty space, share icon, spacing' },
+    { file: 'prs/home-s6.html', label: 'Home: who we are and our services' },
+    { file: 'prs/home-s5.html', label: 'Home: empty space, share icon, spacing (decided)' },
     { file: 'prs/home-next.html', label: 'Home: next changes' },
     { file: 'prs/home-final.html', label: 'Home: final mockup (partly approved)' },
     { file: 'home-v3.html', label: 'Home v3: footer + code panel' },

@@ -5,7 +5,7 @@
 1. Read `.kiro/steering/mockup-first.md` and `.agents/skills/design-mockup/SKILL.md`.
 2. S4 (#4155) is live (heading "Everything you need, in one place" with a blank slot under it). S4a and S4b were declined, so the slot needs a decision: see `mockups/proposals/home-assessment-2.md` (remove it, or one plain sentence).
 3. Browser and device default states (selection, focus, accent-color, autofill, backdrop) are specified in `docs/design/foundation/system-states.md`. Follow it; change them in the foundation only.
-4. Ask the owner which card is next. S5, F2 and R9 are mocked up on `mockups/prs/home-s5.html` and wait for approval, plus the full T2 card.
+4. Ask the owner which card is next. S6 (who we are and our services, replaces S5) is mocked up on `mockups/prs/home-s6.html` and waits for approval, plus the full T2 card. F2 and R9 are merged (#4174, #4175), deploy pending.
 
 ## State
 - Live on wecare.digital:

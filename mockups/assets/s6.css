@@ -1,0 +1,49 @@
+/* Home: who we are and our services (prs/home-s6.html). Builds on diff.css and s5.css.
+ * The block lays out by the width of its cell (container query), like the live page follows the viewport. */
+.s6-slotwrap { position: relative; margin-block: 4px; }
+.s6-blank { block-size: 120px; }
+.s6-slotwrap > .pin, .s6 .pin.s6-p2, .s6 .pin.s6-p3 { position: absolute; z-index: 3; margin: 0; }
+.s6-slotwrap > .s6-p2 { inset-block-start: -2px; inset-inline-start: -4px; }
+.s6-slotwrap > .s6-p3 { inset-block-start: -2px; inset-inline-end: -4px; }
+.s6 { position: relative; display: grid; gap: 32px; margin-block: 4px; min-inline-size: 0; }
+.s6-left, .s6-right { position: relative; min-inline-size: 0; }
+.s6-left > .s6-p2, .s6-right > .s6-p3 { inset-block-start: -2px; inset-inline-start: -4px; }
+.s6-eyebrow { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding-inline-start: 28px; font-size: 16px; line-height: 1.3; font-weight: 600; color: var(--public-heading); }
+.s6-dot { inline-size: 12px; block-size: 12px; border-radius: 50%; background: var(--lime); border: 2px solid #1a3a2a; box-sizing: border-box; flex: none; }
+.s6-h { margin: 0 0 16px; font-size: 32px; line-height: 1.08; font-weight: 700; letter-spacing: -.02em; color: var(--public-heading); text-wrap: balance; overflow-wrap: break-word; }
+.s6-lead { margin: 0 0 24px; font-size: 22px; line-height: 1.4; color: var(--public-body); max-inline-size: 34ch; overflow-wrap: break-word; }
+.s6-rhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; padding-inline-start: 28px; }
+.s6-rh { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 700; color: var(--public-heading); }
+.s6-hint { margin: 0; font-size: 16px; line-height: 1.3; color: #3f4a44; }
+.s6-hint ins { white-space: nowrap; }
+
+/* Phones: sideways swipe row, next card peeks */
+.s6-cards { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding-block: 4px 12px; scrollbar-width: thin; }
+.s6-card { flex: 0 0 72cqi; scroll-snap-align: start; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-block-size: 220px; min-inline-size: 0; padding: 18px; border: 1.5px solid var(--edge); border-radius: 16px; background: var(--fill); color: var(--public-heading); text-decoration: none; }
+.s6-card:focus-visible { outline: 3px solid var(--public-control-focus, #2563eb); outline-offset: 2px; }
+.s6-shape { flex: none; margin-block-end: 10px; }
+.s6-name { font-size: 20px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
+.s6-desc { font-size: 16px; line-height: 1.4; color: var(--public-body); overflow-wrap: break-word; }
+.s6-card ins { background: transparent; color: inherit; padding: 0; }
+.s6-cards--stack { display: grid; grid-template-columns: minmax(0, 1fr); overflow: visible; scroll-snap-type: none; }
+.s6-cards--stack .s6-card { flex: none; min-block-size: 0; }
+
+/* From 768px (the live switch): all cards in two staggered columns, no inner scroll.
+ * Left and right columns sit side by side only when the cell is wide enough (the cell is half the viewport here). */
+@media (min-width: 768px) {
+  .s6-blank { block-size: 160px; }
+  .s6-h { font-size: 36px; }
+  .s6-lead { font-size: 20px; }
+  .s6-hint { display: none; }
+  .s6-cards, .s6-cards--stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; overflow: visible; scroll-snap-type: none; padding: 0; }
+  .s6-card { flex: none; min-block-size: 0; padding: 18px; }
+  .s6-shape { inline-size: 44px; block-size: 44px; margin-block-end: 6px; }
+  .s6-card:nth-child(even) { margin-block-start: 40px; }
+  .s6-card:nth-child(odd):not(:nth-last-child(2)) { margin-block-end: 40px; }
+  #stack { display: none; }
+  @container (min-width: 520px) {
+    .s6 { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; align-items: start; }
+  }
+}
+.s6-notes { margin: 0 0 8px; padding-inline-start: 22px; display: grid; gap: 8px; font-size: 16px; line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { .s6-cards { scroll-behavior: auto; } .s6-card { transition: none; } }

@@ -20,10 +20,10 @@
     <ol class="pr-cards">
     <li class="pr-card">
       <div class="pr-card-top"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-order">1 of 2</span></div>
-      <h3><a href="home-s5.html">Home: empty space, share icon, spacing</a></h3>
-      <p>Three small changes from the second assessment: fill or remove the blank space under &ldquo;Everything you need, in one place&rdquo; (S5), stop the chat pill covering the share icon at 320px (F2), and use 96px between Home sections from 768px (R9).</p>
-      <dl class="pr-dl"><dt>Src files</dt><dd><code>src/pages/index.tsx</code> <code>src/components/PublicShare.tsx</code></dd><dt>Risk</dt><dd>low for S5 and R9, medium for F2 (shared footer reaches every public page)</dd></dl>
-      <a class="btn btn-secondary btn-md pr-view" href="home-s5.html" data-wc-action="secondary" data-public-ui="" data-wc-action-size="md" data-wc-action-glyph-less>View mockup</a>
+      <h3><a href="home-s6.html">Home: who we are and our services</a></h3>
+      <p>Fills the empty space under &ldquo;Everything you need, in one place&rdquo; with a &ldquo;Who we are&rdquo; block and a grid of real service cards (S6). Replaces S5. No search box, no topic cards.</p>
+      <dl class="pr-dl"><dt>Src files</dt><dd><code>src/pages/index.tsx</code></dd><dt>Risk</dt><dd>low to medium (new block on Home, there is no About page, so the button points to /contact/)</dd></dl>
+      <a class="btn btn-secondary btn-md pr-view" href="home-s6.html" data-wc-action="secondary" data-public-ui="" data-wc-action-size="md" data-wc-action-glyph-less>View mockup</a>
     </li>
     <li class="pr-card">
       <div class="pr-card-top"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-order">2 of 2</span></div>
@@ -38,6 +38,7 @@
   <section class="pr-sec" aria-labelledby="replaced">
     <h2 id="replaced">Replaced</h2>
     <ul class="pr-list pr-done">
+      <li><span class="pr-badge pr-reverted">Decided</span> <a href="home-s5.html">Home: empty space, share icon, spacing</a>: F2 and R9 shipped (#4174, #4175); S5 replaced by S6</li>
       <li><span class="pr-badge pr-reverted">Decided</span> <a href="home-next.html">Home: next changes</a>: L2, T2a-c, A1 shipped; H2, S4a, S4b, L1, W1 declined</li>
       <li><span class="pr-badge pr-reverted">Partly approved</span> <a href="home-final.html">Home: final mockup</a>: P1, H1 sub, N1 and C2 shipped (see Done); the rest was decided on <a href="home-next.html">Home: next changes</a></li>
       <li><span class="pr-badge pr-reverted">Replaced by the final mockup</span> <strong>R8</strong> <a href="r8.html">Story fit</a>: wording corrected in <a href="home-final.html">Home: final mockup</a></li>
@@ -50,6 +51,8 @@
   <section class="pr-sec" aria-labelledby="done">
     <h2 id="done">Done</h2>
     <ul class="pr-list pr-done">
+      <li><span class="pr-badge pr-merged">Merged, deploy pending</span> <strong>R9</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4175">#4175</a>: 96px section spacing on Home from 768px</li>
+      <li><span class="pr-badge pr-merged">Merged, deploy pending</span> <strong>F2</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4174">#4174</a>: Share icon clears the chat pill at 359px and narrower</li>
       <li><span class="pr-badge pr-live">Live</span> <strong>A1</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4171">#4171</a>: Privacy policy link in the cookie banner: 44px tap area</li>
       <li><span class="pr-badge pr-live">Live</span> <strong>T2c</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4170">#4170</a>: One lead size on Home, 22 on phones and 20 on desktop</li>
       <li><span class="pr-badge pr-live">Live</span> <strong>T2b</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4169">#4169</a>: Closing eyebrow 16px on desktop</li>

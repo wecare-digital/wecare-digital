@@ -111,3 +111,7 @@ Each becomes a mockup card later.
 ## Mockup
 
 S5, F2 and R9 are mocked up on `mockups/prs/home-s5.html` (Proposed). Measured on the local build: blank space 208 (phones) and 248 (desktop). S5 option B saves 58.4px on phones and 132px on desktop; option A saves 277px and 291px. F2: the pill also overlaps at 344 (1.7 x 9.9px), so the 24px room applies up to 359px and leaves 14px clearance. R9: all gaps 96px from 768px; with option A only hero to S2 changes.
+
+## S6 (replaces S5)
+
+The owner declined the search box and topic cards and shared a design for the empty slot: "Who we are" block plus a grid of service cards. Mocked up on `mockups/prs/home-s6.html` (Proposed). F2 and R9 shipped in #4174 and #4175. Files: `src/pages/index.tsx`.
