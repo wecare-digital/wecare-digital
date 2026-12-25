@@ -24,6 +24,7 @@
 .pr-proposed { background: #dbeafe; color: #153b7a; }
 .pr-approved { background: #fef3c7; color: #6b4a00; }
 .pr-live { background: #e0f7c8; color: #1a3a2a; }
+.pr-merged { background: #fef3c7; color: #6b4a00; }
 .pr-reverted { background: #eceeea; color: #3f4a44; }
 .pr-rec { background: #d1f470; color: #1a3a2a; margin-inline-start: 8px; vertical-align: middle; }
 
