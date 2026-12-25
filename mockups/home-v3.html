@@ -68,7 +68,7 @@
       <li><strong>Muted text:</strong> every muted line is at least rgba(255,255,255,.72). Measured contrast is in proposals/home-v3.md.</li>
     </ol>
 
-    <h3 class="v3-h" id="opt-a">Option A. No fill, thin accent line</h3>
+    <h3 class="v3-h" id="opt-a">Option A. No fill, thin accent line (not chosen)</h3>
     <p class="cmp-desc">A 2px accent line on the left of the running step in the benefit colour, a brighter command, the pulsing dot. Quietest option.</p>
     <div class="v3-pair"><div class="pn-frame w390"><div data-pn="a"></div></div><div class="pn-frame w808"><div data-pn="a"></div></div></div>
 
@@ -76,10 +76,18 @@
     <p class="cmp-desc">White at 4% with a 1px hairline and 10px radius. No colour at all behind the text.</p>
     <div class="v3-pair"><div class="pn-frame w390"><div data-pn="b"></div></div><div class="pn-frame w808"><div data-pn="b"></div></div></div>
 
-    <h3 class="v3-h" id="opt-c">Option C. Underline, tick and one active tile</h3>
-    <p class="cmp-desc">A short accent tick and a 2px accent underline on the command. Only the tile that delivered ("chat") gets a benefit coloured border. The others keep a neutral hairline.</p>
+    <h3 class="v3-h" id="opt-c">Option C. Underline, tick and one active tile <span class="pr-badge pr-approved">Approved</span></h3>
+    <p class="cmp-desc">The panel stays black. The shop card colours are accents only. The running step gets a short tick at the left and a 2px underline under the command, in its colour. Running steps cycle through colours 1 to 5 and repeat (step 1 amber, 2 purple, 3 green, 4 blue, 5 lime, 6 amber). The five tiles (chat, rcs, sms, email, voice) take colours 1 to 5. Only the active tile ("chat", amber) gets a 1px border and a coloured status dot. The others keep a neutral hairline and a dim dot. The samples below animate the cycle every 1.6 seconds.</p>
+    <h4 class="v3-h" id="legend">Colour order, same as the shop cards</h4>
+    <p class="pr-hint">Read from the first five cards on live /shop/ (<code>--shop-card-fill</code>, <code>--shop-card-accent</code>). Swatches: fill, edge, dot. Tick, underline and status dots use the dot colour. Text and tile borders use the edge colour.</p>
+    <ol class="c-legend"><li><span class="sw" style="background:#fef3c7" title="fill"></span><span class="sw" style="background:#f8d477" title="edge"></span><span class="sw sw-dot" style="background:#f0a818" title="dot"></span><b>1. Amber</b> <span>fill #fef3c7, edge #f8d477, dot #f0a818</span></li><li><span class="sw" style="background:#ede9fe" title="fill"></span><span class="sw" style="background:#d8b8f7" title="edge"></span><span class="sw sw-dot" style="background:#9849e8" title="dot"></span><b>2. Purple</b> <span>fill #ede9fe, edge #d8b8f7, dot #9849e8</span></li><li><span class="sw" style="background:#e0f7c8" title="fill"></span><span class="sw" style="background:#acdf9e" title="edge"></span><span class="sw sw-dot" style="background:#3da35a" title="dot"></span><b>3. Green</b> <span>fill #e0f7c8, edge #acdf9e, dot #3da35a</span></li><li><span class="sw" style="background:#dbeafe" title="fill"></span><span class="sw" style="background:#93c5fd" title="edge"></span><span class="sw sw-dot" style="background:#2563eb" title="dot"></span><b>4. Royal blue</b> <span>fill #dbeafe, edge #93c5fd, dot #2563eb</span></li><li><span class="sw" style="background:#d1f470" title="fill"></span><span class="sw" style="background:#d1f470" title="edge"></span><span class="sw sw-dot" style="background:#d1f470" title="dot"></span><b>5. Lime</b> <span>fill #d1f470, edge #d1f470, dot #d1f470</span></li></ol>
+    <h4 class="v3-h" id="strip">All five colours, static</h4>
+    <ul class="c-strip"><li class="pc1"><span class="st">step 1 · Amber</span><span class="cmd"><span>rules.eval(order)</span></span><span class="tile"><i></i>chat</span></li><li class="pc2"><span class="st">step 2 · Purple</span><span class="cmd"><span>rules.eval(order)</span></span><span class="tile"><i></i>chat</span></li><li class="pc3"><span class="st">step 3 · Green</span><span class="cmd"><span>rules.eval(order)</span></span><span class="tile"><i></i>chat</span></li><li class="pc4"><span class="st">step 4 · Royal blue</span><span class="cmd"><span>rules.eval(order)</span></span><span class="tile"><i></i>chat</span></li><li class="pc5"><span class="st">step 5 · Lime</span><span class="cmd"><span>rules.eval(order)</span></span><span class="tile"><i></i>chat</span></li></ul>
+    <h4 class="v3-h" id="live">In the panel, cycling</h4>
     <div class="v3-pair"><div class="pn-frame w390"><div data-pn="c"></div></div><div class="pn-frame w808"><div data-pn="c"></div></div></div>
-    <p class="cmp-note"><strong>Recommendation: A.</strong> It removes the most visual weight, keeps the cleanest text alignment, and the pulsing dot already says "running". B is the safest if the owner wants a visible container. C adds the most detail.</p>
+    <h4 class="v3-h" id="contrast">Contrast on #000 (and #0b0b0b)</h4>
+    <p class="cmp-desc">Text uses the edge colour, which passes 4.5:1 for all five: amber 13.75, purple 11.36, green 12.94, blue 10.91, lime 15.83 (the #0b0b0b numbers are about 0.4 lower). The dot colours are only used for the tick, underline and status dot, which need 3:1: amber 9.67, purple 4.17, green 6.17, blue 3.81, lime 15.83 (on #0b0b0b).</p>
+    <p class="cmp-note"><strong>Approved: C.</strong> Check the colour order above is the one you want, then apply.</p>
   </section>
 </main>
 <script src="assets/home-v3.js?v=__MOCKUP_VERSION__"></script>

@@ -96,9 +96,44 @@
 .pn-b .wt-step.is-running { padding-block: 9px 33px; margin-block-start: -9px; }
 
 /* Option C: tick, underline, one active tile */
-.pn-c .wt-step.is-running .wt-code::before { content: ''; position: absolute; inset-inline-start: -9px; inset-block-start: 6px; inline-size: 3px; block-size: 20px; border-radius: 2px; background: var(--glow); }
-.pn-c .wt-step.is-running .wt-call-text { text-decoration: underline; text-decoration-color: var(--glow); text-decoration-thickness: 2px; text-underline-offset: 5px; }
-.pn-c .wt-lane.is-active { border-color: var(--glow); background: rgba(123,182,255,.08); }
+/* Option C: shop card colours 1 to 5. Dot = tick, underline, status dot. Edge = text and tile border. */
+.pc1 { --pc-dot: #f0a818; --pc-edge: #f8d477; }
+.pc2 { --pc-dot: #9849e8; --pc-edge: #d8b8f7; }
+.pc3 { --pc-dot: #3da35a; --pc-edge: #acdf9e; }
+.pc4 { --pc-dot: #2563eb; --pc-edge: #93c5fd; }
+.pc5 { --pc-dot: #d1f470; --pc-edge: #d1f470; }
+.pn-c .wt-step .wt-dot { background: var(--pc-dot); }
+.pn-c .wt-step.is-pending .wt-dot { background: #000; border-color: var(--pc-dot); opacity: .75; }
+.pn-c .wt-step.is-running .wt-dot { background: var(--pc-dot); border-color: var(--pc-dot); }
+.pn-c .wt-step.is-running .wt-code::before, .tick-demo::before { content: ''; position: absolute; inset-inline-start: -9px; inset-block-start: 6px; inline-size: 3px; block-size: 20px; border-radius: 2px; background: var(--pc-dot); }
+.pn-c .wt-step.is-running .wt-call-text, .ul-demo { text-decoration: underline; text-decoration-color: var(--pc-dot); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.pn-c .wt-return .wt-glyph, .pn-c .wt-step.is-running .wt-return .wt-glyph { color: var(--pc-edge); }
+.pn-c .wt-step.is-running .wt-ai-text { color: var(--pc-edge); }
+.pn-c .wt-lane.t1 { --tc-dot: #f0a818; --tc-edge: #f8d477; }
+.pn-c .wt-lane.t2 { --tc-dot: #9849e8; --tc-edge: #d8b8f7; }
+.pn-c .wt-lane.t3 { --tc-dot: #3da35a; --tc-edge: #acdf9e; }
+.pn-c .wt-lane.t4 { --tc-dot: #2563eb; --tc-edge: #93c5fd; }
+.pn-c .wt-lane.t5 { --tc-dot: #d1f470; --tc-edge: #d1f470; }
+.pn-c .wt-lane-dot.is-on { background: rgba(255,255,255,.4); }
+.pn-c .wt-lane.is-active { border-color: var(--tc-edge); }
+.pn-c .wt-lane.is-active .wt-lane-dot.is-on { background: var(--tc-dot); }
+.pn-c .wt-lane.is-active .wt-lane-name { color: var(--tc-edge); }
+@media (prefers-reduced-motion: reduce) { .pn .wt-step.is-running .wt-dot { animation: none; } }
+
+/* T1 option C legend and static strip */
+.c-legend { list-style: none; margin: 8px 0 20px; padding: 0; display: grid; gap: 8px; max-width: 80ch; }
+.c-legend li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 16px; line-height: 1.4; color: var(--public-heading); }
+.c-legend .sw { inline-size: 22px; block-size: 22px; border-radius: 6px; border: 1px solid rgba(0,0,0,.18); flex: 0 0 auto; }
+.c-legend .sw-dot { border-radius: 50%; }
+.c-legend b { min-inline-size: 11ch; }
+.c-strip { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; }
+.c-strip li { background: #000; color: #fff; border-radius: 12px; padding: 14px 14px 14px 22px; font-family: var(--font-mono); font-size: 16px; line-height: 1.5; display: grid; gap: 10px; }
+.c-strip .st { color: rgba(255,255,255,.72); }
+.c-strip .cmd { position: relative; color: #fff; font-weight: 600; }
+.c-strip .cmd span { text-decoration: underline; text-decoration-color: var(--pc-dot); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.c-strip .cmd::before { content: ''; position: absolute; inset-inline-start: -9px; inset-block-start: 3px; inline-size: 3px; block-size: 20px; border-radius: 2px; background: var(--pc-dot); }
+.c-strip .tile { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--pc-edge); border-radius: 8px; background: rgba(255,255,255,.04); color: var(--pc-edge); font-weight: 600; }
+.c-strip .tile i { inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--pc-dot); flex: 0 0 auto; }
 
 /* Current screenshots, shown at their real CSS size */
 .v3-shotbox { padding: 24px 16px 28px; background: #fff; }
