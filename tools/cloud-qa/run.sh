@@ -160,7 +160,7 @@ export CI=true
 export K6_NO_USAGE_REPORT=true
 printf '%s\n' '{"name":"wecare-cloud-qa","version":"1.0.0","private":true,"type":"module"}' > package.json
 node -v
-npm install --save-exact --ignore-scripts --no-audit --no-fund playwright@1.64.1 @axe-core/playwright@4.14.1 lighthouse@13.8.0 @usebruno/cli@4.4.0 @opentelemetry/sdk-trace-base@2.0.1
+npm install --save-exact --ignore-scripts --no-audit --no-fund playwright@1.66.1 @axe-core/playwright@4.14.1 lighthouse@13.8.0 @usebruno/cli@4.4.0 @opentelemetry/sdk-trace-base@2.0.1
 ./node_modules/.bin/playwright install --with-deps chromium
 mkdir -p bin
 # Pin official release assets and SHA-256 digests verified from release metadata.

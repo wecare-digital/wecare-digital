@@ -39,7 +39,7 @@ const JSON_MIRROR = resolve(REPO_ROOT, 'config/vendor-versions.json');
 const NPM_BACKED: Readonly<Record<string, string>> = {
   next: 'frontendFramework',
   typescript: 'typescript',
-  '@playwright/test': 'playwright',
+  playwright: 'playwright',
 };
 
 interface Options {
