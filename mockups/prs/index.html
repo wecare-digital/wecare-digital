@@ -19,47 +19,36 @@
     <h2 id="pending">Pending</h2>
     <ol class="pr-cards">
     <li class="pr-card">
-      <div class="pr-card-top"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-order">1 of 5</span></div>
-      <h3><a href="r8.html">Home R8: story fit</a></h3>
-      <p>Seven fixes so Home&rsquo;s sections read as one story: say &ldquo;one foundation&rdquo; once, name real services, calmer pill words and panel line, no repeated points, no em dashes. Approve each item on its own.</p>
-      <dl class="pr-dl"><dt>Src files</dt><dd><code>src/pages/index.tsx</code> <code>src/components/WorkflowTerminal.tsx</code></dd><dt>Risk</dt><dd>low</dd></dl>
-      <a class="btn btn-secondary btn-md pr-view" href="r8.html" data-wc-action="secondary" data-public-ui="" data-wc-action-size="md" data-wc-action-glyph-less>View mockup</a>
+      <div class="pr-card-top"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-order">1 of 2</span></div>
+      <h3><a href="home-final.html">Home: final mockup</a></h3>
+      <p>The whole Home page for final review: new hero words and line, a search box and six topic cards in the empty slot, a calmer panel first line, new &ldquo;What you notice&rdquo; and closing wording. Replaces R8, R5, S1 and S3. Approve H1, S4a, S4b, P1, N1 and C2 one by one.</p>
+      <dl class="pr-dl"><dt>Src files</dt><dd><code>src/pages/index.tsx</code> <code>src/components/WorkflowTerminal.tsx</code> <code>src/components/public/ClosingBand.tsx</code> <code>the Header search field, reused</code></dd><dt>Risk</dt><dd>medium</dd></dl>
+      <a class="btn btn-secondary btn-md pr-view" href="home-final.html" data-wc-action="secondary" data-public-ui="" data-wc-action-size="md" data-wc-action-glyph-less>View mockup</a>
     </li>
     <li class="pr-card">
-      <div class="pr-card-top"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-order">2 of 5</span></div>
+      <div class="pr-card-top"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-order">2 of 2</span></div>
       <h3><a href="t2.html">Home T2: type sizes on desktop and mobile</a></h3>
       <p>One small type scale for Home: the same size for every lead, the code panel at 16, and no text under 16px.</p>
       <dl class="pr-dl"><dt>Src files</dt><dd><code>src/styles/tokens.css</code> <code>src/pages/index.tsx</code> <code>src/components/WorkflowTerminal.tsx</code> <code>src/components/public/ClosingBand.tsx</code> <code>src/components/Footer.tsx</code> <code>src/components/ConsentBanner.tsx</code></dd><dt>Risk</dt><dd>medium (shared tokens reach other public pages)</dd></dl>
       <a class="btn btn-secondary btn-md pr-view" href="t2.html" data-wc-action="secondary" data-public-ui="" data-wc-action-size="md" data-wc-action-glyph-less>View mockup</a>
     </li>
-    <li class="pr-card">
-      <div class="pr-card-top"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-order">3 of 5</span></div>
-      <h3><a href="r5.html">Home R5: four small wording edits</a></h3>
-      <p>Four small wording edits: hero sub line, first flow item, closing line and the terminal note. Partly covered by R8.5 and R8.7.</p>
-      <dl class="pr-dl"><dt>Src files</dt><dd><code>src/pages/index.tsx</code> <code>src/components/ClosingBand.tsx</code> <code>src/components/WorkflowTerminal.tsx</code></dd><dt>Risk</dt><dd>low</dd></dl>
-      <a class="btn btn-secondary btn-md pr-view" href="r5.html" data-wc-action="secondary" data-public-ui="" data-wc-action-size="md" data-wc-action-glyph-less>View mockup</a>
-    </li>
-    <li class="pr-card">
-      <div class="pr-card-top"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-order">4 of 5</span></div>
-      <h3><a href="s1.html">Home S1: real services on the first screen</a></h3>
-      <p>The first screen names our real services, so Home no longer reads as CRM only. May be replaced by R8.3.</p>
-      <dl class="pr-dl"><dt>Src files</dt><dd><code>src/pages/index.tsx</code> <code>a new Home section component</code></dd><dt>Risk</dt><dd>medium</dd></dl>
-      <a class="btn btn-secondary btn-md pr-view" href="s1.html" data-wc-action="secondary" data-public-ui="" data-wc-action-size="md" data-wc-action-glyph-less>View mockup</a>
-    </li>
-    <li class="pr-card">
-      <div class="pr-card-top"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-order">5 of 5</span></div>
-      <h3><a href="s3.html">Home S3: scrolling catalogue of everyday services</a></h3>
-      <p>A sideways-scrolling strip of everyday services with real names, prices and links.</p>
-      <dl class="pr-dl"><dt>Src files</dt><dd><code>src/pages/shop/index.tsx</code> <code>src/pages/index.tsx</code></dd><dt>Risk</dt><dd>medium</dd></dl>
-      <a class="btn btn-secondary btn-md pr-view" href="s3.html" data-wc-action="secondary" data-public-ui="" data-wc-action-size="md" data-wc-action-glyph-less>View mockup</a>
-    </li>
     </ol>
+  </section>
+
+  <section class="pr-sec" aria-labelledby="replaced">
+    <h2 id="replaced">Replaced</h2>
+    <ul class="pr-list pr-done">
+      <li><span class="pr-badge pr-reverted">Replaced by the final mockup</span> <strong>R8</strong> <a href="r8.html">Story fit</a>: wording corrected in <a href="home-final.html">Home: final mockup</a></li>
+      <li><span class="pr-badge pr-reverted">Replaced by the final mockup</span> <strong>R5</strong> <a href="r5.html">Four small wording edits</a></li>
+      <li><span class="pr-badge pr-reverted">Replaced by the final mockup</span> <strong>S1</strong> <a href="s1.html">Real services on the first screen</a>: now S4a and S4b</li>
+      <li><span class="pr-badge pr-reverted">Replaced by the final mockup</span> <strong>S3</strong> <a href="s3.html">Scrolling catalogue</a>: now S4a and S4b</li>
+    </ul>
   </section>
 
   <section class="pr-sec" aria-labelledby="done">
     <h2 id="done">Done</h2>
     <ul class="pr-list pr-done">
-      <li><span class="pr-badge pr-merged">Merged, deploy pending</span> <strong>S4</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4155">#4155</a>: &ldquo;Everything you need, in one place&rdquo; heading with reserved space</li>
+      <li><span class="pr-badge pr-live">Live</span> <strong>S4</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4155">#4155</a>: &ldquo;Everything you need, in one place&rdquo; heading with reserved space</li>
       <li><span class="pr-badge pr-live">Live</span> <strong>C1</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4153">#4153</a>: Cookie banner text without &ldquo;ads&rdquo; (option A)</li>
       <li><span class="pr-badge pr-live">Live</span> <strong>S2</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4149">#4149</a>: &ldquo;We work in the background&rdquo; heading above the code panel</li>
       <li><span class="pr-badge pr-live">Live</span> <strong>T1</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4142">#4142</a>: Calmer code panel, shop card colours 1 to 5</li>
