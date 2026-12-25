@@ -747,7 +747,7 @@ const HomePage: React.FC = () => {
           border-radius:16px;background:#f7fbe6;border:1.5px solid #c5e76d;padding:clamp(24px,4vw,48px)
         }
         :global(.cb.home-close .home-close-panel > *){margin:0;min-width:0}
-        :global(.cb.home-close .home-close-eyebrow){grid-area:1/1;padding-inline-start:36px;letter-spacing:1.7px}
+        :global(.cb.home-close .home-close-eyebrow){grid-area:1/1;padding-inline-start:36px;font-size:16px;letter-spacing:1.7px}
         :global(.cb.home-close .home-close-rule){
           grid-area:1/1;align-self:center;width:25px;height:3px;border-radius:3px;background:#99c534
         }
