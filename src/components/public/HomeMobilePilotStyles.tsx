@@ -26,7 +26,7 @@ body:has(main.home-shell) .public-action-tail:has(> .public-share[data-dock-menu
   main.home-shell{--home-pilot-section-size:var(--public-enlarged-section-size)}
   main.home-shell .home-head{font-size:var(--public-enlarged-hero-size);line-height:1.1}
   main.home-shell .home-head-line{white-space:normal;overflow-wrap:anywhere}
-  main.home-shell .home-flow-title,main.home-shell .cb.home-close .home-close-title{font-size:var(--home-pilot-section-size);max-width:100%}
+  main.home-shell .home-flow-intro-title,main.home-shell .home-flow-title,main.home-shell .cb.home-close .home-close-title{font-size:var(--home-pilot-section-size);max-width:100%}
   main.home-shell .home-flow-list strong{font-size:var(--public-feature-heading-size)}
   main.home-shell .cb.home-close .home-close-cta{white-space:normal}
   main.home-shell .cb.home-close .home-close-eyebrow{font-size:16px}

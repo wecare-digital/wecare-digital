@@ -204,7 +204,17 @@ const HomePage: React.FC = () => {
               is now the left column of a two-column band, with the section's heading and
               a short list of what the workflow is doing in the right column - so the
               panel is explained rather than just displayed, and the space is used. */}
-          <section className="home-flow" aria-labelledby="home-flow-title">
+          <section className="home-flow" aria-labelledby="home-flow-intro-title">
+            { /* S2: a heading block above the code panel, spanning both columns so the panel
+                 stays left and the copy stays right. Own classes (not .home-flow-title) so the
+                 existing title and lead keep their measured selectors; the R7 reveal hook
+                 lists these two classes. */ }
+            <div className="home-flow-intro">
+              <h2 className="home-flow-intro-title" id="home-flow-intro-title">We work in the background</h2>
+              <p className="home-flow-intro-lead">
+                One backend runs every service. Here’s a request moving through it, start to finish.
+              </p>
+            </div>
             <div className="home-flow-panel">
               <WorkflowTerminal />
             </div>
@@ -362,6 +372,19 @@ const HomePage: React.FC = () => {
            is unchanged: the panel is wide enough there that nothing reaches the clip. overflow-x:
            hidden is the fallback for engines without clip. NO backtick in this comment. */
         .home-flow-panel{min-width:0;overflow-x:hidden;overflow-x:clip}
+        /* S2 heading block. Spans both columns. Section rung for the heading, body rung for the
+           lead (22px from 1024px, as in the approved mockup). 16px under the heading and 32px
+           under the lead, so the panel sits 32px below the lead whatever the grid gap is. */
+        .home-flow-intro{grid-column:1/-1;min-width:0;margin-block-end:-12px}
+        .home-flow-intro-title{
+          margin:0 0 16px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
+          letter-spacing:var(--public-section-tracking);color:var(--public-heading);text-wrap:balance;overflow-wrap:break-word;
+        }
+        .home-flow-intro-lead{
+          margin:0;max-inline-size:40ch;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);
+          letter-spacing:var(--public-body-tracking);color:var(--public-body);text-wrap:pretty;overflow-wrap:break-word;
+        }
+        @media(min-width:1024px){.home-flow-intro-lead{font-size:22px}}
         /* ZOOM CONTAINMENT (unified-mobile Phase 1). The copy column is the OTHER grid child,
            and a grid item defaults to min-width:auto, so at a 200%-zoom reflow (~160 CSS-px
            layout viewport) its list rows could not shrink below their content and became the
@@ -492,6 +515,8 @@ const HomePage: React.FC = () => {
         .home-flow-list li::before{content:"";position:absolute;inset-block:10px;inset-inline-start:10px;inline-size:4px;border-radius:999px;background:var(--flow-accent);opacity:calc(.45 + .55 * var(--sync-on,0));transform:scaleY(calc(.55 + .45 * var(--sync-on,0)))}
         /* Approved readable motion; a fresh return to the top can replay the entrance without changing layout or rotation. */
         @media(prefers-reduced-motion:no-preference){
+          .home-flow-intro-title[data-home-motion-in]{animation:home-section-rise .48s cubic-bezier(.16,1,.3,1) backwards}
+          .home-flow-intro-lead[data-home-motion-in]{animation:home-section-rise .45s cubic-bezier(.16,1,.3,1) .12s backwards}
           .home-flow-title[data-home-motion-in],.home-flow-copy[data-public-motion-in] .home-flow-title{animation:home-section-rise .48s cubic-bezier(.16,1,.3,1) backwards}
           .home-flow-lead[data-home-motion-in],.home-flow-copy[data-public-motion-in] .home-flow-lead{animation:home-section-rise .45s cubic-bezier(.16,1,.3,1) .12s backwards}
           .home-flow-list li[data-home-motion-in],.home-flow-list[data-public-motion-in] li{animation:home-section-rise .48s cubic-bezier(.16,1,.3,1) backwards}
@@ -520,6 +545,7 @@ const HomePage: React.FC = () => {
 
         @media(max-width:1024px){
           .home-flow{grid-template-columns:minmax(0,1fr);gap:32px}
+          .home-flow-intro{margin-block-end:0}
           /* Runtime first on narrow screens. The DOM already renders .home-flow-panel before
              .home-flow-copy, so keeping natural order puts the Platform Runtime trace above
              "The part you don’t have to think about" and its three explanatory points. */
@@ -679,7 +705,7 @@ const HomePage: React.FC = () => {
            the shared finite CSS entrance. styled-jsx here cannot
            reach a child component's markup, which is why the pill owns its own styles. */
         .home-head-line{display:block;max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
-        .home-sub,.home-flow-title,.home-flow-lead,.home-flow-list li{overflow-wrap:anywhere}
+        .home-sub,.home-flow-intro-title,.home-flow-intro-lead,.home-flow-title,.home-flow-lead,.home-flow-list li{overflow-wrap:anywhere}
 
         /* Foldable hinge progressive enhancement. Normal responsive widths cannot represent an
            occluded physical hinge. If a browser exposes two side-by-side viewport segments,
@@ -813,7 +839,8 @@ const HomePage: React.FC = () => {
              old 32px tablet gap made them read as one crowded block. Reuse the canonical 64px
              mobile section rhythm here so the terminal hands off cleanly to the heading below. */
           .home-flow{gap:var(--public-mobile-section-gap)}
-          .home-flow-title{font-size:var(--public-mobile-section-size)}
+          .home-flow-intro{margin-block-end:calc(32px - var(--public-mobile-section-gap))}
+          .home-flow-intro-title,.home-flow-title{font-size:var(--public-mobile-section-size)}
           .home-flow-list strong{font-size:var(--public-feature-heading-size)}
           /* Equal-height rows are useful beside the desktop terminal, where matching colour
              rails read as a set. On a phone the first benefit has substantially more copy, so
