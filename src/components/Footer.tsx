@@ -312,7 +312,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
          palette.
          The bottom padding keeps the safe-area inset the Capacitor iOS/Android shells
          depend on. */
-      .ft-footer{background:#fff;border-top:1px solid #eef0e6;padding:56px 0 40px;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+      .ft-footer{background:#fff;border-top:1px solid #eef0e6;padding:56px 0 40px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
       .ft-in{max-width:var(--public-content-max);margin:0 auto;padding:0 var(--public-responsive-gutter);padding-left:var(--public-safe-gutter-left);padding-right:var(--public-safe-gutter-right);min-width:0}
 
       /* Left-aligned with nothing opposite it, by instruction. Kept as a flex row rather
@@ -535,6 +535,10 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
 
       @media(max-width:1024px){
         .ft-footer{padding-top:48px}
+      }
+      @media(max-width:560px){
+        /* Room for the fixed chat pill (and the consent banner above it) so neither covers the last line. */
+        .ft-footer{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
       }
       @media(max-width:767px){
         .ft-footer{padding-top:40px}
