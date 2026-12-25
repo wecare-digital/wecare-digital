@@ -265,8 +265,8 @@ export const TYPESCRIPT: VendorVersion = {
 export const PLAYWRIGHT: VendorVersion = {
   name: '@playwright/test',
   configured: 'not-installed',
-  verifiedLatest: '1.63.0',
-  verifiedOn: '2026-09-26',
+  verifiedLatest: '1.66.1',
+  verifiedOn: '2026-12-24',
   evidence: 'LIVE',
   drift: 'lag-allowed-with-reason',
   upgradeBlockedReason:

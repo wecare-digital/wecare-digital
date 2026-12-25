@@ -445,7 +445,7 @@
           "Fn::Sub": "${AWS::StackName}-not-found"
         },
         "Description": "Serves the site's own 404.html with status 404 and the site headers when the site origin has no such path",
-        "Runtime": "python3.14",
+        "Runtime": "python3.15",
         "Handler": "index.handler",
         "MemorySize": 128,
         "Timeout": 10,
