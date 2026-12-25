@@ -10,9 +10,13 @@ queries (phone type sizes, 64px mobile and 96px desktop section spacing) apply.
 
 ## Workflow for agents
 
-Read [`.kiro/steering/mockup-first.md`](../.kiro/steering/mockup-first.md) before any design or UI change. In short: build in this mockup first, merge mockup-only PRs once CI passes, and change the real site only after the owner approves.
+Read [`.kiro/steering/mockup-first.md`](../.kiro/steering/mockup-first.md) before any design or UI change. The step-by-step procedure is in the skill [`.agents/skills/design-mockup/SKILL.md`](../.agents/skills/design-mockup/SKILL.md). In short: build in this mockup first, merge mockup-only PRs once CI passes, and change the real site only after the owner approves.
 
 `robots.txt` only takes effect at a domain root. Pages serves this site under the `/wecare-digital/` subpath, so the `noindex` meta tag on each page is the main guard.
+
+## State
+
+Home refinements: R1 to R7 were applied in #4122 and #4124, then reverted at the owner's request because the live result broke the design. Future site changes must be checked against the live site at 390, 768, 1024 and 1280 before merging. Use a local `next dev` (run `node scripts/generate-vendor-css.js` first) and headless Chromium. R4 and `home-proposal.html` were not wanted. Next is unifying the other pages, see `proposals/unify-design.md`.
 
 ## Files
 
