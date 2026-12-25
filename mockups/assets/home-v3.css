@@ -15,14 +15,18 @@
 .v3-table th, .v3-table td { padding: 8px; text-align: left; border-bottom: 1px solid #e3e7d6; }
 .v3-table thead th { background: #f6f7f1; }
 .v3-wide { grid-column: 1 / -1; }
-.ft-frame { inline-size: min(var(--fw), 100%); margin-inline: auto; background: #fff; border: 1px dashed #d6dbc8; }
-.v3-ft { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px 16px 28px; background: #fff; }
+.ft-frame { inline-size: min(var(--fw), 100%); margin-inline: auto; background: #fff; outline: 1px dashed #d6dbc8; outline-offset: -1px; container-type: inline-size; }
+.v3-ft { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px 32px 28px; background: #fff; }
 .v3-ft .brand-lockup { min-block-size: 44px; }
-.v3-tag { margin: 0; font-size: 18px; line-height: 1.5; color: var(--public-muted); max-inline-size: 16em; text-wrap: balance; overflow-wrap: break-word; }
+.ft-frame .v3-tag { margin: 0; font-size: 16px; line-height: 1.6; color: var(--public-muted); max-inline-size: min(340px, 100%); overflow-wrap: anywhere; }
 .v3-dash { display: block; inline-size: 56px; block-size: 3px; margin-block-start: 6px; border-radius: 2px; background: var(--public-brand-lime); }
-.ft-frame.f768 { --fw: 768px; }
-.f768 .v3-tag { font-size: 16px; max-inline-size: 340px; }
-.f768 .v3-ft { padding-inline: 32px; }
+/* Rules follow the frame width, not the browser viewport, so each frame renders as that device. The outline keeps the frame content box equal to its width, so 768 is not matched by the 767 query. */
+@container (max-width: 767px) {
+  .ft-frame .v3-tag { font-size: 18px; line-height: 1.5; max-inline-size: 16em; text-wrap: balance; overflow-wrap: break-word; }
+}
+@container (max-width: 560px) {
+  .v3-ft { padding-inline: 16px; }
+}
 
 /* T1 */
 .v3-cur { margin-block: 0 24px; }
