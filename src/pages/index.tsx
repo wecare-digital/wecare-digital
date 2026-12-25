@@ -242,9 +242,9 @@ const HomePage: React.FC = () => {
                   prompt follow-ups and more reliable delivery. This column now says that,
                   and the headline gives the black terminal beside it a reason to exist for
                   someone non-technical: it is the part you are not meant to have to look at. */}
-              <h2 className="home-flow-title" id="home-flow-title">The part you don’t have to think about.</h2>
+              <h2 className="home-flow-title" id="home-flow-title">What you notice</h2>
               <p className="home-flow-lead">
-                Every service runs on the same foundation. Nothing falls between them.
+                You don’t repeat yourself, and nothing gets lost.
               </p>
               { /* THREE BEATS, EACH ONE SOMETHING A CUSTOMER CAN NOTICE HAPPENING TO THEM.
                    These have now been rewritten twice. First they named components ("Built
@@ -304,16 +304,16 @@ const HomePage: React.FC = () => {
                   promised a login model the owner has not committed to. */}
               <ul className="home-flow-list">
                 <li>
-                  <strong>Pick up where you left off.</strong>
-                  <span>What you’ve already shared stays connected, so the next thing you need isn’t a fresh start.</span>
+                  <strong>Nothing to repeat</strong>
+                  <span>What you share stays with us.</span>
                 </li>
                 <li>
-                  <strong>Updates find you.</strong>
-                  <span>Updates reach you wherever you already are.</span>
+                  <strong>Updates come to you</strong>
+                  <span>Wherever you already are.</span>
                 </li>
                 <li>
-                  <strong>Follow-ups happen automatically.</strong>
-                  <span>If something fails or needs chasing, we chase it. You don’t have to.</span>
+                  <strong>We chase follow-ups</strong>
+                  <span>If something needs chasing, we do it.</span>
                 </li>
               </ul>
             </div>
