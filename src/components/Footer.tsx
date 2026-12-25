@@ -325,7 +325,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
          brand needs to clear that corner deliberately rather than inherit a collision. */
       .ft-grid{display:flex;align-items:flex-end;justify-content:flex-start;gap:32px;flex-wrap:wrap}
 
-      .ft-brand{display:flex;flex-direction:column;align-items:flex-start;gap:14px;min-width:0;max-width:100%}
+      .ft-brand{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;max-width:100%}
 
       /* inline-flex, not block: a block anchor would stretch to the full measure and give
          the lockup a click target running the width of the page.
@@ -488,12 +488,12 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
          a desktop-only problem: the dash shared the pill's column at all fourteen widths
          and only vertical distance saved the smaller phones. Inside .ft-brand, with no
          align-self, it simply starts where the lockup and tagline start.
-         margin-top sits on top of .ft-brand's 14px gap, so the dash closes the block 18px
+         margin-top sits on top of .ft-brand's 10px gap, so the dash closes the block 16px
          under the tagline - far enough not to be mistaken for the tagline's own hover
          underline, which is lime too and only 2px tall. */
       .ft-dash{
         display:block;
-        width:56px;height:3px;margin-top:4px;
+        width:56px;height:3px;margin-top:6px;
         background:var(--public-brand-lime);border-radius:2px;
         transform-origin:left center;
         transition:transform .62s cubic-bezier(.22,.61,.36,1);
@@ -544,8 +544,9 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
         .ft-footer{padding-top:40px}
         /* Shared tokens already adapt the gutters. */
         .ft-grid{flex-direction:column;align-items:flex-start;gap:24px}
-        /* The public mobile lockup is 19px; the tagline should remain legible at 18px. */
-        .ft-tagline{font-size:18px;line-height:1.5}
+        /* The public mobile lockup is 19px; the tagline stays legible at 18px and breaks into
+           two balanced lines ("Trusted everyday / services for Bharat") without a <br>. */
+        .ft-tagline{font-size:18px;line-height:1.5;max-inline-size:16em;text-wrap:balance}
       }
     `}</style>
   </footer>

@@ -36,7 +36,6 @@ body:has(main.home-shell) .public-action-tail:has(> .public-share[data-dock-menu
   main.home-shell .wt-wrap .wt-bar-title{font-size:clamp(16px,4.5vw,18px)}
   .public-action-tail .public-share .ps-kicker{font-size:19px;line-height:1.25;white-space:normal}
   footer.ft-footer .ft-tagline{font-size:18px;line-height:1.5}
-  body:has(main.home-shell) footer.ft-footer .ft-tagline{max-width:100%}
   .wc-langbar{--public-mobile-form-font-size:18px}
   /* Outrank component-local styled-jsx rules regardless of mount order. */
   .wc-langbar[data-wc-no-translate="true"] .wc-pill .wc-chip,
