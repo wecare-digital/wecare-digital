@@ -507,13 +507,21 @@ body.proposal .cb-banner { bottom: 80px; }
 .rf-tag { display: inline-block; margin-inline-start: 6px; padding: 0 6px; border-radius: 999px; background: #eef0e6; color: #52635a; font: 600 11px/16px var(--font-sans); letter-spacing: .02em; vertical-align: middle; opacity: .8; }
 body.refine .home-flow-list span.rf-tag, body.refine .home-flow-title .rf-tag { display: inline-block; font: 600 11px/16px var(--font-sans); letter-spacing: .02em; color: #52635a; }
 body.refine .home-flow-list span.rf-tag { margin-inline-start: 6px; }
+/* Tags never force a line break: small, inline-block, no wrap. */
+body.refine .rf-tag { white-space: nowrap; }
+body.refine .home-flow-title .rf-tag { margin-inline-start: 8px; vertical-align: super; }
 
 /* R2c: 64px between sections on phones, 96px on desktop; same bottom padding. */
 body.refine { --rf-gap: 64px; }
 @media (min-width: 768px) { body.refine { --rf-gap: 96px; } }
 body.refine .home-layout { gap: var(--rf-gap); padding-bottom: var(--rf-gap); }
 body.refine .home-flow { gap: 32px; }
-@media (min-width: 1025px) { body.refine .home-flow { gap: 44px; } }
+/* Desktop: code panel about 59%, copy about 41% (copy never under 400px). Stacks at 1024 and below. */
+@media (min-width: 1025px) {
+  body.refine .home-flow { grid-template-columns: minmax(0, 1.45fr) minmax(400px, 1fr); gap: 48px; align-items: stretch; }
+  body.refine .home-flow-copy { display: flex; flex-direction: column; justify-content: center; }
+  body.refine .home-flow-list { gap: 14px; }
+}
 
 /* R2b: balanced headings, pretty body text. */
 body.refine .home-flow-list strong, body.refine .home-flow-title, body.refine .cb-title { text-wrap: balance; }
@@ -568,6 +576,11 @@ body.refine .cb-points svg { inline-size: 56px; block-size: 56px; }
 body.refine .ft-footer { padding-block-end: calc(96px + env(safe-area-inset-bottom)); }
 body.refine .ft-home { min-block-size: 44px; }
 body.refine .ft-tagline { font-size: 18px; line-height: 1.5; }
+/* Desktop and tablet: brand block left, Stay connected in the same row on the right. */
+@media (min-width: 768px) {
+  body.refine .ft-in { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
+  body.refine .ps-wrap { margin-top: 0; align-items: flex-end; }
+}
 body.refine .cb-banner { inset-block-end: 80px; }
 @media (max-width: 560px) {
   .rf-chat { inset-inline-end: 8px; inset-block-end: 8px; min-block-size: 44px; padding: 0 14px; }
