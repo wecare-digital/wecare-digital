@@ -7,6 +7,9 @@
  * Nothing here is imported by the site. Update by hand when those files change.
  */
 
+/* Inter v4.1 variable, same file the site serves (public/fonts). Local only. */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('./fonts/InterVariable-4.1.woff2') format('woff2'); }
+
 :root {
   --text: #1a3a2a;
   --text-secondary: #52635a;
@@ -220,14 +223,16 @@ button.btn[data-wc-action][aria-pressed="true"] { --wc-action-fill: var(--public
   padding-inline: var(--public-responsive-gutter);
 }
 .brand-lockup { display: inline-flex; align-items: center; gap: 10px; color: var(--public-brand-green); text-decoration: none; }
-.brand-mark { width: 54px; height: 54px; border-radius: 12px; background: var(--text); color: var(--lime); display: grid; place-items: center; font-weight: 800; font-size: 26px; flex: none; }
+.brand-mark { height: 64px; width: auto; aspect-ratio: 1451 / 1718; flex: none; display: block; color: var(--public-brand-green); }
 .brand-copy { display: flex; flex-direction: column; justify-content: center; line-height: 1.08; }
 .brand-copy > span { font-size: 24px; font-weight: 800; letter-spacing: -.5px; }
-.brand-lockup.compact .brand-mark { width: 44px; height: 44px; font-size: 22px; }
-.brand-lockup.compact .brand-copy > span { font-size: 18px; letter-spacing: -.4px; }
+.brand-lockup.compact .brand-mark { height: 50px; }
+.brand-lockup.compact .brand-copy > span { font-size: 20px; letter-spacing: -.4px; }
 @media (max-width: 767px) {
+  .brand-mark { height: 58px; }
+  .brand-lockup.compact .brand-mark { height: 46px; }
   .brand-copy > span { font-size: 22px; }
-  .brand-lockup.compact .brand-copy > span { font-size: 16px; }
+  .brand-lockup.compact .brand-copy > span { font-size: 19px; }
 }
 
 /* ===== Home (src/pages/index.tsx) ===== */
@@ -548,6 +553,7 @@ body.refine .home-flow-list li[data-active="true"]::before { opacity: 1; transfo
 body.refine .m-header { height: var(--public-shell-header-height); }
 body.refine .home-sub { max-inline-size: min(var(--public-copy-max), 100%); }
 body.refine .rp-cycle { transition: width .45s var(--ease-out); }
+body.refine .rp-cyc-word { white-space: nowrap; }
 
 /* R3: closing card. */
 body.refine .cb-points li { padding-block: 18px; }
