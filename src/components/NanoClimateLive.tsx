@@ -29,7 +29,7 @@ import { humidityPercent, windCompass, uvIndicator, climateUnit, formatClimateMe
 import { climateLocationResult, parseClimateShareHash } from './NanoClimateLocationLinks';
 import IconButton from './ui/IconButton';
 import { PublicLimeArrow } from './PublicSearchDropdown';
-import { fetchNanoClimateReading, type WeatherForecastHours } from './NanoClimateReadingClient';
+import { clearReadingCooldowns, fetchNanoClimateReading, type WeatherForecastHours } from './NanoClimateReadingClient';
 import { localCityResults, localCityTimeZone } from './NanoClimateLocalCities';
 import {
   NanoClimateCompactPill,
@@ -1193,8 +1193,21 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     const cacheKey = `${lat.toFixed( 4 )},${lng.toFixed( 4 )}:${place.regionCode || ''}`;
 
     const CORE_TTL_MS = 15 * 60 * 1000;
+    const sessionKey = `nc_core_reading_v1:${cacheKey}`;
     pruneReadingCache( cache.current, entry => entry.ts, CORE_TTL_MS );
-    const cached = cache.current[ cacheKey ];
+    let cached = cache.current[ cacheKey ];
+    if ( !cached ) {
+      try {
+        const raw = window.sessionStorage.getItem( sessionKey );
+        if ( raw ) {
+          const parsed = JSON.parse( raw ) as { ts?: number; air?: AirState | null; weather?: WeatherState | null };
+          if ( typeof parsed?.ts === 'number' && Date.now() - parsed.ts < CORE_TTL_MS && parsed.air && parsed.weather ) {
+            cached = { ts: parsed.ts, air: parsed.air, weather: parsed.weather };
+            cache.current[ cacheKey ] = cached;
+          }
+        }
+      } catch { /* ignore storage errors */ }
+    }
     if ( cached && Date.now() - cached.ts < CORE_TTL_MS ) {
       const frame = requestAnimationFrame( () => {
         setAir( cached.air );
@@ -1244,7 +1257,13 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
       if ( ac.signal.aborted ) return;
       const fetchedAt = Date.now();
       // Cache only complete successful snapshots, never a partial or failed response.
-      if ( store.air && store.weather ) cache.current[ cacheKey ] = { ts: fetchedAt, ...store };
+      if ( store.air && store.weather ) {
+        const snapshot = { ts: fetchedAt, ...store };
+        cache.current[ cacheKey ] = snapshot;
+        try {
+          window.sessionStorage.setItem( sessionKey, JSON.stringify( { ts: fetchedAt, air: store.air, weather: store.weather } ) );
+        } catch { /* ignore quota/storage errors */ }
+      }
       // First setState via rAF to avoid react-hooks/set-state-in-effect.
       requestAnimationFrame( () => {
         if ( ac.signal.aborted ) return;
@@ -2247,6 +2266,8 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
   const retryCurrentReadings = () => {
     const key = `${place.lat.toFixed( 4 )},${place.lng.toFixed( 4 )}:${place.regionCode || ''}`;
     delete cache.current[ key ];
+    clearReadingCooldowns();
+    try { window.sessionStorage.removeItem( `nc_core_reading_v1:${key}` ); } catch { /* ignore */ }
     setDataLoading( true );
     setRefreshNonce( current => current + 1 );
   };
