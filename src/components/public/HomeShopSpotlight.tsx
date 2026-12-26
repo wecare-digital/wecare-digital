@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import IconButton from '../ui/IconButton';
+import { REDUCED_MOTION_QUERY, prefersReducedMotion } from '../../lib/motion';
 import { ShopCard, SHOP_CARD_SLOTS } from '../ShopListingView';
 import { cataloguePaletteBySlug, VISA_DIRECTORY_HREF, type ShopDisplayListing } from '../../lib/publicCatalogueOrder';
 
@@ -25,8 +26,8 @@ export default function HomeShopSpotlight({ listings, visaCount }: { listings: S
   const current = listings[index];
   const accent = current ? paletteMap.get(current.slug)?.accent : undefined;
   useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const preference = () => setReduced(media.matches);
+    const media = window.matchMedia(REDUCED_MOTION_QUERY);
+    const preference = () => setReduced(prefersReducedMotion());
     const visibility = () => setPageVisible(!document.hidden);
     preference(); visibility();
     media.addEventListener('change', preference);
