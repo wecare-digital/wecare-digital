@@ -87,7 +87,7 @@ def test_authorize_rejects_bad_client_and_redirect(table):
 def test_authorize_accepts_matching_resource(table):
     cid = register_client()
     r = call("GET", P + "/oauth/authorize", query=auth_query(cid, resource=gm_common.MCP_URL))
-    assert "accounts.google.com" in r["headers"]["Location"]
+    assert r["headers"]["Location"].startswith("https://accounts.google.com/o/oauth2/v2/auth?")
 
 
 def _start(cid):

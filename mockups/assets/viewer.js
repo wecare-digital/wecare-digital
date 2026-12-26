@@ -36,9 +36,17 @@
 
   // Deploy version from this script's own ?v= query, so frame pages are not served stale.
   var scriptSrc = document.currentScript && document.currentScript.src;
-  var version = scriptSrc ? new URL( scriptSrc ).searchParams.get( 'v' ) : null;
+  var rawVersion = scriptSrc ? new URL( scriptSrc ).searchParams.get( 'v' ) : null;
+  var version = rawVersion && /^[A-Za-z0-9._-]{1,64}$/.test( rawVersion ) ? rawVersion : null;
+  var findEntry = function ( file ) {
+    for ( var k = 0; k < PAGES.length; k += 1 ) {
+      if ( PAGES[ k ].file === file ) return PAGES[ k ];
+    }
+    return null;
+  };
   var versioned = function ( file ) {
-    return version ? file + '?v=' + encodeURIComponent( version ) : file;
+    var safe = file;
+    return version ? safe + '?v=' + encodeURIComponent( version ) : safe;
   };
 
   var select = document.getElementById( 'page-picker' );
@@ -82,9 +90,10 @@
   var buttons = [];
   var render = function () {
     frame.style.width = currentWidth + 'px';
-    if ( frame.getAttribute( 'src' ) !== versioned( currentFile ) ) frame.setAttribute( 'src', versioned( currentFile ) );
-    select.value = currentFile;
-    var entry = PAGES.filter( function ( p ) { return p.file === currentFile; } )[ 0 ];
+    var entry = findEntry( currentFile ) || PAGES[ 0 ];
+    var targetSrc = versioned( entry.file );
+    if ( frame.getAttribute( 'src' ) !== targetSrc ) frame.setAttribute( 'src', targetSrc );
+    select.value = entry.file;
     var canCompare = !!entry.base;
     var on = canCompare && compare;
     compareBtn.hidden = !canCompare;
@@ -93,8 +102,9 @@
     paneLabel.hidden = !on;
     stage.classList.toggle( 'is-compare', on );
     if ( on ) {
+      var baseSrc = versioned( entry.base );
       frameBase.style.width = currentWidth + 'px';
-      if ( frameBase.getAttribute( 'src' ) !== versioned( entry.base ) ) frameBase.setAttribute( 'src', versioned( entry.base ) );
+      if ( frameBase.getAttribute( 'src' ) !== baseSrc ) frameBase.setAttribute( 'src', baseSrc );
     }
     for ( var n = 0; n < buttons.length; n += 1 ) {
       buttons[ n ].button.setAttribute( 'aria-pressed', String( buttons[ n ].px === currentWidth ) );

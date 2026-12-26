@@ -23,8 +23,44 @@ function postcssFor() {
   return require(require.resolve('postcss', { paths: [path.dirname(require.resolve('next/package.json', { paths: [root] }))] }));
 }
 
+function stripRawTextElement(html, tagName) {
+  const lower = html.toLowerCase();
+  const open = `<${tagName}`;
+  const close = `</${tagName}`;
+  let out = '';
+  let pos = 0;
+  while (pos < html.length) {
+    const start = lower.indexOf(open, pos);
+    if (start === -1) { out += html.slice(pos); break; }
+    const nextCh = lower[start + open.length] || '';
+    if (nextCh && !/[\s>/]/.test(nextCh)) {
+      out += html.slice(pos, start + open.length);
+      pos = start + open.length;
+      continue;
+    }
+    const openEnd = lower.indexOf('>', start + open.length);
+    if (openEnd === -1) { out += html.slice(pos); break; }
+    out += html.slice(pos, start);
+    let searchFrom = openEnd + 1;
+    let end = -1;
+    while (searchFrom < html.length) {
+      const cand = lower.indexOf(close, searchFrom);
+      if (cand === -1) { break; }
+      const afterClose = lower[cand + close.length] || '';
+      if (afterClose && !/[\s>]/.test(afterClose)) { searchFrom = cand + close.length; continue; }
+      const closeEnd = lower.indexOf('>', cand + close.length);
+      if (closeEnd === -1) { break; }
+      end = closeEnd + 1;
+      break;
+    }
+    if (end === -1) break;
+    pos = end;
+  }
+  return out;
+}
+
 function pageVocabulary(html) {
-  const body = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '');
+  const body = stripRawTextElement(stripRawTextElement(html, 'script'), 'style');
   const classes = new Set(), ids = new Set(), tags = new Set();
   for (const m of body.matchAll(/\sclass="([^"]*)"/g)) for (const c of m[1].split(/\s+/)) if (c) classes.add(c);
   for (const m of body.matchAll(/\sid="([^"]*)"/g)) ids.add(m[1]);
