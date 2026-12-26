@@ -138,7 +138,13 @@ const NanoClimatePage: React.FC = () => {
       </main>
 
       <style jsx global>{`
-        main.vl-page{background:var(--public-bg);color:var(--public-body);font-family:var(--font-sans);--nc-card-radius:var(--public-card-radius);--nc-card-border:var(--public-card-hairline);--nc-air-card:#f3f7e2;--nc-weather-soft:#f4f8ff;--nc-weather-badge:#dceaff;--nc-air-surface:var(--public-hover-surface);--nc-weather-surface:var(--public-weather-surface);--nc-weather-line:#d6e3f5;--nc-health-surface:var(--public-hover-surface);--nc-health-line:#e8eed9}
+        main.vl-page{background:var(--public-bg);color:var(--public-body);font-family:var(--font-sans);--nc-card-radius:20px;--nc-card-border:#e4e9de;--nc-shadow:0 1px 2px rgba(17,24,21,.04),0 10px 28px rgba(17,24,21,.04);--nc-air-card:#f3f7e2;--nc-weather-soft:#f4f8ff;--nc-weather-badge:#dceaff;--nc-air-surface:var(--public-hover-surface);--nc-weather-surface:var(--public-weather-surface);--nc-weather-line:#d6e3f5;--nc-health-surface:var(--public-hover-surface);--nc-health-line:#e8eed9}
+        main.vl-page .nc-combined-readings{gap:16px}
+        main.vl-page .nc-current-air,main.vl-page .nc-current-weather,main.vl-page .nc-current-daylight{border:1px solid var(--nc-card-border);border-radius:var(--nc-card-radius);box-shadow:var(--nc-shadow);padding:22px;background:#fff}
+        main.vl-page .nc-current-weather{background:linear-gradient(160deg,#ffffff 0%,#f5faf0 62%,#f0f6fc 100%)}
+        main.vl-page .nc-current-air .vl-v10-support{margin-top:12px;padding:11px 13px;border-radius:12px;background:#fbfcf9;border:1px solid var(--nc-card-border);border-left:4px solid #1a3a2a;color:#111815}
+        main.vl-page .vl-live-side-map{border:1px solid var(--nc-card-border);border-radius:var(--nc-card-radius);box-shadow:var(--nc-shadow);overflow:hidden;background:#fff}
+        @media(max-width:640px){main.vl-page .nc-current-air,main.vl-page .nc-current-weather,main.vl-page .nc-current-daylight{padding:18px;border-radius:18px}}
         main.vl-page .vl-live-clock-layout{padding-top:calc(var(--public-shell-header-height) + var(--public-hero-top));background:transparent}
         main.vl-page .vl-live-clock-layout .vl-live-connected-workspace[data-v13-hero=true]{padding-top:0}
         main.vl-page .vl-live-clock-layout .vl-live-connected-workspace[data-v13-hero=true]>.nc-v15-hero-frame{align-items:start;margin:0;padding-block-end:var(--public-hero-section-gap)}
