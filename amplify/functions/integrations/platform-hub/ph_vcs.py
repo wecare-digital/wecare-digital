@@ -102,7 +102,14 @@ class GitHubAdapter(_Base):
     def repos(self, args):
         comms.reject_unknown(args, {"owner", "limit"})
         owner = self._owner(args)
-        d = self._call("GET", "/orgs/%s/repos" % owner, {"per_page": _limit(args), "sort": "pushed", "type": "all"})
+        try:
+            d = self._call("GET", "/orgs/%s/repos" % owner, {"per_page": _limit(args), "sort": "pushed", "type": "all"})
+        except HubError as e:
+            if "not found" not in str(e):
+                raise
+            # The owner is a user account, not an organisation: list what this token can see and keep that owner's repos.
+            d = [r for r in self._call("GET", "/user/repos", {"per_page": 100, "sort": "pushed", "affiliation": "owner,collaborator,organization_member"})
+                 if isinstance(r, dict) and str((r.get("owner") or {}).get("login", "")).lower() == owner.lower()][:_limit(args)]
         return {"repos": [_slim(r, ("full_name", "private", "archived", "default_branch", "pushed_at", "open_issues_count", "visibility")) for r in d if isinstance(r, dict)]}
     def pulls(self, args):
         comms.reject_unknown(args, {"repo", "state", "limit"})

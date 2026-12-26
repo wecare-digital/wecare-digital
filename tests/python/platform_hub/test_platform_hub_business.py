@@ -478,3 +478,17 @@ def test_plivo_probe_runs_three_get_reads_and_never_touches_the_message_resource
     assert {e.probe for e in ev if e.stage == "tested" and e.ok} == {"account_get", "list_numbers", "list_calls"}
     assert {c["method"] for c in http.calls} == {"GET"} and all("limit=1" in c["url"] for c in http.calls[1:])
     assert not [c for c in http.calls if "Message" in c["url"]]
+def test_github_list_repos_falls_back_to_user_repos_when_the_owner_is_a_user_account():
+    import ph_vcs
+    class H:
+        def __init__(self): self.calls = []
+        def request(self, method, url, headers=None, json_body=None, form=None, timeout=20):
+            self.calls.append(url)
+            if "/orgs/" in url:
+                return 404, {"message": "Not Found"}
+            return 200, [{"full_name": "wecare-digital/wecare-digital", "owner": {"login": "wecare-digital"}, "private": True},
+                         {"full_name": "someone/else", "owner": {"login": "someone"}}]
+    h = H()
+    out = ph_vcs.GitHubAdapter(lambda: "github_pat_x", h, ["wecare-digital"]).repos({})
+    assert [r["full_name"] for r in out["repos"]] == ["wecare-digital/wecare-digital"]
+    assert "/user/repos" in h.calls[1]
