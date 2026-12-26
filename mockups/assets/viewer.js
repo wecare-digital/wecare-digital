@@ -5,6 +5,7 @@
 
   var PAGES = [
     { file: 'prs/index.html', label: 'Home: PR board' },
+    { file: 'prs/bharat-studio.html', label: 'BS1: Bharat Studio page and inquiry' },
     { file: 'prs/home-s6.html', label: 'Home: who we are and our services' },
     { file: 'prs/home-s5.html', label: 'Home: empty space, share icon, spacing (decided)' },
     { file: 'prs/home-next.html', label: 'Home: next changes' },
