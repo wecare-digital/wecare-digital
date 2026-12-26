@@ -62,16 +62,18 @@ hf-t { display: contents; }
 .hf-root[data-state="changed"] .home-who-eyebrow { font-size: 16px; }
 .hfs-cards { list-style: none; margin: 0; padding: 4px 0 12px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: thin; }
 .hfs-li { flex: 0 0 72%; min-inline-size: 0; scroll-snap-align: start; }
-.hfc { box-sizing: border-box; display: grid; grid-template-rows: 1fr auto; justify-items: start; inline-size: 100%; aspect-ratio: 240 / 270; padding: 20px; border: 1px solid var(--edge); border-radius: 16px; background: var(--fill); color: #1a3a2a; text-decoration: none; }
+/* Card = the live ShopCard (.shop-card): 14px padding, 13px radius, 1px edge, pastel fill. Name = shop-card-name
+ * (20px, 700, line-height 1.2, -0.25px tracking; 22px = --public-card-size on desktop). The filled shape is about 40% of the card width, top right. */
+.hfc { box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; inline-size: 100%; aspect-ratio: 5 / 4; padding: 14px; border: 1px solid var(--edge); border-radius: 13px; background: var(--fill); color: var(--public-brand-green, #1a3a2a); text-decoration: none; }
 .hfc:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
-.hfc-shape { place-self: center; inline-size: 55%; block-size: auto; aspect-ratio: 1; color: var(--shape); fill: currentColor; overflow: visible; }
-.hfc-name { font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; overflow-wrap: break-word; }
+.hfc-shape { align-self: flex-end; flex: none; inline-size: 40%; block-size: auto; aspect-ratio: 1; color: var(--shape); fill: currentColor; overflow: visible; }
+.hfc-name { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 700; letter-spacing: -0.25px; overflow-wrap: break-word; }
 @container (min-width: 768px) {
   .hfs-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; overflow: visible; scroll-snap-type: none; padding: 0; }
   .hfs-li { flex: none; }
   .hfs-li:nth-child(even) { margin-block-start: 48px; }
-  .hfc-name { font-size: 22px; }
-  .hfc { aspect-ratio: 1 / 1.04; }
+  .hfc-name { font-size: 22px; line-height: 1.2; letter-spacing: -0.25px; }
+  .hfc { aspect-ratio: 4 / 3; }
 }
 @container (min-width: 1024px) {
   .hf-root[data-state="changed"] .hfs-who > .home-who-left { position: sticky; inset-block-start: 132px; }
@@ -88,7 +90,21 @@ hf-t { display: contents; }
 .hf-root[data-state="changed"][data-line="c"] .wt-hl { background: none; color: #fff; padding: 0; }
 @container (max-width: 767px) {
   .hf-root[data-state="changed"] .wt-window { height: 726px; min-height: 726px; }
-  /* What you notice: larger point titles on phones (the body is already 22px). */
-  .hf-root[data-state="changed"] .home-flow-list strong { font-size: 26px; }
-  .hf-root[data-state="changed"] .home-flow-list span { font-size: 22px; }
+  /* What you notice (HN1): body 24px, titles 26px, gap between points 24px (28px today). */
+  .hf-root[data-state="changed"] .home-flow-list { gap: 24px; }
 }
+/* What you notice (HN1): point title 26px and body 22px (24px on phones), line-height 1.35, title to body 6px.
+ * Desktop blank space: rows size to their content (live uses equal-height rows), gap between points stays 18px, the column is centred against the taller code panel. */
+.hf-root[data-state="changed"] .home-flow-list { grid-auto-rows: auto; }
+.hf-root[data-state="changed"] .home-flow-list strong { font-size: 26px; margin-block-end: 6px; }
+.hf-root[data-state="changed"] .home-flow-list span { font-size: 22px; line-height: 1.35; }
+@container (max-width: 767px) {
+  .hf-root[data-state="changed"] .home-flow-list span { font-size: 24px; }
+}
+@container (min-width: 768px) {
+  .hf-root[data-state="changed"] .home-flow-copy { align-self: center; }
+}
+
+/* ---------- scaled-frame note ---------- */
+.hf-scale-note { margin: 0 0 12px; padding: 8px 12px; border: 1.5px solid #1a3a2a; border-radius: 13px; background: #fef3c7; font-size: 16px; line-height: 1.4; font-weight: 600; }
+.hf-scale-note[hidden] { display: none; }

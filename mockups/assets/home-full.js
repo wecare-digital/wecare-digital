@@ -8,6 +8,7 @@
   var root = document.getElementById( 'hf-root' );
   if ( !frame || !root ) return;
   var stage = document.getElementById( 'hf-stage' );
+  var scaleNote = document.getElementById( 'hf-scale-note' );
   var reduce = window.matchMedia( '(prefers-reduced-motion: reduce)' );
   var view = innerWidth < 768 ? 'mobile' : 'desktop';
 
@@ -19,6 +20,10 @@
     frame.style.setProperty( '--hf-zoom', zoom < 1 ? String( zoom ) : '1' );
     frame.dataset.view = view;
     frame.dataset.zoom = String( zoom );
+    if ( scaleNote ) {
+      scaleNote.hidden = zoom >= 1;
+      scaleNote.textContent = 'This frame is scaled to ' + Math.round( zoom * 100 ) + '% to fit your window, so text looks smaller than it is. Judge sizes at true size: open this page in a window 1300px wide or more, or pick the Phone view.';
+    }
     positionNav();
   }
   var viewButtons = document.querySelectorAll( '[data-view-btn]' );
