@@ -16,7 +16,7 @@ Read [`.kiro/steering/mockup-first.md`](../.kiro/steering/mockup-first.md) befor
 
 ## State
 
-Only one page is kept: `prs/home-who-shop.html` (WECARE-Home-Shop-Unified, Proposed), awaiting owner approval. It shows Current vs Proposed for the footer padding (F1, reveal unchanged), one shared shop card (S1), the card slot without autoplay (H1), type (T1), motion and colour (D1), copy (C1) and a written rules spec (U1). The live site is unchanged: PRs #4230 and #4231 touched only `mockups/`. Older mockup pages were removed to avoid confusion. Git history keeps them.
+Two pages are kept, both awaiting owner approval: `prs/home-who-shop.html` (WECARE-Home-Shop-Unified, Proposed; shows Current vs Proposed for the footer padding (F1, reveal unchanged), one shared shop card (S1), the card slot without autoplay (H1), type (T1), motion and colour (D1), copy (C1) and a written rules spec (U1)) and `prs/home-footer-type-unify.html` (WS3 to WS9: footer, cards, type, dashes; notes in `proposals/home-footer-type-unify.md`). The live site is unchanged: only `mockups/` was touched. Older mockup pages were removed to avoid confusion. Git history keeps them.
 
 What shipped on Home: P1, H1 sub, N1 and C2 (#4162 to #4165), F2 and R9 (#4174, #4175) and S6, the Who we are block with real shop cards (#4178). R1 to R7 are NOT applied. R4 is not wanted.
 

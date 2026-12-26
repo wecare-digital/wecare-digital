@@ -4,6 +4,7 @@
   'use strict';
 
   var PAGES = [
+    { file: 'prs/home-footer-type-unify.html', label: 'Home: footer, cards, type and dashes (proposed)' },
     { file: 'prs/home-who-shop.html', label: 'WECARE-Home-Shop-Unified (proposed)' },
   ];
   // Standard device views (CSS px). Keep in step with the table in mockups/README.md.
