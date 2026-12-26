@@ -103,6 +103,14 @@
   .hfr .cb-cta[data-wc-action] { display: flex; justify-self: stretch; inline-size: 100%; margin-top: 8px; }
   .hfr .cb-points li { flex-direction: column; align-items: flex-start; gap: 8px; }
 }
+/* Row 4, phones only: the Suggested closing card is taller than Today (more room and padding), like the taller terminal. */
+@media (max-width: 767px) {
+  .hfr .hfr-band-new { padding: 44px 24px 48px; }
+  .hfr .hfr-band-new .cb-title { margin-block-end: 20px; }
+  .hfr .hfr-band-new .cb-lead { margin-block-end: 12px; }
+  .hfr .hfr-band-new .cb-points li { padding: 26px 0; }
+  .hfr .hfr-band-new .cb-cta[data-wc-action] { margin-top: 20px; }
+}
 .hfr-share { margin: 24px 0 0; }
 .hfr-kicker { display: flex; inline-size: max-content; max-inline-size: 100%; align-items: center; min-block-size: 32px; padding: 0 14px; margin: 0 0 18px; border-radius: 999px; background: var(--public-brand-lime); color: var(--public-brand-green); font-size: 17px; font-weight: 700; line-height: 1; }
 .hfr-share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
