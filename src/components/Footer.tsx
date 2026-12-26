@@ -97,7 +97,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
                * so a pointer gesture moves immediately; the scroll entrance wants the designed
                * 0.42s so the sweep follows the 560ms rise instead of racing it. Clearing the
                * inline value here means one hover does not permanently retune the entrance. */
-              tag.style.animationDelay = '';
+              ( tag.firstElementChild as HTMLElement ).style.animationDelay = '';
               tag.classList.add( 'is-in' );
             }
           } else if ( !entry.isIntersecting ) {
@@ -151,7 +151,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
       io.disconnect();
       el.classList.remove( 'is-armed', 'is-in' );
       tag?.classList.remove( 'is-armed', 'is-in' );
-      if ( tag ) tag.style.animationDelay = '';
+      if ( tag ) ( tag.firstElementChild as HTMLElement ).style.animationDelay = '';
     };
   }, [ managedMotion ] );
 
@@ -189,9 +189,11 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
       tag.classList.add( 'is-in' );
       dashRef.current?.classList.add( 'is-in' );
     }
-    tag.style.animation = 'none';
-    void tag.offsetWidth;
-    tag.style.animation = '';
+    const run = tag.firstElementChild as HTMLElement | null;
+    if ( !run ) return;
+    run.style.animation = 'none';
+    void run.offsetWidth;
+    run.style.animation = '';
     /*
      * THE POINTER REPLAY RUNS WITH NO DELAY, and this line is the whole reason the owner
      * reported the effect as "not showing" after it shipped working.
@@ -217,7 +219,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
      * The inline value is cleared when the observer re-arms on re-entry, so the scroll
      * entrance keeps its designed 0.42s.
      */
-    tag.style.animationDelay = '0s';
+    run.style.animationDelay = '0s';
   }, [] );
 
   return (
@@ -281,7 +283,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
             ref={ taglineRef }
             onMouseEnter={ replaySweep }
             onClick={ replaySweep }
-          >Trusted everyday services for Bharat</p>
+          ><span className="ft-run-text">Trusted everyday services for Bharat</span></p>
 
           {/* The brand dash. Purely decorative, hence aria-hidden and a <span> rather than
               an <hr> - it separates nothing and announcing it would be noise. It is the
@@ -408,7 +410,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
       /* A LIME BAND RUNNING BEHIND THE LINE, ONCE. Owner asked for site lime. Lime text is
          1.24:1 on white, so the band is painted behind the words and the letters keep their
          own dark green. No text clipping, so the line can never turn invisible. */
-      .ft-tagline.is-armed.is-in{
+      .ft-tagline.is-armed.is-in .ft-run-text{
         background-image:linear-gradient(100deg,
           transparent 34%, var(--public-brand-lime) 42%, var(--public-brand-lime) 58%, transparent 66%);
         background-size:300% 100%;
@@ -488,7 +490,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
            guard for the preference changing AFTER the class is on the node. */
         .ft-tagline{transition:none}
         .ft-tagline.is-armed{transform:none}
-        .ft-tagline.is-armed.is-in{animation:none;background-image:none}
+        .ft-tagline.is-armed.is-in .ft-run-text{animation:none;background-image:none}
         /* Belt and braces. The effect already never arms under reduced motion, so this is
            the guard for the case where the preference changes after arming, when the class
            is already on the node. It kills the movement without hiding the dash. */

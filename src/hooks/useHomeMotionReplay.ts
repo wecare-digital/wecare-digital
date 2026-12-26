@@ -25,7 +25,7 @@ export function useHomeMotionReplay ( ref: RefObject<HTMLElement | null> ): void
     const clearFooter = () => {
       footer?.removeAttribute( 'data-home-footer-wait' );
       for ( const node of [ tagline, dash ] ) node?.classList.remove( 'is-armed', 'is-in' );
-      if ( tagline ) tagline.style.animationDelay = '';
+      if ( tagline ) ( tagline.firstElementChild as HTMLElement ).style.animationDelay = '';
     };
     const armFooter = () => {
       if ( !tagline || !dash || !footer ) return;
@@ -36,12 +36,12 @@ export function useHomeMotionReplay ( ref: RefObject<HTMLElement | null> ): void
         node.classList.add( 'is-armed' );
         node.classList.remove( 'is-in' );
       }
-      tagline.style.animationDelay = '';
+      ( tagline.firstElementChild as HTMLElement ).style.animationDelay = '';
     };
     const playFooter = () => {
       if ( !tagline || !dash ) return;
       footer?.removeAttribute( 'data-home-footer-wait' );
-      tagline.style.animationDelay = '';
+      ( tagline.firstElementChild as HTMLElement ).style.animationDelay = '';
       for ( const node of [ tagline, dash ] ) node.classList.add( 'is-armed', 'is-in' );
     };
     const settle = () => {
