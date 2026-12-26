@@ -1,4 +1,3 @@
-import CatalogueEstimate from '../../components/CatalogueEstimate';
 /**
 - Nano Climate public product page
 - Bharat Air + Weather Insights, by WECARE.DIGITAL
@@ -134,7 +133,6 @@ const NanoClimatePage: React.FC = () => {
             </RotatingHero>
           }
           heroClock={ <div className="vl-hero-visual"><NanoClimateClimateClock data={ clockData } /></div> } />
-        <CatalogueEstimate slug="atmos-nano-climate" sku="e458f22c-bf73-42fe-8b00-9415e3561f59" label="Optional historical report (live weather is free)" />
       </main>
 
       <style jsx global>{`
