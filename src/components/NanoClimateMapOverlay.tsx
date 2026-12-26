@@ -941,6 +941,11 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         .nco-stage .vl-ui-compact-pill:hover{color:#1a3a2a;background:rgba(26,58,42,.05)}
         .nco-stage .vl-ui-compact-pill.is-active{background:#d1f470;color:#1a3a2a;border-color:transparent}
         .nco-stage .vl-ui-compact-pill.is-dark-active{background:#1a3a2a;color:#fff;border-color:transparent}
+        /* Mockup parity: units are ink-active, card sub-tabs are white-active, AQI scale and dock layers stay lime. */
+        .nco-stage .nco-unit-seg .vl-ui-compact-pill.is-active{background:#1a3a2a;color:#fff}
+        .nco-stage .nco-sub-seg .vl-ui-compact-pill.is-active{background:#fff;color:#1a3a2a;border-color:transparent;box-shadow:0 1px 4px rgba(26,58,42,.10)}
+        .nco-stage .vl-ui-compact-pill:focus-visible,.nco-search-wrap input:focus-visible{outline:2px solid #1a3a2a;outline-offset:2px}
+        @media(prefers-reduced-motion:reduce){.nco-stage *{animation:none!important;transition:none!important}}
 
         .nco-topbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:35;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(26,58,42,.09);border-radius:999px;padding:4px 6px 4px 14px;box-shadow:0 10px 28px rgba(26,58,42,.13);width:min(520px,calc(100% - 24px))}
         .nco-brand{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:#1a3a2a;white-space:nowrap;padding-right:10px;border-right:1px solid rgba(26,58,42,.10)}
@@ -970,7 +975,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         .nco-cards.is-swapped.only-weather{justify-content:flex-end}
         .nco-cards.is-swapped.only-air{justify-content:flex-start}
 
-        .nco-card{pointer-events:auto;width:392px;max-width:calc(100vw - 24px);max-height:100%;overflow-y:auto;scrollbar-width:thin;background:rgba(255,255,255,.96);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid rgba(26,58,42,.09);border-radius:var(--public-card-radius,24px);padding:18px;box-shadow:0 18px 46px rgba(26,58,42,.12),0 2px 8px rgba(26,58,42,.05);display:flex;flex-direction:column;gap:12px}
+        .nco-card{pointer-events:auto;width:392px;max-width:calc(100vw - 24px);max-height:100%;overflow-y:auto;scrollbar-width:thin;background:rgba(255,255,255,.96);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid rgba(26,58,42,.09);border-radius:26px;padding:18px;box-shadow:0 18px 46px rgba(26,58,42,.12),0 2px 8px rgba(26,58,42,.05);display:flex;flex-direction:column;gap:12px}
         .nco-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
         .nco-card-head h2{margin:0;font-size:16px;font-weight:700;color:#1a3a2a;letter-spacing:-.02em}
         .nco-loc{margin:2px 0 0;font-size:12px;color:#52635a;font-weight:500}
@@ -1069,15 +1074,17 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         }
 
         @media(max-width:980px){
-          .nco-stage{height:calc(100svh - var(--public-shell-header-height,64px));min-height:540px;max-height:none}
+          .nco-stage{height:calc(100svh - var(--public-shell-header-height,64px));min-height:420px;max-height:none}
           .nco-city-strip,.nco-brand,.nco-desktop-only{display:none!important}
           .nco-topbar{top:10px;width:calc(100% - 20px);padding:3px 6px 3px 12px}
-          .nco-cards{inset:68px 10px 72px 10px;justify-content:center!important}
+          .nco-cards{inset:68px 10px 136px 10px;justify-content:center!important}
           .nco-card{width:100%;max-width:480px;max-height:100%}
           .nco-cards:not(.only-air) .nco-card-air{display:none}
           .nco-cards.only-air .nco-card-weather{display:none}
-          /* Park dock on bottom-left so sitewide .wc-langbar on bottom-right never overlaps */
-          .nco-bottom-dock{bottom:10px;left:10px;right:auto;transform:none;gap:6px;max-width:calc(100% - 138px)}
+          /* Dock sits on its own row above the sitewide .wc-langbar / chat pill so nothing overlaps */
+          .nco-bottom-dock{bottom:80px;left:10px;right:10px;transform:none;gap:6px;max-width:none;justify-content:center}
+          .nco-dock-pill{padding:2px}
+          .nco-dock-pill .vl-ui-compact-pill{padding:0 8px!important}
           .nco-stage .vl-ui-compact-pill{padding:0 10px;font-size:12px}
         }
       `}</style>
