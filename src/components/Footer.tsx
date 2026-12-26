@@ -97,7 +97,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
                * so a pointer gesture moves immediately; the scroll entrance wants the designed
                * 0.42s so the sweep follows the 560ms rise instead of racing it. Clearing the
                * inline value here means one hover does not permanently retune the entrance. */
-              tag.style.animationDelay = '';
+              ( tag.firstElementChild as HTMLElement ).style.animationDelay = '';
               tag.classList.add( 'is-in' );
             }
           } else if ( !entry.isIntersecting ) {
@@ -151,7 +151,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
       io.disconnect();
       el.classList.remove( 'is-armed', 'is-in' );
       tag?.classList.remove( 'is-armed', 'is-in' );
-      if ( tag ) tag.style.animationDelay = '';
+      if ( tag ) ( tag.firstElementChild as HTMLElement ).style.animationDelay = '';
     };
   }, [ managedMotion ] );
 
@@ -189,9 +189,11 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
       tag.classList.add( 'is-in' );
       dashRef.current?.classList.add( 'is-in' );
     }
-    tag.style.animation = 'none';
-    void tag.offsetWidth;
-    tag.style.animation = '';
+    const run = tag.firstElementChild as HTMLElement | null;
+    if ( !run ) return;
+    run.style.animation = 'none';
+    void run.offsetWidth;
+    run.style.animation = '';
     /*
      * THE POINTER REPLAY RUNS WITH NO DELAY, and this line is the whole reason the owner
      * reported the effect as "not showing" after it shipped working.
@@ -217,7 +219,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
      * The inline value is cleared when the observer re-arms on re-entry, so the scroll
      * entrance keeps its designed 0.42s.
      */
-    tag.style.animationDelay = '0s';
+    run.style.animationDelay = '0s';
   }, [] );
 
   return (
@@ -281,7 +283,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
             ref={ taglineRef }
             onMouseEnter={ replaySweep }
             onClick={ replaySweep }
-          >Trusted everyday services for Bharat</p>
+          ><span className="ft-run-text">Trusted everyday services for Bharat</span></p>
 
           {/* The brand dash. Purely decorative, hence aria-hidden and a <span> rather than
               an <hr> - it separates nothing and announcing it would be noise. It is the
@@ -405,43 +407,15 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
       .ft-tagline.is-armed{transform:translateY(14px)}
       .ft-tagline.is-armed.is-in{transform:none}
 
-      /* A COLOUR RUNNING ACROSS THE LINE, ONCE. Owner asked for a colour effect on this line
-         "running over" it, so a band of brand green travels left to right through the muted
-         text and then the line settles back to flat.
-
-         EVERY PIXEL STAYS READABLE THROUGHOUT, which is the constraint that shaped it. The
-         gradient interpolates between only two colours and both are measured on white:
-
-           rgba(0,0,0,.54) -> #757575   4.61:1   the resting colour
-           #1a3a2a                     12.48:1   the travelling band
-
-         So the sweep only ever makes the text DARKER than its resting state - contrast rises
-         to 12.48:1 at the band and returns to 4.61:1. A lime sweep was the obvious reading of
-         "colour" and is exactly what this cannot be: #d1f470 is 1.24:1 on white, so the band
-         would have erased the words as it passed over them.
-
-         ONE-SHOT, NOT A LOOP, and that is not a preference. A repeating shimmer is motion that
-         starts automatically and runs longer than five seconds, which is WCAG 2.2.2 - the same
-         rule that removed this page's terminal loop. It runs once on arrival and stops.
-
-         ADDITIVE, LIKE THE REST OF THIS FILE. background-clip:text needs color:transparent,
-         and transparent text with no painted gradient is an INVISIBLE LINE - so the resting
-         rules above own the colour, and the two properties that can hide the text are applied
-         only under .is-armed.is-in, which JavaScript adds after confirming it can animate. No
-         JS, no observer, reduced motion, or a browser without background-clip:text all leave
-         the line as plain readable grey.
-
-         background-position is the only animated property and it composites off the main
-         thread; animating the gradient stops themselves would relayout the paint on every
-         frame. 300% background-size is what gives the band somewhere to travel from. */
-      .ft-tagline.is-armed.is-in{
+      /* A LIME BAND RUNNING BEHIND THE LINE, ONCE. Owner asked for site lime. Lime text is
+         1.24:1 on white, so the band is painted behind the words and the letters keep their
+         own dark green. No text clipping, so the line can never turn invisible. */
+      .ft-tagline.is-armed.is-in .ft-run-text{
         background-image:linear-gradient(100deg,
-          var(--public-heading) 34%, #2F855A 42%, #1D4ED8 50%, #7C3AED 58%, var(--public-heading) 66%);
+          transparent 34%, var(--public-brand-lime) 42%, var(--public-brand-lime) 58%, transparent 66%);
         background-size:300% 100%;
         background-position:100% 0;
         background-repeat:no-repeat;
-        -webkit-background-clip:text;background-clip:text;
-        -webkit-text-fill-color:transparent;color:transparent;
         /* Starts after the 560ms rise has settled, so the two read as one arrival rather than
            competing. forwards holds the end state; it runs once and never repeats.
 
@@ -516,20 +490,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
            guard for the preference changing AFTER the class is on the node. */
         .ft-tagline{transition:none}
         .ft-tagline.is-armed{transform:none}
-        /* THE COLOUR SWEEP, AND IT IS NOT ENOUGH TO STOP THE ANIMATION. background-clip:text
-           works by making the text itself transparent and painting a gradient through it, so
-           animation:none on its own would leave transparent text over a gradient parked off
-           the line - an INVISIBLE tagline, for precisely the readers who asked for less
-           motion. (No backticks in this comment: it lives inside a styled-jsx template
-           literal, and one backtick ends the template - which StyledJsxBackticks.test.tsx
-           just caught me doing.)
-           Both properties that hide the text have to be handed back, and the resting colour
-           restated, because the rule being overridden set it to transparent. Selector is
-           (0,3,0) to beat the .is-armed.is-in rule that introduces them. */
-        .ft-tagline.is-armed.is-in{
-          animation:none;background-image:none;
-          -webkit-text-fill-color:currentColor;color:var(--public-muted);
-        }
+        .ft-tagline.is-armed.is-in .ft-run-text{animation:none;background-image:none}
         /* Belt and braces. The effect already never arms under reduced motion, so this is
            the guard for the case where the preference changes after arming, when the class
            is already on the node. It kills the movement without hiding the dash. */
