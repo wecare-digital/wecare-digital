@@ -20,10 +20,10 @@
     <ol class="pr-cards">
     <li class="pr-card">
       <div class="pr-card-top"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-order">1 of 3</span></div>
-      <h3><a href="home-final-2.html">Home: final changes</a></h3>
-      <p>Everything still open on Home after the fresh audit of live: code section heading level, lime first command, bigger sub text, taller code panel on phones, desktop label size, sticky left column, the CLS fix and the speed proposal. Nine rows, one approval each (HF1 to HF9).</p>
-      <dl class="pr-dl"><dt>Src files</dt><dd><code>src/pages/index.tsx</code> <code>src/components/WorkflowTerminal.tsx</code> <code>src/pages/_document.tsx</code></dd><dt>Risk</dt><dd>low to medium (the font fallback is shared by every public page)</dd></dl>
-      <a class="btn btn-secondary btn-md pr-view" href="home-final-2.html" data-wc-action="secondary" data-public-ui="" data-wc-action-size="md" data-wc-action-glyph-less>View mockup</a>
+      <h3><a href="home-full.html">Home: full mockup (final)</a></h3>
+      <p>The whole Home page, header to footer, with every improvement applied, in a desktop 1280 and a mobile 390 frame, with a Today and Changed switch. Hero words, one fewer heading, neutral staggered service cards, lime underline, taller phone code panel, new &ldquo;What you notice&rdquo; and closing copy, 16px eyebrow and the CLS fix. Ranked suggestions and gaps at the bottom. Nine approvals (HW1, HH1, HS1, HC1, HC2, HN1, HCL1, HE1, HX1).</p>
+      <dl class="pr-dl"><dt>Src files</dt><dd><code>src/pages/index.tsx</code> <code>src/components/WorkflowTerminal.tsx</code> <code>src/lib/publicHeroRotation.ts</code> <code>src/pages/_document.tsx</code></dd><dt>Risk</dt><dd>low to medium (the font fallback is shared by every public page)</dd></dl>
+      <a class="btn btn-secondary btn-md pr-view" href="home-full.html" data-wc-action="secondary" data-public-ui="" data-wc-action-size="md" data-wc-action-glyph-less>View mockup</a>
     </li>
     <li class="pr-card">
       <div class="pr-card-top"><span class="pr-badge pr-proposed">Proposed</span><span class="pr-order">2 of 3</span></div>
@@ -45,9 +45,10 @@
   <section class="pr-sec" aria-labelledby="replaced">
     <h2 id="replaced">Replaced</h2>
     <ul class="pr-list pr-done">
+      <li><span class="pr-badge pr-reverted">Superseded by the full mockup</span> <a href="home-final-2.html">Home: final changes</a>: all nine rows are now in <a href="home-full.html">Home: full mockup (final)</a></li>
       <li><span class="pr-badge pr-reverted">Decided</span> <a href="home-s6.html">Home: who we are and our services</a>: shipped as #4178 with real shop cards, no contact button</li>
       <li><span class="pr-badge pr-reverted">Decided</span> <a href="home-s5.html">Home: empty space, share icon, spacing</a>: F2 and R9 shipped (#4174, #4175); S5 replaced by S6</li>
-      <li><span class="pr-badge pr-reverted">Decided</span> <a href="home-next.html">Home: next changes</a>: L2, T2a-c, A1 shipped; H2, S4a, S4b, L1, W1 declined</li>
+      <li><span class="pr-badge pr-reverted">Decided</span> <a href="home-next.html">Home: next changes</a>: L2, T2a-c, A1 shipped; H2 (hero words, now re-proposed by the owner as HW1), S4a, S4b, L1, W1 declined</li>
       <li><span class="pr-badge pr-reverted">Partly approved</span> <a href="home-final.html">Home: final mockup</a>: P1, H1 sub, N1 and C2 shipped (see Done); the rest was decided on <a href="home-next.html">Home: next changes</a></li>
       <li><span class="pr-badge pr-reverted">Replaced by the final mockup</span> <strong>R8</strong> <a href="r8.html">Story fit</a>: wording corrected in <a href="home-final.html">Home: final mockup</a></li>
       <li><span class="pr-badge pr-reverted">Replaced by the final mockup</span> <strong>R5</strong> <a href="r5.html">Four small wording edits</a></li>
@@ -59,7 +60,7 @@
   <section class="pr-sec" aria-labelledby="done">
     <h2 id="done">Done</h2>
     <ul class="pr-list pr-done">
-      <li><span class="pr-badge pr-merged">Merged, deploy pending</span> <strong>Speed</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4182">#4182</a>: Home inlines critical CSS (not on live yet after 40 minutes; local Lighthouse phone score 84 to 91)</li>
+      <li><span class="pr-badge pr-merged">Merged, deploy pending</span> <strong>Speed</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4182">#4182</a>: Home inlines critical CSS (merged, deploy pending: still not live, the live HTML has no <code>data-home-critical-css</code>; local Lighthouse phone score 84 to 91)</li>
       <li><span class="pr-badge pr-live">Live</span> <strong>S6</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4178">#4178</a>: &ldquo;Who we are&rdquo; block and real shop cards under &ldquo;Everything you need, in one place&rdquo;</li>
       <li><span class="pr-badge pr-live">Live</span> <strong>R9</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4175">#4175</a>: 96px section spacing on Home from 768px (verified on live)</li>
       <li><span class="pr-badge pr-live">Live</span> <strong>F2</strong> <a href="https://github.com/wecare-digital/wecare-digital/pull/4174">#4174</a>: Share icon clears the chat pill at 359px and narrower (verified on live at 320, 344, 360)</li>
