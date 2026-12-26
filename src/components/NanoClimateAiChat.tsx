@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { API_BASE } from '../config/constants';
 import { NanoClimateCompactPill } from './NanoClimateUiPrimitives';
+import { scrollBehavior } from '../lib/motion';
 import type {
   AirPoint,
   AirState,
@@ -193,7 +194,7 @@ export default function NanoClimateAiChat( props: NanoClimateAiChatProps ) {
   const msgSeqRef = useRef( 0 );
 
   useEffect( () => {
-    endRef.current?.scrollIntoView( { behavior: 'smooth', block: 'end' } );
+    endRef.current?.scrollIntoView( { behavior: scrollBehavior(), block: 'end' } );
   }, [ messages, sending ] );
 
   const nextId = ( prefix: string ) => {
