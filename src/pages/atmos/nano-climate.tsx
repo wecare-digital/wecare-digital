@@ -138,7 +138,7 @@ const NanoClimatePage: React.FC = () => {
       </main>
 
       <style jsx global>{`
-        main.vl-page{background:var(--public-bg);color:var(--public-body);font-family:var(--font-sans);--nc-card-radius:20px;--nc-card-border:#e4e9de;--nc-shadow:0 1px 2px rgba(17,24,21,.04),0 10px 28px rgba(17,24,21,.04);--nc-air-card:#f3f7e2;--nc-weather-soft:#f4f8ff;--nc-weather-badge:#dceaff;--nc-air-surface:var(--public-hover-surface);--nc-weather-surface:var(--public-weather-surface);--nc-weather-line:#d6e3f5;--nc-health-surface:var(--public-hover-surface);--nc-health-line:#e8eed9}
+        main.vl-page{background:var(--public-bg);color:var(--public-body);font-family:var(--font-sans);--nc-card-radius:var(--public-card-radius);--nc-card-border:var(--public-card-hairline);--nc-shadow:0 1px 2px rgba(17,24,21,.04),0 10px 28px rgba(17,24,21,.04);--nc-air-card:#f3f7e2;--nc-weather-soft:#f4f8ff;--nc-weather-badge:#dceaff;--nc-air-surface:var(--public-hover-surface);--nc-weather-surface:var(--public-weather-surface);--nc-weather-line:#d6e3f5;--nc-health-surface:var(--public-hover-surface);--nc-health-line:#e8eed9}
         main.vl-page .nc-combined-readings{gap:16px}
         main.vl-page .nc-current-air,main.vl-page .nc-current-weather,main.vl-page .nc-current-daylight{border:1px solid var(--nc-card-border);border-radius:var(--nc-card-radius);box-shadow:var(--nc-shadow);padding:22px;background:#fff}
         main.vl-page .nc-current-weather{background:linear-gradient(160deg,#ffffff 0%,#f5faf0 62%,#f0f6fc 100%)}
