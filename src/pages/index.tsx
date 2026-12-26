@@ -164,7 +164,7 @@ const HOME_WHO_ART: Record<string, React.ReactNode> = {
 // surfaces that do that, /atmos/nano-climate/ and /hilos/, both reflow at narrow widths.
 //
 // Home owns the four words and the shared four-slot palette. No new hues.
-const CYCLE_WORDS = homeHeroWords( ['consumers', 'enterprises', 'climate tech', 'frontier tech'] );
+const CYCLE_WORDS = homeHeroWords( ['consumers', 'enterprises', 'governments', 'communities'] );
 
 const HomePage: React.FC = () => {
   const homeRef = useRef<HTMLElement | null>( null );
