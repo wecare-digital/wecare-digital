@@ -295,7 +295,7 @@ const HomePage: React.FC = () => {
                   someone non-technical: it is the part you are not meant to have to look at. */}
               <h2 className="home-flow-title" id="home-flow-title">What you notice</h2>
               <p className="home-flow-lead">
-                Fewer steps for you, and nothing gets lost.
+                Fewer steps, less effort and better coordination.
               </p>
               { /* THREE BEATS, EACH ONE SOMETHING A CUSTOMER CAN NOTICE HAPPENING TO THEM.
                    These have now been rewritten twice. First they named components ("Built
@@ -355,16 +355,16 @@ const HomePage: React.FC = () => {
                   promised a login model the owner has not committed to. */}
               <ul className="home-flow-list">
                 <li>
-                  <strong>Nothing to repeat</strong>
-                  <span>What you share stays with us.</span>
+                  <strong>Less to repeat</strong>
+                  <span>What you share carries forward.</span>
                 </li>
                 <li>
                   <strong>Updates come to you</strong>
-                  <span>Wherever you already are.</span>
+                  <span>Stay informed as your request progresses.</span>
                 </li>
                 <li>
-                  <strong>We chase follow-ups</strong>
-                  <span>If something needs chasing, we do it.</span>
+                  <strong>We handle follow-ups</strong>
+                  <span>We help keep your request moving.</span>
                 </li>
               </ul>
             </div>
