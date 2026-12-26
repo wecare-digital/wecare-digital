@@ -57,11 +57,11 @@ export default function BharatStudioPage() {
             <li>Build, review and hand over.</li>
           </ol>
         </section>
-        <section id="studio-inquiry" className="studio-inquiry" aria-labelledby="studio-inquiry-title">
+        <section id="studio-inquiry" className="studio-inquiry" aria-labelledby="studio-inquiry-title" data-public-task-frame="idle">
           <h2 id="studio-inquiry-title" ref={inquiryHeading} tabIndex={-1}>Tell us about your project</h2>
           <p>Share your requirements; pricing is confirmed after scope review.</p>
           {review === null ? (
-            <form onSubmit={submit} className="studio-form" data-public-task-frame="">
+            <form onSubmit={submit} className="studio-form">
               <Select label="What do you need?" value={brief.service} options={OPTIONS(STUDIO_SERVICES)} onChange={value => change('service', value)}
                 placeholder="Choose a service" required invalid={attempted && !brief.service} />
               <TextField label="Business or project name" value={brief.business} onChange={value => change('business', value)}
