@@ -3,9 +3,10 @@ import { REDUCED_MOTION_QUERY, prefersReducedMotion } from '../../lib/motion';
 import { ShopCard, SHOP_CARD_SLOTS } from '../ShopCard';
 import { cataloguePaletteBySlug, VISA_DIRECTORY_HREF, type ShopDisplayListing } from '../../lib/publicCatalogueOrder';
 
-const HOLD_MS = 6500;
-const SLIDE_MS = 420;
-const DIRECTIONS = [[1,0],[0,1],[-1,0],[0,-1]] as const;
+const HOLD_MS = 4500;
+const SLIDE_MS = 600;
+// Clockwise from the right, diagonals included: each automatic change enters from the next side.
+const DIRECTIONS = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]] as const;
 
 export default function HomeShopSpotlight({ listings, visaCount }: { listings: ShopDisplayListing[]; visaCount: number }) {
   const [index, setIndex] = useState(0);
@@ -112,9 +113,9 @@ export default function HomeShopSpotlight({ listings, visaCount }: { listings: S
       .spot-slide.is-active{pointer-events:auto;z-index:2}
       .spot-slide.is-leaving{z-index:1}
       @media(prefers-reduced-motion:no-preference){
-        .spot-slide.is-entering{animation:spot-in .42s cubic-bezier(.16,1,.3,1) both}
-        .spot-slide.is-leaving{animation:spot-out .42s cubic-bezier(.16,1,.3,1) both}
-        .spot-progress.is-running{animation:spot-fill 6.5s linear both}
+        .spot-slide.is-entering{animation:spot-in .6s cubic-bezier(.16,1,.3,1) both}
+        .spot-slide.is-leaving{animation:spot-out .6s cubic-bezier(.16,1,.3,1) both}
+        .spot-progress.is-running{animation:spot-fill 4.5s linear both}
         @keyframes spot-fill{from{transform:scaleX(.08)}to{transform:scaleX(1)}}
         @keyframes spot-in{from{transform:translate(var(--slide-x),var(--slide-y))}to{transform:none}}
         @keyframes spot-out{from{transform:none}to{transform:translate(calc(-1 * var(--slide-x)),calc(-1 * var(--slide-y)))}}
