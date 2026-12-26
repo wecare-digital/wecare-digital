@@ -253,6 +253,15 @@ def ensure_role(dry_run: bool) -> str:
                         }
                     },
                 },
+                {
+                    "Sid": "VayuLokBedrockNovaChat",
+                    "Effect": "Allow",
+                    "Action": ["bedrock:InvokeModel"],
+                    "Resource": [
+                        f"arn:aws:bedrock:{REGION}::foundation-model/amazon.nova-micro-v1:0",
+                        f"arn:aws:bedrock:{REGION}::foundation-model/amazon.nova-lite-v1:0",
+                    ],
+                },
                 # Only inside `not dry_run`, so a dry run makes no AWS call at all.
                 _kms_statement(_resolve_secret_kms_key()),
             ],

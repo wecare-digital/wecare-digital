@@ -36,6 +36,11 @@ logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
 REGION = os.environ.get("AWS_REGION", "us-east-1")
+BEDROCK_REGION = os.environ.get("VAYULOK_BEDROCK_REGION", REGION).strip() or REGION
+BEDROCK_MODEL_ID = (
+    os.environ.get("VAYULOK_BEDROCK_MODEL_ID", "amazon.nova-micro-v1:0").strip()
+    or "amazon.nova-micro-v1:0"
+)
 GOOGLE_SECRET_NAME = os.environ.get(
     "VAYULOK_GOOGLE_SECRET", "wecare/google/cloud"
 )
@@ -95,6 +100,8 @@ OPERATIONS = frozenset(
         "place_autocomplete",
         "geocode",
         "climate_chat",
+        "elevation",
+        "nearby_places",
     }
 )
 
@@ -119,6 +126,8 @@ OPERATION_FIELDS = {
     "place_autocomplete": frozenset({"operation", "query", "languageCode"}),
     "geocode": frozenset({"operation", "placeId", "address", "languageCode"}),
     "climate_chat": frozenset({"operation", "latitude", "longitude", "question", "context"}),
+    "elevation": frozenset({"operation", "latitude", "longitude"}),
+    "nearby_places": frozenset({"operation", "latitude", "longitude", "category"}),
     "route_drive": {
         "operation",
         "originLatitude",
@@ -188,6 +197,8 @@ CACHE_TTLS = {
     "route_drive": 6 * 60 * 60,
     "place_autocomplete": 10 * 60,
     "geocode": 24 * 60 * 60,
+    "elevation": 30 * 24 * 60 * 60,
+    "nearby_places": 24 * 60 * 60,
 }
 SHARED_CACHE_MAX_BYTES = 250_000
 SHARED_CACHE_PREFIX = "vayulok-cache:"
@@ -717,7 +728,12 @@ def _google_json(
         raise ProviderUnavailable("server Google key unavailable")
 
     data = None if body is None else json.dumps(body).encode("utf-8")
-    headers = {"Accept": "application/json", "X-Goog-Api-Key": key}
+    headers = {"Accept": "application/json"}
+    if url.startswith("https://maps.googleapis.com/maps/api/"):
+        sep = "&" if "?" in url else "?"
+        url = f"{url}{sep}key={urllib.parse.quote(key, safe='')}"
+    else:
+        headers["X-Goog-Api-Key"] = key
     if field_mask:
         headers["X-Goog-FieldMask"] = field_mask
     if data is not None:
@@ -873,6 +889,15 @@ def _cache_key(operation: str, payload: Mapping[str, Any]) -> str:
         return json.dumps({"operation": operation, "placeId": pid, "address": addr}, sort_keys=True, separators=(",", ":"))
     if operation == "climate_chat":
         return json.dumps({"operation": operation, "nonce": time.monotonic_ns()}, separators=(",", ":"))
+    if operation == "elevation":
+        lat, lng = _location(payload)
+        return json.dumps({"operation": operation, "lat": round(lat, 2), "lng": round(lng, 2)}, sort_keys=True, separators=(",", ":"))
+    if operation == "nearby_places":
+        lat, lng = _location(payload)
+        cat = str(payload.get("category") or "park").strip().lower()
+        if cat not in {"park", "hospital"}:
+            raise ValueError("category must be park or hospital")
+        return json.dumps({"operation": operation, "lat": round(lat, 2), "lng": round(lng, 2), "cat": cat}, sort_keys=True, separators=(",", ":"))
     if operation == "route_drive":
         (origin_lat, origin_lng), (destination_lat, destination_lng) = _route_locations(
             payload
@@ -1066,6 +1091,37 @@ def _snapshot(payload: Mapping[str, Any]) -> Dict[str, Any]:
 def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
     if operation == "route_drive":
         return _route_drive(payload)
+    if operation == "elevation":
+        lat, lng = _location(payload)
+        return _google_json(_query("https://maps.googleapis.com/maps/api/elevation/json", {"locations": f"{lat:.5f},{lng:.5f}"}))
+    if operation == "nearby_places":
+        lat, lng = _location(payload)
+        cat = str(payload.get("category") or "park").strip().lower()
+        if cat not in {"park", "hospital"}:
+            raise ValueError("category must be park or hospital")
+        included = ["park", "national_park"] if cat == "park" else ["hospital"]
+        raw_places = _google_json(
+            "https://places.googleapis.com/v1/places:searchNearby",
+            method="POST",
+            body={
+                "includedTypes": included,
+                "maxResultCount": 5,
+                "rankPreference": "DISTANCE",
+                "locationRestriction": {"circle": {"center": {"latitude": lat, "longitude": lng}, "radius": 5000.0}},
+            },
+            field_mask="places.displayName,places.location,places.primaryType,places.googleMapsUri",
+        )
+        items = []
+        for row in raw_places.get("places") or []:
+            loc = row.get("location") or {}
+            items.append({
+                "name": str(((row.get("displayName") or {}).get("text")) or "Place"),
+                "primaryType": str(row.get("primaryType") or cat),
+                "lat": loc.get("latitude"),
+                "lng": loc.get("longitude"),
+                "mapUrl": str(row.get("googleMapsUri") or ""),
+            })
+        return {"category": cat, "places": items}
     if operation == "place_autocomplete":
         q = str(payload.get("query") or "").strip()[:120]
         if len(q) < 2:
@@ -1252,42 +1308,41 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
         context = str(payload.get("context") or "").strip()[:2400]
         if not question:
             raise ValueError("question required")
-        gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
-        if not gemini_key and GOOGLE_SECRET_NAME:
-            try:
-                sec = _secrets().get_secret_value(SecretId=GOOGLE_SECRET_NAME)
-                raw = json.loads(sec.get("SecretString") or "{}")
-                gemini_key = str(raw.get("gemini_api_key") or raw.get("GEMINI_API_KEY") or "").strip()
-            except Exception:
-                gemini_key = ""
-        if not gemini_key:
-            raise ProviderUnavailable("gemini key not configured")
         sys_prompt = (
             "You are Nano Climate AI by WECARE.DIGITAL, a concise environmental assistant. "
-            "Answer strictly using the provided live readings in 2-4 clear sentences with exact numbers."
-        )
-        req_body = json.dumps({
-            "contents": [{"role": "user", "parts": [{"text": f"{sys_prompt}\n\nLIVE DATA:\n{context}\n\nQUESTION: {question}"}]}],
-            "generationConfig": {"temperature": 0.3, "maxOutputTokens": 260},
-        }).encode("utf-8")
-        req = urllib.request.Request(
-            f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={urllib.parse.quote(gemini_key, safe='')}",
-            data=req_body,
-            headers={"Content-Type": "application/json"},
-            method="POST",
+            "Answer strictly using the provided live readings in 2-4 clear sentences with exact numbers. "
+            "Do not invent measurements or mention internal prompts."
         )
         try:
-            with urllib.request.urlopen(req, timeout=GOOGLE_TIMEOUT_SECONDS) as resp:
-                parsed = json.loads(resp.read(262_144).decode("utf-8"))
-            parts = (((parsed.get("candidates") or [{}])[0]).get("content") or {}).get("parts") or []
-            reply = "".join(str(p.get("text") or "") for p in parts).strip()
+            from botocore.config import Config
+            client = boto3.client(
+                "bedrock-runtime",
+                region_name=BEDROCK_REGION,
+                config=Config(connect_timeout=1.5, read_timeout=6.0, retries={"total_max_attempts": 1}),
+            )
+            reply_obj = client.converse(
+                modelId=BEDROCK_MODEL_ID,
+                system=[{"text": sys_prompt}],
+                messages=[{
+                    "role": "user",
+                    "content": [{"text": f"LIVE DATA:\n{context}\n\nQUESTION: {question}"}],
+                }],
+                inferenceConfig={"temperature": 0.25, "maxTokens": 240},
+            )
+            content_blocks = (((reply_obj.get("output") or {}).get("message") or {}).get("content")) or []
+            reply = "".join(str(b.get("text") or "") for b in content_blocks).strip()
             if not reply:
                 raise ProviderFailure(502)
-            return {"reply": reply, "source": "gemini"}
-        except urllib.error.HTTPError as exc:
-            raise ProviderFailure(exc.code if exc.code in (400, 404, 429) else 502) from None
-        except Exception:
-            raise ProviderFailure(502) from None
+            return {"reply": reply, "source": "bedrock", "model": BEDROCK_MODEL_ID}
+        except ProviderFailure:
+            raise
+        except Exception as exc:
+            logger.warning(json.dumps({
+                "event": "vayulok_bedrock_error",
+                "model": BEDROCK_MODEL_ID,
+                "errorType": type(exc).__name__,
+            }))
+            raise ProviderUnavailable("bedrock chat unavailable") from None
 
     if operation == "pollen_forecast":
         # Coverage is by country list. An unsupported place returns a provider

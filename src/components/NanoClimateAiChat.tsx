@@ -27,7 +27,8 @@ interface ChatMsg {
   id: string;
   role: 'user' | 'assistant';
   text: string;
-  source?: 'gemini' | 'live';
+  source?: 'bedrock' | 'live';
+  model?: string;
 }
 
 const STARTER_PROMPTS = [
@@ -189,8 +190,58 @@ export default function NanoClimateAiChat( props: NanoClimateAiChatProps ) {
       source: 'live',
     },
   ] );
+  const [ commuteTarget, setCommuteTarget ] = useState( '' );
+  const [ commuteInfo, setCommuteInfo ] = useState<string>( '' );
+  const [ commuteBusy, setCommuteBusy ] = useState( false );
   const endRef = useRef<HTMLDivElement | null>( null );
   const msgSeqRef = useRef( 0 );
+
+  const COMMUTE_DESTS: Array<{ name: string; lat: number; lng: number }> = [
+    { name: 'Delhi', lat: 28.6139, lng: 77.209 },
+    { name: 'Mumbai', lat: 19.076, lng: 72.8777 },
+    { name: 'Bengaluru', lat: 12.9716, lng: 77.5946 },
+    { name: 'Kolkata', lat: 22.5726, lng: 88.3639 },
+    { name: 'Chennai', lat: 13.0827, lng: 80.2707 },
+    { name: 'Hyderabad', lat: 17.385, lng: 78.4867 },
+  ];
+
+  const runCommuteCheck = async ( dest: { name: string; lat: number; lng: number } ) => {
+    setCommuteTarget( dest.name );
+    setCommuteBusy( true );
+    setCommuteInfo( '' );
+    try {
+      const res = await fetch( API_BASE + '/vayulok/environment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify( {
+          operation: 'route_drive',
+          originLatitude: place.lat,
+          originLongitude: place.lng,
+          destinationLatitude: dest.lat,
+          destinationLongitude: dest.lng,
+        } ),
+      } );
+      if ( res.ok ) {
+        const data = ( await res.json() ) as { routes?: Array<{ duration?: string; distanceMeters?: number }> };
+        const rt = data?.routes?.[ 0 ];
+        if ( rt ) {
+          const secs = Number( String( rt.duration || '0s' ).replace( 's', '' ) ) || 0;
+          const hrs = Math.floor( secs / 3600 );
+          const mins = Math.round( ( secs % 3600 ) / 60 );
+          const km = typeof rt.distanceMeters === 'number' ? ( rt.distanceMeters / 1000 ).toFixed( 0 ) : '—';
+          const durText = hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
+          const expNote = props.air ? ` · Origin AQI ${props.air.aqiDisplay || props.air.aqi} (${props.air.word})` : '';
+          setCommuteInfo( `${place.name} → ${dest.name}: ${km} km · ~${durText} drive${expNote}` );
+          setCommuteBusy( false );
+          return;
+        }
+      }
+      setCommuteInfo( `Drive estimate to ${dest.name} unavailable right now.` );
+    } catch {
+      setCommuteInfo( `Drive estimate to ${dest.name} unavailable right now.` );
+    }
+    setCommuteBusy( false );
+  };
 
   useEffect( () => {
     endRef.current?.scrollIntoView( { behavior: 'smooth', block: 'end' } );
@@ -222,11 +273,17 @@ export default function NanoClimateAiChat( props: NanoClimateAiChatProps ) {
         } ),
       } );
       if ( res.ok ) {
-        const data = ( await res.json() ) as { reply?: string; source?: string };
+        const data = ( await res.json() ) as { reply?: string; source?: string; model?: string };
         if ( data?.reply && typeof data.reply === 'string' ) {
           setMessages( prev => [
             ...prev,
-            { id: nextId( 'a' ), role: 'assistant', text: data.reply!.trim(), source: 'gemini' },
+            {
+              id: nextId( 'a' ),
+              role: 'assistant',
+              text: data.reply!.trim(),
+              source: data.source === 'bedrock' ? 'bedrock' : 'live',
+              model: data.model,
+            },
           ] );
           setSending( false );
           return;
@@ -263,7 +320,7 @@ export default function NanoClimateAiChat( props: NanoClimateAiChatProps ) {
           <div key={ m.id } className={ `nco-chat-msg is-${m.role}` }>
             <p>{ m.text }</p>
             { m.role === 'assistant' && m.source && (
-              <span className="nco-chat-src">{ m.source === 'gemini' ? 'Gemini AI · Live readings' : 'Live data assistant' }</span>
+              <span className="nco-chat-src">{ m.source === 'bedrock' ? ( m.model?.includes( 'lite' ) ? 'Amazon Nova Lite · Live readings' : 'Amazon Nova Micro · Live readings' ) : 'Live data assistant' }</span>
             ) }
           </div>
         ) ) }
@@ -271,6 +328,26 @@ export default function NanoClimateAiChat( props: NanoClimateAiChatProps ) {
           <div className="nco-chat-msg is-assistant is-thinking"><p>Checking live readings…</p></div>
         ) }
         <div ref={ endRef } />
+      </div>
+
+      <div className="nco-commute-box" aria-label="Travel and commute air exposure">
+        <div className="nco-commute-head">
+          <span>Travel / commute check</span>
+          <small>On-demand route</small>
+        </div>
+        <div className="nco-commute-pills">
+          { COMMUTE_DESTS.filter( d => d.name.toLowerCase() !== place.name.toLowerCase() ).slice( 0, 4 ).map( d => (
+            <NanoClimateCompactPill
+              key={ d.name }
+              className={ commuteTarget === d.name ? 'is-dark-active' : '' }
+              onClick={ () => { void runCommuteCheck( d ); } }
+            >
+              → { d.name }
+            </NanoClimateCompactPill>
+          ) ) }
+        </div>
+        { commuteBusy && <p className="nco-commute-note" role="status">Checking route…</p> }
+        { !commuteBusy && commuteInfo && <p className="nco-commute-note tnum" role="status">{ commuteInfo }</p> }
       </div>
 
       <form
