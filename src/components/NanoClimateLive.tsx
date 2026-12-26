@@ -8,7 +8,6 @@ import Button from './ui/Button';
 import Select from './ui/Select';
 import Table from './ui/Table';
 import PublicControlShelf from './public/PublicControlShelf';
-import NanoClimateHistoryOffer from './public/NanoClimateHistoryOffer';
 import Image from 'next/image';
 import NanoClimateWeatherTimeline from './NanoClimateWeatherTimeline';
 import NanoClimateAirTimeline from './NanoClimateAirTimeline';
@@ -2926,7 +2925,6 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
                         } )() }
 
                         </section></> }
-                { !LEGACY_MAP_ENABLED && <section className="vl-live-tools nc-history-offer" aria-label="Historical climate reports"><NanoClimateHistoryOffer placeName={ place.name } /></section> }
                 </ClimatePanel>
               </div>
               { !LEGACY_MAP_ENABLED && ( air || forecastPoints.length > 0 || airHistory.length > 0 ) && <NanoClimateAttribution type="air" regionCode={ place.regionCode } /> }
@@ -3046,13 +3044,6 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
       </div> }
       <div className="vl-live-shell nc-secondary-tools">
         { !LEGACY_MAP_ENABLED && hasSelection && <NanoClimateCompare key={ place.lat + ':' + place.lng + ':' + ( place.regionCode || '' ) } place={ place } mode="air" combined units={ climateUnits } air={ air } weather={ weather } resolve={ resolveComparisonLocation } load={ loadComparisonReading } searchPlaces={ searchComparisonPlaces } /> }
-        { LEGACY_MAP_ENABLED && <section className="vl-live-tools" aria-label="Historical climate reports">
-          <div className="vl-live-tools-layout">
-            <div className="nc-v10-utility-grid">
-                <NanoClimateHistoryOffer placeName={ place.name } />
-            </div>
-          </div>
-        </section> }
       </div>
       </ClimatePanel>
 
@@ -4904,7 +4895,6 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         .nc-panel[hidden],.nc-trend-shell[hidden]{display:none!important}
         .nc-panel-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'source source' 'map context' 'details details' 'guidance guidance' 'secondary secondary';gap:var(--public-section-gap-compact,var(--space-4))}
         .nc-panel-details>*{min-width:0}
-        .nc-history-offer{margin-block-start:var(--space-4)}
         .nc-current-daylight{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-4);min-width:0;min-block-size:300px;box-sizing:border-box;border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);background:var(--public-bg);overflow-wrap:anywhere}
         .nc-current-daylight h3{margin:0;font-size:var(--public-supporting-size);font-weight:650;color:var(--public-heading)}
         .nc-current-daylight p{margin:0;color:var(--public-muted);font-size:var(--public-supporting-size)}
