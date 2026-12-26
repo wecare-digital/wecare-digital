@@ -99,7 +99,7 @@ const MAX_ROWS = 5;
  *    are matched, so 'bn' and 'be' both find Bengali and it does not matter which one they
  *    reach for.
  *
- * 2. AN EXACT CODE MATCH RANKS FIRST, and this was a real defect caught in the mockup. The
+ * 2. AN EXACT CODE MATCH RANKS FIRST, and this was a real defect caught in design review. The
  *    rows are sorted alphabetically, so typing 'ta' listed TAGALOG ABOVE TAMIL - Tagalog
  *    wins on spelling - while 'ta' is Tamil's own ISO code. For an audience in Bharat the
  *    most likely language was sitting second behind one almost nobody here will want. Same

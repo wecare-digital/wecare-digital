@@ -11,8 +11,8 @@ const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const workflowDir = path.join(ROOT, '.github', 'workflows');
 if (fs.existsSync(workflowDir)) {
   const workflows = fs.readdirSync(workflowDir).filter(f => /\.ya?ml$/.test(f)).sort();
-  assert.deepEqual(workflows, ['auto-merge-repair.yml', 'auto-merge.yml', 'ci.yml', 'mockups-pages.yml'],
-    'Keep PR validation, auto-merge, conflict repair and the mockups Pages deploy in dedicated workflows');
+  assert.deepEqual(workflows, ['auto-merge-repair.yml', 'auto-merge.yml', 'ci.yml'],
+    'Keep PR validation, auto-merge and conflict repair in dedicated workflows');
   const ci = read('.github/workflows/ci.yml');
   const steps = [...ci.matchAll(/^\s+- (?:name|uses): (.+)$/gm)].map(m => m[1].trim());
   assert.deepEqual(steps, [

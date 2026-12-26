@@ -256,7 +256,7 @@ response = requests.post(
           every other public page resolved `main`. The class is unchanged, so no CSS moves. */}
       <main className="page">
 
-        {/* NO hero CTA. The hero is only the headline, sub and mockup. The single
+        {/* NO hero CTA. The hero is only the headline, sub and chat card. The single
             "Open demo in WhatsApp" link now belongs to the large API code panel in the
             enterprise-outcomes section below, while paid checkout stays in the api-steps
             block. RotatingHero's children slot is left unset. */}
@@ -271,7 +271,7 @@ response = requests.post(
           visual={ (
           <div className="hero-right">
             <div className="hero-visual-col">
-              <div className="mockup-wrapper">
+              <div className="chat-card-wrapper">
                 <div className="phone">
                   <div className="phone-header">
                     {/* The empty <span className="back-arrow" /> that used to sit here is
@@ -362,7 +362,7 @@ response = requests.post(
                       therefore wraps to two. That one extra line makes the panel
                       ~22px taller, and because .code-box is anchored bottom:0 a
                       taller panel pushes its TOP edge up into the sent bubbles. The
-                      extra height on .mockup-wrapper and .chat-area min-height exists to
+                      extra height on .chat-card-wrapper and .chat-area min-height exists to
                       absorb exactly that. Lengthen any line here and you move the
                       panel over the thread - re-measure, do not eyeball. */}
                   <pre className="code-body" role="region" tabIndex={ 0 } aria-label="WhatsApp API example">{`response = requests.post(
@@ -576,18 +576,18 @@ response = requests.post(
              headline must hold to two lines ("Reach customers" / "across <pill>")
              so the rotating pill always lands on the last line without reflowing
              the line above it. */
-          /* align-items:start, not center. The mockup column is taller than the
+          /* align-items:start, not center. The chat card column is taller than the
              copy column, and centring lifted its top edge ~70px above the copy -
              far enough to slide under the 108px fixed header, which clipped the
              phone's title bar. Starting both columns at the hero's top padding
-             keeps the mockup clear of the header at every width. */
+             keeps the chat card clear of the header at every width. */
           .hero-content{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}
           /* 60px cap is deliberate: at 64px "across <WhatsApp pill>" needs ~562px
              of the 564px column, so the pill wrapped to a third line. 60px leaves
              ~35px of slack so the headline holds two lines on every channel. */
-          /* The row is start-aligned so the taller mockup clears the fixed header,
+          /* The row is start-aligned so the taller chat card clears the fixed header,
              but that left ~100px of empty column under the shorter copy. Centring
-             just the copy fixes the imbalance without moving the mockup. */
+             just the copy fixes the imbalance without moving the chat card. */
           .hero-left{align-self:center}
           /* Spacing only. The badge's own paint lives in BrandBadge; styled-jsx
              cannot style a composite component from here, so anything visual added
@@ -602,7 +602,7 @@ response = requests.post(
           letter-spacing:var(--public-hero-tracking);color:var(--public-heading)}
           /* Lede plus a muted supporting line. Two paragraphs rather than one long
              run-on: it reads better and gives the left column enough vertical mass
-             to sit against the mockup opposite (which was 221px taller). Measures
+             to sit against the chat card opposite (which was 221px taller). Measures
              are capped so each wraps to a comfortable 2-3 lines. */
           /* Text colours measured from notion.com rather than picked off a grey
              ramp: their hero subtext is rgba(0,0,0,.898) at 20px and their
@@ -617,17 +617,17 @@ response = requests.post(
              resolved to 479px - nearly the full column - which is why the copy
              still looked like it ran edge to edge. 400px holds a comfortable
              ~60-70 characters per line and wraps to more lines, which also closes
-             part of the height difference against the mockup column. */
+             part of the height difference against the chat card column. */
           .hero-left p{font-size:var(--public-body-size);color:var(--public-body);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);font-weight:var(--public-body-weight);margin:0 0 18px;max-width:400px}
           .hero-left p.hero-sub{font-size:var(--public-body-size);color:var(--public-body);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);font-weight:var(--public-body-weight);margin:0;max-width:400px}          /* Paid checkout styling is owned by ProductBuyBox -> CheckoutAction. Hilos
              keeps no route-local payment CTA style, so it cannot grow a second rail. */
           /* Hero Python panel only. Its demo link moved to the large API editor below. */
           .code-stack{position:absolute;inset-inline-end:0;bottom:24px;width:60%;max-width:340px;display:flex;flex-direction:column;align-items:stretch}
           /* ZOOM CONTAINMENT (unified-mobile Phase 1), same shape as Unit 1 on Home. At 200%
-             zoom a <=375px phone reflows to a ~160-188 CSS-px layout viewport; the mockup
+             zoom a <=375px phone reflows to a ~160-188 CSS-px layout viewport; the chat card
              column (the phone mock plus the bottom-anchored code panel) carries fixed intrinsic
              widths that cannot shrink that far. min-width:0 lets this flex item drop below its
-             content, and overflow-x:clip lets the mockup overflow its OWN box at that extreme
+             content, and overflow-x:clip lets the chat card overflow its OWN box at that extreme
              rather than pushing the page. .page already clips page-level overflow, so this is a
              belt-and-suspenders box-level clip so no single descendant floors the column.
              Normal-zoom layout is unchanged - nothing overflows the column there, so the clip
@@ -684,7 +684,7 @@ response = requests.post(
           /* The .gos-closer-head rule was REMOVED with the closer heading markup on owner
              instruction (the "Transform customer engagement with Hilos" h2 is gone). */
 
-          /* Hero Right - Mockup */
+          /* Hero Right - Chat card */
           .hero-right{display:flex;justify-content:center}
           /* The phone's content is ~458px tall, so the wrapper is sized from that
              rather than a ratio that would crop it. */
@@ -729,7 +729,7 @@ response = requests.post(
              column. width:100% + max-width:580px already cap it at normal zoom, and the parent
              .hero-visual-col carries the clip, so the mock overflows its own box at the extreme
              instead of the page. No visual change at any normal width. */
-          .mockup-wrapper{position:relative;width:100%;max-width:580px;min-width:0;min-height:610px;background:#fff;border-radius:28px;padding:28px 24px 24px}
+          .chat-card-wrapper{position:relative;width:100%;max-width:580px;min-width:0;min-height:610px;background:#fff;border-radius:28px;padding:28px 24px 24px}
           /* The two panels OVERLAP on purpose - the code panel laps the phone's
              lower-right corner, which is the whole composition. 56% + 60% = 116%
              of the wrapper, so the lap is ~16%.
@@ -749,7 +749,7 @@ response = requests.post(
           /* WhatsApp's own header teal, not the brand's flat #1a3a2a. This is a
              SIMULATION of WhatsApp, so the chrome should read as WhatsApp's rather than as a
              custom green panel - the flat dark-forest block was the single biggest tell that
-             this was a brand mockup and not a real thread.
+             this was a brand chat card and not a real thread.
              The teal is #0a7265: a darker rung of WhatsApp's published teal-green chrome,
              chosen so the white .contact-name clears the 4.5:1 WCAG AA floor for normal text
              (white on #0a7265 is 5.82:1). The lighter #128c7e used before only reached
@@ -789,7 +789,7 @@ response = requests.post(
              instead of ~20px; growing the phone by the same amount keeps that. The
              extra height lands as empty beige below the typing dots, which is what
              a real thread looks like anyway. */
-          /* 528 -> 448, the paired half of the -80 compacting cut on .mockup-wrapper above.
+          /* 528 -> 448, the paired half of the -80 compacting cut on .chat-card-wrapper above.
              This is the ~80px of empty beige that sat under the typing indicator; the four
              bubbles + dots still clear it. Must move in lockstep with the wrapper (see the
              note there) - cutting one alone slides the bottom-anchored code panel into the
@@ -821,7 +821,7 @@ response = requests.post(
              #54656f is WhatsApp's DARKER secondary grey and measures 4.87:1 on the same fill, so
              the simulation stays authentic and the text becomes readable. Found by Lighthouse's
              axe pass, not by the focus-ring sweep - that sweep measured indicators and specific
-             label colours, and never looked at body text inside the mockup. */
+             label colours, and never looked at body text inside the chat card. */
           /* Time + delivery ticks on one baseline-aligned row at the bubble's bottom
              right, the way WhatsApp lays out message meta. Received bubbles keep a bare
              timestamp (no ticks), so .msg-time still works standalone there. */
@@ -830,7 +830,7 @@ response = requests.post(
           .msg-meta .msg-time{margin-top:0}
           /* The read-receipt double tick in WhatsApp's "read" blue (#53bdeb). This is the
              strongest single cue that a thread is a real WhatsApp conversation - a
-             mockup almost never has it. Drawn as an inline SVG rather than a Unicode
+             chat card almost never has it. Drawn as an inline SVG rather than a Unicode
              check so it renders identically on every platform (the U+2713 glyph is
              missing from some font stacks and falls back to tofu) and matches WhatsApp's
              actual overlapping double-tick shape. color drives the fill via
@@ -1098,7 +1098,7 @@ response = requests.post(
              now, so cards sit on #fff and the lime border reads against it. */
 
           /* ========== TABLET (768px - 1024px) ========== */
-          /* The lapped hero mockup needs a WIDE column, and 1024px is not where that stops
+          /* The lapped hero chat card needs a WIDE column, and 1024px is not where that stops
              being true. Browser check at 1025px: one bubble covered, "Track here:
              wecare.digital/track". At 1280px and 1440px, none.
              The arithmetic explains it. .code-box is 60% of the wrapper capped at 340px, and
@@ -1108,10 +1108,10 @@ response = requests.post(
              narrows, the sample wraps onto more lines, the panel grows taller, and because
              it is anchored bottom:0 its top edge climbs into the thread.
              So the lap gets used above ~1240px only. This range keeps the two-column hero
-             but stacks the mockup, which is the same arrangement the 1024px block uses and
+             but stacks the chat card, which is the same arrangement the 1024px block uses and
              which the browser reports collision-free. */
           @media(min-width:1025px) and (max-width:1240px){
-            .mockup-wrapper{display:flex;flex-direction:column;gap:14px;aspect-ratio:auto;min-height:0;align-items:flex-start}
+            .chat-card-wrapper{display:flex;flex-direction:column;gap:14px;aspect-ratio:auto;min-height:0;align-items:flex-start}
             .phone{position:relative;inset-inline-start:auto;top:auto;width:100%;max-width:100%}
             .chat-area{min-height:320px}
             .code-stack{position:relative;inset-inline-start:auto;inset-inline-end:auto;bottom:auto;width:100%;max-width:none;align-self:stretch}
@@ -1136,11 +1136,11 @@ response = requests.post(
                the phone was ~590px inside a 417px box, and .code-box at bottom:16px is
                positioned against the wrapper - landing it in the middle of the thread. It
                was broken at the old 480px chat height too.
-               Below 1024px the hero is a single column anyway, so the mockup is already
+               Below 1024px the hero is a single column anyway, so the chat card is already
                full width at 480px, too narrow for a 52% + 55% lap to breathe. Stacking is
                what the 767px breakpoint already does, and the browser check reports zero
                collisions there. aspect-ratio goes to auto so height follows content. */
-            .mockup-wrapper{display:flex;flex-direction:column;gap:14px;max-width:480px;aspect-ratio:auto;min-height:0;margin:0;padding:20px;align-items:flex-start}
+            .chat-card-wrapper{display:flex;flex-direction:column;gap:14px;max-width:480px;aspect-ratio:auto;min-height:0;margin:0;padding:20px;align-items:flex-start}
             .phone{position:relative;inset-inline-start:auto;top:auto;width:100%;max-width:100%}
             .chat-area{min-height:300px}
             .code-stack{position:relative;inset-inline-start:12px;inset-inline-end:auto;bottom:16px;width:55%;max-width:none;align-self:flex-start}
@@ -1176,17 +1176,17 @@ response = requests.post(
             .hero-content{display:flex;flex-direction:column;gap:32px;text-align:start;align-items:flex-start}
             .hero-right{width:100%;display:flex;justify-content:center}
             /* Mobile hero stacks in source order: text (.hero-left) on top, the phone/code
-               mockup (.hero-right) below it. The earlier order:-1/order:1 reversal floated the
-               mockup above the heading, which read as the hero "coming below" the mock; natural
-               order puts the headline first. The below-code link re-centres under the mockup
+               chat card (.hero-right) below it. The earlier order:-1/order:1 reversal floated the
+               chat card above the heading, which read as the hero "coming below" the card; natural
+               order puts the headline first. The below-code link re-centres under the chat card
                (desktop right-aligns it; here flex-end would push it to the column edge). */
             .hero-visual-col{align-items:center}
             .hero-left{text-align:start}
             .hero-left h1{margin:0 0 20px;line-height:1.1;max-width:100%;text-align:start}
             .hero-left p{margin:0 0 16px;max-width:100%;text-align:start}
 
-            .mockup-wrapper{display:flex;flex-direction:column;gap:14px;width:100%;max-width:380px;margin:8px auto 0;aspect-ratio:auto;padding:16px;background:#fff;border-radius:16px;border:0;align-items:flex-start;transition:all .25s;cursor:default}
-            .mockup-wrapper:hover{transform:translateY(-2px);box-shadow:var(--public-lift-shadow)}
+            .chat-card-wrapper{display:flex;flex-direction:column;gap:14px;width:100%;max-width:380px;margin:8px auto 0;aspect-ratio:auto;padding:16px;background:#fff;border-radius:16px;border:0;align-items:flex-start;transition:all .25s;cursor:default}
+            .chat-card-wrapper:hover{transform:translateY(-2px);box-shadow:var(--public-lift-shadow)}
             .phone{position:relative;inset-inline-start:auto;top:auto;width:100%;max-width:100%;margin:0;border-radius:16px;box-shadow:none}
             .phone-header{padding:14px 16px;gap:10px}
             .avatar{width:42px;height:42px;font-size:18px}
@@ -1256,7 +1256,7 @@ response = requests.post(
             
             .section-header{padding:0}
 
-            .mockup-wrapper{padding:14px;border-radius:14px;gap:12px;max-width:100%}
+            .chat-card-wrapper{padding:14px;border-radius:14px;gap:12px;max-width:100%}
             .phone{border-radius:14px}
             .phone-header{padding:12px 14px}
             .avatar{width:38px;height:38px;font-size:16px}
@@ -1300,7 +1300,7 @@ response = requests.post(
             .hero-left{order:0;flex:1;text-align:start}
             .hero-left h1{margin:0 0 16px}
             .hero-left p{margin:0 0 20px}
-            .mockup-wrapper{max-height:260px;aspect-ratio:auto;max-width:100%}
+            .chat-card-wrapper{max-height:260px;aspect-ratio:auto;max-width:100%}
             .phone{max-width:180px}
             .code-box{max-width:200px}
             .chat-area{min-height:120px}

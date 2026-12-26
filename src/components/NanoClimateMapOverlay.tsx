@@ -949,7 +949,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         .nco-stage .vl-ui-compact-pill:hover{color:#1a3a2a;background:rgba(26,58,42,.05)}
         .nco-stage .vl-ui-compact-pill.is-active{background:#d1f470;color:#1a3a2a;border-color:transparent}
         .nco-stage .vl-ui-compact-pill.is-dark-active{background:#1a3a2a;color:#fff;border-color:transparent}
-        /* Mockup parity: units are ink-active, card sub-tabs are white-active, AQI scale and dock layers stay lime. */
+        /* Design parity: units are ink-active, card sub-tabs are white-active, AQI scale and dock layers stay lime. */
         .nco-stage .nco-unit-seg .vl-ui-compact-pill.is-active{background:#1a3a2a;color:#fff}
         .nco-stage .nco-sub-seg .vl-ui-compact-pill.is-active{background:#fff;color:#1a3a2a;border-color:transparent;box-shadow:0 1px 4px rgba(26,58,42,.10)}
         .nco-stage .vl-ui-compact-pill:focus-visible,.nco-search-wrap input:focus-visible{outline:2px solid #1a3a2a;outline-offset:2px}

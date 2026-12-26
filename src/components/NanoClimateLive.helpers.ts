@@ -207,7 +207,7 @@ export function historyRangeLabel( hours: 24 | 168 ): string {
 }
 
 /* A plain-English "current status" word for the PM2.5 result block, derived from the SAME
-   severity band the dot and category already use (never a new scale). The mockup's
+   severity band the dot and category already use (never a new scale). The design's
    "Elevated" sits in this ramp between the clean and the hazardous ends. */
 export function statusWord( sev: Sev ): string {
   switch ( sev ) {
