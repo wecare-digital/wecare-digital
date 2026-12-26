@@ -90,14 +90,16 @@ hf-t { display: contents; }
 .hf-root[data-state="changed"][data-line="c"] .wt-hl { background: none; color: #fff; padding: 0; }
 @container (max-width: 767px) {
   .hf-root[data-state="changed"] .wt-window { height: 726px; min-height: 726px; }
-  /* What you notice (HN1): body 24px, titles 26px, gap between points 24px (28px today). */
-  .hf-root[data-state="changed"] .home-flow-list { gap: 24px; }
 }
-/* What you notice (HN1): point title 26px and body 22px (24px on phones), line-height 1.35, title to body 6px.
- * Desktop blank space: rows size to their content (live uses equal-height rows), gap between points stays 18px, the column is centred against the taller code panel. */
-.hf-root[data-state="changed"] .home-flow-list { grid-auto-rows: auto; }
-.hf-root[data-state="changed"] .home-flow-list strong { font-size: 26px; margin-block-end: 6px; }
-.hf-root[data-state="changed"] .home-flow-list span { font-size: 22px; line-height: 1.35; }
+/* What you notice, compact: title 26px, body 22px (24px on phones), line-height 1.3, title to body 4px.
+ * Rows size to content (no 1fr stretch, no min-height). Card padding is tight and the gap is 0, so the visible text-to-text distance between points is about 16px.
+ * The inset colour bar spans the text block only. The column is centred beside the code panel on desktop. */
+.hf-root[data-state="changed"] .home-flow-list { grid-auto-rows: auto; gap: 0; }
+.hf-root[data-state="changed"] .home-flow-list li { min-height: 0; padding-block: 7px; }
+.hf-root[data-state="changed"] .home-flow-list li::before { top: 7px; bottom: 7px; }
+.hf-root[data-state="changed"] .home-flow-list strong { font-size: 26px; line-height: 1.3; margin-block: 0 4px; }
+.hf-root[data-state="changed"] .home-flow-list span { font-size: 22px; line-height: 1.3; text-wrap: wrap; }
+.hf-root[data-state="changed"] .home-flow-lead { margin-block-end: 10px; }
 @container (max-width: 767px) {
   .hf-root[data-state="changed"] .home-flow-list span { font-size: 24px; }
 }
