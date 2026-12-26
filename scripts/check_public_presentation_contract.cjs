@@ -230,7 +230,7 @@ assert.ok(has(postCss, 'blog-title-enter .32s') && has(postCss, 'blog-meta-enter
 assert.ok(!postCss.includes('opacity:0;') && !postCss.includes('visibility:hidden') && !postCss.includes('content-visibility:hidden'),'Never hide article text before or during enhancement');
 assert.ok(has(read('scripts/audit_export_copy.mjs'), 'blogRows.push(auditPostHtml(html,path))'),'Every exported article is statically audited during normal build');
 const shop = read('src/components/ShopListingView.tsx');
-assert.ok(has(shop, 'data-shop-sku={ listing.displaySku || listing.sku }'), 'Shop search keeps catalogue identity');
+assert.ok(has(shop, 'data-shop-sku={ spotlight ? undefined : listing.displaySku || listing.sku }'), 'Shop search keeps catalogue identity');
 assert.ok(has(shop, 'data-shop-display-sku={ spotlight ? undefined : sku }') && has(shop, '{ !spotlight && sku && <p className="shop-card-sku"') && has(shop, '<strong>{ sku }</strong>') && !shop.includes('SKU (reference)'), 'Shop displays registered product SKUs only; non-product navigation has no fabricated code');
 assert.ok(has(shop, 'cataloguePaletteBySlug( shelfListings, SHOP_CARD_SLOTS )'), 'Palette reflows against the complete current shelf');
 // 26 Dec owner approval: browse cards hide price and REF; explicitly priced detail shelves retain their own price.
