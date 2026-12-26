@@ -433,7 +433,7 @@ const HomePage: React.FC = () => {
            hidden is the fallback for engines without clip. NO backtick in this comment. */
         .home-flow-panel{min-width:0;overflow-x:hidden;overflow-x:clip}
         /* S2 heading block. Spans both columns. Section rung for the heading, body rung for the
-           lead (22px from 1024px, as in the approved mockup). 16px under the heading and 32px
+           lead (22px from 1024px, as in the approved design). 16px under the heading and 32px
            under the lead, so the panel sits 32px below the lead whatever the grid gap is. */
         .home-flow-intro{grid-column:1/-1;min-width:0;margin-block-end:-12px}
         /* S4 heading and reserved slot. Same section rung as the S2 heading. 24px heading to slot.
@@ -868,7 +868,7 @@ const HomePage: React.FC = () => {
           :global(.cb.home-close .home-close-points svg){width:44px;height:44px;border-radius:12px;padding:10px}
           :global(.cb.home-close .home-close-cta[data-wc-action]){margin-block-start:0}
         }
-        /* Phones: taller closing card, same padding and row spacing as the approved mockup. Height only. */
+        /* Phones: taller closing card, same padding and row spacing as the approved design. Height only. */
         @media(max-width:767px){
           :global(.cb.home-close .home-close-panel){padding:calc(var(--space-10) + var(--space-1)) var(--space-6) var(--space-12)}
           :global(.cb.home-close .home-close-panel .home-close-title){margin-block-end:var(--space-5)}

@@ -815,7 +815,7 @@ const ContactLocation: React.FC = () => {
            (24.14 / 25.5 / 26.35) for no design reason.
            The one remaining exception is deliberate: .msg in the Grahak OS hero runs
            17px/1.42 because WhatsApp chat bubbles are tight, and loosening them to the
-           body rhythm makes the mockup stop reading as a real conversation. */
+           body rhythm makes the sample stop reading as a real conversation. */
         .cl-value{margin:0;font-size:var(--public-body-size);line-height:var(--public-body-leading);color:var(--public-body)}
 
         /* The plus code is a code, so it is set as one - tabular mono keeps the glyphs

@@ -24,7 +24,7 @@ Keep original design inputs and editable SVGs in [samples/](samples/). Generate 
 | [V8 selection](samples/v8-selection-controls.svg) | Reconstructed chat concept |
 | [V13 account legal review](concepts/v13-account-legal-review.svg) | Reconstructed chat concept, not evidence of implementation |
 
-V4 forms and V5 search use the live components in DesignReference and PublicDesignReference; original standalone images were not supplied in this conversation. Existing [Nano Climate mockup](../nano-climate-v11-mockup.html) remains in place.
+V4 forms and V5 search use the live components in DesignReference and PublicDesignReference; original standalone images were not supplied in this conversation.
 
 ## Shared foundation
 
