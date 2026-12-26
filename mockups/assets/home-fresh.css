@@ -15,13 +15,19 @@
 .hfr-left, .hfr-right { min-inline-size: 0; }
 .hfr-eyebrow { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: max(var(--public-meta-size, 16px), 16px); line-height: 1.3; font-weight: 600; color: var(--public-heading); }
 .hfr-dot { box-sizing: border-box; inline-size: 12px; block-size: 12px; flex: 0 0 auto; border-radius: 50%; background: var(--public-brand-lime); border: 2px solid var(--public-brand-green); }
-.hfr-who-title { margin: 0 0 16px; font-size: var(--public-section-size); font-weight: var(--public-section-weight); line-height: var(--public-section-leading); letter-spacing: var(--public-section-tracking); color: var(--public-heading); text-wrap: balance; overflow-wrap: break-word; }
+/* HF1 Changed cell: same eyebrow as the closing band (16px/700, 1.7px tracking, uppercase, brand green, 25x3 lime dash). */
+.is-new .hfr-eyebrow { position: relative; display: block; margin: 0 0 12px; padding-inline-start: 36px; font-size: 16px; font-weight: 700; line-height: inherit; letter-spacing: 1.7px; text-transform: uppercase; color: var(--public-brand-green, #1a3a2a); }
+.is-new .hfr-eyebrow::before { content: ''; position: absolute; inset-inline-start: 0; top: 50%; width: 25px; height: 3px; margin-top: -1.5px; border-radius: 3px; background: #99c534; }
+.hfr-who-title { margin: 0 0 16px; max-inline-size: 9ch; font-size: var(--public-section-size); font-weight: var(--public-section-weight); line-height: var(--public-section-leading); letter-spacing: var(--public-section-tracking); color: var(--public-heading); text-wrap: balance; overflow-wrap: break-word; }
 .hfr-who-lead { margin: 0; max-inline-size: 34ch; font-size: var(--public-body-size); font-weight: var(--public-body-weight); line-height: var(--public-body-leading); letter-spacing: var(--public-body-tracking); color: var(--public-body); text-wrap: pretty; overflow-wrap: break-word; }
 .hfr-rhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
 .hfr-rtitle { margin: 0; font-size: var(--public-card-size); font-weight: 700; line-height: 1.25; color: var(--public-heading); }
 .hfr-hint { margin: 0; font-size: 16px; line-height: 1.3; color: var(--public-body); }
 .hfr-cards { list-style: none; margin: 0; padding: 0 0 12px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: thin; }
 .hfr-cards > li { flex: 0 0 min(78%, 280px); min-inline-size: 0; scroll-snap-align: start; display: flex; }
+/* Suggested cards: two columns at every width, no sideways scroll */
+.hfr-cards.hfr-stagger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; overflow: visible; scroll-snap-type: none; padding: 0 0 12px; }
+.hfr-cards.hfr-stagger > li { flex: none; }
 
 /* Today: the live ShopCard (padding 14, 13px radius, 1px edge, pastel fill, mark, name, tag, Open) */
 .hfr-shop { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; inline-size: 100%; padding: 14px; border: 1px solid var(--edge); border-radius: 13px; background: var(--fill); color: var(--public-brand-green); }
@@ -33,21 +39,19 @@
 .hfr-shop .btn { margin-top: auto; inline-size: 100%; --wc-action-fill: var(--edge); --wc-action-hover: var(--edge); }
 
 /* Suggested: pastel cards with a shape and a small name label, offset columns */
-.hfr-card { box-sizing: border-box; position: relative; display: grid; grid-template-rows: 1fr auto; justify-items: start; inline-size: 100%; min-block-size: 170px; padding: 14px; border: 1px solid var(--edge); border-radius: 13px; background: var(--fill); color: var(--public-brand-green); text-decoration: none; }
+.hfr-card { box-sizing: border-box; position: relative; display: grid; grid-template-rows: 1fr auto; justify-items: start; inline-size: 100%; min-block-size: 220px; padding: 14px; border: 1px solid var(--edge); border-radius: 13px; background: var(--fill); color: var(--public-brand-green); text-decoration: none; }
 .hfr-card:focus-visible { outline: 3px solid var(--public-control-focus, #2563eb); outline-offset: 2px; }
-.hfr-art { place-self: center; inline-size: min(96px, 58%); block-size: auto; aspect-ratio: 1; overflow: visible; }
+.hfr-art { place-self: center; inline-size: min(120px, 78%); block-size: auto; aspect-ratio: 1; overflow: visible; }
 .hfr-label { font-size: 17px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; color: var(--public-brand-green); overflow-wrap: break-word; }
-.hfr-stagger > li:nth-child(even) { margin-block-start: 36px; }
+.hfr-stagger > li:nth-child(even) { margin-block-start: 45px; }
 .hfr-stagger { padding-block-end: 12px; }
 
 @container (min-width: 520px) {
   .hfr-who { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; align-items: start; }
-  .hfr-hint { display: none; }
   .hfr-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; overflow: visible; scroll-snap-type: none; padding: 0; }
   .hfr-cards > li { flex: none; }
-  .hfr-stagger > li:nth-child(even) { margin-block-start: 40px; }
-  .hfr-card { min-block-size: 190px; }
-  .hfr-art { inline-size: min(112px, 60%); }
+  .hfr-card { min-block-size: 260px; }
+  .hfr-art { inline-size: min(130px, 70%); }
 }
 @container (min-width: 520px) and (max-width: 719px) {
   .hfr-who { grid-template-columns: minmax(0, 1fr); }

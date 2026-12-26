@@ -109,7 +109,7 @@ assert.ok(has(climateAlertSource, 'Weather data from Google Maps.'),'Weather not
 assert.ok(has(climateSource, '{ alert.source }') && has(climateSource, 'alert.sourcePublisher') && has(climateAlertSource, 'first.sourcePublisher || first.source'),'Preserve official warning issuers');
 const contactSource=readFileSync('src/components/ContactLocation.tsx','utf8');
 const terminalSource=readFileSync('src/components/WorkflowTerminal.tsx','utf8');
-assert.ok(has(terminalSource, 'height:clamp(480px,72vh,620px);height:clamp(480px,72svh,620px);min-height:480px'),'Portrait phone trace has a taller responsive window and vh fallback');
+assert.ok(has(terminalSource, '.wt-window{height:726px;min-height:480px;border-radius:12px}'),'Portrait phone trace uses the taller fixed 726px window');
 assert.ok(has(terminalSource, 'width:100%;min-width:0;height:650px'),'Desktop runtime height remains unchanged');
 assert.ok(has(terminalSource, '.wt-window{height:auto;min-height:340px}') && has(terminalSource, '.wt-space{flex:1 0 auto;height:240px;box-sizing:border-box}'),'Short embedded viewport preserves readable trace and footer');
 assert.ok(has(terminalSource, '@media(max-width:279px) and (max-height:480px){\n          .wt-space{height:360px}'),'Ultra-narrow short viewports reserve room for the wrapped trace without affecting the ordinary fold or portrait window');

@@ -164,7 +164,7 @@ const HOME_WHO_ART: Record<string, React.ReactNode> = {
 // surfaces that do that, /atmos/nano-climate/ and /hilos/, both reflow at narrow widths.
 //
 // Home owns the four words and the shared four-slot palette. No new hues.
-const CYCLE_WORDS = homeHeroWords( ['consumers', 'enterprises', 'climate tech', 'frontier tech'] );
+const CYCLE_WORDS = homeHeroWords( ['consumers', 'enterprises', 'governments', 'communities'] );
 
 const HomePage: React.FC = () => {
   const homeRef = useRef<HTMLElement | null>( null );
@@ -295,7 +295,7 @@ const HomePage: React.FC = () => {
                   someone non-technical: it is the part you are not meant to have to look at. */}
               <h2 className="home-flow-title" id="home-flow-title">What you notice</h2>
               <p className="home-flow-lead">
-                Fewer steps for you, and nothing gets lost.
+                Fewer steps, less effort and better coordination.
               </p>
               { /* THREE BEATS, EACH ONE SOMETHING A CUSTOMER CAN NOTICE HAPPENING TO THEM.
                    These have now been rewritten twice. First they named components ("Built
@@ -355,16 +355,16 @@ const HomePage: React.FC = () => {
                   promised a login model the owner has not committed to. */}
               <ul className="home-flow-list">
                 <li>
-                  <strong>Nothing to repeat</strong>
-                  <span>What you share stays with us.</span>
+                  <strong>Less to repeat</strong>
+                  <span>What you share carries forward.</span>
                 </li>
                 <li>
                   <strong>Updates come to you</strong>
-                  <span>Wherever you already are.</span>
+                  <span>Stay informed as your request progresses.</span>
                 </li>
                 <li>
-                  <strong>We chase follow-ups</strong>
-                  <span>If something needs chasing, we do it.</span>
+                  <strong>We handle follow-ups</strong>
+                  <span>We help keep your request moving.</span>
                 </li>
               </ul>
             </div>
@@ -390,8 +390,8 @@ const HomePage: React.FC = () => {
               the three lines stagger in behind it; small reverse scrolls never restart it. */}
           <ClosingBand id="home-close" managedMotion eyebrow="Everyday Bharat"
             title="Start with what you need today."
-            lead="Bring us what’s next, and tell us in your own words."
-            points={ [ 'Prices up front. Know the cost before you commit.', 'Your language. Use the one you’re comfortable in.', 'Clear status. See where everything stands.' ] }
+            lead="Whatever comes next, start in your own words."
+            points={ [ 'Prices up front. Know the cost before you commit.', 'Your language. Use the one you’re comfortable in.', 'Clear status. See where your request stands.' ] }
             renderPoint={ ( point, index ) => {
               const label = [ 'Prices up front.', 'Your language.', 'Clear status.' ][ index ];
               return <>
@@ -867,6 +867,14 @@ const HomePage: React.FC = () => {
           :global(.cb.home-close .home-close-points strong){font-size:20px}
           :global(.cb.home-close .home-close-points svg){width:44px;height:44px;border-radius:12px;padding:10px}
           :global(.cb.home-close .home-close-cta[data-wc-action]){margin-block-start:0}
+        }
+        /* Phones: taller closing card, same padding and row spacing as the approved mockup. Height only. */
+        @media(max-width:767px){
+          :global(.cb.home-close .home-close-panel){padding:calc(var(--space-10) + var(--space-1)) var(--space-6) var(--space-12)}
+          :global(.cb.home-close .home-close-panel .home-close-title){margin-block-end:var(--space-5)}
+          :global(.cb.home-close .home-close-panel .home-close-lead){margin-block-end:var(--space-3)}
+          :global(.cb.home-close .home-close-panel .home-close-points > li){padding-block:calc(var(--space-6) + 2px)}
+          :global(.cb.home-close .home-close-panel .home-close-cta[data-wc-action]){margin-block-start:var(--space-5)}
         }
         @media(max-width:319px){
           :global(.cb.home-close .home-close-panel .home-close-points > li){flex-direction:column;align-items:flex-start;gap:8px}
