@@ -1222,7 +1222,7 @@ const WorkflowTerminal: React.FC = () => {
           /* A short embedded or landscape viewport must not collapse the trace
              between its fixed chrome and footer. The page can scroll past the
              panel; the trace keeps a usable minimum body even when dvh shrinks. */
-          .wt-window{height:clamp(480px,72vh,620px);height:clamp(480px,72svh,620px);min-height:480px;border-radius:12px}
+          .wt-window{height:726px;min-height:480px;border-radius:12px}
           .wt-space{padding:20px 12px 20px;-webkit-mask-image:none;mask-image:none}
           .wt-foot{padding-block:12px}
 
