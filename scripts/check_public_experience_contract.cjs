@@ -208,6 +208,9 @@ const optimizedProfile = read('src/lib/customerProfile.ts');
 assert.ok(has(optimizedProfile, 'profileReads.get( accessToken )') && has(optimizedProfile, 'profileReads.delete( accessToken )') && has(optimizedProfile, "cache: 'no-store'") && has(optimizedProfile, "if ( signal || typeof window === 'undefined'"), 'Only in-flight same-token read sharing; independently cancellable calls unchanged');
 const optimizedHeaders = read('customHttp.yml');
 assert.ok(has(optimizedHeaders, 'pattern: "/fonts/InterVariable-4.1.woff2"') && has(optimizedHeaders, 'pattern: "/vendor/global-public.*.css"'), 'Immutable static assets only');
+const homeCriticalCss = read('scripts/inline-home-critical-css.cjs');
+assert.ok(read('package.json').includes('next build && node scripts/inline-home-critical-css.cjs && node scripts/generate-sitemap.js'), 'Home critical CSS runs right after the export');
+assert.ok(has(homeCriticalCss, 'data-home-critical-css') && has(homeCriticalCss, 'media="print" onload=') && has(homeCriticalCss, '<noscript><link rel="stylesheet"'), 'Home inlines critical CSS, defers the full sheet and keeps a noscript fallback');
 
 assert.ok(has(forms, 'background-size:24px 2px;')&&has(forms, 'border-style:dashed;background-color:var(--public-form-active-surface)')&&has(forms, 'border-color:var(--public-brand-lime);border-style:solid;outline:0;')&&has(forms, 'box-shadow:inset 0 -3px 0 var(--public-control-focus)!important;'),'Stable focus and non-colour validation');
 assert.ok(has(theme, 'public-form-spin')&&has(theme, 'transform: scale(.98)')&&has(theme, 'background:var(--public-form-disabled-surface)'),'Motion and distinct disabled action state');
