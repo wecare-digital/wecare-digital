@@ -17,7 +17,8 @@
         "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:wecare/sinch/sms-??????",
         "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:wecare/sinch/rcs-??????",
         "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:wecare/plivo/api-??????",
-        "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:wecare/amadeus-travel-builder-??????"
+        "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:wecare/amadeus-travel-builder-??????",
+        "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:wecare/github-mcp-token-??????"
       ]
     },
     {
