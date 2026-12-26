@@ -138,7 +138,8 @@ export function isLightColor(hex: string): boolean {
  */
 async function configureStatusBar(backgroundColor = '#1a1a1a') {
   if (!isNative()) return;
-  const dark = !isLightColor(backgroundColor);
+  // iOS keeps its dark-green bar with light icons (config backgroundColor), so only Android follows the shell colour.
+  const dark = isAndroid() ? !isLightColor(backgroundColor) : true;
   await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => {});
   if (isAndroid()) {
     await StatusBar.setBackgroundColor({ color: backgroundColor }).catch(() => {});
