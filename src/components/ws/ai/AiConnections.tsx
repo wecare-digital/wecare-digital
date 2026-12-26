@@ -8,7 +8,7 @@ import Select from '../../ui/Select';
 import AiResult from './AiResult';
 import { FieldControl } from './AiExplorer';
 import {
-  MCP_BASE, MCP_URL, authorizeUrl, describeToolResult, isReadOnlyTool, isSafeToVerify, orderForVerify, parseCallback, planArguments, planWsArguments, updateWsContext, type WsContext, randomToken, redirectUri, s256, summarize, updateContext,
+  MCP_BASE, MCP_URL, authorizeUrl, describeToolResult, WS_GROUPS, groupState, isReadOnlyTool, orderForVerify, toolsInGroup, parseCallback, planArguments, planWsArguments, updateWsContext, type WsContext, randomToken, redirectUri, s256, summarize, updateContext,
   type McpTool, type VerifyContext, type VerifyRow,
 } from '../../../lib/googleMcpConnect';
 import { ErrorNotice, getJson, newId, postJson, useToolData } from './aiApi';
@@ -27,6 +27,7 @@ async function rpc<T>(token: string, id: number, method: string, params?: unknow
     body: JSON.stringify({ jsonrpc: '2.0', id, method, params: params ?? {} }) });
   return { status: res.status, body: (await res.json().catch(() => ({}))) as Rpc<T> };
 }
+interface ConnRow { id: string; name: string; note?: string; state: string; rows: VerifyRow[] }
 interface Integration { id: string; name: string; servedBy: string; auth: string; tools: string[] }
 /** What a person can do with an integration today, from where the catalog says it is served. */
 export function integrationState(i: Pick<Integration, 'servedBy'>): string {
@@ -53,6 +54,8 @@ export default function AiConnections() {
   const [notice, setNotice] = useState<string>('');
   const [googleRows, setGoogleRows] = useState<VerifyRow[]>([]);
   const [wsRows, setWsRows] = useState<VerifyRow[]>([]);
+  const [groupRows, setGroupRows] = useState<Record<string, VerifyRow[]>>({});
+  const [openGroup, setOpenGroup] = useState<string>('');
   const [busy, setBusy] = useState<'' | 'google' | 'workspace' | 'run'>('');
   const [gTools, setGTools] = useState<McpTool[]>([]);
   const [gPick, setGPick] = useState('');
@@ -107,7 +110,7 @@ export default function AiConnections() {
 
   const disconnect = () => { memoryToken = null; setToken(null); setGoogleRows([]); };
 
-  const verifyGoogle = useCallback(async () => {
+  const verifyGoogle = async () => {
     const t = readToken();
     if (!t) { setToken(null); setNotice('Sign in with Google first.'); return; }
     setBusy('google'); setGoogleRows([]);
@@ -133,7 +136,7 @@ export default function AiConnections() {
       }
     } catch { rows.push({ name: 'connection', outcome: 'failed', detail: 'Network error' }); }
     setGoogleRows([...rows]); setBusy('');
-  }, []);
+  };
 
   const loadGoogleTools = async () => {
     const t = readToken();
@@ -161,13 +164,11 @@ export default function AiConnections() {
     setBusy('');
   };
 
-  const verifyWorkspace = useCallback(async () => {
-    setBusy('workspace'); setWsRows([]);
+  /** Run the given workspace tools in producer-first order, chaining ids from earlier results. Shared by every verify button. */
+  const runWsTools = async (tools: readonly AiTool[], onRow: (rows: VerifyRow[]) => void): Promise<VerifyRow[]> => {
     const rows: VerifyRow[] = [];
-    const list = await getJson<{ tools: AiTool[] }>('/ws-ai/tools');
-    if (list.state !== 'ready') { setWsRows([{ name: 'GET /ws-ai/tools', outcome: 'failed', detail: list.state === 'error' ? list.message : 'No response' }]); setBusy(''); return; }
     let ctx: WsContext = {};
-    for (const tool of orderForVerify(list.data.tools)) {
+    for (const tool of orderForVerify(tools)) {
       if (tool.risk !== 'read' || tool.needsApproval || tool.costClass === 'billed') {
         rows.push({ name: tool.name, outcome: 'skipped', detail: tool.costClass === 'billed' ? 'Billed; run it from MCP Explorer' : 'Not a plain read tool' });
         continue;
@@ -183,13 +184,67 @@ export default function AiConnections() {
         if (r.ok && r.body.result) ctx = updateWsContext(tool.name, r.body.result.data, ctx);
         rows.push({ name: tool.name, outcome: r.ok && r.body.result ? 'ok' : 'failed', detail: r.ok ? `Audit ${String(r.body.correlationId ?? '').slice(0, 12)}` : `${r.body.message ?? r.body.error ?? 'error'} (HTTP ${r.status})`.slice(0, 160) });
       } catch { rows.push({ name: tool.name, outcome: 'failed', detail: 'Network error' }); }
-      setWsRows([...rows]);
+      onRow([...rows]);
     }
-    setWsRows([...rows]); setBusy('');
-  }, []);
+    onRow([...rows]);
+    return rows;
+  };
+  const loadWsTools = async (): Promise<AiTool[] | string> => {
+    const list = await getJson<{ tools: AiTool[] }>('/ws-ai/tools');
+    return list.state === 'ready' ? list.data.tools : list.state === 'error' ? list.message : 'No response';
+  };
+  const verifyWorkspace = async () => {
+    setBusy('workspace'); setWsRows([]);
+    const tools = await loadWsTools();
+    if (typeof tools === 'string') setWsRows([{ name: 'GET /ws-ai/tools', outcome: 'failed', detail: tools }]);
+    else await runWsTools(tools, setWsRows);
+    setBusy('');
+  };
+  const verifyGroups = async (ids: readonly string[]) => {
+    setBusy('workspace');
+    const tools = await loadWsTools();
+    for (const id of ids) {
+      const g = WS_GROUPS.find(x => x.id === id);
+      if (!g) continue;
+      if (typeof tools === 'string') { setGroupRows(r => ({ ...r, [id]: [{ name: 'GET /ws-ai/tools', outcome: 'failed', detail: tools }] })); continue; }
+      const mine = toolsInGroup(g, tools);
+      if (!mine.length) { setGroupRows(r => ({ ...r, [id]: [{ name: g.name, outcome: 'skipped', detail: 'No tool you may run (role, MFA or not mounted)' }] })); continue; }
+      await runWsTools(mine, rows => setGroupRows(r => ({ ...r, [id]: rows })));
+    }
+    setBusy('');
+  };
 
   const gs = summarize(googleRows), ws = summarize(wsRows);
+  const STATE_TEXT: Record<string, string> = { connected: 'Connected', partial: 'Partly working', failing: 'Failing', blocked: 'All skipped', 'not-run': 'Not checked yet' };
+  const googleState = groupState(googleRows);
+  const tone = (st: string) => (st === 'connected' ? 'success' : st === 'failing' ? 'failed' : 'pending');
+  const connRows: ConnRow[] = [
+    { id: 'google', name: 'Google (Tag Manager, Analytics, Search Console, Ads, BigQuery, Merchant, Business Profile, Maps, Vertex, Indexing)',
+      state: token ? googleState : 'sign-in', rows: googleRows },
+    ...WS_GROUPS.map(g => ({ id: g.id, name: g.name, note: g.note, state: groupState(groupRows[g.id] ?? []), rows: groupRows[g.id] ?? [] })),
+  ];
+  const connColumns: Column<ConnRow>[] = [
+    { key: 'name', header: 'Integration', rowHeader: true, render: r => <>{r.name}{r.note && <><br /><small>{r.note}</small></>}</> },
+    { key: 'state', header: 'State', render: r => <StatusBadge tone={r.state === 'sign-in' ? 'pending' : tone(r.state)}>{r.state === 'sign-in' ? 'Sign-in needed' : STATE_TEXT[r.state]}</StatusBadge> },
+    { key: 'rows', header: 'Result', render: r => {
+      if (!r.rows.length) return '';
+      const n = summarize(r.rows);
+      const label = `${n.ok} passed, ${n.failed} failed, ${n.skipped} skipped`;
+      return r.id === 'google' ? label : <Button size="sm" variant="secondary" aria-expanded={openGroup === r.id} onClick={() => setOpenGroup(o => (o === r.id ? '' : r.id))}>{label}</Button>;
+    } },
+    { key: 'id', header: 'Action', render: r => (r.id === 'google'
+      ? <Button size="sm" onClick={() => void (token ? verifyGoogle() : connect())} disabled={busy !== ''}>{token ? 'Verify' : 'Connect Google'}</Button>
+      : <Button size="sm" onClick={() => void verifyGroups([r.id])} disabled={busy !== ''}>Verify</Button>) },
+  ];
   return <section aria-label="MCP connections">
+    <h2>All connections</h2>
+    <p>Every integration in one place. Google needs a sign-in (below). Everything else runs through this workspace with the stored credentials: press Verify to call the read tools of each integration now. Each call is audited.</p>
+    <div className="aiw-filters">
+      <Button variant="primary" onClick={() => void verifyGroups(WS_GROUPS.map(g => g.id))} disabled={busy !== ''}>{busy === 'workspace' ? 'Verifying…' : 'Verify all integrations'}</Button>
+    </div>
+    <Table<ConnRow> ariaLabel="All connections" caption="All connections" keyField="id" columns={connColumns} data={connRows} />
+    {openGroup && (groupRows[openGroup] ?? []).length > 0 &&
+      <Table<VerifyRow> ariaLabel="Integration detail" caption={WS_GROUPS.find(g => g.id === openGroup)?.name ?? ''} keyField="name" columns={COLUMNS} data={groupRows[openGroup]} />}
     <h2>Google MCP</h2>
     <p>Signs the owner Google account in again (Tag Manager, Analytics, Search Console, Ads) and then runs every read-only tool that needs no arguments. Sign-in uses PKCE and the same owner check as any other client.</p>
     <p role="status">{token ? `Connected until ${new Date(token.exp).toLocaleTimeString()}.` : 'Not connected in this browser tab.'}</p>
@@ -225,8 +280,8 @@ export default function AiConnections() {
       <p role="status">{ws.ok} passed, {ws.failed} failed, {ws.skipped} skipped of {ws.total}.</p>
       <Table<VerifyRow> ariaLabel="Workspace tool verification" caption="Workspace tool verification" keyField="name" columns={COLUMNS} data={wsRows} />
     </>}
-    <h2>All integrations</h2>
-    <p>Every approved integration and whether anything can call it today. Only the workspace tools and the Google MCP are live. The others have tools in code that no live MCP serves yet.</p>
+    <h2>Where each integration is served</h2>
+    <p>Which component serves each integration and how it authenticates.</p>
     {catalog.state === 'loading' && <p role="status">Loading…</p>}
     {catalog.state === 'error' && <ErrorNotice error={catalog.error} retry={reloadCatalog} />}
     {catalog.state === 'ready' && <Table<Integration> ariaLabel="All integrations" caption="All integrations" keyField="id" columns={INTEGRATION_COLUMNS} data={catalog.data.integrations} />}

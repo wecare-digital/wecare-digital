@@ -253,4 +253,22 @@ assert.deepEqual(updateWsContext('hub.maps_places_search', { places: [{ id: 'ChI
 assert.deepEqual(planWsArguments({ name: 'hub.maps_place_details', inputSchema: { required: ['place_id'] } }, { placeId: 'ChIJx' }, NOW), { args: { place_id: 'ChIJx' } });
 assert.deepEqual(planWsArguments({ name: 'hub.maps_pollen_forecast', inputSchema: { required: ['latitude'] } }, {}, NOW), { args: { latitude: 51.5072, longitude: -0.1276 } });
 assert.deepEqual(orderForVerify([{ name: 'hub.meta_pixel_stats' }, { name: 'hub.meta_business_assets' }, { name: 'hub.meta_businesses' }]).map(t => t.name), ['hub.meta_businesses', 'hub.meta_business_assets', 'hub.meta_pixel_stats']);
+
+// All-connections panel: every workspace integration is a verify group; Google services tools get chained inputs.
+import { WS_GROUPS, toolsInGroup, groupState } from '../src/lib/googleMcpConnect.ts';
+for (const id of ['meta-ads', 'instagram', 'facebook-pages', 'meta-catalogs', 'meta-pixel', 'whatsapp', 'maps', 'bing', 'amadeus', 'seo', 'github', 'gitlab', 'aws', 'workspace', 'payments', 'openai-ads'])
+  assert.ok(WS_GROUPS.some(g => g.id === id), id);
+assert.deepEqual(toolsInGroup(WS_GROUPS.find(g => g.id === 'whatsapp'), [{ name: 'hub.meta_waba_templates' }, { name: 'hub.meta_allowed_assets' }, { name: 'hub.maps_geocode' }]).map(t => t.name), ['hub.meta_waba_templates', 'hub.meta_allowed_assets']);
+assert.equal(groupState([]), 'not-run');
+assert.equal(groupState([{ name: 'a', outcome: 'ok', detail: '' }, { name: 'b', outcome: 'skipped', detail: '' }]), 'connected');
+assert.equal(groupState([{ name: 'a', outcome: 'ok', detail: '' }, { name: 'b', outcome: 'failed', detail: '' }]), 'partial');
+assert.equal(groupState([{ name: 'b', outcome: 'failed', detail: '' }]), 'failing');
+let gc = updateContext('bigquery_list_datasets', '{"datasets":[{"datasetId":"wecare_ds","location":"US"}]}', {});
+gc = updateContext('bigquery_list_tables', '{"tables":[{"tableId":"events_1"}]}', gc);
+gc = updateContext('merchant_list_accounts', '{"accounts":[{"name":"accounts/123456","accountId":"123456"}]}', gc);
+assert.deepEqual(planArguments({ name: 'bigquery_table_schema', inputSchema: { required: ['dataset_id'] } }, gc, NOW), { args: { dataset_id: 'wecare_ds', table_id: 'events_1' } });
+assert.deepEqual(planArguments({ name: 'merchant_list_products', inputSchema: { required: ['account_id'] } }, gc, NOW), { args: { account_id: '123456' } });
+assert.deepEqual(planArguments({ name: 'bigquery_query', inputSchema: { required: ['sql'] } }, gc, NOW), { args: { sql: 'SELECT 1 AS ok', dry_run_only: true } });
+assert.ok('skip' in planArguments({ name: 'gbp_list_locations', inputSchema: { required: ['account_id'] } }, {}, NOW));
+assert.ok('skip' in planArguments({ name: 'indexing_publish_url_updated', inputSchema: { required: ['url'] } }, gc, NOW), 'writes never run');
 console.log('WS AI Workspace: view routing, role gate, schema forms, pagination, safe CSV and shell contracts passed.');

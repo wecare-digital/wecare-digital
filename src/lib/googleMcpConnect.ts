@@ -75,6 +75,7 @@ export function describeToolResult(res: { isError?: boolean; content?: Array<{ t
  * 7-day date window, one metric and a read-only GAQL query. A tool whose input is not available is skipped with the reason.
  */
 export interface VerifyContext {
+  bqDataset?: string; bqTable?: string; merchantAccount?: string; gbpAccount?: string; gbpLocation?: string; placeId?: string;
   gaProperty?: string; gscSite?: string; adsCustomer?: string; gtmContainer?: string; gtmWorkspace?: string; entityId?: string; entityKind?: string;
 }
 export const SITE_URL = 'https://wecare.digital/';
@@ -112,6 +113,12 @@ export function updateContext(name: string, text: string, ctx: VerifyContext): V
     }
     case 'gtm_list_workspaces': next.gtmWorkspace = first(text, /"path":"(accounts\/\d+\/containers\/\d+\/workspaces\/\d+)"/); break;
     case 'gtm_list_entities': next.entityId = first(text, /"(?:tagId|triggerId|variableId)":"(\d+)"/); break;
+    case 'bigquery_list_datasets': next.bqDataset = first(text, /"datasetId":"([A-Za-z0-9_]+)"/); break;
+    case 'bigquery_list_tables': next.bqTable = first(text, /"tableId":"([\w-]+)"/); break;
+    case 'merchant_list_accounts': next.merchantAccount = first(text, /"accountId":"?(\d{1,20})/) ?? first(text, /accounts\/(\d{1,20})/); break;
+    case 'gbp_list_accounts': next.gbpAccount = first(text, /accounts\/(\d{1,24})/); break;
+    case 'gbp_list_locations': next.gbpLocation = first(text, /locations\/(\d{1,24})/); break;
+    case 'maps_places_search': next.placeId = first(text, /"id":"([A-Za-z0-9_-]{10,})"/); break;
     default: break;
   }
   return next;
@@ -135,6 +142,21 @@ export function planArguments(tool: McpTool, ctx: VerifyContext, now: Date): Arg
       return need(ctx.gtmContainer, 'a Tag Manager container') ?? { args: { container_path: ctx.gtmContainer, site_url: SITE_URL } };
     case 'gtm_gateway_health': return need(ctx.gtmContainer, 'a Tag Manager container') ?? { args: { container_path: ctx.gtmContainer } };
     case 'schema_audit_url': return { args: { url: SITE_URL } };
+    case 'indexing_get_metadata': return { args: { url: SITE_URL } };
+    case 'bigquery_list_tables': return need(ctx.bqDataset, 'a BigQuery dataset') ?? { args: { dataset_id: ctx.bqDataset } };
+    case 'bigquery_table_schema': return need(ctx.bqDataset, 'a BigQuery dataset') ?? need(ctx.bqTable, 'a BigQuery table') ?? { args: { dataset_id: ctx.bqDataset, table_id: ctx.bqTable } };
+    case 'bigquery_query': return { args: { sql: 'SELECT 1 AS ok', dry_run_only: true } };
+    case 'merchant_list_products': case 'merchant_list_account_issues': case 'merchant_product_status':
+      return need(ctx.merchantAccount, 'a Merchant Center account') ?? { args: { account_id: ctx.merchantAccount } };
+    case 'gbp_list_locations': return need(ctx.gbpAccount, 'a Business Profile account') ?? { args: { account_id: ctx.gbpAccount } };
+    case 'gbp_list_reviews': return need(ctx.gbpAccount, 'a Business Profile account') ?? need(ctx.gbpLocation, 'a location') ?? { args: { account_id: ctx.gbpAccount, location_id: ctx.gbpLocation } };
+    case 'maps_geocode': return { args: { address: 'Gateway of India, Mumbai' } };
+    case 'maps_places_search': return { args: { query: 'Gateway of India, Mumbai' } };
+    case 'maps_place_details': return need(ctx.placeId, 'a place') ?? { args: { place_id: ctx.placeId } };
+    case 'maps_reverse_geocode': case 'maps_air_quality': case 'maps_weather_current': case 'maps_weather_forecast':
+      return { args: { latitude: 18.922, longitude: 72.8347 } };
+    case 'maps_pollen_forecast': return { args: { latitude: 51.5072, longitude: -0.1276 } };   // Pollen does not cover India
+    case 'maps_compute_route': return { args: { origin: { address: 'Gateway of India, Mumbai' }, destination: { address: 'Chhatrapati Shivaji Maharaj International Airport, Mumbai' } } };
     default: return tool.inputSchema?.required?.length ? { skip: 'Needs arguments; run it from the Explorer' } : { args: {} };
   }
 }
@@ -215,4 +237,38 @@ export function planWsArguments(tool: { name: string; inputSchema?: { required?:
     case 'hub.github_list_pulls': case 'hub.github_list_workflow_files': case 'hub.github_list_workflow_runs': return need(ctx.repo, 'a repository') ?? { args: { repo: ctx.repo } };
     default: return { skip: 'Needs arguments; run it from MCP Explorer' };
   }
+}
+
+/** Integration groups for the "All integrations" verify panel: tool-name prefixes served by the workspace (hub.* / ws.*). */
+export interface IntegrationGroup { id: string; name: string; prefixes: string[]; note?: string }
+export const WS_GROUPS: IntegrationGroup[] = [
+  { id: 'meta-ads', name: 'Meta Ads and business portfolio', prefixes: ['hub.meta_list_ad_accounts', 'hub.meta_allowed_assets', 'hub.meta_businesses', 'hub.meta_business_assets', 'hub.meta_ads_list', 'hub.meta_insights', 'hub.meta_ctwa_ads', 'hub.meta_permissions'] },
+  { id: 'instagram', name: 'Instagram', prefixes: ['hub.meta_businesses', 'hub.meta_business_assets', 'hub.meta_instagram_'] },
+  { id: 'facebook-pages', name: 'Facebook Pages', prefixes: ['hub.meta_businesses', 'hub.meta_business_assets', 'hub.meta_page_'] },
+  { id: 'meta-catalogs', name: 'Meta catalogs', prefixes: ['hub.meta_businesses', 'hub.meta_business_assets', 'hub.meta_catalog_'] },
+  { id: 'meta-pixel', name: 'Meta Pixel and CAPI diagnostics', prefixes: ['hub.meta_businesses', 'hub.meta_business_assets', 'hub.meta_pixel_'] },
+  { id: 'whatsapp', name: 'WhatsApp Business', prefixes: ['hub.meta_allowed_assets', 'hub.meta_waba_'] },
+  { id: 'maps', name: 'Google Maps Platform', prefixes: ['hub.maps_'] },
+  { id: 'bing', name: 'Bing Webmaster and IndexNow', prefixes: ['hub.bing_', 'hub.indexnow_'] },
+  { id: 'amadeus', name: 'Amadeus', prefixes: ['hub.amadeus_'] },
+  { id: 'seo', name: 'SEO and schema', prefixes: ['hub.seo_', 'hub.schema_'] },
+  { id: 'github', name: 'GitHub', prefixes: ['hub.github_'] },
+  { id: 'gitlab', name: 'GitLab', prefixes: ['hub.gitlab_'] },
+  { id: 'aws', name: 'AWS', prefixes: ['ws.aws_'] },
+  { id: 'workspace', name: 'Workspace (docs, usage, budget, providers)', prefixes: ['ws.knowledge_search', 'ws.ai_', 'ws.integrations_catalog', 'ws.provider', 'ws.audit_recent'] },
+  { id: 'payments', name: 'Razorpay, Plivo, Sinch, conversions (customer data)', prefixes: ['hub.razorpay_', 'hub.plivo_', 'hub.sinch_', 'hub.conversion_'],
+    note: 'Customer data: Admin with MFA, run from MCP Explorer. Not run in bulk and never sent to an AI provider.' },
+  { id: 'openai-ads', name: 'OpenAI Ads conversions', prefixes: ['hub.openai_ads_'], note: 'Needs the secret wecare/openai-conversions-api.' },
+];
+export function toolsInGroup<T extends { name: string }>(g: IntegrationGroup, tools: readonly T[]): T[] {
+  return tools.filter(t => g.prefixes.some(p => (p.endsWith('_') ? t.name.startsWith(p) : t.name === p)));
+}
+export type GroupState = 'connected' | 'partial' | 'failing' | 'blocked' | 'not-run';
+export function groupState(rows: ReadonlyArray<VerifyRow>): GroupState {
+  if (!rows.length) return 'not-run';
+  const s = summarize(rows);
+  if (s.ok && !s.failed) return 'connected';
+  if (s.ok && s.failed) return 'partial';
+  if (s.failed) return 'failing';
+  return 'blocked';
 }
