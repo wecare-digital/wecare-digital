@@ -182,9 +182,13 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, visaDes
           .shop-in :global(.bs){margin:0}
           .shop-shelf{display:flex;flex-direction:column;min-width:0;max-width:100%;gap:0}
           .shop-price-note{margin:0;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));color:var(--public-muted)}
-          @keyframes shopReveal{from{opacity:.65}to{opacity:1}}
+          /* Cards arrive from four sides in turn, the same idea as the Home sweep. */
+          @keyframes shopReveal{from{opacity:0;transform:translate(var(--from-x,48px),var(--from-y,0px))}to{opacity:1;transform:none}}
           @media(prefers-reduced-motion:no-preference){
-            .shop-grid :global(.shop-card){animation:shopReveal .28s ease both}
+            .shop-grid :global(.shop-card){animation:shopReveal .6s cubic-bezier(.16,1,.3,1) backwards}
+            .shop-grid :global(.shop-card:nth-child(4n+2)){--from-x:0px;--from-y:-48px;animation-delay:.1s}
+            .shop-grid :global(.shop-card:nth-child(4n+3)){--from-x:-48px;--from-y:0px;animation-delay:.2s}
+            .shop-grid :global(.shop-card:nth-child(4n)){--from-x:0px;--from-y:48px;animation-delay:.3s}
           }
           @media(forced-colors:active){.shop-grid:focus-visible{outline-color:Highlight}}
         `}</style>

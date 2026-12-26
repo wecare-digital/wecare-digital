@@ -40,7 +40,7 @@ export function ShopCard({listing,query,palette,description,price,detail,spotlig
                   <path className="shop-card-scoop-fill" d="M0 0A13 13 0 0 1 12.94 11.71A118 118 0 0 0 118.64 117.42A13 13 0 0 1 130.35 130.35H131.35V-1H0Z" />
                   <path className="shop-card-scoop-edge" d="M0 .5A13 13 0 0 1 12.94 11.71A118 118 0 0 0 118.64 117.42A13 13 0 0 1 130.35 130.35" />
                 </svg>
-                <div className="shop-card-art" aria-hidden="true" style={{color:CARD_ART_COLOURS[slot],'--art-card':`${slot*400}ms`} as React.CSSProperties}><svg viewBox="0 0 128 128" focusable="false" aria-hidden="true">{CARD_ART[slot]}</svg></div>
+                <div className="shop-card-art" aria-hidden="true" style={{color:CARD_ART_COLOURS[slot],'--art-card':`${spotlight ? 0 : slot*400}ms`} as React.CSSProperties}><svg viewBox="0 0 128 128" focusable="false" aria-hidden="true">{CARD_ART[slot]}</svg></div>
                 { headingLevel === 4
                   ? <h4 className="shop-card-name"><SearchMatchText text={ listing.name } query={ query } /></h4>
                   : <h2 className="shop-card-name"><SearchMatchText text={ listing.name } query={ query } /></h2> }
