@@ -81,6 +81,7 @@ OPERATIONS = frozenset(
         "air_current",
         "air_grid",
         "weather_current",
+        "weather_minutes",
         "weather_hourly",
         "weather_daily",
         "weather_history",
@@ -89,6 +90,7 @@ OPERATIONS = frozenset(
         "air_history",
         "pollen_forecast",
         "route_drive",
+        "snapshot",
     }
 )
 
@@ -97,6 +99,7 @@ OPERATION_FIELDS = {
     "air_current": _COMMON_FIELDS,
     "air_grid": _COMMON_FIELDS | {"gridSize"},
     "weather_current": _COMMON_FIELDS,
+    "weather_minutes": _COMMON_FIELDS | {"pageToken"},
     "weather_hourly": _COMMON_FIELDS | {"pageToken", "hours"},
     "weather_daily": _COMMON_FIELDS,
     "weather_history": _COMMON_FIELDS,
@@ -104,6 +107,7 @@ OPERATION_FIELDS = {
     "air_forecast": _COMMON_FIELDS,
     "air_history": _COMMON_FIELDS | {"hours", "pageToken"},
     "pollen_forecast": _COMMON_FIELDS,
+    "snapshot": _COMMON_FIELDS,
     "route_drive": {
         "operation",
         "originLatitude",
@@ -145,6 +149,7 @@ _provider_cooldown_lock = threading.Lock()
 CACHE_TTLS = {
     "air_current": 15 * 60,
     "weather_current": 15 * 60,
+    "weather_minutes": 15 * 60,
     "weather_hourly": 30 * 60,
     "weather_daily": 30 * 60,
     "weather_history": 6 * 60 * 60,
@@ -157,6 +162,8 @@ CACHE_TTLS = {
     # reducing repeated billable Compute Routes events.
     "route_drive": 6 * 60 * 60,
 }
+SHARED_CACHE_MAX_BYTES = 250_000
+SHARED_CACHE_PREFIX = "vayulok-cache:"
 
 
 class ProviderUnavailable(RuntimeError):
@@ -744,8 +751,9 @@ def _cache_key(operation: str, payload: Mapping[str, Any]) -> str:
         region = _region_code(payload)
         hours = None
         page_token = ""
-        if operation == "weather_hourly":
-            hours, page_token = _weather_forecast_hours(payload), _page_token(payload)
+        if operation in ("weather_hourly", "weather_minutes"):
+            hours = _weather_forecast_hours(payload) if operation == "weather_hourly" else None
+            page_token = _page_token(payload)
         elif operation == "air_history":
             hours, page_token = _history_hours(payload), _page_token(payload)
         material = {
@@ -761,7 +769,63 @@ def _cache_key(operation: str, payload: Mapping[str, Any]) -> str:
     return json.dumps(material, sort_keys=True, separators=(",", ":"))
 
 
+def _shared_cache_id(cache_key: str) -> str:
+    return SHARED_CACHE_PREFIX + hashlib.sha256(cache_key.encode("utf-8")).hexdigest()[:40]
+
+
+def _ddb_cache_get(cache_key: str) -> Optional[Dict[str, Any]]:
+    """Fail-open shared DynamoDB read-through cache across Lambda containers."""
+    if not DAILY_CAP_TABLE:
+        return None
+    try:
+        resp = _ddb().get_item(
+            TableName=DAILY_CAP_TABLE,
+            Key={"id": {"S": _shared_cache_id(cache_key)}},
+            ProjectionExpression="payloadJson, lastUpdatedAt",
+        )
+        item = resp.get("Item") or {}
+        exp = int((item.get("lastUpdatedAt") or {}).get("N", "0"))
+        raw = (item.get("payloadJson") or {}).get("S")
+        if not raw or exp <= int(time.time()):
+            return None
+        parsed = json.loads(raw)
+        return parsed if isinstance(parsed, dict) else None
+    except Exception:  # noqa: BLE001 - cache outage must never fail live readings
+        return None
+
+
+def _ddb_cache_put(cache_key: str, encoded: str, ttl_seconds: int) -> None:
+    """Fail-open write to the shared DynamoDB cache; skips oversized items."""
+    if not DAILY_CAP_TABLE or len(encoded.encode("utf-8")) > SHARED_CACHE_MAX_BYTES:
+        return
+    try:
+        _ddb().put_item(
+            TableName=DAILY_CAP_TABLE,
+            Item={
+                "id": {"S": _shared_cache_id(cache_key)},
+                "payloadJson": {"S": encoded},
+                "channel": {"S": "vayulok-cache"},
+                "lastUpdatedAt": {"N": str(int(time.time()) + ttl_seconds)},
+            },
+        )
+    except Exception:  # noqa: BLE001 - cache write failure must never fail live readings
+        pass
+
+
+def _local_cache_put(key: str, data: Any, size: int, ttl_seconds: float) -> None:
+    """Bounded insert into the process-local cache (entry-count and total-byte limits)."""
+    if size > MAX_RESPONSE_CACHE_BYTES // 4:
+        return
+    _response_cache.pop(key, None)
+    while _response_cache and (
+        len(_response_cache) >= MAX_RESPONSE_CACHE_ENTRIES
+        or sum(entry["bytes"] for entry in _response_cache.values()) + size > MAX_RESPONSE_CACHE_BYTES
+    ):
+        _response_cache.pop(min(_response_cache, key=lambda k: _response_cache[k]["expires"]))
+    _response_cache[key] = {"expires": time.monotonic() + ttl_seconds, "bytes": size, "data": data}
 def _cached_dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
+    if operation == "snapshot":
+        return _snapshot(payload)
     ttl = CACHE_TTLS.get(operation, 0)
     key = _cache_key(operation, payload)
     now = time.monotonic()
@@ -771,17 +835,53 @@ def _cached_dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, An
     cached = _response_cache.get(key)
     if ttl and cached:
         return cached["data"]
+    if ttl:
+        shared = _ddb_cache_get(key)
+        if shared is not None:
+            encoded = json.dumps(shared, separators=(",", ":"), ensure_ascii=False)
+            size = len(encoded.encode("utf-8"))
+            _local_cache_put(key, shared, size, min(ttl, 300))
+            return shared
     data = _dispatch(operation, payload)
     if ttl:
-        size = len(json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
-        if size <= MAX_RESPONSE_CACHE_BYTES // 4:
-            while _response_cache and (
-                len(_response_cache) >= MAX_RESPONSE_CACHE_ENTRIES
-                or sum(entry["bytes"] for entry in _response_cache.values()) + size > MAX_RESPONSE_CACHE_BYTES
-            ):
-                _response_cache.pop(min(_response_cache, key=lambda k: _response_cache[k]["expires"]))
-            _response_cache[key] = {"expires": time.monotonic() + ttl, "bytes": size, "data": data}
+        encoded = json.dumps(data, separators=(",", ":"), ensure_ascii=False)
+        size = len(encoded.encode("utf-8"))
+        _local_cache_put(key, data, size, ttl)
+        _ddb_cache_put(key, encoded, ttl)
     return data
+
+
+def _snapshot(payload: Mapping[str, Any]) -> Dict[str, Any]:
+    """Combined current air + current weather + 6-hour rain nowcast in one round-trip."""
+    lat, lng = _location(payload)
+    region = _region_code(payload)
+    # Warm key cache once before spawning worker threads.
+    _google_key()
+    base_req: Dict[str, Any] = {"latitude": lat, "longitude": lng}
+    if region:
+        base_req["regionCode"] = region
+    out: Dict[str, Any] = {}
+    errors: Dict[str, str] = {}
+
+    def fetch_one(op: str) -> tuple[str, Optional[Dict[str, Any]], str]:
+        try:
+            return op, _cached_dispatch(op, {**base_req, "operation": op}), ""
+        except ProviderRateLimited:
+            return op, None, "rate_limited"
+        except ProviderUnavailable:
+            return op, None, "unavailable"
+        except ProviderFailure:
+            return op, None, "failed"
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        for op, data, err in pool.map(fetch_one, ("air_current", "weather_current", "weather_minutes")):
+            out[op] = data
+            if err:
+                errors[op] = err
+    out["partial"] = bool(errors)
+    if errors:
+        out["errors"] = errors
+    return out
 
 
 def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
@@ -805,9 +905,23 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
                     "location.latitude": lat,
                     "location.longitude": lng,
                     "unitsSystem": "METRIC",
+                    "languageCode": "en",
                 },
             )
         )
+
+    if operation == "weather_minutes":
+        # forecast/minutes:lookup supports India (24 x 15-min segments, 6 hours) and
+        # rejects languageCode with HTTP 400. Never send languageCode on this endpoint.
+        token = _page_token(payload)
+        params: Dict[str, Any] = {
+            "location.latitude": lat,
+            "location.longitude": lng,
+            "unitsSystem": "METRIC",
+        }
+        if token:
+            params["pageToken"] = token
+        return _google_json(_query(f"{WEATHER_BASE}/forecast/minutes:lookup", params))
 
     if operation == "weather_hourly":
         token = _page_token(payload)
@@ -958,7 +1072,7 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
 
 def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:  # noqa: ARG001
     method, path = _method_path(event)
-    if path != "/vayulok/environment":
+    if path not in ("/vayulok/environment", "/nano-climate/environment"):
         return _response(event, 404, {"error": "not_found"})
 
     if method == "OPTIONS":

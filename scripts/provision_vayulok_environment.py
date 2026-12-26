@@ -239,6 +239,20 @@ def ensure_role(dry_run: bool) -> str:
                         "table/stack-wecare-digital-RateLimitTable"
                     ),
                 },
+                {
+                    "Sid": "VayuLokSharedCache",
+                    "Effect": "Allow",
+                    "Action": ["dynamodb:GetItem", "dynamodb:PutItem"],
+                    "Resource": (
+                        f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:"
+                        "table/stack-wecare-digital-RateLimitTable"
+                    ),
+                    "Condition": {
+                        "ForAllValues:StringLike": {
+                            "dynamodb:LeadingKeys": ["vayulok-cache:*"]
+                        }
+                    },
+                },
                 # Only inside `not dry_run`, so a dry run makes no AWS call at all.
                 _kms_statement(_resolve_secret_kms_key()),
             ],

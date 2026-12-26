@@ -1,7 +1,7 @@
 import { API_BASE } from '../config/constants';
 import type { PlaceState } from './NanoClimateLive.types';
 
-export type ReadingOperation = 'air_current' | 'weather_current' | 'air_forecast' | 'weather_hourly' | 'weather_daily' | 'weather_alerts' | 'air_history' | 'weather_history' | 'pollen_forecast';
+export type ReadingOperation = 'air_current' | 'weather_current' | 'weather_minutes' | 'snapshot' | 'air_forecast' | 'weather_hourly' | 'weather_daily' | 'weather_alerts' | 'air_history' | 'weather_history' | 'pollen_forecast';
 export type WeatherForecastHours = 24 | 48 | 72 | 96 | 240;
 type ReadingOptions = { pageToken?: string; hours?: WeatherForecastHours | 168 | 720 };
 
@@ -13,7 +13,7 @@ export function readingPayload( operation: ReadingOperation, place: Pick<PlaceSt
     ...( place.regionCode ? { regionCode: place.regionCode } : {} ),
     ...( operation === 'air_history' && options.hours ? { hours: options.hours } : {} ),
     ...( operation === 'weather_hourly' && options.hours && options.hours !== 48 ? { hours: options.hours } : {} ),
-    ...( ( operation === 'air_history' || operation === 'weather_hourly' ) && options.pageToken ? { pageToken: options.pageToken } : {} ),
+    ...( ( operation === 'air_history' || operation === 'weather_hourly' || operation === 'weather_minutes' ) && options.pageToken ? { pageToken: options.pageToken } : {} ),
   };
 }
 

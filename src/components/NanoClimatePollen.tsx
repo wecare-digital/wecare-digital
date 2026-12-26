@@ -18,10 +18,13 @@ function dayLabel( iso: string, index: number ): string {
  */
 const NanoClimatePollen: React.FC<{ place: PlaceState; active: boolean }> = ( { place, active } ) => {
   const [ state, setState ] = useState<{ key: string; status: Status; days: PollenDay[] }>( { key: '', status: 'idle', days: [] } );
+  const isIndia = place.regionCode?.toUpperCase() === 'IN';
   const key = `${ place.lat },${ place.lng }`;
 
   useEffect( () => {
-    if ( !active || state.key === key ) return;
+    // The pollen provider returns HTTP 400 INVALID_ARGUMENT for India (Pro SKU, unsupported region).
+    // Skipping prevents wasted billable calls and preserves the visitor's daily gateway budget.
+    if ( !active || isIndia || state.key === key ) return;
     const ac = new AbortController();
     queueMicrotask( () => { if ( !ac.signal.aborted ) setState( { key, status: 'loading', days: [] } ); } );
     void fetchNanoClimateReading( 'pollen_forecast', place, ac.signal )
@@ -35,11 +38,11 @@ const NanoClimatePollen: React.FC<{ place: PlaceState; active: boolean }> = ( { 
     };
     // place is covered by key; state.key guards repeat loads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ active, key ] );
+  }, [ active, isIndia, key ] );
 
   const today = state.days[ 0 ];
   // Collapse the whole section when the provider has no data for this location.
-  if ( state.status === 'unavailable' ) return null;
+  if ( isIndia || state.status === 'unavailable' ) return null;
   const advice = today?.types.find( t => t.advice.length )?.advice[ 0 ];
   return (
     <section className="vl-live-section nc-pollen" aria-labelledby="nc-pollen-title" aria-busy={ state.status === 'loading' }>

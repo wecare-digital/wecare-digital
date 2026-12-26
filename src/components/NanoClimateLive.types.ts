@@ -290,6 +290,15 @@ export interface WeatherAlertRow {
   sourceUrl?: string;
 }
 
+export interface WeatherMinuteSegment {
+  startTime: string;
+  endTime: string;
+  type: string;
+  probability: number;
+  qpfMm: number;
+  intensity: string;
+}
+
 export interface NanoClimateExternalLocation {
   name: string;
   addr?: string;
