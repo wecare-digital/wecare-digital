@@ -52,7 +52,7 @@ def graph_version() -> str:
     if not _VERSION_RE.match(version):
         raise MetaGraphVersionUnavailable(
             f"metaGraphApiVersion={version!r} is not a Meta Graph version; expected the form "
-            f"'v26.0'. Refusing to build a Graph URL from it."
+            f"'v27.0'. Refusing to build a Graph URL from it."
         )
     return version
 

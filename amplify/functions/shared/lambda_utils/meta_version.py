@@ -59,8 +59,8 @@ _VERSION_RE = re.compile(r"^v\d{1,3}\.\d$")
 GRAPH_HOST = "https://graph.facebook.com"
 
 #: A whole Graph base URL: the host, exactly, plus one version segment and nothing else.
-#: Anchored at both ends on purpose -- `https://evil.example.com/v26.0` and
-#: `https://graph.facebook.com/v26.0/extra` must both be refused, and a trailing slash is a
+#: Anchored at both ends on purpose -- `https://evil.example.com/v27.0` and
+#: `https://graph.facebook.com/v27.0/extra` must both be refused, and a trailing slash is a
 #: typo rather than a variant spelling, because `graph_url` joins with `/` itself.
 _BASE_RE = re.compile(r"^https://graph\.facebook\.com/(v\d{1,3}\.\d)$")
 
@@ -90,7 +90,7 @@ class MetaVersionError(ValueError):
 def base_version(candidate: str) -> str:
     """The version embedded in a Graph base URL, or `''` when it is not one.
 
-        base_version('https://graph.facebook.com/v26.0')  -> 'v26.0'
+        base_version('https://graph.facebook.com/v27.0')  -> 'v27.0'
         base_version('https://graph.facebook.com')        -> ''
 
     Exposed so the version gate, health endpoints and tests parse a base the same way this
@@ -116,7 +116,7 @@ def _resolve() -> tuple[str, str]:
     if not _VERSION_RE.match(raw):
         raise MetaVersionError(
             f"META_API_VERSION={raw!r} is not a Meta Graph version. Expected the form "
-            f"'v26.0' (a 'v', a major number, a dot, a single-digit minor). Refusing to "
+            f"'v27.0' (a 'v', a major number, a dot, a single-digit minor). Refusing to "
             f"start rather than letting Graph answer 400 for an unknown path at request "
             f"time."
         )
@@ -148,7 +148,7 @@ def _resolve() -> tuple[str, str]:
 #: useful to do, and failing in the init phase puts the reason in the first log line
 #: instead of in every subsequent request.
 META_API_VERSION: str
-#: `https://graph.facebook.com/v26.0`. Equal to `META_GRAPH_BASE` when that is set, so a
+#: `https://graph.facebook.com/v27.0`. Equal to `META_GRAPH_BASE` when that is set, so a
 #: deliberate per-function pin is reflected here rather than silently re-derived.
 GRAPH_BASE: str
 META_API_VERSION, GRAPH_BASE = _resolve()
@@ -158,7 +158,7 @@ def graph_url(*parts: str) -> str:
     """Build a versioned Graph URL from path segments.
 
         graph_url('1016149501586345', 'messages')
-        -> 'https://graph.facebook.com/v26.0/1016149501586345/messages'
+        -> 'https://graph.facebook.com/v27.0/1016149501586345/messages'
 
     Use this instead of an f-string with the version in it. The five remaining URL
     literals were found only because someone grepped for `graph.facebook.com/v`; a
