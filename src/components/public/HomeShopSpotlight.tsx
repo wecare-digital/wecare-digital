@@ -109,7 +109,6 @@ export default function HomeShopSpotlight({ listings, visaCount }: { listings: S
       .spot-slide{grid-area:1/1;display:flex;min-width:0;visibility:hidden;pointer-events:none}
       .spot-slide.is-active,.spot-slide.is-leaving{visibility:visible}
       .spot-slide.is-active{pointer-events:auto;z-index:2}
-      .spot-slide :global(.shop-card[data-shop-spotlight]){min-height:406px}
       .spot-slide.is-leaving{z-index:1}
       @media(prefers-reduced-motion:no-preference){
         .spot-slide.is-entering{animation:spot-in .42s cubic-bezier(.16,1,.3,1) both}
