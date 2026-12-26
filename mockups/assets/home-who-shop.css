@@ -1,0 +1,72 @@
+/* Home: Who we are, cleaner art and auto-swipe shop card (prs/home-who-shop.html).
+ * Builds on mockup.css, diff.css and prs.css.
+ * Live Who we are styles are copied from src/pages/index.tsx (.home-who*), colours from PUBLIC_SHELF_CARD_PALETTE
+ * (src/lib/publicHeroRotation.ts). The shop card follows the catalogue artwork of
+ * scripts/render_catalogue_v4_review.py (COLORS, Inter 700 title, family label, rule, line, SKU at bottom right).
+ * Inline SVG only, no external requests. */
+
+.hw-pin.pin { inline-size: auto; min-inline-size: 28px; padding: 0 8px; border-radius: 14px; margin: 0 6px 12px 0; }
+.diff-note .hw-pin.pin { margin-block-end: 0; }
+.diff-alt code, .diff-note code { font-size: 16px; }
+
+/* ---------- Live layout ---------- */
+.hw-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; min-inline-size: 0; }
+.hw-left, .hw-right { min-inline-size: 0; }
+.hw-eyebrow { position: relative; display: block; margin: 0 0 12px; padding-inline-start: 36px; font-size: 16px; font-weight: 700; line-height: 1.3; letter-spacing: 1.7px; text-transform: uppercase; color: var(--public-brand-green, #1a3a2a); }
+.hw-eyebrow::before { content: ''; position: absolute; inset-inline-start: 0; top: 50%; width: 25px; height: 3px; margin-top: -1.5px; border-radius: 3px; background: #99c534; }
+.hw-title { margin: 0 0 16px; max-inline-size: 9ch; font-size: var(--public-section-size); font-weight: var(--public-section-weight); line-height: var(--public-section-leading); letter-spacing: var(--public-section-tracking); color: var(--public-heading); text-wrap: balance; overflow-wrap: break-word; }
+.hw-lead { margin: 0; max-inline-size: 38ch; font-size: var(--public-body-size); font-weight: var(--public-body-weight); line-height: var(--public-body-leading); letter-spacing: var(--public-body-tracking); color: var(--public-body); text-wrap: pretty; overflow-wrap: break-word; }
+
+.hw-cards { list-style: none; margin: 0; padding: 0 0 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.hw-cards > li { display: flex; min-inline-size: 0; }
+.hw-cards > li:nth-child(even) { margin-block-start: 45px; }
+.hw-card { box-sizing: border-box; display: grid; grid-template-rows: 1fr auto; justify-items: start; inline-size: 100%; min-block-size: 220px; padding: 14px; border: 1px solid var(--hw-edge); border-radius: 12px; background: var(--hw-fill); color: var(--public-brand-green); text-decoration: none; }
+.hw-card:focus-visible, .hw-sc:focus-visible { outline: 3px solid var(--public-control-focus, #2563eb); outline-offset: 2px; }
+.hw-art { place-self: center; inline-size: min(120px, 78%); block-size: auto; aspect-ratio: 1; overflow: visible; }
+.hw-label { font-size: 17px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; color: var(--public-brand-green); overflow-wrap: break-word; }
+@media (min-width: 768px) {
+  .hw-card { min-block-size: 260px; }
+  .hw-art { inline-size: min(130px, 70%); }
+  .hw-cards { gap: 16px; }
+}
+/* ---------- WS3: one shop card at a time ---------- */
+.hw-wide.diff-row, .diff-page .diff-row.hw-wide { grid-template-columns: minmax(0, 1fr); }
+.diff-page .hw-wide .diff-tag { display: inline-block; }
+@container (min-width: 760px) {
+  .hw-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: start; }
+}
+.hw-car { display: grid; gap: 12px; min-inline-size: 0; max-inline-size: 560px; }
+.hw-view { overflow: hidden; min-inline-size: 0; border-radius: 16px; touch-action: pan-y; }
+.hw-track { display: flex; list-style: none; margin: 0; padding: 0; transition: transform .45s cubic-bezier(.4, 0, .2, 1); will-change: transform; }
+.hw-track.is-dragging { transition: none; }
+.hw-slide { box-sizing: border-box; flex: 0 0 100%; min-inline-size: 0; padding: 14px; border: 1px solid var(--hw-edge); border-radius: 16px; background: var(--hw-fill); display: flex; }
+@media (prefers-reduced-motion: reduce) { .hw-track { transition: none; } }
+
+/* The catalogue card: white, rounded, logo top-left, arcs top-right and bottom-left. */
+.hw-sc { container-type: inline-size; position: relative; overflow: clip; box-sizing: border-box; display: grid; grid-template-rows: auto 1fr auto; inline-size: 100%; padding: 20px; border-radius: 22px; background: #fff; color: #111; text-decoration: none; box-shadow: 0 1px 2px rgba(26, 58, 42, .08); }
+.hw-arc { position: absolute; inline-size: 34%; block-size: auto; aspect-ratio: 1; pointer-events: none; }
+.hw-arc-a { inset-block-start: 0; inset-inline-end: 0; }
+.hw-arc-b { inset-block-end: 0; inset-inline-start: 0; }
+.hw-logo { position: relative; block-size: 40px; inline-size: auto; aspect-ratio: 1451 / 1718; color: var(--public-brand-green); }
+.hw-sc-body { position: relative; align-self: center; display: grid; gap: 10px; justify-items: start; padding-block: 12px; }
+.hw-sc-cat { font-size: max(16px, 3.4cqi); line-height: 1.2; font-weight: 600; letter-spacing: .02em; color: var(--hw-ink); }
+.hw-sc-name { font-size: max(22px, 10.5cqi); line-height: 1.05; font-weight: 700; letter-spacing: -.02em; color: #111; overflow-wrap: anywhere; max-inline-size: 100%; }
+.hw-sc-rule { inline-size: 14cqi; block-size: 6px; border-radius: 3px; background: var(--hw-art); }
+.hw-sc-line { font-size: max(16px, 4.4cqi); line-height: 1.3; color: #151515; max-inline-size: 28ch; }
+.hw-sc-sku { position: relative; justify-self: end; font-size: 16px; line-height: 1.2; font-weight: 500; color: #454545; }
+@media (max-width: 400px) { .hw-sc { padding: 16px; } .hw-logo { block-size: 34px; } }
+@media (min-width: 560px) { .hw-sc { aspect-ratio: 1; } }
+@media (min-width: 768px) { .hw-sc-sku { font-size: max(13px, 3.2cqi); } }
+
+.hw-ctl { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hw-nav.btn { flex: 0 0 auto; min-inline-size: 72px; }
+.hw-dots { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; min-inline-size: 0; }
+.hw-dot-btn { box-sizing: border-box; display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; touch-action: manipulation; border-radius: 50%; }
+.hw-dot-btn:focus-visible { outline: 3px solid var(--public-control-focus, #2563eb); outline-offset: 0; }
+.hw-dot-mark { inline-size: 12px; block-size: 12px; border-radius: 50%; border: 2px solid var(--public-brand-green); background: #fff; }
+.hw-dot-btn[aria-current="true"] .hw-dot-mark { background: var(--public-brand-lime); inline-size: 16px; block-size: 16px; }
+.hw-car-state { margin: 0; font-size: 16px; line-height: 1.4; color: var(--public-body); }
+@media (max-width: 520px) {
+  .hw-ctl { flex-wrap: wrap; }
+  .hw-dots { order: 3; flex: 1 0 100%; }
+}
