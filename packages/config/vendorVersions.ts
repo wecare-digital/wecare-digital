@@ -98,6 +98,9 @@ export interface VendorVersion {
  * its URLs from this version (v27.0). Graph answered `/me` for the system user with the access token and
  * app secret (VALID), and the app token returned HTTP 200 (VALID). Client tokens and the webhook verify
  * token are not testable by that script.
+ * Version parity, same day: with the same system-user token, v21.0 and v27.0 both returned HTTP 200 for
+ * me/accounts (0 items), me/businesses (0 items) and me/permissions (33 items). That covers the endpoints
+ * the platform-hub probes moved from v21.0 to v27.0.
  */
 export const META_GRAPH: VendorVersion = {
   name: 'Meta Graph API / WhatsApp Cloud API',
