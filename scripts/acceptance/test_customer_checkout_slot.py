@@ -151,8 +151,8 @@ def test_proven_pre_provider_refusal_can_release_only_exact_holder():
 def test_expired_pre_post_reservation_cannot_later_start():
     keys, attempts = Keys(), Attempts()
     assert claim(keys, attempts).allowed
-    assert not claim(keys, attempts, 'new', 'attempt-b', now=1100).allowed
-    assert claim(keys, attempts, 'new', 'attempt-b', now=1300).allowed
+    assert not claim(keys, attempts, 'new', 'attempt-b', now=1029).allowed
+    assert claim(keys, attempts, 'new', 'attempt-b', now=1030).allowed
     assert not start(keys)
     assert start(keys, 'new', 'attempt-b')
 
