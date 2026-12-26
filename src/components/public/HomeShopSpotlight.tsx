@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import IconButton from '../ui/IconButton';
 import { REDUCED_MOTION_QUERY, prefersReducedMotion } from '../../lib/motion';
 import { ShopCard, SHOP_CARD_SLOTS } from '../ShopCard';
 import { cataloguePaletteBySlug, VISA_DIRECTORY_HREF, type ShopDisplayListing } from '../../lib/publicCatalogueOrder';
@@ -12,7 +11,6 @@ export default function HomeShopSpotlight({ listings, visaCount }: { listings: S
   const [index, setIndex] = useState(0);
   const [previous, setPrevious] = useState<number | null>(null);
   const [vector, setVector] = useState<readonly [number,number]>(DIRECTIONS[0]);
-  const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(true); // Static, usable first paint/SSR.
   const [visible, setVisible] = useState(false);
   const [pageVisible, setPageVisible] = useState(true);
@@ -50,7 +48,7 @@ export default function HomeShopSpotlight({ listings, visaCount }: { listings: S
     return () => window.clearTimeout(timer);
   }, [previous,reduced]);
   useEffect(() => {
-    if (paused || reduced || !visible || !pageVisible || hover || focused || touching || previous !== null || listings.length < 2) return;
+    if (reduced || !visible || !pageVisible || hover || focused || touching || previous !== null || listings.length < 2) return;
     const timer = window.setTimeout(() => {
       const direction = DIRECTIONS[nextDirection.current++ % DIRECTIONS.length];
       setVector(direction);
@@ -58,18 +56,12 @@ export default function HomeShopSpotlight({ listings, visaCount }: { listings: S
       setIndex((index + 1) % listings.length);
     }, HOLD_MS);
     return () => window.clearTimeout(timer);
-  }, [paused,reduced,visible,pageVisible,hover,focused,touching,previous,index,listings.length]);
-  const running = !(paused || reduced || !visible || !pageVisible || hover || focused || touching) && listings.length > 1;
+  }, [reduced,visible,pageVisible,hover,focused,touching,previous,index,listings.length]);
+  const running = !(reduced || !visible || !pageVisible || hover || focused || touching) && listings.length > 1;
   if (!current) return null;
   return <div className="home-who-right" style={{'--active-slot-accent':accent,'--slide-x':vector[0]*100+'%','--slide-y':vector[1]*100+'%'} as React.CSSProperties}>
     <div className="spot-head">
       <h3 className="spot-heading" id="home-services-title">Our services<span key={index+'-'+running} className={'spot-progress'+(running?' is-running':'')} aria-hidden="true"/></h3>
-      {listings.length>1 && <IconButton size="sm" appearance="public" className="spot-pause" ariaLabel={paused?'Resume automatic product rotation':'Pause automatic product rotation'} aria-pressed={paused}
-        title={paused?'Resume automatic product rotation':'Pause automatic product rotation'} onClick={()=>setPaused(value=>!value)} disabled={reduced}>
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-          {paused?<path d="M8 5l12 7-12 7z"/>:<path d="M7 5h4v14H7zM14 5h4v14h-4z"/>}
-        </svg>
-      </IconButton>}
     </div>
     <div ref={region} className="home-spotlight" role="region" aria-roledescription="carousel" aria-labelledby="home-services-title"
       tabIndex={0}
@@ -119,9 +111,6 @@ export default function HomeShopSpotlight({ listings, visaCount }: { listings: S
       .spot-slide.is-active{pointer-events:auto;z-index:2}
       .spot-slide :global(.shop-card[data-shop-spotlight]){min-height:406px}
       .spot-slide.is-leaving{z-index:1}
-      .spot-head :global(.spot-pause){flex:none;display:grid;place-items:center;inline-size:44px;block-size:44px;min-inline-size:44px;border-radius:50%;border:1px solid var(--active-slot-accent,#f8d477);background:#fff;color:var(--public-brand-green);cursor:pointer;padding:0}
-      .spot-head :global(.spot-pause:disabled){visibility:hidden}
-      .spot-head :global(.spot-pause:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px}
       @media(prefers-reduced-motion:no-preference){
         .spot-slide.is-entering{animation:spot-in .42s cubic-bezier(.16,1,.3,1) both}
         .spot-slide.is-leaving{animation:spot-out .42s cubic-bezier(.16,1,.3,1) both}
@@ -130,7 +119,7 @@ export default function HomeShopSpotlight({ listings, visaCount }: { listings: S
         @keyframes spot-in{from{transform:translate(var(--slide-x),var(--slide-y))}to{transform:none}}
         @keyframes spot-out{from{transform:none}to{transform:translate(calc(-1 * var(--slide-x)),calc(-1 * var(--slide-y)))}}
       }
-      @media(forced-colors:active){.home-spotlight :global(.spot-pause){border:1px solid ButtonText;color:ButtonText;background:ButtonFace}.spot-progress{background:CanvasText}}
+      @media(forced-colors:active){.spot-progress{background:CanvasText}}
     `}</style>
   </div>;
 }
