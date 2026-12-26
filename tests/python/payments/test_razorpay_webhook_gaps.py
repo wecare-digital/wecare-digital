@@ -118,3 +118,33 @@ def test_capture_with_failed_invoice_write_marks_pending_and_fails_delivery(monk
     assert stored == ["captured"]
     assert pending == ["invoice"]
     assert ran == []
+
+
+@pytest.mark.parametrize("age,interval", [(30, 60), (600, 300), (86400, 3600)])
+def test_scheduled_capture_recheck_claim_cadence(age, interval):
+    now = 200000
+    writes = []
+    class Table:
+        def update_item(self, **kwargs):
+            writes.append(kwargs)
+    attempt = {"paymentAttemptId": "attempt-a", "status": "PAYMENT_PENDING",
+               "createdAt": now - age}
+    assert mod._claim_scheduled_capture_read(Table(), attempt, now)
+    write = writes[0]
+    assert write["UpdateExpression"] == "SET scheduledCaptureRecheckAt = :now"
+    assert write["ExpressionAttributeValues"][":cutoff"] == now - interval
+    assert "attribute_not_exists(paidAt)" in write["ConditionExpression"]
+
+
+def test_scheduled_capture_recheck_rejects_concurrent_claim_and_read_outage():
+    from botocore.exceptions import ClientError
+    attempt = {"paymentAttemptId": "attempt-a", "status": "PAYMENT_PENDING", "createdAt": 10}
+    class Contended:
+        def update_item(self, **kwargs):
+            raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "UpdateItem")
+    class Unavailable:
+        def update_item(self, **kwargs):
+            raise RuntimeError("database unavailable")
+    assert not mod._claim_scheduled_capture_read(Contended(), attempt, 40)
+    with pytest.raises(RuntimeError):
+        mod._claim_scheduled_capture_read(Unavailable(), attempt, 40)

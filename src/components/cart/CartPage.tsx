@@ -806,13 +806,10 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
    * back OUT of the server-side cart, because the checkout makes that cart match the REQUEST.
    * `mergeClaimedLines` writes them through the same `cart.ts` helpers /shop/ uses.
    *
-   * ONE RETRY FOR A STALE SAVED CART, AND ONLY WHEN THIS CART IS EMPTY. `BASKET_CART_IN_USE` is
-   * the server's `CUSTOMERCART#<phone>` pointer, which lives thirty days and SURVIVES the payment
-   * that consumed its cart -- `clearCart()` only empties localStorage. So "empty your website cart
-   * and open the link again" was an instruction with no way to follow it for anyone who had
-   * already paid once. With an empty cart here there is nothing of the customer's to lose, so the
-   * retry sends `resetCart: true`, which releases that pointer exactly as the existing "Start a
-   * new cart" control does. With a NON-empty cart the sentence is true as written, and is shown.
+   * An explicit WhatsApp basket link is a new cart selection. Claim it for the signed-in owner
+   * first; if the saved server cart is in use, retry once with resetCart. This abandons only the
+   * draft cart pointer, never a payment attempt. Keep any newer local selection made during
+   * the async claim and replace only after a successful one-unit claim.
    */
   useEffect( () => {
     const token = basketTokenRef.current || basketTokenFromUrl();
@@ -832,20 +829,23 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         openSignIn();
         return;
       }
-      if ( readCart().length ) {
-        setBasketClaim( 'Complete or remove your current item before opening the WhatsApp cart.' );
-        return;
-      }
+      const previousCart = JSON.stringify( readCart() );
       let outcome = await claimBasket( session.accessToken, token );
       if ( !live ) return;
-      if ( outcome.kind === 'CART_IN_USE' && readCart().length === 0 )
+      if ( outcome.kind === 'CART_IN_USE' && JSON.stringify( readCart() ) === previousCart )
       {
         outcome = await claimBasket( session.accessToken, token, { resetCart: true } );
         if ( !live ) return;
       }
       if ( outcome.kind === 'CLAIMED' )
       {
-        const { items: merged, merged: placed } = mergeClaimedLines( outcome.lines );
+        // A newer choice made in another tab wins over an older async hand-off.
+        if ( JSON.stringify( readCart() ) !== previousCart ) {
+          setBasketClaim( 'Your cart changed while the WhatsApp selection was loading. Review your current cart.' );
+          stripBasketParam();
+          return;
+        }
+        const { items: merged, merged: placed } = mergeClaimedLines( outcome.lines, { replaceExisting: true } );
         setItems( merged );
         // Said out loud only when NOTHING could be placed. A partial merge needs no sentence: the
         // customer pays for the lines they can see, which the server reconciles the cart down to.

@@ -2830,6 +2830,15 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
         # request key that already names that order is answered INTENT_CHANGED, which
         # `CartPage.tsx` answers by rotating the key once.
         if INITIATION_ENABLED:
+            # Before a newly reviewed cart can prepare, reconcile the exact
+            # existing customer payment. If capture was found, require a new
+            # review rather than silently opening a second payment in this click.
+            # An unpaid, authorized, ambiguous or unreachable order stays fenced.
+            _, active_attempt = customer_checkout_slot.active(
+                keys, _attempts_table(), customer_id=identity.customer_id, now=now)
+            if active_attempt and _automatic_website_capture(
+                    identity, keys, _attempts_table(), active_attempt, origin):
+                return cors_response(409, {"error": "QUOTE_CHANGED"}, origin)
             superseded = _supersede_magic_era_attempt(identity, keys, _attempts_table())
             if superseded and str((order_keys.resolve_checkout_request_key(
                     keys, customer_id=identity.customer_id, request_key=request_key) or {}
