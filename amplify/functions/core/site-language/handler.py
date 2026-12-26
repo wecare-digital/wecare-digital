@@ -221,6 +221,78 @@ def _path_method(event: Dict[str, Any]) -> tuple[str, str]:
     return path.rstrip("/") or "/", method
 
 
+# Languages Google Cloud Translation v2 serves that Amazon Translate does not. They are
+# accepted as targets and offered in the catalogue only while Google is active. They NEVER
+# fall back to Amazon: Amazon would reject them, and a 500 for a page is worse than English.
+GOOGLE_ONLY_LANGUAGES: Dict[str, str] = {"or": "Odia", "as": "Assamese", "ne": "Nepali"}
+
+# CURATED OVERRIDES for short AQI/weather labels that machine translation gets wrong
+# (e.g. Urdu "Moderate" came back as "moderate-minded"). Looked up BEFORE the cache and the
+# provider, on the exact trimmed English source string, only when the source is English or auto.
+# CPCB NAQI wording is used where CPCB publishes it (Hindi: अच्छा, संतोषजनक, मध्यम, खराब,
+# बहुत खराब, गंभीर). NATIVE-SPEAKER REVIEW IS PENDING for every language except as a draft
+# reference; entries not listed fall through to the provider. Add terms only when confident.
+_GLOSSARY_ORDER = (
+    "Good", "Satisfactory", "Moderate", "Poor", "Very poor", "Severe", "Sensitive groups",
+    "Air quality", "Weather", "Feels like", "Humidity", "Wind",
+)
+_GLOSSARY_VALUES: Dict[str, Tuple[str, ...]] = {
+    # order: Good, Satisfactory, Moderate, Poor, Very poor, Severe, Sensitive groups,
+    #        Air quality, Weather, Feels like, Humidity, Wind   ("" = not curated)
+    "hi": ("अच्छा", "संतोषजनक", "मध्यम", "खराब", "बहुत खराब", "गंभीर", "संवेदनशील समूह",
+           "वायु गुणवत्ता", "मौसम", "महसूस होता है", "आर्द्रता", "हवा"),
+    "bn": ("ভালো", "সন্তোষজনক", "মাঝারি", "খারাপ", "খুব খারাপ", "গুরুতর", "সংবেদনশীল গোষ্ঠী",
+           "বায়ুর গুণমান", "আবহাওয়া", "অনুভূত হচ্ছে", "আর্দ্রতা", "বাতাস"),
+    "ta": ("நல்லது", "திருப்திகரம்", "மிதமான", "மோசம்", "மிகவும் மோசம்", "கடுமையான", "உணர்திறன் மிக்க குழுக்கள்",
+           "காற்றின் தரம்", "வானிலை", "", "ஈரப்பதம்", "காற்று"),
+    "te": ("మంచిది", "సంతృప్తికరం", "మధ్యస్థం", "పేలవం", "చాలా పేలవం", "తీవ్రం", "సున్నిత వర్గాలు",
+           "గాలి నాణ్యత", "వాతావరణం", "", "తేమ", "గాలి"),
+    "mr": ("चांगले", "समाधानकारक", "मध्यम", "खराब", "अतिशय खराब", "गंभीर", "संवेदनशील गट",
+           "हवेची गुणवत्ता", "हवामान", "", "आर्द्रता", "वारा"),
+    "gu": ("સારું", "સંતોષકારક", "મધ્યમ", "ખરાબ", "ખૂબ ખરાબ", "ગંભીર", "સંવેદનશીલ જૂથો",
+           "હવાની ગુણવત્તા", "હવામાન", "જેવું લાગે છે", "ભેજ", "પવન"),
+    "kn": ("ಉತ್ತಮ", "ತೃಪ್ತಿಕರ", "ಮಧ್ಯಮ", "ಕಳಪೆ", "ಅತಿ ಕಳಪೆ", "ತೀವ್ರ", "ಸಂವೇದನಾಶೀಲ ಗುಂಪುಗಳು",
+           "ಗಾಳಿಯ ಗುಣಮಟ್ಟ", "ಹವಾಮಾನ", "", "ಆರ್ದ್ರತೆ", "ಗಾಳಿ"),
+    "ml": ("നല്ലത്", "തൃപ്തികരം", "മിതമായ", "മോശം", "വളരെ മോശം", "ഗുരുതരം", "സംവേദനശീല വിഭാഗങ്ങൾ",
+           "വായുവിന്റെ ഗുണനിലവാരം", "കാലാവസ്ഥ", "", "ഈർപ്പം", "കാറ്റ്"),
+    "pa": ("ਚੰਗਾ", "ਤਸੱਲੀਬਖ਼ਸ਼", "ਦਰਮਿਆਨਾ", "ਖ਼ਰਾਬ", "ਬਹੁਤ ਖ਼ਰਾਬ", "ਗੰਭੀਰ", "ਸੰਵੇਦਨਸ਼ੀਲ ਸਮੂਹ",
+           "ਹਵਾ ਦੀ ਗੁਣਵੱਤਾ", "ਮੌਸਮ", "ਮਹਿਸੂਸ ਹੁੰਦਾ ਹੈ", "ਨਮੀ", "ਹਵਾ"),
+    "ur": ("اچھا", "تسلی بخش", "درمیانہ", "خراب", "بہت خراب", "شدید", "حساس افراد",
+           "ہوا کا معیار", "موسم", "محسوس ہوتا ہے", "نمی", "ہوا"),
+    "or": ("ଭଲ", "ସନ୍ତୋଷଜନକ", "ମଧ୍ୟମ", "ଖରାପ", "ବହୁତ ଖରାପ", "ଗମ୍ଭୀର", "ସମ୍ବେଦନଶୀଳ ବର୍ଗ",
+           "ବାୟୁର ଗୁଣବତ୍ତା", "ପାଣିପାଗ", "", "ଆର୍ଦ୍ରତା", "ପବନ"),
+    "as": ("ভাল", "সন্তোষজনক", "মধ্যম", "বেয়া", "অতি বেয়া", "গুৰুতৰ", "সংবেদনশীল গোট",
+           "বায়ুৰ গুণগত মান", "বতৰ", "", "আৰ্দ্ৰতা", "বতাহ"),
+}
+
+
+def _build_glossary() -> Dict[str, Dict[str, str]]:
+    table: Dict[str, Dict[str, str]] = {}
+    for lang, values in _GLOSSARY_VALUES.items():
+        entries: Dict[str, str] = {}
+        for term, value in zip(_GLOSSARY_ORDER, values):
+            if not value:
+                continue
+            entries[term] = value
+            entries[term.title() if " " in term else term] = value  # "Very Poor", "Air Quality"
+        table[lang] = entries
+    return table
+
+
+GLOSSARY: Dict[str, Dict[str, str]] = _build_glossary()
+
+
+def _glossary_lookup(text: str, target: str, source: str) -> Optional[str]:
+    if source not in ("auto", "en"):
+        return None
+    return GLOSSARY.get(target, {}).get(text.strip())
+
+
+def _supported_codes() -> set:
+    """Amazon's catalogue plus the Google-only languages (accepted as target/source)."""
+    return {row["code"] for row in _list_languages()} | set(GOOGLE_ONLY_LANGUAGES)
+
+
 def _list_languages() -> List[Dict[str, str]]:
     now = time.time()
     if _language_cache["items"] and now - _language_cache["at"] < CATALOG_TTL_SECONDS:
@@ -477,6 +549,11 @@ def _translate_texts(texts: List[str], target: str, source: str) -> Tuple[List[D
         if not text or (source != "auto" and source == target):
             rows[index] = {"translatedText": text, "sourceLanguage": source, "cached": True}
             continue
+        curated = _glossary_lookup(text, target, source)
+        if curated:
+            # Curated override: checked before the cache and the provider, never cached.
+            rows[index] = {"translatedText": curated, "sourceLanguage": "en", "cached": True}
+            continue
         hit = _cached_translation(text, source, target, provider)
         if hit:
             hit["cached"] = True
@@ -517,6 +594,15 @@ def _translate_texts(texts: List[str], target: str, source: str) -> Tuple[List[D
                 )
                 provider = "aws"
                 fresh = []
+        if not fresh and target in GOOGLE_ONLY_LANGUAGES:
+            # Amazon Translate does not serve this language. Return the English text
+            # untouched (and uncached) instead of calling it and failing the page.
+            logger.warning(json.dumps({"event": "google_only_language_unavailable", "target": target}))
+            for text in unique:
+                for index in pending[text]:
+                    rows[index] = {"translatedText": text, "sourceLanguage": source, "cached": False}
+            return [row or {"translatedText": texts[i], "sourceLanguage": source, "cached": False}
+                    for i, row in enumerate(rows)], "none"
         if not fresh:
             provider = "aws"
             fresh = _aws_translate_batch(unique, target, source)
@@ -660,7 +746,7 @@ def _handle_translate(event: Dict[str, Any]) -> Dict[str, Any]:
     if not target:
         raise ValueError("targetLanguage is required")
 
-    supported = {row["code"] for row in _list_languages()}
+    supported = _supported_codes()
     if target not in supported:
         raise ValueError("unsupported targetLanguage")
     if source != "auto" and source not in supported:
@@ -714,7 +800,13 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     # visitor has asked for anything.
     try:
         if path.endswith("/site-language/languages") and method == "GET":
-            return _response(event, 200, {"languages": _list_languages()})
+            languages = list(_list_languages())
+            if _google_enabled():
+                have = {row["code"] for row in languages}
+                languages.extend({"code": code, "name": name}
+                                 for code, name in GOOGLE_ONLY_LANGUAGES.items() if code not in have)
+                languages.sort(key=lambda row: row["name"].casefold())
+            return _response(event, 200, {"languages": languages})
         if path.endswith("/site-language/translate") and method == "POST":
             if not _origin_allowed(event):
                 # 403 rather than 401: this is not a missing credential, it is a
