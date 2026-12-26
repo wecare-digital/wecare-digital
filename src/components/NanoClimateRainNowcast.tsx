@@ -30,7 +30,7 @@ function shortTime( iso: string, timeZoneId?: string ): string {
 }
 
 /**
- * Compact 6-hour precipitation nowcast strip backed by Google Weather forecast/minutes:lookup.
+ * Compact precipitation nowcast (up to 6 hours) strip backed by Google Weather forecast/minutes:lookup.
  * Uses only the approved WECARE no-red palette and the shared accessible slider primitive.
  */
 const NanoClimateRainNowcast: React.FC<Props> = ( { segments, loading, timeZoneId } ) => {
@@ -40,24 +40,27 @@ const NanoClimateRainNowcast: React.FC<Props> = ( { segments, loading, timeZoneI
   const safeIndex = Math.min( selectedIndex, Math.max( 0, segments.length - 1 ) );
   const active = segments[ safeIndex ];
   const peak = segments.reduce<WeatherMinuteSegment | null>(
-    ( best, cur ) => !best || cur.probability > best.probability || cur.qpfMm > best.qpfMm ? cur : best,
+    ( best, cur ) => !best || cur.probability > best.probability || ( cur.probability === best.probability && cur.qpfMm > best.qpfMm ) ? cur : best,
     null
   );
+  const spanMs = segments.length ? Date.parse( segments[ segments.length - 1 ].endTime ) - Date.parse( segments[ 0 ].startTime ) : 0;
+  const spanMin = Number.isFinite( spanMs ) && spanMs > 0 ? Math.round( spanMs / 60000 ) : 360;
+  const coverage = spanMin >= 60 ? `${ Number( ( spanMin / 60 ).toFixed( 1 ) ) } hours` : `${ spanMin } minutes`;
   const hasRain = Boolean( peak && ( peak.probability >= 10 || peak.qpfMm > 0 || peak.type !== 'NONE' ) );
   const summary = loading && !segments.length
-    ? 'Loading 6-hour rain nowcast…'
+    ? 'Loading rain nowcast…'
     : !hasRain
-      ? 'No rain expected in the next 6 hours'
+      ? `No rain expected in the next ${ coverage }`
       : `Peak ${ peak!.probability }% chance${ shortTime( peak!.startTime, timeZoneId ) ? ` around ${ shortTime( peak!.startTime, timeZoneId ) }` : '' }`;
 
   return (
     <section className="nc-rain-nowcast" aria-labelledby="nc-rain-nowcast-title" aria-busy={ loading }>
       <div className="nc-rain-head">
-        <h3 id="nc-rain-nowcast-title">Next 6 hours</h3>
+        <h3 id="nc-rain-nowcast-title">Next { coverage }</h3>
         <span className="nc-rain-summary">{ summary }</span>
       </div>
       { segments.length > 0 && <>
-        <div className="nc-rain-bars" aria-hidden="true">
+        <div className="nc-rain-bars" aria-hidden="true" style={ { gridTemplateColumns: `repeat(${ segments.length },minmax(0,1fr))`, gap: segments.length > 48 ? 1 : 3 } }>
           { segments.map( ( seg, idx ) => {
             const cls = seg.probability >= 65 ? 'is-heavy' : seg.probability >= 40 ? 'is-mod' : seg.probability >= 15 || seg.qpfMm > 0 ? 'is-light' : '';
             const heightPct = Math.max( 8, Math.min( 100, seg.probability || ( seg.qpfMm > 0 ? 18 : 6 ) ) );
@@ -79,15 +82,14 @@ const NanoClimateRainNowcast: React.FC<Props> = ( { segments, loading, timeZoneI
               max={ segments.length - 1 }
               value={ safeIndex }
               onChange={ setSelectedIndex }
-              aria-label="Inspect 15-minute rain forecast segment"
+              aria-label="Inspect rain forecast segment"
               valueText={ active ? `${ shortTime( active.startTime, timeZoneId ) } · ${ active.probability }% chance` : '' }
             />
           </div>
         ) }
         <div className="nc-rain-axis" aria-hidden="true">
           <span>{ shortTime( segments[ 0 ].startTime, timeZoneId ) || 'Now' }</span>
-          <span>+3 h</span>
-          <span>{ shortTime( segments[ segments.length - 1 ].endTime, timeZoneId ) || '+6 h' }</span>
+          <span>{ shortTime( segments[ segments.length - 1 ].endTime, timeZoneId ) || `+${ coverage }` }</span>
         </div>
         { active && (
           <div className="nc-rain-detail" data-wc-no-translate="true">
@@ -103,7 +105,7 @@ const NanoClimateRainNowcast: React.FC<Props> = ( { segments, loading, timeZoneI
         .nc-rain-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap}
         .nc-rain-head h3{margin:0;font-size:max(15px,var(--public-phone-text-floor,15px));font-weight:700;color:var(--public-heading,#101d20)}
         .nc-rain-summary{font-size:max(13px,var(--public-phone-text-floor,13px));font-weight:600;color:var(--public-brand-green,#1a3a2a)}
-        .nc-rain-bars{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;align-items:end;height:68px;margin:14px 0 4px}
+        .nc-rain-bars{display:grid;align-items:end;height:68px;margin:14px 0 4px}
         .nc-rain-bar{display:flex;align-items:flex-end;height:100%;padding:0;cursor:pointer;border-radius:4px}
         .nc-rain-bar>span{display:block;width:100%;min-height:4px;border-radius:4px 4px 2px 2px;background:#dceaff}
         .nc-rain-bar.is-light>span{background:#7aa7e8}

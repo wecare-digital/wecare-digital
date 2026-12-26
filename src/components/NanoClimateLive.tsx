@@ -2252,7 +2252,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
   const activePrecipitationMapType = weatherPrecipitationMapType( place );
   const precipitationAvailable = Boolean( activePrecipitationMapType );
   const precipitationMapNote = activePrecipitationMapType === GLOBAL_PRECIPITATION_MAP_TYPE ? 'Satellite precipitation estimate (zoom 0–16).' : undefined;
-  const airMapNote = place.regionCode?.toUpperCase() === 'IN' ? 'Point readings use CPCB (ind_cpcb); Google has no IND_AQI heatmap tile.' : undefined;
+  const airMapNote = place.regionCode?.toUpperCase() === 'IN' ? 'Point readings use CPCB (ind_cpcb); no IND_AQI heatmap tile is available.' : undefined;
   const activeWeatherMinutesKey = `${place.lat.toFixed( 4 )},${place.lng.toFixed( 4 )}:${place.regionCode || ''}`;
   const activeRainSegments = weatherMinutes.key === activeWeatherMinutesKey ? weatherMinutes.segments : [];
   const activeRainLoading = weatherMinutes.key === activeWeatherMinutesKey && weatherMinutes.loading;

@@ -812,6 +812,17 @@ def _ddb_cache_put(cache_key: str, encoded: str, ttl_seconds: int) -> None:
         pass
 
 
+def _local_cache_put(key: str, data: Any, size: int, ttl_seconds: float) -> None:
+    """Bounded insert into the process-local cache (entry-count and total-byte limits)."""
+    if size > MAX_RESPONSE_CACHE_BYTES // 4:
+        return
+    _response_cache.pop(key, None)
+    while _response_cache and (
+        len(_response_cache) >= MAX_RESPONSE_CACHE_ENTRIES
+        or sum(entry["bytes"] for entry in _response_cache.values()) + size > MAX_RESPONSE_CACHE_BYTES
+    ):
+        _response_cache.pop(min(_response_cache, key=lambda k: _response_cache[k]["expires"]))
+    _response_cache[key] = {"expires": time.monotonic() + ttl_seconds, "bytes": size, "data": data}
 def _cached_dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
     if operation == "snapshot":
         return _snapshot(payload)
@@ -829,20 +840,13 @@ def _cached_dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, An
         if shared is not None:
             encoded = json.dumps(shared, separators=(",", ":"), ensure_ascii=False)
             size = len(encoded.encode("utf-8"))
-            if size <= MAX_RESPONSE_CACHE_BYTES // 4:
-                _response_cache[key] = {"expires": time.monotonic() + min(ttl, 300), "bytes": size, "data": shared}
+            _local_cache_put(key, shared, size, min(ttl, 300))
             return shared
     data = _dispatch(operation, payload)
     if ttl:
         encoded = json.dumps(data, separators=(",", ":"), ensure_ascii=False)
         size = len(encoded.encode("utf-8"))
-        if size <= MAX_RESPONSE_CACHE_BYTES // 4:
-            while _response_cache and (
-                len(_response_cache) >= MAX_RESPONSE_CACHE_ENTRIES
-                or sum(entry["bytes"] for entry in _response_cache.values()) + size > MAX_RESPONSE_CACHE_BYTES
-            ):
-                _response_cache.pop(min(_response_cache, key=lambda k: _response_cache[k]["expires"]))
-            _response_cache[key] = {"expires": time.monotonic() + ttl, "bytes": size, "data": data}
+        _local_cache_put(key, data, size, ttl)
         _ddb_cache_put(key, encoded, ttl)
     return data
 

@@ -1011,12 +1011,14 @@ export function parsePollenForecast( data: unknown ): PollenDay[] {
   return out;
 }
 
-/** Parse Google Weather forecast/minutes:lookup segments (up to 24 x 15-min intervals). */
+/** Parse forecast/minutes:lookup segments, keeping every segment that starts within 6 hours of the first. Segment length is not assumed. */
 export function parseWeatherMinutes( data: unknown ): WeatherMinuteSegment[] {
   const segments = ( data as { segments?: unknown } | null )?.segments;
   if ( !Array.isArray( segments ) ) return [];
   const out: WeatherMinuteSegment[] = [];
-  for ( const raw of segments.slice( 0, 24 ) ) {
+  const WINDOW_MS = 6 * 60 * 60 * 1000;
+  let windowEnd = Infinity;
+  for ( const raw of segments.slice( 0, 360 ) ) {
     const seg = raw as {
       timeFrame?: { startTime?: unknown; endTime?: unknown };
       type?: unknown;
@@ -1027,6 +1029,11 @@ export function parseWeatherMinutes( data: unknown ): WeatherMinuteSegment[] {
     const startTime = typeof seg?.timeFrame?.startTime === 'string' ? seg.timeFrame.startTime : '';
     const endTime = typeof seg?.timeFrame?.endTime === 'string' ? seg.timeFrame.endTime : '';
     if ( !startTime || !endTime ) continue;
+    const startMs = Date.parse( startTime );
+    if ( Number.isFinite( startMs ) ) {
+      if ( windowEnd === Infinity ) windowEnd = startMs + WINDOW_MS;
+      if ( startMs >= windowEnd ) continue;
+    }
     const probability = typeof seg.probability === 'number' && Number.isFinite( seg.probability ) ? clamp( Math.round( seg.probability ), 0, 100 ) : 0;
     const qpfMm = typeof seg.qpf?.quantity === 'number' && Number.isFinite( seg.qpf.quantity ) && seg.qpf.quantity >= 0 ? seg.qpf.quantity : 0;
     const type = typeof seg.type === 'string' ? seg.type : 'NONE';
@@ -1036,10 +1043,12 @@ export function parseWeatherMinutes( data: unknown ): WeatherMinuteSegment[] {
   return out;
 }
 
-/** Concise one-line outdoor guidance tailored to the dominant pollutant and AQI band. */
+/** Concise one-line outdoor guidance. Thresholds exist only for the CPCB and UAQI scales; other local scales get neutral guidance. */
 export function dominantPollutantAction( code: string | undefined, aqi: number, indexCode?: string ): string {
-  const severe = indexCode === 'uaqi' ? aqi <= 40 : aqi > 200;
-  const moderate = indexCode === 'uaqi' ? aqi <= 60 : aqi > 100;
+  const scale = ( indexCode || '' ).toLowerCase();
+  if ( scale !== 'uaqi' && scale !== 'ind_cpcb' ) return 'Check the health advice shown for this reading before outdoor exertion.';
+  const severe = scale === 'uaqi' ? aqi <= 40 : aqi > 200;
+  const moderate = scale === 'uaqi' ? aqi <= 60 : aqi > 100;
   if ( !moderate ) return 'Good conditions for normal outdoor activity.';
   const c = ( code || '' ).toLowerCase();
   if ( c === 'pm25' ) return severe ? 'Limit prolonged outdoor exertion. Use a fitted N95 mask outdoors and keep windows closed.' : 'Sensitive groups should reduce heavy outdoor exertion; fine particles are elevated.';

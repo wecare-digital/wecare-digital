@@ -22,7 +22,7 @@ const NanoClimatePollen: React.FC<{ place: PlaceState; active: boolean }> = ( { 
   const key = `${ place.lat },${ place.lng }`;
 
   useEffect( () => {
-    // Google Pollen API returns HTTP 400 INVALID_ARGUMENT for India (Pro SKU, unsupported region).
+    // The pollen provider returns HTTP 400 INVALID_ARGUMENT for India (Pro SKU, unsupported region).
     // Skipping prevents wasted billable calls and preserves the visitor's daily gateway budget.
     if ( !active || isIndia || state.key === key ) return;
     const ac = new AbortController();
