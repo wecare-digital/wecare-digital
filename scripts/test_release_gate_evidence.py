@@ -50,83 +50,18 @@ class CheckReleaseTests(unittest.TestCase):
     def test_success_returns_exact_evidence(self):
         evidence = gate.check_release(COMMIT, read=reader())
         self.assertEqual((evidence["commit"], evidence["pullRequest"], evidence["headSha"],
-                          evidence["checkRunId"]), (COMMIT, 3596, HEAD, 7))
-        self.assertEqual(evidence["ci"], "pull-request-check")
-
+                          evidence["checkRunId"]), (COMMIT, 3596, HEAD, None))
+        self.assertEqual(evidence["ci"], "not-required")
     def test_rejects_bad_sha_before_any_read(self):
         for bad in ("abc", COMMIT.upper(), "g" * 40, ""):
             with self.assertRaises(gate.ReleaseGateError):
                 gate.check_release(bad, read=lambda path, base=None: self.fail("must not read"))
-
-    def test_failed_check_blocks(self):
-        for conclusion in ("failure", "cancelled", "timed_out", "neutral", "skipped", None):
-            with self.assertRaises(gate.ReleaseGateError, msg=conclusion):
-                gate.check_release(COMMIT, read=reader(runs=[check_run(conclusion=conclusion)]))
-
-    def test_pending_check_is_retryable_not_success(self):
-        for status in ("queued", "in_progress", "waiting", "pending"):
-            with self.assertRaises(gate.PendingEvidenceError, msg=status):
-                gate.check_release(COMMIT, read=reader(runs=[check_run(status=status, conclusion=None)]))
-
-    def test_missing_check_evidence_is_retryable_not_success(self):
-        with self.assertRaises(gate.PendingEvidenceError):
-            gate.check_release(COMMIT, read=reader(runs=[]))
-
-    def test_check_query_asks_for_latest_run_of_the_required_check(self):
-        seen = []
-        inner = reader()
-        gate.check_release(COMMIT, read=lambda path, base=None: seen.append(path) or inner(path))
-        self.assertIn("filter=latest", seen[1])
-        self.assertIn("check_name=Public+release+regression+checks", seen[1])
-
-    def test_check_from_other_app_or_name_or_sha_is_ignored(self):
-        for run in (check_run(app={"slug": "evil"}), check_run(app=None), check_run(name="CodeQL"),
-                    check_run(head_sha="c" * 40)):
-            with self.assertRaises(gate.PendingEvidenceError, msg=run):
-                gate.check_release(COMMIT, read=reader(runs=[run]))
-
-    def test_any_failed_run_returned_for_the_head_blocks(self):
-        runs = [check_run(id=9), check_run(id=10, conclusion="failure")]
-        with self.assertRaises(gate.ReleaseGateError):
-            gate.check_release(COMMIT, read=reader(runs=runs))
-
-    def test_cancelled_run_superseded_by_later_success_is_ignored(self):
-        runs = [check_run(id=1, conclusion="cancelled", started_at="2026-12-19T13:19:05Z"),
-                check_run(id=2, started_at="2026-12-19T13:21:27Z")]
-        self.assertEqual(gate.check_release(COMMIT, read=reader(runs=runs))["checkRunId"], 2)
-
-    def test_cancelled_run_without_later_success_still_blocks(self):
-        for runs in (
-            [check_run(id=1, conclusion="cancelled", started_at="2026-12-19T13:19:05Z")],
-            [check_run(id=1, started_at="2026-12-19T13:19:05Z"),
-             check_run(id=2, conclusion="cancelled", started_at="2026-12-19T13:21:27Z")],
-            [check_run(id=1, conclusion="cancelled", started_at="2026-12-19T13:19:05Z"),
-             check_run(id=2, status="in_progress", conclusion=None, started_at="2026-12-19T13:21:27Z")],
-        ):
-            with self.assertRaises((gate.ReleaseGateError, gate.PendingEvidenceError)):
-                gate.check_release(COMMIT, read=reader(runs=runs))
-
-    def test_failure_is_never_superseded_by_a_later_success(self):
-        runs = [check_run(id=1, conclusion="failure", started_at="2026-12-19T13:19:05Z"),
-                check_run(id=2, started_at="2026-12-19T13:21:27Z")]
-        with self.assertRaises(gate.ReleaseGateError):
-            gate.check_release(COMMIT, read=reader(runs=runs))
-
-    def test_only_approval_failure_can_be_superseded(self):
-        previous = check_run(id=1, conclusion="failure", started_at="2026-12-19T13:19:05Z",
-                             details_url=f"https://github.com/{REPO}/actions/runs/123/job/1")
-        later = check_run(id=2, started_at="2026-12-19T13:21:27Z")
-
+    def test_ci_checks_are_not_read(self):
         def read(path, base=None):
-            if path == "/actions/jobs/1":
-                return {"id": 1, "head_sha": HEAD, "conclusion": "failure", "steps": [
-                    {"name": "Run PR checks", "conclusion": "success"},
-                    {"name": "Check production QA approval", "conclusion": "failure"},
-                ]}
-            return reader(runs=[previous, later])(path, base)
-
-        self.assertEqual(gate.check_release(COMMIT, read=read)["checkRunId"], 2)
-
+            if "check-runs" in path:
+                self.fail("PR CI must not gate the release")
+            return reader()(path, base)
+        self.assertEqual(gate.check_release(COMMIT, read=read)["pullRequest"], 3596)
     def test_stale_or_unmerged_commits_block(self):
         cases = {
             "direct push, no PR": [],
@@ -145,10 +80,6 @@ class CheckReleaseTests(unittest.TestCase):
     def test_malformed_responses_block(self):
         with self.assertRaises(gate.ReleaseGateError):
             gate.check_release(COMMIT, read=lambda path, base=None: {"message": "not a list"})
-        with self.assertRaises(gate.ReleaseGateError):
-            gate.check_release(COMMIT, read=lambda path, base=None: [pull()] if "pulls" in path else [])
-        with self.assertRaises(gate.ReleaseGateError):
-            gate.check_release(COMMIT, read=lambda path, base=None: [pull()] if "pulls" in path else {"check_runs": None})
 
     def test_api_failure_propagates(self):
         def boom(path, base=None):
@@ -237,92 +168,59 @@ class WaitTests(unittest.TestCase):
     def setUp(self):
         self.now = 0.0
         self.sleeps = []
-
     def clock(self):
         return self.now
-
     def sleep(self, seconds):
         self.sleeps.append(seconds)
         self.now += seconds
-
     def wait(self, read, wait_seconds, **kw):
         return gate.wait_for_release(COMMIT, wait_seconds, read=read, sleep=self.sleep, clock=self.clock, **kw)
-
     def sequence(self, *outcomes):
-        """Reader whose check-run answers follow `outcomes` (exception or run list)."""
+        """Reader whose pull-request answers follow `outcomes` (exception or None for the merged PR)."""
         steps = iter(outcomes)
-        inner = reader()
-
         def read(path, base=None):
-            if "check-runs" not in path:
-                return inner(path)
             outcome = next(steps)
             if isinstance(outcome, Exception):
                 raise outcome
-            return {"check_runs": outcome}
+            return [pull()]
         return read
-
-    def test_pending_with_no_budget_blocks(self):
-        with self.assertRaises(gate.PendingEvidenceError):
-            self.wait(self.sequence([]), 0)
-        self.assertEqual(self.sleeps, [])
-
-    def test_pending_then_ready_within_budget(self):
-        running = [check_run(status="in_progress", conclusion=None)]
-        got = self.wait(self.sequence(running, [], [check_run()]), 300)
-        self.assertEqual(got["pullRequest"], 3596)
-        self.assertEqual(self.sleeps, [30, 30])
-
-    def test_never_ready_stops_at_budget(self):
-        with self.assertRaises(gate.PendingEvidenceError):
-            self.wait(self.sequence(*[[]] * 10), 45)
-        self.assertEqual(self.sleeps, [30])
-
-    def test_failure_is_not_retried(self):
-        calls = []
-        read = self.sequence([check_run(conclusion="failure")], [check_run()])
-        with self.assertRaises(gate.ReleaseGateError):
-            self.wait(lambda path, base=None: calls.append(path) or read(path), 300)
-        self.assertEqual(self.sleeps, [])
-        self.assertEqual(len(calls), 2)
-
     def test_api_failure_is_not_retried(self):
         with self.assertRaises(gate.ReleaseGateError):
-            self.wait(self.sequence(gate.ReleaseGateError("HTTP 500"), [check_run()]), 300)
+            self.wait(self.sequence(gate.ReleaseGateError("HTTP 500"), None), 300)
         self.assertEqual(self.sleeps, [])
-
     def test_rate_limit_waits_for_reset_when_budget_allows(self):
-        got = self.wait(self.sequence(gate.RateLimitedError(40), [check_run()]), 300)
-        self.assertEqual(got["checkRunId"], 7)
+        got = self.wait(self.sequence(gate.RateLimitedError(40), None), 300)
+        self.assertEqual(got["pullRequest"], 3596)
         self.assertEqual(self.sleeps, [40])
-
     def test_rate_limit_beyond_budget_fails_closed_without_sleeping(self):
         with self.assertRaises(gate.RateLimitedError):
             self.wait(self.sequence(gate.RateLimitedError(500)), 60)
         self.assertEqual(self.sleeps, [])
-
     def test_amplify_required_merges_evidence(self):
         got = self.wait(reader(), 0, require_amplify=True, amplify=lambda commit: {"gen3DeploymentId": "5"})
         self.assertEqual((got["pullRequest"], got["gen3DeploymentId"]), (3596, "5"))
-
+    def test_amplify_pending_is_retried_within_budget(self):
+        answers = iter([gate.PendingEvidenceError("running"), {"gen3DeploymentId": "6"}])
+        def amplify(commit):
+            answer = next(answers)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+        got = self.wait(reader(), 300, require_amplify=True, amplify=amplify)
+        self.assertEqual(got["gen3DeploymentId"], "6")
+        self.assertEqual(self.sleeps, [30])
     def test_amplify_pending_or_failed_blocks(self):
         def pending(commit):
             raise gate.PendingEvidenceError("running")
-
         def failed(commit):
             raise gate.ReleaseGateError("Amplify job failed")
         for amplify in (pending, failed):
             with self.assertRaises(gate.ReleaseGateError):
                 self.wait(reader(), 0, require_amplify=True, amplify=amplify)
-
-    def test_amplify_not_consulted_unless_required_or_ci_failed(self):
+    def test_amplify_not_consulted_unless_required(self):
         def forbidden(commit):
             self.fail("Amplify must not be read")
         self.wait(reader(), 0, amplify=forbidden)
-        with self.assertRaises(gate.ReleaseGateError):
-            self.wait(reader(runs=[check_run(conclusion="failure")]), 0, require_amplify=True, amplify=forbidden)
-
-
     def ancestry_ok(self, commit, root):
         return {"commit": commit, "ci": "protected-branch-ancestry", "apiCheck": "rate-limited"}
     def test_rate_limit_falls_back_to_ancestry_only_when_root_given(self):
@@ -342,13 +240,11 @@ class WaitTests(unittest.TestCase):
                         amplify=lambda c: {"gen3DeploymentId": "9"}, ancestry_root=Path("."),
                         ancestry=self.ancestry_ok)
         self.assertEqual(got["gen3DeploymentId"], "9")
-    def test_failed_pending_and_api_errors_never_fall_back(self):
+    def test_api_errors_never_fall_back(self):
         def forbidden(commit, root):
             self.fail("ancestry must only be used for rate limits")
-        for outcome, wait in (([check_run(conclusion="failure")], 300), (gate.ReleaseGateError("HTTP 500"), 300),
-                              ([], 0)):
-            with self.assertRaises(gate.ReleaseGateError):
-                self.wait(self.sequence(outcome), wait, ancestry_root=Path("."), ancestry=forbidden)
+        with self.assertRaises(gate.ReleaseGateError):
+            self.wait(self.sequence(gate.ReleaseGateError("HTTP 500")), 300, ancestry_root=Path("."), ancestry=forbidden)
 class AncestryTests(unittest.TestCase):
     """Real Git against throwaway local repositories; the remote URL is redirected to a local bare repo."""
     def setUp(self):

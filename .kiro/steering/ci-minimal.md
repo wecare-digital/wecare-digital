@@ -17,10 +17,10 @@ The owner wants fast CI. Every agent working in this repo must follow these rule
 - GitHub Actions in workflows must be pinned to full 40-character commit SHAs with the version in a trailing comment (for example `actions/checkout@<sha> # v7`). Do not use mutable tags. scripts/check_ci_minimal.cjs enforces this.
 
 ## Merge gate and release train (owner decision, 23 Dec 2026)
-- Ruleset "Required PR regression checks" requires "Public release regression checks" on `wecare.digital` (owner removed "Checkout browsers" on 23 Dec 2026). Do not disable it to merge faster; fix the PR or wait.
-- auto-merge.yml merges a PR only after the required check succeeded on its exact head, never merges or readies drafts, and stops when the release switch (SSM `/wecare/release/automatic`) is not `on`.
+- No required checks (owner decision, 26 Dec 2026): the "Required PR regression checks" ruleset was deleted. CI still runs and reports, but nothing waits for it: auto-merge.yml merges a non-draft PR on open/push without checking CI, the release train and scripts/require_release_ci.py only require the commit to be the merge of one same-repo PR. Full release contracts still run in scripts/gen3_build.sh, so a broken change fails the production build.
+- auto-merge.yml never merges or readies drafts and stops when the release switch (SSM `/wecare/release/automatic`) is not `on`.
 - Workflow, release, infrastructure, payment and sign-in changes are merged by the owner only. Agents must not merge them with `gh pr merge`.
-- Merging does not deploy. The release train in the release-automation trigger deploys the branch tip at most once per 60-minute window (label `urgent-release` skips the wait, never the checks). Do not start Gen 3 deployments or release builds by hand to get around it.
+- Merging does not deploy. The release train in the release-automation trigger deploys the branch tip at most once per 60-minute window (label `urgent-release` skips the wait). Do not start Gen 3 deployments or release builds by hand to get around it.
 - Labels (`do-not-merge`, `qa-only`), `[QA only]` titles and `qa/` branch names are not holds; open a draft instead.
 ## One PR per batch, based on current main
 - Open one consolidated PR for a batch of related changes. Do not open a second PR that edits the same files as another open PR. Update the existing one instead.

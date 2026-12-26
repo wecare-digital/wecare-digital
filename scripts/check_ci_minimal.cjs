@@ -43,8 +43,6 @@ if (fs.existsSync(workflowDir)) {
   assert.match(auto, /workflow_run:\s*\n\s*workflows: \[CI\]\s*\n\s*types: \[completed\]/);
   assert.doesNotMatch(auto, /actions\/checkout|gh pr ready|--admin|pull_request_target/);
   assert.match(auto, /--match-head-commit "\$head"/);
-  assert.match(auto, /commits\/\$head\/check-runs/);
-  assert.match(auto, /\["Public release regression checks"\] as \$required/);
   assert.match(auto, /draft; never auto-merged/);
   assert.match(auto, /--name \/wecare\/release\/automatic/);
   assert.match(auto, /if: steps\.switch\.outputs\.enabled == 'true'/);
