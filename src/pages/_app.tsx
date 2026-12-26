@@ -83,6 +83,7 @@ const WsAuthShell = dynamic( () => import( '../components/ws/WsAuthShell' ), { s
 // external wecare-wa-widget.js that used to inject the WhatsApp button is retired with it.
 import SupportWidget from '../components/SupportWidget';
 import ErrorBoundary from '../components/ErrorBoundary';
+import { initBrandCursor } from '../lib/brandCursor';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import ConsentBanner from '../components/ConsentBanner';
@@ -658,6 +659,8 @@ export default function App ( { Component, pageProps }: AppProps ) {
   // below - so the branch itself is the gate and a separate boolean would be a second
   // source of truth for the same question. A new public page picks the widget up by
   // being public, exactly as it picks up the header and footer.
+
+  useEffect( () => initBrandCursor(), [] );
 
   /**
    * A MISTYPED ADDRESS LANDS ON THE HOME PAGE, and the address bar says so.
