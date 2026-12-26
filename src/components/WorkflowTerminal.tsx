@@ -1025,9 +1025,9 @@ const WorkflowTerminal: React.FC = () => {
         }
         .wt-request span:last-child{min-width:0}
         .wt-caret{flex:0 0 auto;color:#d1f470}
-        /* First line sits on a lime highlight (owner-approved, part of the design). Inline, so a
-           wrapped line keeps one box per line fragment. Forest ink on lime is well above 4.5:1. */
-        .wt-hl{padding:1px 6px;border-radius:4px;background:var(--public-brand-lime);color:var(--public-forest-ink);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+        /* First line is bold text with a lime underline (owner-approved HF3, replaces the lime
+           background). Text stays white from .wt-request; the underline uses the lime token. */
+        .wt-hl{padding:0;background:none;font-weight:700;text-decoration:underline;text-decoration-color:var(--public-brand-lime);text-decoration-thickness:3px;text-underline-offset:6px}
 
         /* Each step fades up as it arrives. The connector is a ::before rule so it
            cannot be knocked out of alignment by content height.
