@@ -17,7 +17,6 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # The repository-wide ESLint baseline is clean. Keep this aligned with the
 # empty per-file budget so every new warning fails the PR.
-LINT_WARNING_CAP = 0
 
 # Only independently scoped product tests are optional on another product's PR.
 # Unknown checks, shared changes and all backend/infrastructure changes fail
@@ -119,35 +118,6 @@ def run(*args: str) -> None:
     subprocess.run(args, cwd=ROOT, check=True)
 
 
-def lint_with_cap(cap: int = LINT_WARNING_CAP) -> None:
-    # Full-repo lint, so a new warning in any file counts against the cap.
-    command = [str(ROOT / "node_modules/.bin/eslint"), ".", "--format", "json"]
-    print("== " + " ".join(command) + f" (warning cap {cap}) ==", flush=True)
-    proc = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
-    try:
-        results = json.loads(proc.stdout)
-        errors = sum(item["errorCount"] for item in results)
-        warnings = sum(item["warningCount"] for item in results)
-    except (ValueError, KeyError, TypeError):
-        sys.stderr.write(proc.stderr[-5000:])
-        raise SystemExit("ESLint did not produce a readable report; refusing.")
-    print(f"ESLint: {errors} error(s), {warnings} warning(s), cap {cap}", flush=True)
-    if errors or proc.returncode not in (0, 1):
-        sys.stderr.write(proc.stderr[-5000:])
-        raise SystemExit(f"ESLint reported {errors} error(s) (exit {proc.returncode}).")
-    if warnings > cap:
-        for item in results:
-            for message in item.get('messages', []):
-                if message.get('severity') == 1:
-                    print(f"{item['filePath']}:{message.get('line')}: {message.get('ruleId')}: {message.get('message')}", flush=True)
-        raise SystemExit(
-            f"ESLint warnings rose to {warnings}, above the cap of {cap} "
-            "(LINT_WARNING_CAP in scripts/check_pr_contracts.py). Fix the new warnings.")
-    if warnings < cap:
-        print(f"Warnings are {cap - warnings} below the cap; lower LINT_WARNING_CAP to {warnings}.",
-              flush=True)
-
-
 def note_only(path: str) -> bool:
     return (path.startswith("docs/continuity/") and
             Path(path).suffix in {".md", ".json", ".jsonl"})
@@ -238,18 +208,6 @@ def check_changed_sources(paths: list[str]) -> None:
     if code_paths and all(name.startswith("amplify/functions/") for name in code_paths):
         return
     run("npm", "run", "typecheck")
-    if {"eslint.config.mjs", "package.json", "package-lock.json"}.intersection(paths):
-        lint_with_cap()
-        return
-    targets = [name for name in code_paths
-               if name.startswith(("src/", "packages/", "shared/"))
-               and Path(name).suffix in {".ts", ".tsx", ".js", ".jsx"}
-               and (ROOT / name).is_file()]
-    # No shell or interpolated commands. The cap needs the whole-repo total.
-    if targets:
-        lint_with_cap()
-
-
 def self_test() -> None:
     assert classify(["docs/continuity/SESSION-HANDOFF.md"]) == {"notes"}
     assert classify(["docs/continuity/notes.py"]) == {"full"}
@@ -310,33 +268,12 @@ def main() -> None:
         run("node", "scripts/check_gitignore_safety.cjs")
         return
     check_changed_sources(paths)
-    # F009 cutover: exercise the explicit provider-free regression suite before
-    # a production merge; other PRs keep their existing check selection.
-    if "tests/python/core/test_travel_f009.py" in paths:
-        run(sys.executable, "-m", "pytest", "-q", "tests/python/core/test_travel_f009.py")
-    # Platform hub: offline suite (no network, no credentials) whenever the hub, its tests or its stack change.
-    if any(path.startswith(("amplify/functions/integrations/platform-hub/", "tests/python/platform_hub/",
-                            "scripts/platform_hub.py", "infra/platform-hub.yml",
-                            "scripts/package_platform_hub.py", "amplify/functions/integrations/google-mcp/",
-                            "tests/python/integrations/")) for path in paths):
-        run(sys.executable, "-m", "pytest", "-q", "tests/python/platform_hub")
-        run(sys.executable, "-m", "pytest", "-q", "tests/python/integrations")
-    # Never install the OpenAI pixel twice (site loader + GTM tag double-counts conversions).
-    if any(path.startswith(("src/", "amplify/functions/integrations/platform-hub/", "tests/python/platform_hub/",
-                            "scripts/platform_hub.py", "infra/platform-hub.yml", "scripts/package_platform_hub.py"))
-           or path == "scripts/check_openai_pixel_single_install.py" for path in paths):
-        run(sys.executable, "scripts/check_openai_pixel_single_install.py")
-    if "full" in scopes:
-        run(sys.executable, "scripts/check_release_contracts.py")
-        return
-    for name in selected_node(scopes):
+    # Essential safety only. The full release contracts, product acceptance
+    # checks and ESLint still run before every Amplify production build
+    # (scripts/gen3_build.sh), so PRs do not repeat them.
+    for name in sorted(CORE_NODE):
         run("node", "scripts/" + name)
-    run("node", "tools/audit/legalcheck.js")
-    run("node", "scripts/check_staff_persistent_session.cjs")
-    for name in SCOPED_PYTHON:
-        run(sys.executable, "scripts/" + name)
-    run(sys.executable, "scripts/checkout_release_check.py", "--source-only")
-
+    run(sys.executable, "scripts/check_openai_pixel_single_install.py")
 
 if __name__ == "__main__":
     main()

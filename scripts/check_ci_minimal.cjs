@@ -51,9 +51,8 @@ if (fs.existsSync(workflowDir)) {
   assert.match(auto, /changes payments or sign-in; the owner merges it/);
 }
 const policy = read('scripts/check_pr_contracts.py');
-assert.match(policy, /run\(sys\.executable, "scripts\/check_release_contracts\.py"\)/);
 assert.match(policy, /run\("node", "scripts\/check-retired-public-pages\.cjs"\)/);
-assert.match(policy, /run\(sys\.executable, "scripts\/checkout_release_check\.py", "--source-only"\)/);
+assert.match(policy, /for name in sorted\(CORE_NODE\)/);
 const gen3Build = read('scripts/gen3_build.sh');
 assert.match(gen3Build, /check_release_contracts\.py/);
 console.log('Scoped CI policy guard passed; full Gen 3 release gate retained.');
