@@ -361,6 +361,35 @@
     "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers.",
     "delivery": "The paid Bharat Search Yojana item is supplied digitally under the agreed service scope."
   },
+  "/bharat-studio": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Project enquiries",
+        "text": "A project brief is a request for discussion and does not confirm a service agreement, order or payment. Scope, deliverables, timelines and applicable charges are agreed separately."
+      },
+      {
+        "label": "Business information",
+        "text": "Share only information necessary to describe the project. Do not include confidential credentials, payment details or private identifiers.",
+        "links": [
+          {
+            "label": "Privacy Policy",
+            "href": "/privacy/"
+          }
+        ]
+      },
+      {
+        "label": "Customer care",
+        "text": "For questions about a submitted brief, corrections or concerns, contact customer care.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      }
+    ]
+  },
   "/blog": {
     "commerce": false,
     "rows": [

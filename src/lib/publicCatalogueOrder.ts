@@ -5,7 +5,7 @@ import { validateShelfDisplaySkus } from './catalogueDisplaySku.ts';
 import directory from '../content/bharatSearch.json' with { type: 'json' };
 
 export type ShopDisplayListing = ShopListing & {
-  discoveryStatus?: 'Pricing not listed' | 'Free tool' | 'Sign-in required' | 'Coming soon';
+  discoveryStatus?: 'Pricing not listed' | 'Free tool' | 'Sign-in required' | 'Coming soon' | 'Quote on request';
 };
 
 /** Information destinations use the same product metadata as their public pages. */
@@ -19,6 +19,16 @@ export function bharatSearchDiscoveryListings(): ShopDisplayListing[] {
     discoveryStatus: 'Free tool',
   }));
 }
+
+/** A bespoke project is a quote-based discovery destination, never a purchasable SKU. */
+export const BHARAT_STUDIO_LISTING: ShopDisplayListing = {
+  slug: 'bharat-studio',
+  name: 'Bharat Studio',
+  href: '/bharat-studio/',
+  blurb: 'Branding, custom software, AI automation and cloud integrations.',
+  source: 'catalogue',
+  discoveryStatus: 'Quote on request',
+};
 
 const keyFor = (href: string): string => {
   const index = href.search(/[?#]/);

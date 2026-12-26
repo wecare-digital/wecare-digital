@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ORDER_REQUESTS, orderRequestMenuHref } from '../lib/orderRequestSelection';
 import { PUBLIC_NAV_COLUMNS } from '../lib/publicNavigation';
-import { buildPublicShopShelf, bharatSearchDiscoveryListings, cataloguePaletteBySlug, pinContributionLast, findVisaDestinations, visaDestinationQuery, VISA_DIRECTORY_HREF, type VisaSearchDestination, type ShopDisplayListing } from '../lib/publicCatalogueOrder';
+import { buildPublicShopShelf, bharatSearchDiscoveryListings, BHARAT_STUDIO_LISTING, cataloguePaletteBySlug, pinContributionLast, findVisaDestinations, visaDestinationQuery, VISA_DIRECTORY_HREF, type VisaSearchDestination, type ShopDisplayListing } from '../lib/publicCatalogueOrder';
 import RotatingHero from './RotatingHero';
 import PageShell from './public/PageShell';
 import BlogSearch from './BlogSearch';
@@ -21,7 +21,7 @@ import { shopCardDescription } from '../content/shopCardCopy';
 
 function shopCategory(listing: ShopListing) {
   const href=listing.href;
-  if(href==='/hilos/')return 'Enterprise';
+  if(href==='/hilos/'||href==='/bharat-studio/')return 'Enterprise';
   if(href.startsWith('/atmos/'))return 'Climate tech';
   if(href.startsWith('/elsewhere/')||href==='/expo-week/')return 'Travel';
   if(href.startsWith('/dastavez/'))return 'Documents';
@@ -40,9 +40,10 @@ function shopCategory(listing: ShopListing) {
 }
 // Navigation destinations without a published commerce listing. Every registered product,
 // including the former drafts (owner decision 2026-12-18), now arrives through SHOP_LISTINGS;
-// only the Bharat Search information destinations keep a browse-only fallback entry.
+// Bharat Search information tools and quote-based Bharat Studio remain discovery entries.
 const DISCOVERY_LISTINGS: ShopDisplayListing[] = [
   ...bharatSearchDiscoveryListings(),
+  BHARAT_STUDIO_LISTING,
 ];
 const MAX_QUERY = 120;
 const REQUEST_SKUS: Readonly<Record<string,string>> = {
@@ -221,6 +222,7 @@ export function ShopCard({listing,query,palette,description,price,detail,showRef
                 {detail && <p className="shop-card-sku shop-card-match"><SearchMatchText text={detail} query={query} /></p>}
                 { (price ?? shopCardPrice(listing.slug, registeredShopSku(listing))) && <p className="shop-card-price">{ (price ?? shopCardPrice(listing.slug, registeredShopSku(listing))) }</p> }
                 { listing.discoveryStatus === 'Free tool' && <p className="shop-card-sku">Free public information tools</p> }
+                { listing.discoveryStatus === 'Quote on request' && <p className="shop-card-price">Quote on request</p> }
                 { registeredShopSku(listing) && <p className="shop-card-sku" data-wc-no-translate="true">SKU: <strong>{ registeredShopSku(listing) }</strong></p> }
                 { reference && <p className="shop-card-sku" data-wc-no-translate="true">REF: <span>{reference}</span></p> }
                 <div className="shop-card-actions">

@@ -35,6 +35,11 @@
       "group": "platform"
     },
     {
+      "path": "/bharat-studio",
+      "name": "Bharat Studio",
+      "group": "platform"
+    },
+    {
       "path": "/atmos/nano-climate",
       "name": "Nano Climate",
       "group": "platform"
@@ -339,6 +344,11 @@
     {
       "source": "src/pages/bharat-search/yojana.tsx",
       "route": "/bharat-search/yojana",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/bharat-studio.tsx",
+      "route": "/bharat-studio",
       "scope": "public-or-customer-flow"
     },
     {
@@ -726,6 +736,7 @@
     "Dynamic templates do not represent every generated URL.",
     "Catalogue identity and authenticated customer routes are not public marketing pages.",
     "Public registration lists 39 static routes; live sitemap includes six canonical Shop details. Source includes 27 /ws routes; old /workspace routes are not page templates.",
-    "No design or functional acceptance is implied; check the current source, deployment and authorized browser fixtures."
+    "No design or functional acceptance is implied; check the current source, deployment and authorized browser fixtures.",
+    "Bharat Studio is source-registered on 2026-12-26; live sitemap and functional acceptance remain pending deployment."
   ]
 }

@@ -1,6 +1,7 @@
 /* Visual-only icon lookup. Kept separate from COLUMNS so the navigation data schema,
    labels, order, URLs and hierarchy remain unchanged. */
 export const NAV_ICON_PATHS: Record<string, string> = {
+  'Bharat Studio': 'M5 5h14v14H5Zm3 5 3-3m-3 7 3 3m5-10 2 3-2 3',
   'Bharat Search': 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 4 4',
   Home: 'M3 11.5 12 4l9 7.5V21h-6v-6H9v6H3Z',
   Blog: 'M4 4h16v16H4ZM7 8h10M7 12h10M7 16h6',

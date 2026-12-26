@@ -79,6 +79,7 @@ const STRUCTURAL = [
   // it is not one this script should infer from, because a future platform product might
   // well be built on the shared component.
   { path: '/hilos', group: 'platform' },
+  { path: '/bharat-studio', group: 'platform' },
   { path: '/atmos/nano-climate', group: 'platform' },
   { path: '/atmos/mattercount', group: 'platform' },
   // Arogya Yatra is a service with its own page file rather than a products.ts entry, so it has

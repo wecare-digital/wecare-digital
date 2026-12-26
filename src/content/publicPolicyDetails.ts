@@ -63,6 +63,12 @@ const BHARAT_SEARCH_POLICY: PublicPolicyCopy = {
 };
 
 const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
+  '/bharat-studio': {
+    shipping: 'Digital deliverables and handover follow the agreed project scope and timeline.',
+    returns: 'Changes, acceptance criteria and revisions are confirmed in the project proposal. Statutory remedies remain available.',
+    refunds: 'The inquiry does not create a charge. Cancellation and refund terms for agreed paid work are disclosed before purchase and remain subject to applicable law.',
+    disclaimer: 'An inquiry is not a confirmed order or quotation. Project costs, third-party fees, delivery and support are confirmed in writing before work starts. Do not submit confidential files or credentials in the project brief.',
+  },
   '/bharat-search/indices': BHARAT_SEARCH_POLICY,
   '/bharat-search/economy': BHARAT_SEARCH_POLICY,
   '/bharat-search/jan-suvidha': BHARAT_SEARCH_POLICY,

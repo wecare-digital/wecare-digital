@@ -226,6 +226,15 @@
       "qa": "functional acceptance pending"
     },
     {
+      "path": "/bharat-studio",
+      "name": "Bharat Studio",
+      "group": "platform",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
       "path": "/atmos/nano-climate",
       "name": "Nano Climate",
       "group": "platform",

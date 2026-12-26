@@ -159,6 +159,7 @@ export const PUBLIC_NAV_COLUMNS: NavColumn[] = [
               { label: 'Statistics', href: '/bharat-search/statistics/', match: '/bharat-search/statistics', searchTerms: [ "Find authoritative national, state and sectoral statistical datasets and survey resources.", "Overview, Population, Households, Education, Health, Agriculture, Industry, Labour, Energy, Environment, Infrastructure, Crime, Tourism, States, Surveys, Data Catalogue" ] },
             ],
           },
+          { label: 'Bharat Studio', href: '/bharat-studio/', match: '/bharat-studio', searchTerms: [ 'branding', 'brand identity', 'custom software', 'web development', 'app development', 'AI automation', 'cloud integrations', 'bespoke solutions' ] },
         ],
       },
     ],

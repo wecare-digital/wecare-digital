@@ -30,6 +30,7 @@ const PUBLIC_EXACT = new Set( [
   '/blog',
   '/contact',
   '/hilos',
+  '/bharat-studio',
   '/orders',
   '/privacy',
   '/terms',
