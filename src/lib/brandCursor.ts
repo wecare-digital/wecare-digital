@@ -1,5 +1,5 @@
 /**
- * The brand mouse pointer: one flat lime piece with a thin dark green edge, meeting at the hotspot.
+ * The brand mouse pointer: one flat lime piece with a thin mid green edge, meeting at the hotspot.
  * Over anything clickable it parts into its two arms, and a ring pulses on press.
  *
  * It only ever replaces a real mouse pointer, and only once that mouse has moved, so touch screens,
@@ -26,9 +26,9 @@ html.${ON} :is(:disabled,[aria-disabled="true"]){cursor:not-allowed!important}
 #${HOST}{position:fixed;left:0;top:0;width:34px;height:34px;pointer-events:none;z-index:2147483647;display:none}
 #${HOST} svg{display:block;overflow:visible;margin:-3px 0 0 -3px}
 #${HOST} path{stroke-linejoin:round}
-#${HOST} .wc-edge{fill:#1a3a2a;stroke:#1a3a2a;stroke-width:12}
+#${HOST} .wc-edge{fill:#52b35e;stroke:#52b35e;stroke-width:12}
 #${HOST} .wc-fill{fill:#d1f470;stroke:#d1f470;stroke-width:1}
-#${HOST} .wc-ring{opacity:0;stroke:#1a3a2a;transform-origin:8px 8px}
+#${HOST} .wc-ring{opacity:0;stroke:#52b35e;transform-origin:8px 8px}
 #${HOST}[data-open] .wc-top{transform:translateX(14px)}
 #${HOST}[data-open] .wc-side{transform:translateY(14px)}
 @media(prefers-reduced-motion:no-preference){
