@@ -7,6 +7,7 @@
     { file: 'prs/index.html', label: 'Home: PR board' },
     { file: 'prs/nc1.html', label: 'NC1: Nano Climate overlay polish' },
     { file: 'prs/bharat-studio.html', label: 'BS1: Bharat Studio page and inquiry' },
+    { file: 'prs/home-who.html', label: 'Home: Who we are options (proposed)' },
     { file: 'prs/home-fresh.html', label: 'Home: fresh design mockup (proposed)' },
     { file: 'prs/home-full.html', label: 'Home: full mockup (final)' },
     { file: 'prs/home-final-2.html', label: 'Home: final changes (superseded by the full mockup)' },
