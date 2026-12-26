@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import IconButton from '../ui/IconButton';
 import { REDUCED_MOTION_QUERY, prefersReducedMotion } from '../../lib/motion';
-import { ShopCard, SHOP_CARD_SLOTS } from '../ShopListingView';
+import { ShopCard, SHOP_CARD_SLOTS } from '../ShopCard';
 import { cataloguePaletteBySlug, VISA_DIRECTORY_HREF, type ShopDisplayListing } from '../../lib/publicCatalogueOrder';
 
 const HOLD_MS = 6500;
@@ -91,9 +91,11 @@ export default function HomeShopSpotlight({ listings, visaCount }: { listings: S
         touchStart.current=null;setTouching(false);
         if(start&&t){const dx=start.x-t.clientX,dy=start.y-t.clientY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){const n=dx>0?1:-1;move(n,[n,0])}}
       }}>
-      <div className="spot-track" data-spotlight-index={index}>
+      <div className="spot-track" data-spotlight-index={index} data-spotlight-count={listings.length}>
+        {/* Only the card on screen, plus the one sliding out, is in the page. */}
         {listings.map((listing,i)=>{
           const active=i===index, leaving=i===previous;
+          if(!active&&!leaving) return null;
           return <div key={listing.slug} className={'spot-slide'+(active?' is-active':'')+(leaving?' is-leaving':'')+(active&&previous!==null?' is-entering':'')}
             aria-hidden={!active} inert={!active}>
             <ShopCard listing={listing} query="" palette={paletteMap.get(listing.slug)} headingLevel={4} spotlight

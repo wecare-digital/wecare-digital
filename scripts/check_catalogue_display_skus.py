@@ -41,7 +41,7 @@ assert len(effective) == len(set(effective))
 for x in plan:
     if not x["slug"].startswith("commerce-test-"):
         assert (x["slug"], x["canonicalSku"], x["displaySku"]) in entries
-assert "listing.displaySku || listing.sku" in (ROOT / "src/components/ShopListingView.tsx").read_text()
+assert "listing.displaySku || listing.sku" in (ROOT / "src/components/ShopCard.tsx").read_text()
 print("PASS: eight-character display SKUs, collision guards, canonical identities preserved")
 
 assert sorted(["contribute","future-z","hilos","future-a"], key=snapshot_order_key) == ["hilos","future-a","future-z","contribute"]

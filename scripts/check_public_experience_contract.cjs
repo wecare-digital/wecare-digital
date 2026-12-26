@@ -104,7 +104,7 @@ const menuAccess = read('src/lib/customerMenuDestination.ts');
 assert.ok(has(menuAccess, "return href === '/orders' || href === '/orders/';"), 'Only bare order history skips profile completion');
 assert.ok(has(menuAccess, 'isOrderHistoryDestination( destination ) && getSession()?.accessToken === session.accessToken') && has(menuAccess, 'checkoutDetailsComplete( profile )'), 'History still requires a restored matching session; transaction destinations still require complete profile');
 assert.ok(has(read('src/components/public/AuthCustomerProfileReview.tsx'), 'isOrderHistoryDestination( destination ) && getSession()?.accessToken === session.accessToken'), 'Post-auth read-only history does not require address');
-assert.ok(has(read('src/components/ShopListingView.tsx'), 'className="shop-card-action" data-wc-action="primary"'), 'Shop uses shared V6 actions');
+assert.ok(has(read('src/components/ShopCard.tsx'), 'className="shop-card-action" data-wc-action="primary"'), 'Shop uses shared V6 actions');
 assert.ok(has(read('src/components/CheckoutProfile.tsx'), 'checkout-profile-primary" variant="primary"'), 'Profile uses shared V6 actions');
 assert.ok(has(menuAccess, 'if ( !destination || !requiresCustomerMenuAuth( destination ) ) return null;') && has(menuAccess, "path === '/orders' || path === '/orders/request' || path === '/checkout'"), 'Gate only owned order/request and checkout menu navigation; public pages remain reachable');
 assert.ok(has(menuAccess, "[ '/terms/', '/privacy/' ]") && has(menuAccess, '!link.external'), 'Retain original legal and external exemptions');

@@ -20,7 +20,7 @@ test('ordinary public and owner-verified Vault share route-lifetime typography a
 
 test('all existing continuous shelves use the common controller and shared typography roles', () => {
   for (const name of ['ShopListingView','BlogIndexView','ProductBlogPanel']) {
-    const source = read('src/components/'+name+'.tsx');
+    const source = read('src/components/'+name+'.tsx') + (name === 'ShopListingView' ? read('src/components/ShopCard.tsx') : '');
     assert.ok(has(source, 'usePublicShelf<'), name);
     assert.ok(has(source, 'data-public-shelf-track=""'), name);
     assert.ok(has(source, 'data-public-shelf-card=""'), name);
@@ -68,7 +68,7 @@ test('shared shelf has no retired closures and narrative and map roles stay alig
     assert.ok(!source.includes('const scrollShelf ='),name);
     assert.ok(!source.includes('observer?.disconnect(); window.removeEventListener'),name);
   }
-  assert.ok(has(read('src/components/ShopListingView.tsx'), '.shop-card-tag{margin:0;font-size:var(--public-body-size)'));
+  assert.ok(has(read('src/components/ShopCard.tsx'), '.shop-card-tag{margin:0;font-size:var(--public-body-size)'));
   assert.ok(!read('src/pages/shop/[slug].tsx').includes('.shopd-p{font-size:18px}'));
   assert.ok(has(read('scripts/audit_public_acceptance.mjs'), 'expectedHeight:Math.max(360,Math.min(400,innerWidth*.92))'));
   assert.ok(has(read('src/components/ContactLocation.tsx'), 'height:clamp(360px,92vw,400px)'));

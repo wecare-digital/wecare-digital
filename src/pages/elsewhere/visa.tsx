@@ -10,7 +10,7 @@ import SearchClearButton from '../../components/SearchClearButton';
 import BlogSearch from '../../components/BlogSearch';
 import BrandLockup from '../../components/BrandLockup';
 import Select from '../../components/ui/Select';
-import { ShopCard } from '../../components/ShopListingView';
+import { ShopCard } from '../../components/ShopCard';
 import { PUBLIC_SHELF_CARD_PALETTE } from '../../lib/publicHeroRotation';
 import { guideReleased } from '../../config/productCheckout';
 import styles from './visa.module.css';
