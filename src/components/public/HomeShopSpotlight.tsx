@@ -107,7 +107,7 @@ export default function HomeShopSpotlight({ listings, visaCount }: { listings: S
       .home-spotlight{position:relative;min-width:0;touch-action:pan-y;border-radius:13px}
       .home-spotlight:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
       .spot-track{display:grid;overflow:hidden;isolation:isolate;border-radius:13px;min-width:0}
-      .home-spotlight{max-inline-size:340px}
+      .home-spotlight{max-inline-size:380px}
       .spot-slide{grid-area:1/1;display:flex;min-width:0;visibility:hidden;pointer-events:none}
       .spot-slide.is-active,.spot-slide.is-leaving{visibility:visible}
       .spot-slide.is-active{pointer-events:auto;z-index:2}

@@ -433,7 +433,7 @@ const HomePage: React.FC<HomeProps> = ({listings = buildShopListings(SHOP_LISTIN
         .home-principles>div:nth-child(2){border-color:#d8b8f7}.home-principles>div:nth-child(3){border-color:#acdf9e}.home-principles>div:nth-child(4){border-color:#93c5fd}
         .home-principles h3{margin:0 0 6px;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);color:var(--public-heading);overflow-wrap:anywhere}
         .home-principles p{margin:0;font-size:var(--public-body-size);line-height:1.5;color:var(--public-body);overflow-wrap:anywhere}
-        @media(min-width:1024px){.home-who{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;align-items:start}}
+        @media(min-width:1024px){.home-who{grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:clamp(48px,7vw,104px);align-items:start}}
         @media(max-width:330px){.home-principles{grid-template-columns:minmax(0,1fr);gap:18px}}
         /* The band cycles through the three row accents above it (purple, blue, green). */
         :global(a.home-status-cta){display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;inline-size:100%;max-inline-size:380px;min-height:56px;margin-block-start:20px;padding:7px 8px 7px 20px;border:0;border-radius:var(--public-cta-radius);background:linear-gradient(90deg,#d8b8f7,#93c5fd,#acdf9e,#d8b8f7) 0 0/300% 100%;color:var(--public-brand-green);font-size:var(--public-responsive-cta-size);font-weight:var(--public-cta-font-weight);text-decoration:none}
