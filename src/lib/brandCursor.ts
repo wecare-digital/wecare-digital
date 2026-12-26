@@ -1,6 +1,6 @@
 /**
- * The brand mouse pointer: two rounded arms meeting at the hotspot, coloured by the five Shop card
- * slots in turn, inside a lime border with a thin dark green edge so it also reads on white. The arms open over anything clickable and a ring pulses on press.
+ * The brand mouse pointer: one flat lime piece with a thin dark green edge, meeting at the hotspot.
+ * Over anything clickable it parts into its two arms, and a ring pulses on press.
  *
  * It only ever replaces a real mouse pointer, and only once that mouse has moved, so touch screens,
  * forced-colours users and anyone without this script keep the system cursor. Text fields, disabled
@@ -11,14 +11,12 @@ const ON = 'wc-cursor-on';
 const CLICKABLE = 'a[href],button:not(:disabled),summary,label[for],select,[role="button"],[role="link"],[role="tab"],[role="option"],[role="menuitem"]';
 const NATIVE = 'input,textarea,select,iframe,dialog,[contenteditable]:not([contenteditable="false"]),:disabled,[aria-disabled="true"]';
 
+const TOP = 'M8 8H70A19 19 0 0 1 70 46H46Z';
+const SIDE = 'M8 8L46 46V70A19 19 0 0 1 8 70Z';
+// Both edges are drawn under both fills, so the two arms read as one piece until they part.
+const arms = (layer: string) => `<path class="wc-top ${layer}" d="${TOP}"/><path class="wc-side ${layer}" d="${SIDE}"/>`;
 const SVG = `<svg width="34" height="34" viewBox="0 0 96 96" focusable="false">
-<circle class="wc-ring" cx="8" cy="8" r="40" fill="none" stroke-width="6"/>
-<path class="wc-top" d="M8 8H70A19 19 0 0 1 70 46H46Z"/>
-<path class="wc-side" d="M8 8L46 46V70A19 19 0 0 1 8 70Z"/></svg>`;
-
-// [light arm, strong arm] per Shop card slot: amber, purple, green, blue, lime.
-const SLOTS = [['#f8d477', '#dba32b'], ['#d8b8f7', '#a97de2'], ['#acdf9e', '#65ac71'], ['#93c5fd', '#6ba1e6'], ['#d1f470', '#97bc37']];
-const cycle = (name: string, arm: number) => `@keyframes ${name}{${SLOTS.map((c, i) => `${i * 20}%,${i * 20 + 14}%{fill:${c[arm]}}`).join('')}100%{fill:${SLOTS[0][arm]}}}`;
+<circle class="wc-ring" cx="8" cy="8" r="40" fill="none" stroke-width="6"/>${arms('wc-edge')}${arms('wc-fill')}</svg>`;
 
 const CSS = `
 html.${ON},html.${ON} *{cursor:none!important}
@@ -26,20 +24,17 @@ html.${ON} :is(input,textarea,[contenteditable]:not([contenteditable="false"])){
 html.${ON} :is(input[type="button"],input[type="submit"],input[type="checkbox"],input[type="radio"],input[type="range"],input[type="file"],select,iframe,dialog,dialog *){cursor:auto!important}
 html.${ON} :is(:disabled,[aria-disabled="true"]){cursor:not-allowed!important}
 #${HOST}{position:fixed;left:0;top:0;width:34px;height:34px;pointer-events:none;z-index:2147483647;display:none}
-#${HOST} svg{display:block;overflow:visible;margin:-3px 0 0 -3px;filter:drop-shadow(0 0 1px #1a3a2a) drop-shadow(0 0 1px #1a3a2a)}
-#${HOST} path{stroke:#d1f470;stroke-width:12;stroke-linejoin:round;paint-order:stroke}
-#${HOST} .wc-top{fill:${SLOTS[0][0]}}
-#${HOST} .wc-side{fill:${SLOTS[0][1]}}
-#${HOST} .wc-ring{opacity:0;stroke:${SLOTS[1][1]};transform-origin:8px 8px}
+#${HOST} svg{display:block;overflow:visible;margin:-3px 0 0 -3px}
+#${HOST} path{stroke-linejoin:round}
+#${HOST} .wc-edge{fill:#1a3a2a;stroke:#1a3a2a;stroke-width:12}
+#${HOST} .wc-fill{fill:#d1f470;stroke:#d1f470;stroke-width:1}
+#${HOST} .wc-ring{opacity:0;stroke:#1a3a2a;transform-origin:8px 8px}
 #${HOST}[data-open] .wc-top{transform:translateX(14px)}
 #${HOST}[data-open] .wc-side{transform:translateY(14px)}
 @media(prefers-reduced-motion:no-preference){
-#${HOST} .wc-top{animation:wc-top 10s ease-in-out infinite;transition:transform .2s ease}
-#${HOST} .wc-side{animation:wc-side 10s ease-in-out infinite;transition:transform .2s ease}
+#${HOST} .wc-top,#${HOST} .wc-side{transition:transform .2s ease}
 #${HOST}[data-press] .wc-ring{animation:wc-ring .5s ease-out}
 }
-${cycle('wc-top', 0)}
-${cycle('wc-side', 1)}
 @keyframes wc-ring{from{opacity:1;transform:scale(.2)}to{opacity:0;transform:scale(1.2)}}`;
 
 export function initBrandCursor(): () => void {
