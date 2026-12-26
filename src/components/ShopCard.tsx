@@ -9,56 +9,11 @@ import { shopCardDescription } from '../content/shopCardCopy';
 
 export const SHOP_CARD_SLOTS = SHOP_CARD_PALETTE.map((palette, slot) => ({...palette, slot}));
 
-/**
- * One mark per service group, all drawn from the card's own geometry: a 2x2 grid with the card's
- * 13px corner. The lower-left tile is always a quarter circle running parallel to the Scoop curve.
- */
-type Tile = '' | 'circle' | 'square' | 'ring' | 'leaf' | 'scoop' | 'arc-tr' | 'arc-br' | 'arc-bl';
-const TURN = { 'arc-tr': 0, 'arc-br': 90, 'arc-bl': 180 } as const;
-
-function tile(kind:Tile, x:number, y:number, opacity = 1) {
-  if (!kind) return null;
-  const key = x + '-' + y;
-  if (kind === 'circle') return <circle key={key} cx={x + 28} cy={y + 28} r="28" fill="currentColor" opacity={opacity}/>;
-  if (kind === 'ring') return <circle key={key} cx={x + 28} cy={y + 28} r="21" fill="none" stroke="currentColor" strokeWidth="14" opacity={opacity}/>;
-  if (kind === 'square') return <rect key={key} x={x} y={y} width="56" height="56" rx="13" fill="currentColor" opacity={opacity}/>;
-  const turn = kind === 'leaf' || kind === 'scoop' ? 0 : TURN[kind];
-  const path = kind === 'leaf' ? 'M0 56A56 56 0 0 1 56 0A56 56 0 0 1 0 56Z'
-    : kind === 'scoop' ? 'M13 0H18A38 38 0 0 0 56 38V43A13 13 0 0 1 43 56H13A13 13 0 0 1 0 43V13A13 13 0 0 1 13 0Z'
-    : 'M0 0H56V56A56 56 0 0 1 0 0Z';
-  return <path key={key} d={path} transform={`translate(${x} ${y}) rotate(${turn} 28 28)`} fill="currentColor" opacity={opacity}/>;
-}
-
-const mark = (topStart:Tile, topEnd:Tile, bottomEnd:Tile) =>
-  <>{tile(topStart, 4, 4)}{tile(topEnd, 68, 4, .45)}{tile('arc-tr', 4, 68)}{tile(bottomEnd, 68, 68)}</>;
-
-const CARD_ART = {
-  search: mark('ring', 'circle', 'square'),
-  documents: mark('square', 'scoop', 'square'),
-  aastha: mark('arc-br', 'arc-bl', 'circle'),
-  business: mark('scoop', 'square', 'scoop'),
-  travel: mark('circle', 'arc-tr', 'circle'),
-  atmos: mark('leaf', 'circle', 'leaf'),
-  requests: mark('square', 'square', 'circle'),
-  tools: mark('ring', 'square', 'ring'),
-  skills: mark('', 'square', 'square'),
-} satisfies Record<string,React.ReactNode>;
-
-const REQUEST_SLUGS = ['drop-docs','request-amendment','request-pickup','shipments-track','submit-request','vault'];
-const DOCUMENT_SLUGS = ['guided-resolution','case-submission','paperwork'];
-
-export function shopCardGroup({slug,href}:{slug:string;href:string}):keyof typeof CARD_ART {
-  const is = (family:string) => slug === family || slug.startsWith(family + '-') || href.startsWith('/' + family + '/');
-  if (is('bharat-search')) return 'search';
-  if (is('elsewhere') || is('expo-week')) return 'travel';
-  if (is('aastha')) return 'aastha';
-  if (is('atmos')) return 'atmos';
-  if (is('niji-setu')) return 'tools';
-  if (is('hunar')) return 'skills';
-  if (href.startsWith('/orders') || REQUEST_SLUGS.includes(slug)) return 'requests';
-  if (is('dastavez') || DOCUMENT_SLUGS.includes(slug)) return 'documents';
-  return 'business';
-}
+/** Two approved marks, both drawn on the Scoop's own quarter circle. The palette slot picks one. */
+const QUARTER_ARCS = <g fill="none" stroke="currentColor" strokeWidth="16" strokeLinecap="round"><path d="M16 16A96 96 0 0 0 112 112"/><path d="M50 16A62 62 0 0 0 112 78"/><path d="M84 16A28 28 0 0 0 112 44"/></g>;
+const DOT_FAN = <g fill="currentColor"><circle cx="112" cy="50" r="7"/><circle cx="78" cy="16" r="7"/><circle cx="112" cy="80" r="9.5"/><circle cx="66.7" cy="61.3" r="9.5"/><circle cx="48" cy="16" r="9.5"/><circle cx="112" cy="112" r="12"/><circle cx="64" cy="99.1" r="12"/><circle cx="28.9" cy="64" r="12"/><circle cx="16" cy="16" r="12"/></g>;
+// Amber and blue take the arcs; green, purple and lime take the dots until three new marks are approved.
+const CARD_ART: React.ReactNode[] = [QUARTER_ARCS, DOT_FAN, DOT_FAN, QUARTER_ARCS, DOT_FAN];
 const CARD_ART_COLOURS = ['#dba32b','#a97de2','#65ac71','#6ba1e6','#97bc37'] as const;
 
 export function ShopCard({listing,query,palette,description,price,detail,spotlight = false,headingLevel = 2}:{
@@ -69,7 +24,6 @@ export function ShopCard({listing,query,palette,description,price,detail,spotlig
 }) {
   const slot = palette?.slot ?? Math.max(0, SHOP_CARD_PALETTE.findIndex(item => item.fill === palette?.fill));
   const sku = registeredShopSku(listing);
-  const art = shopCardGroup(listing);
   const pending = listing.discoveryStatus === 'Coming soon';
   return (
               <article className="shop-card" data-public-shelf-card="" data-public-shelf-palette="commerce"
@@ -77,13 +31,13 @@ export function ShopCard({listing,query,palette,description,price,detail,spotlig
                 data-shop-sku={ spotlight ? undefined : listing.displaySku || listing.sku }
                 data-shop-slug={ listing.slug }
                 data-shop-display-sku={ spotlight ? undefined : sku }
-                data-shop-art-slot={slot + 1} data-shop-art={art} data-shop-spotlight={spotlight ? "" : undefined}
+                data-shop-art-slot={slot + 1} data-shop-spotlight={spotlight ? "" : undefined}
                 style={ { '--shop-card-fill': palette?.fill, '--shop-card-accent': palette?.accent, '--shop-card-glyph-fill': palette?.accent === 'var(--public-brand-lime)' ? 'var(--public-action-primary-glyph-fill)' : palette?.fill } as React.CSSProperties }>
                 <svg className="shop-card-scoop" viewBox="0 0 130.35 130.35" aria-hidden="true" focusable="false">
                   <path className="shop-card-scoop-fill" d="M0 0A13 13 0 0 1 12.94 11.71A118 118 0 0 0 118.64 117.42A13 13 0 0 1 130.35 130.35H131.35V-1H0Z" />
                   <path className="shop-card-scoop-edge" d="M0 .5A13 13 0 0 1 12.94 11.71A118 118 0 0 0 118.64 117.42A13 13 0 0 1 130.35 130.35" />
                 </svg>
-                <div className="shop-card-art" aria-hidden="true" style={{color:CARD_ART_COLOURS[slot]}}><svg viewBox="0 0 128 128" focusable="false" aria-hidden="true">{CARD_ART[art]}</svg></div>
+                <div className="shop-card-art" aria-hidden="true" style={{color:CARD_ART_COLOURS[slot]}}><svg viewBox="0 0 128 128" focusable="false" aria-hidden="true">{CARD_ART[slot]}</svg></div>
                 { headingLevel === 4
                   ? <h4 className="shop-card-name"><SearchMatchText text={ listing.name } query={ query } /></h4>
                   : <h2 className="shop-card-name"><SearchMatchText text={ listing.name } query={ query } /></h2> }
@@ -99,8 +53,9 @@ export function ShopCard({listing,query,palette,description,price,detail,spotlig
               <style jsx>{`
           .shop-card{
             flex:0 0 min(100%,340px);flex-direction:column;gap:10px;padding:22px;min-height:330px;
+            aspect-ratio:10/11;
           }
-          .shop-card[data-shop-spotlight]{flex:1 1 auto;inline-size:100%;min-height:0}
+          .shop-card[data-shop-spotlight]{flex:0 1 340px;inline-size:100%}
           /* Scoop: a curved bite at the top corner that holds the artwork. Drawn over the card in the
              page colour, so the card keeps its own fill and border. */
           .shop-card{position:relative;--shop-scoop:128px}
@@ -111,7 +66,7 @@ export function ShopCard({listing,query,palette,description,price,detail,spotlig
           .shop-card-art{position:relative;z-index:1;align-self:flex-end;width:calc(var(--shop-scoop) * .62);aspect-ratio:1;flex:none;margin-block:-20px calc(var(--shop-scoop) * .38);margin-inline-end:-20px;pointer-events:none}
           .shop-card-art svg{display:block;width:100%;height:100%;overflow:visible}
           @media(max-width:767px){.shop-card{padding:18px}.shop-card-art{margin-block-start:-10px;margin-inline-end:-10px}}
-          @media(max-width:330px){.shop-card{padding:14px;--shop-scoop:112px}.shop-card-art{margin-block-start:-10px;margin-inline-end:-10px}}
+          @media(max-width:330px){.shop-card{padding:14px}.shop-card-art{margin-block-start:-10px;margin-inline-end:-10px}}
           .shop-card-name::after{content:'';display:block;width:var(--public-title-stroke-width);max-width:100%;height:var(--public-title-stroke-height);margin-top:4px;border-radius:999px;background:var(--shop-card-accent,var(--public-brand-lime))}
           .shop-card-name{margin:0;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:1.2;letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
           .shop-card-tag{margin:0;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:1.45;letter-spacing:var(--public-body-tracking);color:var(--public-brand-green)}
