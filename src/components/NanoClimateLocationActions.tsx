@@ -13,7 +13,7 @@ export default function NanoClimateLocationActions( { place, mode, enabled, show
   useEffect( () => {
     // Retire only the previous Nano Climate location-history features.
     try {
-      for ( const key of [ CLIMATE_FAVOURITES_KEY, CLIMATE_RECENTS_KEY, 'vayulok_recent_places_v2' ] ) window.localStorage.removeItem( key );
+      for ( const key of [ CLIMATE_FAVOURITES_KEY, CLIMATE_RECENTS_KEY, 'nano_climate_recent_places_v2', 'vayulok_recent_places_v2' ] ) window.localStorage.removeItem( key );
     } catch { /* private browsing or unavailable storage */ }
   }, [] );
   useEffect( () => () => { setNotice( '' ); setManualLink( '' ); }, [ ref, mode ] );

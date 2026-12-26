@@ -93,3 +93,76 @@ def test_bad_origin_and_invalid_requests_do_not_consume_budget(mod):
     assert mod.handler(ev(origin="https://evil.example"), None)["statusCode"] == 403
     assert mod.handler(ev(body={"operation": "nope"}), None)["statusCode"] == 400
     assert mod.counts == {}
+
+
+def test_weather_current_sends_language_code_and_minutes_omits_it(monkeypatch):
+    spec = importlib.util.spec_from_file_location("vl_weather_ops", HANDLER)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    seen = []
+    monkeypatch.setattr(m, "_google_json", lambda url, **kw: (seen.append(url), {"ok": True})[1])
+    place = {"latitude": 28.6139, "longitude": 77.2090, "regionCode": "IN"}
+    m._dispatch("weather_current", place)
+    m._dispatch("weather_minutes", place)
+    assert "languageCode=en" in seen[0]
+    assert "forecast/minutes:lookup" in seen[1]
+    assert "languageCode" not in seen[1]
+    assert "unitsSystem=METRIC" in seen[1]
+
+
+def test_snapshot_returns_all_three_and_isolates_failure(monkeypatch):
+    spec = importlib.util.spec_from_file_location("vl_snapshot", HANDLER)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    monkeypatch.setattr(m, "_google_key", lambda: "stub")
+
+    def fake_dispatch(op, payload):
+        if op == "weather_minutes":
+            raise m.ProviderFailure(502)
+        return {"op": op}
+
+    monkeypatch.setattr(m, "_cached_dispatch", fake_dispatch)
+    out = m._snapshot({"latitude": 28.6139, "longitude": 77.2090, "regionCode": "IN"})
+    assert out["air_current"] == {"op": "air_current"}
+    assert out["weather_current"] == {"op": "weather_current"}
+    assert out["weather_minutes"] is None
+    assert out["partial"] is True
+    assert out["errors"] == {"weather_minutes": "failed"}
+
+
+def test_shared_ddb_cache_hit_and_fail_open(monkeypatch):
+    spec = importlib.util.spec_from_file_location("vl_cache", HANDLER)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    store = {}
+    calls = []
+
+    class CacheDDB:
+        def get_item(self, **kw):
+            item = store.get(kw["Key"]["id"]["S"])
+            return {"Item": item} if item else {}
+
+        def put_item(self, **kw):
+            store[kw["Item"]["id"]["S"]] = kw["Item"]
+
+    m._ddb_client = CacheDDB()
+    monkeypatch.setattr(m, "_dispatch", lambda op, p: (calls.append(op), {"value": 42})[1])
+    first = m._cached_dispatch("weather_minutes", {"latitude": 28.6, "longitude": 77.2, "regionCode": "IN"})
+    m._response_cache.clear()  # simulate cold container
+    second = m._cached_dispatch("weather_minutes", {"latitude": 28.6, "longitude": 77.2, "regionCode": "IN"})
+    assert first == second == {"value": 42}
+    assert calls == ["weather_minutes"]
+
+    # Cache failure must fail open
+    class BrokenDDB:
+        def get_item(self, **kw):
+            raise RuntimeError("denied")
+
+        def put_item(self, **kw):
+            raise RuntimeError("denied")
+
+    m._ddb_client = BrokenDDB()
+    m._response_cache.clear()
+    third = m._cached_dispatch("weather_minutes", {"latitude": 28.6, "longitude": 77.2, "regionCode": "IN"})
+    assert third == {"value": 42}
+    assert len(calls) == 2

@@ -20,6 +20,7 @@ import type {
   PollenTypeReading,
   Sev,
   WeatherHour,
+  WeatherMinuteSegment,
   WeatherState,
 } from './NanoClimateLive.types';
 
@@ -91,16 +92,17 @@ export const AQI_HEATMAP_TILE_BASE = 'https://airquality.googleapis.com/v1/mapTy
 export const WEATHER_MAP_TILE_BASE = 'https://weather.googleapis.com/v1/mapTypes';
 export const US_PRECIPITATION_MAP_TYPE = 'US_PRECIPITATION_CURRENT';
 export const EU_PRECIPITATION_MAP_TYPE = 'EU_PRECIPITATION_CURRENT';
+export const GLOBAL_PRECIPITATION_MAP_TYPE = 'GLOBAL_PRECIPITATION';
 
-/** Experimental provider-supported current precipitation regions; never a global weather heatmap. */
+/** Provider-supported precipitation tiles: ground radar in US/EU, satellite estimate globally (including India, zoom 0-16). */
 export function weatherPrecipitationMapType( place: Pick<PlaceState, 'lat' | 'lng' | 'regionCode'> ): string | null {
   const region = ( place.regionCode || '' ).toUpperCase();
   const inUsBounds = place.lat >= 18 && place.lat <= 72 && place.lng >= -170 && place.lng <= -50;
   const inEuBounds = place.lat >= 34 && place.lat <= 72 && place.lng >= -25 && place.lng <= 45;
-  // Require a known covered region as well as geographic bounds; do not guess
-  // tile coverage from a coordinate-only selection or nearby continent.
   const europe = [ 'AT', 'BE', 'BG', 'CH', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GB', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'NL', 'NO', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK' ];
-  return region === 'US' && inUsBounds ? US_PRECIPITATION_MAP_TYPE : inEuBounds && europe.includes( region ) ? EU_PRECIPITATION_MAP_TYPE : null;
+  if ( region === 'US' && inUsBounds ) return US_PRECIPITATION_MAP_TYPE;
+  if ( inEuBounds && europe.includes( region ) ) return EU_PRECIPITATION_MAP_TYPE;
+  return GLOBAL_PRECIPITATION_MAP_TYPE;
 }
 
 // Weather and Air Quality APIs need a point, not a whole-country coordinate.
@@ -687,7 +689,7 @@ export function freshnessTimeLabel( label: string ): string {
   return /^Current$/i.test( clean ) ? 'just now' : clean;
 }
 
-const RECENT_PLACES_KEY = 'vayulok_recent_places_v2';
+const RECENT_PLACES_KEY = 'nano_climate_recent_places_v2';
 
 function recentPlaces(): PlaceState[] {
   if ( typeof window === 'undefined' ) return [];
@@ -1007,4 +1009,42 @@ export function parsePollenForecast( data: unknown ): PollenDay[] {
     if ( types.length ) out.push( { date: `${ String( year ).padStart( 4, '0' ) }-${ String( month ).padStart( 2, '0' ) }-${ String( dom ).padStart( 2, '0' ) }`, types } );
   }
   return out;
+}
+
+/** Parse Google Weather forecast/minutes:lookup segments (up to 24 x 15-min intervals). */
+export function parseWeatherMinutes( data: unknown ): WeatherMinuteSegment[] {
+  const segments = ( data as { segments?: unknown } | null )?.segments;
+  if ( !Array.isArray( segments ) ) return [];
+  const out: WeatherMinuteSegment[] = [];
+  for ( const raw of segments.slice( 0, 24 ) ) {
+    const seg = raw as {
+      timeFrame?: { startTime?: unknown; endTime?: unknown };
+      type?: unknown;
+      probability?: unknown;
+      qpf?: { quantity?: unknown };
+      intensity?: unknown;
+    };
+    const startTime = typeof seg?.timeFrame?.startTime === 'string' ? seg.timeFrame.startTime : '';
+    const endTime = typeof seg?.timeFrame?.endTime === 'string' ? seg.timeFrame.endTime : '';
+    if ( !startTime || !endTime ) continue;
+    const probability = typeof seg.probability === 'number' && Number.isFinite( seg.probability ) ? clamp( Math.round( seg.probability ), 0, 100 ) : 0;
+    const qpfMm = typeof seg.qpf?.quantity === 'number' && Number.isFinite( seg.qpf.quantity ) && seg.qpf.quantity >= 0 ? seg.qpf.quantity : 0;
+    const type = typeof seg.type === 'string' ? seg.type : 'NONE';
+    const intensity = typeof seg.intensity === 'string' ? seg.intensity : 'NO_INTENSITY';
+    out.push( { startTime, endTime, type, probability, qpfMm, intensity } );
+  }
+  return out;
+}
+
+/** Concise one-line outdoor guidance tailored to the dominant pollutant and AQI band. */
+export function dominantPollutantAction( code: string | undefined, aqi: number, indexCode?: string ): string {
+  const severe = indexCode === 'uaqi' ? aqi <= 40 : aqi > 200;
+  const moderate = indexCode === 'uaqi' ? aqi <= 60 : aqi > 100;
+  if ( !moderate ) return 'Good conditions for normal outdoor activity.';
+  const c = ( code || '' ).toLowerCase();
+  if ( c === 'pm25' ) return severe ? 'Limit prolonged outdoor exertion. Use a fitted N95 mask outdoors and keep windows closed.' : 'Sensitive groups should reduce heavy outdoor exertion; fine particles are elevated.';
+  if ( c === 'pm10' ) return severe ? 'Avoid dusty outdoor routes and wear a mask outdoors.' : 'Coarse dust is elevated; sensitive groups should limit outdoor exercise.';
+  if ( c === 'o3' ) return severe ? 'Move intense exercise indoors during peak afternoon sun.' : 'Ground-level ozone is elevated; prefer early morning outdoor activity.';
+  if ( c === 'no2' || c === 'so2' || c === 'co' ) return severe ? 'Avoid heavy traffic corridors and keep indoor ventilation filtered.' : 'Traffic/combustion gases are elevated; sensitive groups should take shorter breaks outdoors.';
+  return severe ? 'Reduce prolonged outdoor activity until air quality improves.' : 'Sensitive groups should monitor symptoms during outdoor activity.';
 }

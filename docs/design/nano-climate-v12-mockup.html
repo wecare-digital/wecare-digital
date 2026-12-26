@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nano Climate V12 — India Google APIs Mockup</title>
+<style>
+  :root {
+    --green: #1a3a2a;
+    --green-soft: #2e5942;
+    --lime: #d1f470;
+    --lime-tint: #f2f9de;
+    --line: #e0edc6;
+    --air-bg: #f3f7e2;
+    --wx-bg: #f4f8ff;
+    --wx-line: #d6e3f5;
+    --wx-badge: #dceaff;
+    --ink: #101d20;
+    --body: rgba(16, 29, 32, .88);
+    --muted: rgba(16, 29, 32, .62);
+    --bg: #ffffff;
+    --radius: 18px;
+    --radius-sm: 12px;
+    --band-good: #3da35a;
+    --band-sat: #8cc63f;
+    --band-mod: #e8c547;
+    --band-poor: #d99b26;
+    --band-worst: #b87320;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--body); font: 400 15px/1.48 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  button, select { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, select:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px 72px; }
+  @media (max-width: 640px) { .wrap { padding: 0 14px 56px; } }
+
+  /* Header */
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; color: var(--green); letter-spacing: -.02em; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--lime); color: var(--green); font-size: 12px; font-weight: 700; }
+  .meta-note { font-size: 12px; color: var(--muted); }
+
+  /* Hero */
+  .hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 28px; align-items: center; padding: 28px 0 22px; }
+  @media (max-width: 880px) { .hero { grid-template-columns: 1fr; gap: 18px; } }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 999px; background: var(--lime-tint); color: var(--green); font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+  .eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: var(--band-good); display: inline-block; }
+  h1 { margin: 0; font-size: clamp(32px, 4vw, 52px); line-height: 1.05; letter-spacing: -.035em; color: var(--ink); font-weight: 700; }
+  h1 em { font-style: normal; background: var(--lime); color: var(--green); padding: 0 10px; border-radius: 10px; }
+  .lead { margin: 14px 0 0; font-size: 16px; color: var(--muted); max-width: 560px; }
+
+  .clock { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; background: #fbfdf7; }
+  .clock-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .clock-head strong { color: var(--ink); font-size: 16px; }
+  .clock-head span { font-size: 12px; color: var(--muted); }
+  .arc { position: relative; max-width: 280px; margin: 10px auto 0; }
+  .arc svg { width: 100%; height: auto; display: block; }
+  .arc-center { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; }
+  .arc-center b { display: block; font-size: 28px; color: var(--ink); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .arc-center small { font-size: 12px; color: var(--muted); }
+  .sun-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; }
+  .sun-grid span { display: block; color: var(--muted); }
+  .sun-grid b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  /* Sticky Control Bar */
+  .bar { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.94); backdrop-filter: blur(8px); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 10px 0; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .cities { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--green); font-size: 13px; font-weight: 700; transition: background .15s, border-color .15s; }
+  .pill:hover { background: var(--lime-tint); border-color: var(--lime); }
+  .pill.active { background: var(--green); border-color: var(--green); color: #fff; }
+  .tabs { display: flex; gap: 4px; background: #f4f7ef; padding: 4px; border-radius: 999px; border: 1px solid var(--line); }
+  .tab { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: transparent; color: var(--green); font-size: 13px; font-weight: 700; }
+  .tab.active { background: var(--lime); color: var(--green); }
+
+  /* Current Grid */
+  .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 28px 0 14px; flex-wrap: wrap; }
+  .section-head h2 { margin: 0; font-size: 24px; letter-spacing: -.02em; color: var(--ink); }
+  .section-head small { color: var(--muted); font-size: 13px; }
+  .grid3 { display: grid; grid-template-columns: 1.12fr 1.05fr .72fr; gap: 14px; }
+  @media (max-width: 980px) { .grid3 { grid-template-columns: 1fr 1fr; } .daylight-card { grid-column: 1 / -1; } }
+  @media (max-width: 640px) { .grid3 { grid-template-columns: 1fr; } }
+
+  .card { border-radius: var(--radius); padding: 20px; border: 1px solid var(--line); min-width: 0; }
+  .card-air { background: var(--air-bg); border-color: #dce7bd; }
+  .card-wx { background: var(--wx-bg); border-color: var(--wx-line); }
+  .card-day { background: #fbfdf7; }
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .card-top h3 { margin: 0; font-size: 15px; color: var(--ink); }
+  .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.85); border: 1px solid rgba(26,58,42,.15); gap: 2px; }
+  .seg button { min-height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; font-size: 12px; font-weight: 700; color: var(--green); }
+  .seg button.active { background: var(--green); color: #fff; }
+
+  .big-line { display: flex; align-items: baseline; gap: 8px; }
+  .big-num { font-size: clamp(44px, 5vw, 56px); font-weight: 700; line-height: 1; letter-spacing: -.04em; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .big-unit { font-size: 16px; font-weight: 700; color: var(--muted); }
+  .cat-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 15px; font-weight: 700; color: var(--ink); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+  .gauge { margin: 12px 0 6px; }
+  .gauge svg { width: 100%; height: 18px; display: block; }
+  .gauge-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .action-tip { margin: 12px 0; padding: 10px 12px; border-radius: 10px; background: #fff; border-left: 4px solid var(--band-poor); font-size: 13px; color: var(--ink); line-height: 1.4; }
+  .action-tip b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--green); margin-bottom: 2px; }
+
+  .kv { border-top: 1px solid rgba(26,58,42,.12); margin-top: 12px; padding-top: 10px; display: grid; gap: 7px; }
+  .kv > div { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+  .kv span { color: var(--muted); }
+  .kv b { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+
+  /* 6-Hour Rain Nowcast Strip */
+  .rain-card { margin-top: 14px; border: 1px solid var(--wx-line); border-radius: var(--radius); padding: 18px 20px; background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%); }
+  .rain-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .rain-head h3 { margin: 0; font-size: 16px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+  .new-chip { padding: 2px 8px; border-radius: 999px; background: var(--lime); color: var(--green); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+  .rain-summary { font-size: 13px; color: var(--green); font-weight: 600; }
+  .rain-bars { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 4px; align-items: end; height: 78px; margin: 16px 0 8px; }
+  .rain-bar { position: relative; height: 100%; display: flex; align-items: flex-end; border: 0; padding: 0; background: transparent; border-radius: 6px; }
+  .rain-bar i { display: block; width: 100%; min-height: 4px; border-radius: 5px 5px 3px 3px; background: #dceaff; transition: transform .15s, background .15s; }
+  .rain-bar.is-light i { background: #7aa7e8; }
+  .rain-bar.is-mod i { background: #3b6fd4; }
+  .rain-bar.is-heavy i { background: #1a3a2a; }
+  .rain-bar.is-selected i, .rain-bar:hover i { outline: 2px solid var(--green); outline-offset: 1px; }
+  .rain-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .rain-detail { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--wx-line); display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .rain-detail b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  /* Two column lower grid */
+  .grid2 { display: grid; grid-template-columns: 1.15fr .85fr; gap: 14px; margin-top: 14px; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+
+  /* Map Preview */
+  .map-box { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: #eef1ed; }
+  .map-stage { position: relative; height: 260px; background: radial-gradient(circle at 46% 42%, rgba(209,244,112,.45), transparent 36%), radial-gradient(circle at 60% 58%, rgba(122,167,232,.48), transparent 38%), linear-gradient(135deg, #e7efe4 0%, #dce8ec 100%); display: flex; align-items: center; justify-content: center; }
+  .map-pin { width: 38px; height: 38px; border-radius: 50%; background: var(--lime); border: 3px solid var(--green); box-shadow: 0 8px 24px rgba(26,58,42,.22); display: grid; place-items: center; font-weight: 800; color: var(--green); font-size: 14px; }
+  .map-overlay-tag { position: absolute; top: 12px; left: 12px; background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700; color: var(--green); }
+  .map-note { position: absolute; bottom: 12px; left: 12px; right: 12px; background: rgba(255,255,255,.92); border-radius: 10px; padding: 8px 12px; font-size: 12px; color: var(--ink); border: 1px solid var(--line); }
+  .map-controls { padding: 14px 16px; background: #fff; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .layer-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .opacity-wrap { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  input[type=range] { accent-color: var(--green); }
+
+  /* SKU Scorecard */
+  .sku-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  .sku-table th, .sku-table td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .sku-table th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .status-ok { color: #1f6b3a; font-weight: 700; }
+  .status-skip { color: #5b665f; font-weight: 700; }
+  .status-new { display: inline-block; padding: 2px 7px; border-radius: 999px; background: var(--lime); color: var(--green); font-size: 11px; font-weight: 700; }
+
+  /* Offer Banner */
+  .offer { margin-top: 28px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: #fbfdf7; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .offer strong { font-size: 17px; color: var(--ink); display: block; }
+  .offer p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+  .cta { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--green); background: #fff; color: var(--green); font-weight: 700; font-size: 14px; }
+  .footer-note { margin-top: 28px; font-size: 12px; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="badge">V12 Mockup</span>
+      <span>Nano Climate · wecare.digital/atmos/nano-climate</span>
+    </div>
+    <span class="meta-note">Illustrative preview data · approved no-red palette · India Google SKUs</span>
+  </header>
+
+  <section class="hero" aria-label="Hero">
+    <div>
+      <span class="eyebrow"><i></i> Nano Climate by WECARE.DIGITAL</span>
+      <h1>Intelligence for <em>Bharat Air &amp; Weather</em></h1>
+      <p class="lead">Live CPCB &amp; Universal AQI, 6-hour minute-by-minute rain nowcast, satellite precipitation radar for India, daylight times, and shared edge caching — zero wasted Pollen calls.</p>
+    </div>
+    <div class="clock">
+      <div class="clock-head">
+        <strong id="clock-city">New Delhi</strong>
+        <span id="clock-zone">IST · Asia/Kolkata</span>
+      </div>
+      <div class="arc">
+        <svg viewBox="0 0 280 128" aria-hidden="true">
+          <path d="M24 114 A116 116 0 0 1 256 114" fill="none" stroke="#e0edc6" stroke-width="10" stroke-linecap="round"/>
+          <path id="arc-progress" d="M24 114 A116 116 0 0 1 112 22" fill="none" stroke="#1a3a2a" stroke-width="10" stroke-linecap="round"/>
+          <circle id="arc-sun" cx="112" cy="22" r="10" fill="#d1f470" stroke="#1a3a2a" stroke-width="3"/>
+        </svg>
+        <div class="arc-center">
+          <b id="clock-time">07:12</b>
+          <small id="clock-phase">Early morning · clear</small>
+        </div>
+      </div>
+      <div class="sun-grid">
+        <div><span>Sunrise</span><b id="sun-rise">07:13</b></div>
+        <div><span>Sunset</span><b id="sun-set">17:32</b></div>
+        <div><span>Daylight</span><b id="sun-len">10 h 19 min</b></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="bar" role="region" aria-label="Location and view controls">
+    <div class="cities" role="group" aria-label="Sample Indian cities">
+      <button type="button" class="pill active" data-city="delhi">New Delhi</button>
+      <button type="button" class="pill" data-city="mumbai">Mumbai</button>
+      <button type="button" class="pill" data-city="bengaluru">Bengaluru</button>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Readings view">
+      <button type="button" class="tab active" role="tab" aria-selected="true">Now</button>
+      <button type="button" class="tab" role="tab" aria-selected="false">Forecast</button>
+      <button type="button" class="tab" role="tab" aria-selected="false">History</button>
+      <button type="button" class="tab" role="tab" aria-selected="false">Details</button>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <h2>Air &amp; weather now</h2>
+    <small id="freshness">Live snapshot · 1 round-trip · DynamoDB shared cache (15 min TTL)</small>
+  </div>
+
+  <section class="grid3" aria-label="Current conditions">
+    <article class="card card-air">
+      <div class="card-top">
+        <h3>Air quality</h3>
+        <div class="seg" role="group" aria-label="AQI index scale">
+          <button type="button" class="active" data-scale="ind_cpcb">CPCB (0–500)</button>
+          <button type="button" data-scale="uaqi">UAQI (0–100)</button>
+        </div>
+      </div>
+      <div class="big-line">
+        <strong class="big-num" id="aqi-num">284</strong>
+        <span class="big-unit" id="aqi-unit">IN AQI</span>
+      </div>
+      <div class="cat-row">
+        <span class="dot" id="aqi-dot" style="background: var(--band-poor)"></span>
+        <span id="aqi-cat">Poor air quality</span>
+      </div>
+      <div class="gauge">
+        <svg viewBox="0 0 300 18" aria-hidden="true">
+          <rect x="0" y="5" width="30" height="8" rx="4" fill="#3da35a"/>
+          <rect x="30" y="5" width="30" height="8" fill="#8cc63f"/>
+          <rect x="60" y="5" width="60" height="8" fill="#e8c547"/>
+          <rect x="120" y="5" width="60" height="8" fill="#d99b26"/>
+          <rect x="180" y="5" width="60" height="8" fill="#b87320"/>
+          <rect x="240" y="5" width="60" height="8" rx="4" fill="#1a3a2a"/>
+          <line id="aqi-marker" x1="170" y1="1" x2="170" y2="17" stroke="#101d20" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <div class="gauge-labels">
+          <span id="scale-min">0 · Good</span>
+          <span id="scale-mid">Lower is better</span>
+          <span id="scale-max">500 · Severe</span>
+        </div>
+      </div>
+      <div class="action-tip" id="aqi-tip">
+        <b>Action · PM2.5 dominant</b>
+        Limit long outdoor exertion. Use a fitted N95 mask outdoors and keep windows closed.
+      </div>
+      <div class="kv">
+        <div><span>PM2.5 concentration</span><b id="pm25">114.2 µg/m³</b></div>
+        <div><span>PM10 concentration</span><b id="pm10">192.6 µg/m³</b></div>
+        <div><span>Dominant pollutant</span><b id="dom-pol">PM2.5</b></div>
+      </div>
+    </article>
+
+    <article class="card card-wx">
+      <div class="card-top">
+        <h3>Weather</h3>
+        <div class="seg" role="group" aria-label="Temperature units">
+          <button type="button" class="active" data-unit="metric">°C</button>
+          <button type="button" data-unit="imperial">°F</button>
+        </div>
+      </div>
+      <div class="big-line">
+        <strong class="big-num" id="wx-temp">11°C</strong>
+      </div>
+      <p style="margin:6px 0 0;font-weight:600;color:var(--ink)" id="wx-cond">Haze · Daytime</p>
+      <p style="margin:2px 0 0;font-size:13px;color:var(--muted)" id="wx-feels">Feels like 10°C · Dew point 9°C</p>
+      <div class="kv" style="margin-top:16px">
+        <div><span>Relative humidity</span><b id="wx-hum">86%</b></div>
+        <div><span>Wind speed</span><b id="wx-wind">6 km/h NW</b></div>
+        <div><span>Precipitation chance</span><b id="wx-rain">5%</b></div>
+        <div><span>UV index</span><b id="wx-uv">0</b></div>
+        <div><span>Visibility</span><b id="wx-vis">2.4 km</b></div>
+      </div>
+    </article>
+
+    <article class="card card-day daylight-card">
+      <div class="card-top"><h3>Daylight &amp; region</h3></div>
+      <div class="kv" style="border-top:0;margin-top:0;padding-top:0">
+        <div><span>Sunrise</span><b id="d-rise">07:13 IST</b></div>
+        <div><span>Sunset</span><b id="d-set">17:32 IST</b></div>
+        <div><span>Moonrise</span><b id="d-mrise">19:08 IST</b></div>
+        <div><span>Moonset</span><b id="d-mset">08:42 IST</b></div>
+        <div><span>Local AQI index</span><b>IND_CPCB</b></div>
+        <div><span>Pollen API (IN)</span><b class="status-skip">Skipped (Pro SKU)</b></div>
+        <div><span>Public Alerts (IN)</span><b class="status-skip">Unsupported (404)</b></div>
+      </div>
+    </article>
+  </section>
+
+  <!-- NEW 6-HOUR RAIN NOWCAST STRIP -->
+  <section class="rain-card" aria-label="6-hour rain nowcast">
+    <div class="rain-head">
+      <h3>6-hour rain nowcast <span class="new-chip">New · India live</span></h3>
+      <span class="rain-summary" id="rain-summary">No rain expected in the next 6 hours</span>
+    </div>
+    <div class="rain-bars" id="rain-bars" role="group" aria-label="24 fifteen-minute precipitation segments"></div>
+    <div class="rain-axis">
+      <span>Now</span>
+      <span>+1.5 h</span>
+      <span>+3 h</span>
+      <span>+4.5 h</span>
+      <span>+6 h</span>
+    </div>
+    <div class="rain-detail" id="rain-detail">
+      <span>Selected: <b id="rd-time">Now – +15 min</b></span>
+      <span>Chance: <b id="rd-prob">0%</b></span>
+      <span>Intensity: <b id="rd-int">None</b></span>
+      <span>Rain: <b id="rd-mm">0.0 mm</b></span>
+      <span style="margin-left:auto">Source: <b>forecast/minutes:lookup</b> (no <code>languageCode</code>)</span>
+    </div>
+  </section>
+
+  <section class="grid2" aria-label="Map preview and India SKU scorecard">
+    <div class="map-box">
+      <div class="map-stage" id="map-stage">
+        <span class="map-overlay-tag" id="map-tag">GLOBAL_PRECIPITATION · Satellite estimate</span>
+        <div class="map-pin" title="Selected city">IN</div>
+        <div class="map-note" id="map-note">Satellite precipitation estimate (zoom 0–16) — live-verified HTTP 200 across India.</div>
+      </div>
+      <div class="map-controls">
+        <div class="layer-group" role="group" aria-label="Map layer selector">
+          <button type="button" class="pill active" data-layer="GLOBAL_PRECIPITATION">Radar (India)</button>
+          <button type="button" class="pill" data-layer="PM25_INDIGO_PERSIAN">PM2.5</button>
+          <button type="button" class="pill" data-layer="UAQI_RED_GREEN">UAQI</button>
+        </div>
+        <label class="opacity-wrap">Opacity <strong id="op-val">75%</strong>
+          <input type="range" min="20" max="100" value="75" id="op-range">
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-top" style="margin-bottom:4px">
+        <h3>Google API &amp; India SKU Scorecard</h3>
+        <span class="new-chip">Optimized</span>
+      </div>
+      <table class="sku-table" aria-label="Google API coverage and SKU plan">
+        <thead>
+          <tr><th>Endpoint</th><th>India SKU / Status</th><th>V12 Change</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>weather/currentConditions</code></td><td><span class="status-ok">70,000/mo free</span><br><small>0E82-7FAF-9FD2</small></td><td>Added <code>languageCode=en</code></td></tr>
+          <tr><td><code>weather/forecast/minutes</code></td><td><span class="status-ok">HTTP 200 · 24 segs</span><br><small>India supported</small></td><td><span class="status-new">Added</span> 6-hr strip</td></tr>
+          <tr><td><code>weather/mapTypes</code></td><td><span class="status-ok">HTTP 200 PNG</span><br><small>GLOBAL_PRECIPITATION</small></td><td><span class="status-new">Unlocked</span> India radar</td></tr>
+          <tr><td><code>airquality/currentConditions</code></td><td><span class="status-ok">10,000/mo free</span><br><small>03A0-8EE9-1B37</small></td><td>CPCB / UAQI toggle</td></tr>
+          <tr><td><code>pollen/forecast</code></td><td><span class="status-skip">HTTP 400 in India</span><br><small>Pro SKU</small></td><td>Skipped for <code>IN</code></td></tr>
+          <tr><td>Shared DynamoDB cache</td><td><span class="status-ok">15-min TTL</span></td><td><span class="status-new">Added</span> fail-open cache</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="offer" aria-label="Historical climate report offer">
+    <div>
+      <strong>Need a 7-day or 30-day historical climate report?</strong>
+      <p>Live weather &amp; air quality on Nano Climate remain free. Historical report preview: ₹299.00 base (purchasing not enabled yet).</p>
+    </div>
+    <button type="button" class="cta">View sample report</button>
+  </section>
+
+  <p class="footer-note">Nano Climate V12 design &amp; API preview · Illustrative sample values for UI review · Palette strictly follows WECARE.DIGITAL no-red CSS rules.</p>
+</div>
+
+<script>
+const CITIES = {
+  delhi: {
+    name: 'New Delhi', time: '07:12', phase: 'Early morning · haze', rise: '07:13 IST', set: '17:32 IST', len: '10 h 19 min', mrise: '19:08 IST', mset: '08:42 IST',
+    cpcb: { num: 284, cat: 'Poor air quality', dot: '#d99b26', tip: 'Limit long outdoor exertion. Use a fitted N95 mask outdoors and keep windows closed.' },
+    uaqi: { num: 34, cat: 'Low air quality', dot: '#d99b26', tip: 'Air quality is low on the universal scale (higher is better). Reduce prolonged outdoor exercise.' },
+    pm25: '114.2 µg/m³', pm10: '192.6 µg/m³', dom: 'PM2.5',
+    tempC: 11, feelsC: 10, dewC: 9, cond: 'Haze · Daytime', hum: '86%', wind: '6 km/h NW', rainPct: '5%', uv: '0', vis: '2.4 km',
+    rainSummary: 'No rain expected in the next 6 hours',
+    rain: Array(24).fill([0, 0, 'None'])
+  },
+  mumbai: {
+    name: 'Mumbai', time: '07:12', phase: 'Humid morning · coastal breeze', rise: '07:09 IST', set: '18:09 IST', len: '11 h 00 min', mrise: '19:41 IST', mset: '08:55 IST',
+    cpcb: { num: 138, cat: 'Moderate air quality', dot: '#e8c547', tip: 'Sensitive groups (asthma, children, older adults) should reduce heavy outdoor exertion.' },
+    uaqi: { num: 61, cat: 'Moderate air quality', dot: '#e8c547', tip: 'Moderate universal AQI. Most people can stay active; watch PM2.5 if sensitive.' },
+    pm25: '52.4 µg/m³', pm10: '118.1 µg/m³', dom: 'PM10',
+    tempC: 26, feelsC: 29, dewC: 22, cond: 'Scattered clouds · Daytime', hum: '78%', wind: '18 km/h WSW', rainPct: '65%', uv: '3', vis: '6.0 km',
+    rainSummary: 'Peak 70% chance · Moderate shower around +1h 30m',
+    rain: [[10,0,'Light'],[15,0.1,'Light'],[25,0.3,'Light'],[40,0.8,'Light'],[55,1.6,'Moderate'],[70,2.8,'Heavy'],[65,2.2,'Moderate'],[50,1.1,'Moderate'],[35,0.4,'Light'],[20,0.2,'Light'],[15,0,'None'],[10,0,'None'],[5,0,'None'],[5,0,'None'],[10,0,'None'],[15,0.1,'Light'],[20,0.2,'Light'],[10,0,'None'],[5,0,'None'],[0,0,'None'],[0,0,'None'],[0,0,'None'],[0,0,'None'],[0,0,'None']]
+  },
+  bengaluru: {
+    name: 'Bengaluru', time: '07:12', phase: 'Crisp morning · partly sunny', rise: '06:39 IST', set: '18:01 IST', len: '11 h 22 min', mrise: '19:22 IST', mset: '08:19 IST',
+    cpcb: { num: 68, cat: 'Satisfactory air quality', dot: '#8cc63f', tip: 'Good conditions for outdoor activity. Minor sensitivity possible for people with severe asthma.' },
+    uaqi: { num: 78, cat: 'Good air quality', dot: '#3da35a', tip: 'Air quality is good on the universal scale (higher is better).' },
+    pm25: '18.6 µg/m³', pm10: '42.3 µg/m³', dom: 'PM2.5',
+    tempC: 19, feelsC: 19, dewC: 15, cond: 'Partly cloudy · Daytime', hum: '71%', wind: '11 km/h ENE', rainPct: '25%', uv: '2', vis: '10.0 km',
+    rainSummary: 'Brief 30% chance of drizzle around +3h 15m',
+    rain: [[0,0,'None'],[0,0,'None'],[0,0,'None'],[0,0,'None'],[5,0,'None'],[5,0,'None'],[10,0,'None'],[10,0,'None'],[15,0.1,'Light'],[20,0.1,'Light'],[25,0.2,'Light'],[30,0.3,'Light'],[30,0.3,'Light'],[20,0.1,'Light'],[10,0,'None'],[5,0,'None'],[0,0,'None'],[0,0,'None'],[0,0,'None'],[0,0,'None'],[0,0,'None'],[0,0,'None'],[0,0,'None'],[0,0,'None']]
+  }
+};
+
+let currentCity = 'delhi', currentScale = 'ind_cpcb', currentUnit = 'metric', selectedSeg = 0;
+
+function fmtTemp(c) { return currentUnit === 'metric' ? `${c}°C` : `${Math.round(c * 9 / 5 + 32)}°F`; }
+
+function renderRain() {
+  const c = CITIES[currentCity];
+  document.getElementById('rain-summary').textContent = c.rainSummary;
+  const host = document.getElementById('rain-bars');
+  host.innerHTML = '';
+  c.rain.forEach(([prob, mm, inten], idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const cls = prob >= 65 ? 'is-heavy' : prob >= 40 ? 'is-mod' : prob >= 15 ? 'is-light' : '';
+    btn.className = `rain-bar ${cls} ${idx === selectedSeg ? 'is-selected' : ''}`.trim();
+    const h = Math.max(8, Math.min(100, prob || 6));
+    btn.innerHTML = `<i style="height:${h}%"></i>`;
+    const mStart = idx * 15;
+    btn.setAttribute('aria-label', `+${Math.floor(mStart/60)}h ${mStart%60}m: ${prob}% chance, ${inten}`);
+    btn.onclick = () => { selectedSeg = idx; renderRain(); };
+    host.appendChild(btn);
+  });
+  const [prob, mm, inten] = c.rain[selectedSeg];
+  const m1 = selectedSeg * 15, m2 = m1 + 15;
+  const fmtOff = m => m === 0 ? 'Now' : `+${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}m`;
+  document.getElementById('rd-time').textContent = `${fmtOff(m1)} – ${fmtOff(m2)}`;
+  document.getElementById('rd-prob').textContent = `${prob}%`;
+  document.getElementById('rd-int').textContent = inten;
+  document.getElementById('rd-mm').textContent = `${mm.toFixed(1)} mm`;
+}
+
+function render() {
+  const c = CITIES[currentCity];
+  document.getElementById('clock-city').textContent = c.name;
+  document.getElementById('clock-time').textContent = c.time;
+  document.getElementById('clock-phase').textContent = c.phase;
+  document.getElementById('sun-rise').textContent = c.rise.replace(' IST', '');
+  document.getElementById('sun-set').textContent = c.set.replace(' IST', '');
+  document.getElementById('sun-len').textContent = c.len;
+  document.getElementById('d-rise').textContent = c.rise;
+  document.getElementById('d-set').textContent = c.set;
+  document.getElementById('d-mrise').textContent = c.mrise;
+  document.getElementById('d-mset').textContent = c.mset;
+
+  const s = currentScale === 'ind_cpcb' ? c.cpcb : c.uaqi;
+  document.getElementById('aqi-num').textContent = s.num;
+  document.getElementById('aqi-unit').textContent = currentScale === 'ind_cpcb' ? 'IN AQI' : 'UAQI';
+  document.getElementById('aqi-cat').textContent = s.cat;
+  document.getElementById('aqi-dot').style.background = s.dot;
+  const max = currentScale === 'ind_cpcb' ? 500 : 100;
+  const x = Math.max(4, Math.min(296, (s.num / max) * 300));
+  document.getElementById('aqi-marker').setAttribute('x1', x);
+  document.getElementById('aqi-marker').setAttribute('x2', x);
+  document.getElementById('scale-min').textContent = currentScale === 'ind_cpcb' ? '0 · Good' : '0 · Poor';
+  document.getElementById('scale-mid').textContent = currentScale === 'ind_cpcb' ? 'Lower is better' : 'Higher is better';
+  document.getElementById('scale-max').textContent = currentScale === 'ind_cpcb' ? '500 · Severe' : '100 · Excellent';
+  document.getElementById('aqi-tip').innerHTML = `<b>Action · ${c.dom} dominant</b>${s.tip}`;
+  document.getElementById('pm25').textContent = c.pm25;
+  document.getElementById('pm10').textContent = c.pm10;
+  document.getElementById('dom-pol').textContent = c.dom;
+
+  document.getElementById('wx-temp').textContent = fmtTemp(c.tempC);
+  document.getElementById('wx-cond').textContent = c.cond;
+  document.getElementById('wx-feels').textContent = `Feels like ${fmtTemp(c.feelsC)} · Dew point ${fmtTemp(c.dewC)}`;
+  document.getElementById('wx-hum').textContent = c.hum;
+  document.getElementById('wx-wind').textContent = c.wind;
+  document.getElementById('wx-rain').textContent = c.rainPct;
+  document.getElementById('wx-uv').textContent = c.uv;
+  document.getElementById('wx-vis').textContent = c.vis;
+  renderRain();
+}
+
+document.querySelectorAll('[data-city]').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('[data-city]').forEach(b => b.classList.toggle('active', b === btn));
+  currentCity = btn.dataset.city; selectedSeg = 0; render();
+});
+document.querySelectorAll('[data-scale]').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('[data-scale]').forEach(b => b.classList.toggle('active', b === btn));
+  currentScale = btn.dataset.scale; render();
+});
+document.querySelectorAll('[data-unit]').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('[data-unit]').forEach(b => b.classList.toggle('active', b === btn));
+  currentUnit = btn.dataset.unit; render();
+});
+const LAYER_NOTES = {
+  GLOBAL_PRECIPITATION: 'Satellite precipitation estimate (zoom 0–16) — live-verified HTTP 200 across India.',
+  PM25_INDIGO_PERSIAN: 'PM2.5 Indigo/Persian concentration tile (HTTP 200). Point readings use CPCB (ind_cpcb).',
+  UAQI_RED_GREEN: 'Universal AQI (0–100, higher is better). Google has no IND_AQI heatmap tile.'
+};
+document.querySelectorAll('[data-layer]').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('[data-layer]').forEach(b => b.classList.toggle('active', b === btn));
+  const l = btn.dataset.layer;
+  document.getElementById('map-tag').textContent = l === 'GLOBAL_PRECIPITATION' ? 'GLOBAL_PRECIPITATION · Satellite estimate' : `${l} · Heatmap tile`;
+  document.getElementById('map-note').textContent = LAYER_NOTES[l];
+});
+document.getElementById('op-range').oninput = e => {
+  document.getElementById('op-val').textContent = `${e.target.value}%`;
+  document.getElementById('map-stage').style.filter = `saturate(${0.5 + e.target.value / 150})`;
+};
+document.querySelectorAll('.tab').forEach(tab => tab.onclick = () => {
+  document.querySelectorAll('.tab').forEach(t => { t.classList.toggle('active', t === tab); t.setAttribute('aria-selected', t === tab); });
+});
+render();
+</script>
+</body>
+</html>

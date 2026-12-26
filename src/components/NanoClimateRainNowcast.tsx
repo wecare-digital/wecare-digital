@@ -1,0 +1,122 @@
+import React, { useState } from 'react';
+import { PublicProgressSlider } from './PublicProgress';
+import type { WeatherMinuteSegment } from './NanoClimateLive.types';
+
+interface Props {
+  segments: WeatherMinuteSegment[];
+  loading: boolean;
+  timeZoneId?: string;
+}
+
+function intensityLabel( value: string ): string {
+  const clean = value.replace( /_/g, ' ' ).toLowerCase();
+  if ( !clean || clean === 'no intensity' || clean === 'none' ) return 'None';
+  return clean.charAt( 0 ).toUpperCase() + clean.slice( 1 );
+}
+
+function shortTime( iso: string, timeZoneId?: string ): string {
+  const ms = Date.parse( iso );
+  if ( !Number.isFinite( ms ) ) return '';
+  try {
+    return new Date( ms ).toLocaleTimeString( 'en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      ...( timeZoneId ? { timeZone: timeZoneId } : {} ),
+    } );
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Compact 6-hour precipitation nowcast strip backed by Google Weather forecast/minutes:lookup.
+ * Uses only the approved WECARE no-red palette and the shared accessible slider primitive.
+ */
+const NanoClimateRainNowcast: React.FC<Props> = ( { segments, loading, timeZoneId } ) => {
+  const [ selectedIndex, setSelectedIndex ] = useState( 0 );
+  if ( !loading && !segments.length ) return null;
+
+  const safeIndex = Math.min( selectedIndex, Math.max( 0, segments.length - 1 ) );
+  const active = segments[ safeIndex ];
+  const peak = segments.reduce<WeatherMinuteSegment | null>(
+    ( best, cur ) => !best || cur.probability > best.probability || cur.qpfMm > best.qpfMm ? cur : best,
+    null
+  );
+  const hasRain = Boolean( peak && ( peak.probability >= 10 || peak.qpfMm > 0 || peak.type !== 'NONE' ) );
+  const summary = loading && !segments.length
+    ? 'Loading 6-hour rain nowcast…'
+    : !hasRain
+      ? 'No rain expected in the next 6 hours'
+      : `Peak ${ peak!.probability }% chance${ shortTime( peak!.startTime, timeZoneId ) ? ` around ${ shortTime( peak!.startTime, timeZoneId ) }` : '' }`;
+
+  return (
+    <section className="nc-rain-nowcast" aria-labelledby="nc-rain-nowcast-title" aria-busy={ loading }>
+      <div className="nc-rain-head">
+        <h3 id="nc-rain-nowcast-title">Next 6 hours</h3>
+        <span className="nc-rain-summary">{ summary }</span>
+      </div>
+      { segments.length > 0 && <>
+        <div className="nc-rain-bars" aria-hidden="true">
+          { segments.map( ( seg, idx ) => {
+            const cls = seg.probability >= 65 ? 'is-heavy' : seg.probability >= 40 ? 'is-mod' : seg.probability >= 15 || seg.qpfMm > 0 ? 'is-light' : '';
+            const heightPct = Math.max( 8, Math.min( 100, seg.probability || ( seg.qpfMm > 0 ? 18 : 6 ) ) );
+            return (
+              <div
+                key={ seg.startTime }
+                className={ `nc-rain-bar ${ cls } ${ idx === safeIndex ? 'is-selected' : '' }`.trim() }
+                onClick={ () => setSelectedIndex( idx ) }
+              >
+                <span style={ { height: `${ heightPct }%` } } />
+              </div>
+            );
+          } ) }
+        </div>
+        { segments.length > 1 && (
+          <div className="nc-rain-scrubber">
+            <PublicProgressSlider
+              min={ 0 }
+              max={ segments.length - 1 }
+              value={ safeIndex }
+              onChange={ setSelectedIndex }
+              aria-label="Inspect 15-minute rain forecast segment"
+              valueText={ active ? `${ shortTime( active.startTime, timeZoneId ) } · ${ active.probability }% chance` : '' }
+            />
+          </div>
+        ) }
+        <div className="nc-rain-axis" aria-hidden="true">
+          <span>{ shortTime( segments[ 0 ].startTime, timeZoneId ) || 'Now' }</span>
+          <span>+3 h</span>
+          <span>{ shortTime( segments[ segments.length - 1 ].endTime, timeZoneId ) || '+6 h' }</span>
+        </div>
+        { active && (
+          <div className="nc-rain-detail" data-wc-no-translate="true">
+            <span>{ shortTime( active.startTime, timeZoneId ) }–{ shortTime( active.endTime, timeZoneId ) }</span>
+            <span>Chance <strong>{ active.probability }%</strong></span>
+            <span>Intensity <strong>{ intensityLabel( active.intensity ) }</strong></span>
+            <span>Rain <strong>{ active.qpfMm.toFixed( 1 ) } mm</strong></span>
+          </div>
+        ) }
+      </> }
+      <style jsx>{`
+        .nc-rain-nowcast{margin-top:14px;padding:16px 18px;border:1px solid var(--nc-weather-line,#d6e3f5);border-radius:var(--nc-card-radius,16px);background:var(--nc-weather-soft,#f4f8ff);min-width:0}
+        .nc-rain-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap}
+        .nc-rain-head h3{margin:0;font-size:max(15px,var(--public-phone-text-floor,15px));font-weight:700;color:var(--public-heading,#101d20)}
+        .nc-rain-summary{font-size:max(13px,var(--public-phone-text-floor,13px));font-weight:600;color:var(--public-brand-green,#1a3a2a)}
+        .nc-rain-bars{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;align-items:end;height:68px;margin:14px 0 4px}
+        .nc-rain-bar{display:flex;align-items:flex-end;height:100%;padding:0;cursor:pointer;border-radius:4px}
+        .nc-rain-bar>span{display:block;width:100%;min-height:4px;border-radius:4px 4px 2px 2px;background:#dceaff}
+        .nc-rain-bar.is-light>span{background:#7aa7e8}
+        .nc-rain-bar.is-mod>span{background:#3b6fd4}
+        .nc-rain-bar.is-heavy>span{background:#1a3a2a}
+        .nc-rain-bar.is-selected>span,.nc-rain-bar:hover>span{outline:2px solid #1a3a2a;outline-offset:1px}
+        .nc-rain-scrubber{margin:2px 0 4px}
+        .nc-rain-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--public-muted,#536259);font-variant-numeric:tabular-nums}
+        .nc-rain-detail{margin-top:8px;padding-top:8px;border-top:1px solid var(--nc-weather-line,#d6e3f5);display:flex;flex-wrap:wrap;gap:6px 16px;font-size:max(13px,var(--public-phone-text-floor,13px));color:var(--public-muted,#536259);font-variant-numeric:tabular-nums}
+        .nc-rain-detail strong{color:var(--public-heading,#101d20)}
+      `}</style>
+    </section>
+  );
+};
+
+export default NanoClimateRainNowcast;

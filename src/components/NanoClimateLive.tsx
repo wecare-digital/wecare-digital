@@ -18,6 +18,7 @@ import NanoClimateReferenceDaily from './NanoClimateReferenceDaily';
 import NanoClimatePollutantInfo from './NanoClimatePollutantInfo';
 import NanoClimateHealthGuidance from './NanoClimateHealthGuidance';
 import NanoClimatePollen from './NanoClimatePollen';
+import NanoClimateRainNowcast from './NanoClimateRainNowcast';
 import NanoClimateAttribution from './NanoClimateAttribution';
 import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
 import NanoClimateMapLayerControl from './NanoClimateMapLayerControl';
@@ -74,6 +75,7 @@ import type {
   WeatherAlertRow,
   WeatherDay,
   WeatherHour,
+  WeatherMinuteSegment,
   WeatherPeriodDetail,
   WeatherState,
 } from './NanoClimateLive.types';
@@ -83,6 +85,7 @@ import {
   type AirHeatmapType,
   DEFAULT_LOCATION_TIME,
   DEFAULT_PLACE,
+  GLOBAL_PRECIPITATION_MAP_TYPE,
   weatherPrecipitationMapType,
   FX_RATE_TTL_MS,
   INDIA_OVERVIEW_BOUNDS,
@@ -111,7 +114,9 @@ import {
   aqiCategory,
   clamp,
   coordinatePlace,
+  dominantPollutantAction,
   dominantPollutantLabel,
+  parseWeatherMinutes,
   formatHistoryPointLabel,
   formatLocationClock,
   formatLocationDate,
@@ -218,7 +223,9 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
   const [ searchStatus, setSearchStatus ] = useState<'idle' | 'searching' | 'no-results' | 'unavailable'>( 'idle' );
 
   const [ air, setAir ] = useState<AirState | null>( null );
+  const [ aqiScalePref, setAqiScalePref ] = useState<'local' | 'uaqi'>( 'local' );
   const [ weather, setWeather ] = useState<WeatherState | null>( null );
+  const [ weatherMinutes, setWeatherMinutes ] = useState<{ key: string; loading: boolean; segments: WeatherMinuteSegment[] }>( { key: '', loading: false, segments: [] } );
   const [ weatherHourly, setWeatherHourly ] = useState<WeatherHour[]>( [] );
   const [ weatherHistory, setWeatherHistory ] = useState<WeatherHour[]>( [] );
   // Daily data is valid only for the request location, even during rapid selection.
@@ -1179,6 +1186,19 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     return () => ac.abort();
   }, [ place, refreshNonce, hasSelection, mapViewRequested ] );
 
+  // 6-hour minute-by-minute precipitation nowcast (Google Weather forecast/minutes:lookup, India-supported).
+  useEffect( () => {
+    if ( !MAPS_KEY || !mapViewRequested || !hasSelection || typeof window === 'undefined' ) return;
+    const key = `${place.lat.toFixed( 4 )},${place.lng.toFixed( 4 )}:${place.regionCode || ''}`;
+    const ac = new AbortController();
+    queueMicrotask( () => { if ( !ac.signal.aborted ) setWeatherMinutes( { key, loading: true, segments: [] } ); } );
+    void fetchNanoClimateReading( 'weather_minutes', place, ac.signal )
+      .then( async res => res.ok ? parseWeatherMinutes( await res.json() ) : [] )
+      .then( segments => { if ( !ac.signal.aborted ) setWeatherMinutes( { key, loading: false, segments } ); } )
+      .catch( () => { if ( !ac.signal.aborted ) setWeatherMinutes( { key, loading: false, segments: [] } ); } );
+    return () => ac.abort();
+  }, [ place, refreshNonce, hasSelection, mapViewRequested ] );
+
   // One daily request supplies both the Climate Clock and the ten-day forecast.
   // The existing request queue and 30-minute per-location cache are shared across tabs.
   useEffect( () => {
@@ -2105,11 +2125,29 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
   const weatherAge = weather?.currentTime && Number.isFinite( apiTimestamp( weather.currentTime ) ) ? relativeAgeLabel( weather.currentTime ) : null;
 
   const forecastPoints = airForecast.slice( 0, airForecastHours );
-  // The parser selects the returned local index, then Universal AQI. Map layers are independent.
-  const displayAir = air;
+  // The parser selects the returned local index, then Universal AQI. Allow switching when both indexes arrived.
+  const localAqiIndex = air?.indexes?.find( index => index.code && index.code !== 'uaqi' );
+  const uaqiIndex = air?.indexes?.find( index => index.code === 'uaqi' );
+  const canToggleAqiScale = Boolean( localAqiIndex && uaqiIndex );
+  const displayAir = useMemo<AirState | null>( () => {
+    if ( !air ) return null;
+    if ( aqiScalePref === 'uaqi' && uaqiIndex && air.indexCode !== 'uaqi' ) {
+      return {
+        ...air,
+        indexCode: 'uaqi',
+        aqi: uaqiIndex.aqi,
+        aqiDisplay: String( Math.round( uaqiIndex.aqi ) ),
+        word: uaqiIndex.category || air.word,
+        sev: severityFromCategory( uaqiIndex.category ) || air.sev,
+        dominant: uaqiIndex.dominantPollutant || air.dominant,
+      };
+    }
+    return air;
+  }, [ air, aqiScalePref, uaqiIndex ] );
   const currentAirColor = reportedAirColor( displayAir );
   const currentAirCategory = displayAir?.indexes?.find( index => index.code === displayAir?.indexCode )?.category || 'Category unavailable';
   const airDial = displayAir ? currentAirDial( displayAir.indexCode, displayAir.aqi ) : null;
+  const dominantActionTip = displayAir ? dominantPollutantAction( displayAir.dominant, displayAir.aqi, displayAir.indexCode ) : '';
   const currentPm25 = displayAir?.pollutants.find( pollutant => pollutant.code === 'pm25' && Number.isFinite( pollutant.value ) );
   const currentPm10 = displayAir?.pollutants.find( pollutant => pollutant.code === 'pm10' && Number.isFinite( pollutant.value ) );
   const dominantReading = displayAir?.pollutants.find( pollutant => pollutant.code === displayAir?.dominant && Number.isFinite( pollutant.value ) );
@@ -2211,7 +2249,13 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     ...weatherMeasurementSections.map( section => ( { title: section.title, rows: weatherMeasurementRows.filter( item => section.keys.includes( item.k ) ) } ) ),
     { title: 'Other measurements', rows: weatherMeasurementRows.filter( item => !weatherMeasurementSections.some( section => section.keys.includes( item.k ) ) ) },
   ].filter( section => section.rows.length > 0 );
-  const precipitationAvailable = Boolean( weatherPrecipitationMapType( place ) );
+  const activePrecipitationMapType = weatherPrecipitationMapType( place );
+  const precipitationAvailable = Boolean( activePrecipitationMapType );
+  const precipitationMapNote = activePrecipitationMapType === GLOBAL_PRECIPITATION_MAP_TYPE ? 'Satellite precipitation estimate (zoom 0–16).' : undefined;
+  const airMapNote = place.regionCode?.toUpperCase() === 'IN' ? 'Point readings use CPCB (ind_cpcb); Google has no IND_AQI heatmap tile.' : undefined;
+  const activeWeatherMinutesKey = `${place.lat.toFixed( 4 )},${place.lng.toFixed( 4 )}:${place.regionCode || ''}`;
+  const activeRainSegments = weatherMinutes.key === activeWeatherMinutesKey ? weatherMinutes.segments : [];
+  const activeRainLoading = weatherMinutes.key === activeWeatherMinutesKey && weatherMinutes.loading;
   const locationDetail = place.addr && place.addr !== place.name
     ? ( place.addr.startsWith( place.name + ',' ) ? place.addr.slice( place.name.length + 1 ).trim() : place.addr )
     : '';
@@ -2402,7 +2446,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         <h2 id="nc-v13-current-title">Air &amp; weather now</h2>
         <div className="nc-combined-readings">
           <article className="nc-current-air" aria-label="Current air quality" aria-busy={ currentReadingsPending && !displayAir }>
-            <div className="nc-v13-card-heading"><h3>Air quality</h3><small>{airAge?.stale ? 'Older reading · ' : ''}{airAge?.label || (currentReadingsPending ? 'Awaiting first reading' : 'Update time unavailable')}</small></div>
+            <div className="nc-v13-card-heading"><h3>Air quality</h3><small>{airAge?.stale ? 'Older reading · ' : ''}{airAge?.label || (currentReadingsPending ? 'Awaiting first reading' : 'Update time unavailable')}</small>{ canToggleAqiScale && <div className="vl-live-unit-prefs vl-v10-units" role="group" aria-label="AQI index scale"><NanoClimateCompactPill className={ aqiScalePref === 'local' ? 'is-active' : '' } aria-pressed={ aqiScalePref === 'local' } onClick={ () => setAqiScalePref( 'local' ) }>{ localAqiIndex?.code === 'ind_cpcb' ? 'CPCB' : 'Local' }</NanoClimateCompactPill><NanoClimateCompactPill className={ aqiScalePref === 'uaqi' ? 'is-active' : '' } aria-pressed={ aqiScalePref === 'uaqi' } onClick={ () => setAqiScalePref( 'uaqi' ) }>UAQI</NanoClimateCompactPill></div> }</div>
             { displayAir ? <>
           <div className="nc-v13-reading-line"><strong className="vl-v10-gauge-number nc-v13-reading-number" data-wc-no-translate="true">{ displayAir.aqiDisplay || String( displayAir.aqi ) }</strong><b>AQI</b></div>
           <div className="vl-v10-category nc-v13-category"><strong>{ currentAirCategory }</strong></div>
@@ -2418,6 +2462,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
             <div><span>PM10 concentration</span><b data-wc-no-translate="true">{ currentPm10 ? <>{ formatPollutantValue( currentPm10.value, true ) }{ currentPm10.unit && <> { currentPm10.unit }</> }</> : '—' }</b></div>
             <div><span>Dominant pollutant:</span><b>{ displayAir.dominant ? dominantPollutantLabel( displayAir.dominant, displayAir.pollutants ) : 'Not reported' }</b></div>
           </div>
+          { dominantActionTip && <p className="vl-v10-support">{ dominantActionTip }</p> }
           { airPrevious && !historyLoading && <p className="nc-v14-reading-change"><strong data-wc-no-translate="true">{ airPrevious.change > 0 ? '+' : '' }{ formatPollutantValue( airPrevious.change, true ) } AQI</strong><span>Since { timelineCompact( airPrevious.time ) }</span></p> }
           { displayAir.updatedAt && Number.isFinite( apiTimestamp( displayAir.updatedAt ) ) && <small className="nc-v13-card-date">{ timelineTime( apiTimestamp( displayAir.updatedAt ) ) }</small> }
 
@@ -2449,6 +2494,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
             </div> : <p role="status">{ currentReadingsPending ? 'Loading daylight…' : 'Daylight times unavailable.' }</p> }
           </article>
         </div>
+        <NanoClimateRainNowcast segments={ activeRainSegments } loading={ activeRainLoading } timeZoneId={ locationZoneReady ? displayTimeZoneId : undefined } />
         {((!displayAir && !airRateLimited) || (!weather && !weatherRateLimited)) && !currentReadingsPending && hasSelection && MAPS_KEY && <NanoClimateCompactPill onClick={retryCurrentReadings}>Try again</NanoClimateCompactPill>}
       </section> }
       </ClimatePanel>
@@ -2946,7 +2992,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         {/* Standard map; optional provider layer only on explicit interaction. */}
         { !streetViewVisible && mapReady && !mapFailed && hasSelection && <div className="vl-live-map-toolbar">
           { precipitationAvailable && <Select label="Map layer type" menuClassName="public-checkout-select" value={ detailTab } options={ [{value:'air',label:'Air quality'},{value:'weather',label:'Precipitation'}] } onChange={ value => { if(value==='air'||value==='weather'){setLayer(null);setPrecipitationLocation('');selectDetailTab(value);} } } /> }
-          <NanoClimateMapLayerControl mode={ precipitationAvailable ? detailTab : 'air' } airLayers={ availableAirLayers } airType={ chosenAirLayer } active={ detailTab === 'air' || !precipitationAvailable ? Boolean( activeAirLayer ) : weatherMapLayer === 'precipitation' } onChooseAir={ chooseAirLayer } onToggle={ () => { if ( detailTab === 'air' || !precipitationAvailable ) { selectDetailTab('air'); setLayer( activeAirLayer ? null : chosenAirLayer ); } else setPrecipitationLocation( weatherMapLayer === 'precipitation' ? '' : weatherLayerLocation ); } } opacity={ heatmapOpacity } onOpacityChange={ changeHeatmapOpacity } />
+          <NanoClimateMapLayerControl mode={ precipitationAvailable ? detailTab : 'air' } airLayers={ availableAirLayers } airType={ chosenAirLayer } active={ detailTab === 'air' || !precipitationAvailable ? Boolean( activeAirLayer ) : weatherMapLayer === 'precipitation' } onChooseAir={ chooseAirLayer } onToggle={ () => { if ( detailTab === 'air' || !precipitationAvailable ) { selectDetailTab('air'); setLayer( activeAirLayer ? null : chosenAirLayer ); } else setPrecipitationLocation( weatherMapLayer === 'precipitation' ? '' : weatherLayerLocation ); } } opacity={ heatmapOpacity } onOpacityChange={ changeHeatmapOpacity } weatherNote={ precipitationMapNote } airNote={ airMapNote } />
         </div> }
         { streetViewNotice && <p className="vl-live-street-notice" role="status">{ streetViewNotice }</p> }
         { !streetViewVisible && mapCandidate && <div className="vl-live-side-map-context">

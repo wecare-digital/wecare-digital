@@ -13,10 +13,12 @@ interface Props {
   onToggle: () => void;
   opacity: number;
   onOpacityChange: ( value: number ) => void;
+  weatherNote?: string;
+  airNote?: string;
 }
 
 /** Selection is local UI state. Only the parent switch starts an existing provider overlay. */
-export default function NanoClimateMapLayerControl( { mode, airLayers, airType, active, onChooseAir, onToggle, opacity, onOpacityChange }: Props ) {
+export default function NanoClimateMapLayerControl( { mode, airLayers, airType, active, onChooseAir, onToggle, opacity, onOpacityChange, weatherNote, airNote }: Props ) {
   const selected = airLayers.find( item => item.key === airType );
   const label = mode === 'air' ? 'Heatmap' : 'Precipitation';
   return <div className="nc-map-layers" role="group" aria-label="Map layers">
@@ -25,7 +27,7 @@ export default function NanoClimateMapLayerControl( { mode, airLayers, airType, 
     </Switch>
     { mode === 'air' && <Select label="Heatmap layer" menuClassName="public-checkout-select" options={airLayers.map(item=>({value:item.key,label:item.label}))} value={ airType } onChange={ key => { const match = airLayers.find( item => item.key === key ); if ( match ) onChooseAir( match.key ); } } /> }
     { active && <div className="nc-map-legend">
-      <p>{ mode === 'air' ? selected?.note : 'Current precipitation' }</p>
+      <p>{ mode === 'air' ? [ selected?.note, airNote ].filter( Boolean ).join( ' ' ) : ( weatherNote || 'Current precipitation' ) }</p>
       <div className="nc-map-opacity"><span>Heatmap opacity <strong data-wc-no-translate="true">{ opacity }%</strong></span><PublicProgressSlider min={ 20 } max={ 100 } value={ opacity } onChange={ onOpacityChange } aria-label="Heatmap opacity" valueText={ opacity + '%' } /></div>
     </div> }
     <style jsx>{`
