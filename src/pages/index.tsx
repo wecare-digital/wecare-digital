@@ -70,7 +70,19 @@ import Head from 'next/head';
 import Link from 'next/link';
 import WorkflowTerminal from '../components/WorkflowTerminal';
 import RotatingPill from '../components/RotatingPill';
-import { homeHeroWords } from '../lib/publicHeroRotation';
+import { homeHeroWords, PUBLIC_SHELF_CARD_PALETTE } from '../lib/publicHeroRotation';
+import { ShopCard } from '../components/ShopListingView';
+import publicPages from '../../config/public-pages.json';
+
+// S6 services, in display order. Each links to the service's first page.
+const HOME_SERVICES = [
+  { slug: 'home-elsewhere', name: 'Elsewhere', path: '/elsewhere/trip' },
+  { slug: 'home-dastavez', name: 'Dastavez', path: '/dastavez/registration' },
+  { slug: 'home-aastha', name: 'Aastha', path: '/aastha/vidhi' },
+  { slug: 'home-hunar', name: 'Hunar', path: '/hunar/kaushal' },
+  { slug: 'home-niji-setu', name: 'Niji Setu', path: '/niji-setu/parichay' },
+  { slug: 'home-bharat-search', name: 'Bharat Search', path: '/bharat-search/jan-suvidha' },
+] as const;
 
 // Module scope, not inside the component: the rotation effect reads .length, and a
 // literal declared in the body would make that a changing dependency and force an
@@ -210,7 +222,32 @@ const HomePage: React.FC = () => {
                .home-flow-title still find the S2 flow title. */ }
           <section className="home-everything" aria-labelledby="home-everything-title">
             <h2 className="home-everything-title" id="home-everything-title">Everything you need, in one place</h2>
-            <div className="home-everything-slot" aria-hidden="true" />
+            { /* S6: who we are (left) and the shop cards for six services (right). The cards are the
+                 shop's own ShopCard, palette in shop order (amber wraps back in for the sixth). Each
+                 card links to the service's first page, with its description from
+                 config/public-pages.json. No contact button: the menu has it. */ }
+            <div className="home-who">
+              <div className="home-who-left">
+                <p className="home-who-eyebrow"><span className="home-who-dot" aria-hidden="true" />Who we are</p>
+                <h3 className="home-who-title">Care in everything we do.</h3>
+                <p className="home-who-lead">We build simple services for people, families and small businesses across Bharat, and we look after every request.</p>
+              </div>
+              <div className="home-who-right">
+                <div className="home-who-rhead">
+                  <h3 className="home-who-rtitle">Our services</h3>
+                  <p className="home-who-hint">Scroll to explore</p>
+                </div>
+                <div className="home-who-cards" data-public-shelf-track="" role="group" aria-label="Our services" tabIndex={ 0 }>
+                  { HOME_SERVICES.map( ( service, index ) => {
+                    const page = publicPages.pages.find( row => row.path === service.path );
+                    return <ShopCard key={ service.slug } headingLevel={ 4 } query="" price=""
+                      listing={ { slug: service.slug, name: service.name, href: service.path + '/', blurb: page?.description ?? '', source: 'catalogue' } }
+                      description={ page?.description }
+                      palette={ PUBLIC_SHELF_CARD_PALETTE[ index % PUBLIC_SHELF_CARD_PALETTE.length ] } />;
+                  } ) }
+                </div>
+              </div>
+            </div>
           <section className="home-flow" aria-labelledby="home-flow-intro-title">
             { /* S2: a heading block above the code panel, spanning both columns so the panel
                  stays left and the copy stays right. Own classes (not .home-flow-title) so the
@@ -399,8 +436,30 @@ const HomePage: React.FC = () => {
           margin:0;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
           letter-spacing:var(--public-section-tracking);color:var(--public-heading);text-wrap:balance;overflow-wrap:break-word;
         }
-        .home-everything-slot{block-size:120px;margin-block:24px 64px}
-        @media(min-width:768px){.home-everything-slot{block-size:160px;margin-block-end:96px}}
+        .home-who{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;margin-block:24px 64px;min-width:0}
+        .home-who-left,.home-who-right{min-width:0}
+        .home-who-eyebrow{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:600;line-height:1.3;color:var(--public-heading)}
+        .home-who-dot{flex:none;box-sizing:border-box;inline-size:12px;block-size:12px;border-radius:50%;background:var(--public-brand-lime);border:2px solid var(--public-brand-green)}
+        .home-who-title{
+          margin:0 0 16px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
+          letter-spacing:var(--public-section-tracking);color:var(--public-heading);text-wrap:balance;overflow-wrap:break-word;
+        }
+        .home-who-lead{margin:0;max-inline-size:34ch;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body);text-wrap:pretty;overflow-wrap:break-word}
+        .home-who-rhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px}
+        .home-who-rtitle{margin:0;font-size:var(--public-card-size);font-weight:700;line-height:1.25;color:var(--public-heading)}
+        .home-who-hint{margin:0;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));line-height:1.3;color:var(--public-body)}
+        /* Phones: the shop's own shelf rail (data-public-shelf-track), snapping, next card peeking. */
+        .home-who-cards{scroll-snap-type:x mandatory}
+        .home-who-cards :global([data-public-shelf-card]){scroll-snap-align:start}
+        @media(min-width:768px){
+          .home-who{margin-block-end:96px}
+          .home-who-hint{display:none}
+          .home-who-cards[data-public-shelf-track]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;overflow:visible;scroll-snap-type:none;padding:0}
+          .home-who-cards :global([data-public-shelf-card]){flex:none;min-height:0}
+        }
+        @media(min-width:1024px){
+          .home-who{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:start}
+        }
         .home-flow-intro-title{
           margin:0 0 16px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
           letter-spacing:var(--public-section-tracking);color:var(--public-heading);text-wrap:balance;overflow-wrap:break-word;
