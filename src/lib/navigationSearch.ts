@@ -217,6 +217,7 @@ export const NAV_DISCOVERY: Readonly<Record<string, readonly [string, string]>> 
   ChatGPT: [ 'Open ChatGPT', 'एआई এআই' ],
   Claude: [ 'Open Claude', 'एआई এআই' ],
   Gemini: [ 'Open Gemini', 'एआई এআই' ],
+  'Bharat Studio': [ 'Branding, custom software, AI automation and cloud integrations', 'ब्रांडिंग सॉफ्टवेयर স্বয়ংক্রিয় সফটওয়্যার' ],
   'Bharat Search': [ 'Public information and government services', 'भारत खोज ভারত অনুসন্ধান' ],
   'Jan Suvidha': [ 'UMANG citizen services government documents', 'जन सुविधा জনসুবিধা' ],
   Yojana: [ 'Government schemes benefits', 'योजना প্রকল্প' ],

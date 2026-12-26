@@ -389,6 +389,7 @@ const serviceSchema = {
 const PUBLIC_PAGE_META: Record<string, {
   name: string; type: string; description: string; serviceType?: string;
 }> = {
+  '/bharat-studio': { name: 'Bharat Studio', type: 'WebPage', description: 'Branding, custom software development, AI automation and cloud integrations, tailored to your business.', serviceType: 'Branding and custom software development' },
   '/hilos': { name: 'Hilos', type: 'WebPage', description: 'End-user messaging across WhatsApp, SMS, Email and Voice.', serviceType: 'End-user messaging' },
   '/atmos/nano-climate': { name: 'Nano Climate', type: 'WebPage', description: 'Bharat air and weather insights.', serviceType: 'Air quality and weather insights' },
   '/bharat-search/indices': { name: 'Indices', type: 'WebPage', description: 'Discover Indian market information, securities and exchange disclosures through authoritative sources.' },

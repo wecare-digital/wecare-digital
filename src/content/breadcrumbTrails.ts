@@ -24,6 +24,7 @@ const BREADCRUMB_TRAILS: Readonly<Record<string, readonly Crumb[]>> = {
   '/elsewhere/cruise': [ HOME, SHOP, here( 'Cruise' ) ],
   // Product pages: Home / Shop / <Product>, matching what /shop/<slug>/ renders, so the trail
   // from the listing into a product is unbroken.
+  '/bharat-studio': [ HOME, SHOP, here( 'Bharat Studio' ) ],
   '/expo-week': [ HOME, SHOP, here( 'Expo Week' ) ],
   '/anew': [ HOME, SHOP, here( 'Anew' ) ],
   '/hunar/kaushal': [ HOME, SHOP, here( 'Kaushal' ) ],

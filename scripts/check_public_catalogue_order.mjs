@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { EMPTY_STUDIO_BRIEF, formatBharatStudioBrief } from '../src/lib/bharatStudioBrief.ts';
 import { readFileSync } from 'node:fs';
 import * as catalogue from '../src/lib/publicCatalogueOrder.ts';
 import { shopCardPrice, shopCatalogueDisplay } from '../src/content/shopCatalogueDisplay.ts';
@@ -27,6 +28,22 @@ test('catalogue follows menu and includes new products, requests and contributio
   assert.deepEqual(result.find(r=>r.slug==='paid'),paid[0]);
   assert.equal(result.find(r=>r.slug==='climate').formattedPrice,'₹99.00');
   assert.ok(!result.some(r=>r.slug==='stale'));
+});
+test('Bharat Studio is a quote-based discovery card, not a commerce product',()=>{
+  const source=readFileSync(new URL('../src/lib/publicNavigation.ts',import.meta.url),'utf8');
+  const menuEnd=source.indexOf("heading: 'Request'");
+  const studio=source.indexOf("label: 'Bharat Studio'");
+  assert.ok(studio>source.indexOf("label: 'Bharat Search'")&&studio<menuEnd);
+  const studioMenu=[{sections:[{heading:'Products',links:[{label:'Bharat Studio',href:'/bharat-studio/'}]}]}];
+  const result=catalogue.buildPublicShopShelf(studioMenu,[],[catalogue.BHARAT_STUDIO_LISTING],resolve);
+  const card=result[0];
+  assert.equal(card.slug,'bharat-studio');
+  assert.equal(card.discoveryStatus,'Quote on request');
+  assert.equal(card.sku,undefined);
+  assert.equal(registeredShopSku(card),undefined);
+  assert.equal(shopCardPrice(card.slug,registeredShopSku(card)),undefined);
+  assert.match(catalogueDisplaySku(card),/^Z[A-Z0-9]{7}$/);
+  assert.equal(result.at(-1).slug,'contribute');
 });
 test('adding a priced child replaces its discovery row without duplication or lost price',()=>{
   const newPrice=row('actual-matter','MatterCount','/matter/',{sku:'MATTER01',formattedPrice:'₹199.00'});
@@ -354,4 +371,14 @@ test('all approved WhatsApp Flows have a unique catalogue SKU or non-commerce re
   assert.equal(assets[53].flowId, '4476960405769910');
   assert.equal(assets[53].status, 'DRAFT');
   assert.ok(assets.slice(1).every(asset => asset.status === 'DRAFT'));
+});
+
+test('Bharat Studio brief validates allowed options, whitespace and limits before review',()=>{
+  const brief={ ...EMPTY_STUDIO_BRIEF, service:'Custom software', business:' Example ', brief:' Build a portal ' };
+  assert.equal(formatBharatStudioBrief(EMPTY_STUDIO_BRIEF),null);
+  assert.equal(formatBharatStudioBrief({...brief,service:'Unknown'}),null);
+  assert.equal(formatBharatStudioBrief({...brief,business:'   '}),null);
+  assert.equal(formatBharatStudioBrief({...brief,brief:'x'.repeat(501)}),null);
+  assert.equal(formatBharatStudioBrief({...brief,budget:'Invented'}),null);
+  assert.match(formatBharatStudioBrief(brief), /Business or project: Example\nRequirements: Build a portal/);
 });

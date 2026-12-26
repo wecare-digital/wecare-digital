@@ -77,6 +77,12 @@
       "description": "End-user messaging across WhatsApp, SMS, Email and Voice."
     },
     {
+      "path": "/bharat-studio",
+      "group": "platform",
+      "name": "Bharat Studio",
+      "description": "Branding, custom software development, AI automation and cloud integrations, tailored to your business."
+    },
+    {
       "path": "/atmos/nano-climate",
       "group": "platform",
       "name": "Nano Climate",

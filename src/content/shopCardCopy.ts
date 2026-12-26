@@ -5,6 +5,7 @@ export const SHOP_CARD_DESCRIPTION_MAX = 50;
 const SHOP_CARD_COPY: ReadonlyMap<string,string> = new Map(Object.entries({
   "anew": "Written reflection on a personal decision",
   "atmos-mattercount": "Environmental records support; free tools",
+  "bharat-studio": "Branding, custom software and AI automation",
   "bharat-search-economy": "Economic indicators and policy publications",
   "bharat-search-geography": "Places, population and geography of Bharat",
   "bharat-search-indices": "Market indices and official exchange disclosures",
