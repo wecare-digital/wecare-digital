@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { glyphs } from '../lib/iconGlyphs';
 import { NanoClimateCompactPill } from './NanoClimateUiPrimitives';
 import type {
   AirPoint,
@@ -350,8 +351,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         <span className="nco-brand"><i aria-hidden="true" />Nano Climate</span>
         <div className="nco-search-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
+            { glyphs.search }
           </svg>
           <input
             type="search"
