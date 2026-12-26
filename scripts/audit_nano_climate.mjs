@@ -20,6 +20,28 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
   const check=(condition,message)=>{if(!condition)fail(message);};
   const evidence={readingMode:climateFixture?'isolated-browser-fixture':'provider-free-export',modes:[],map:'not-exercised'};
   result.climateReference=evidence;
+  if(await region.locator('[data-nc-map-overlay="true"]').count()){
+    const overlay=region.locator('[data-nc-map-overlay="true"]');
+    await overlay.waitFor({state:'visible',timeout:15000});
+    const wxCard=overlay.getByRole('article',{name:'Weather',exact:true});
+    await wxCard.waitFor({state:'visible',timeout:10000});
+    const tapCheck=await overlay.evaluate(root=>{
+      const undersized=[...root.querySelectorAll('button')].filter(b=>{
+        const s=getComputedStyle(b);
+        if(s.display==='none'||s.visibility==='hidden')return false;
+        const r=b.getBoundingClientRect();
+        return r.width>0&&r.height>0&&(r.width<43.5||r.height<43.5);
+      });
+      return undersized.map(b=>`${b.textContent?.trim()||b.getAttribute('aria-label')}:${Math.round(b.getBoundingClientRect().width)}x${Math.round(b.getBoundingClientRect().height)}`);
+    });
+    check(!tapCheck.length,'Undersized overlay tap targets: '+tapCheck.join(', '));
+    const credits=await overlay.evaluate(inspectClimateSourceRemarks);
+    evidence.providerRemarks=[credits];
+    if(exemption)check((await overlay.locator('.vl-live-place-credit,.ui-location-credit,.vl-credit-maps').count())===0,'Unexpected Google credit in exempt Climate overlay');
+    evidence.modes.push('overlay');
+    evidence.map='overlay-verified';
+    return;
+  }
   await current.waitFor({state:'visible',timeout:15000});
   const verifyForecast=async(mode)=>{
     const forecast=region.locator('#vl-live-'+mode+'-forecast-title').locator('..');

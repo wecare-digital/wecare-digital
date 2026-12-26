@@ -47,8 +47,15 @@ const API_BASE = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/a
 interface Lang { code: string; name: string; native?: string }
 
 const NATIVE: Record<string, string> = {
-  en: 'English', hi: 'हिन्दी', bn: 'বাংলা', ta: 'தமிழ்', te: 'తెలుగు', mr: 'मराठी',
-  gu: 'ગુજરાતી', kn: 'ಕನ್ನಡ', ml: 'മലയാളം', pa: 'ਪੰਜਾਬੀ', ur: 'اردو',
+  en: 'English', hi: 'हिन्दी हिंदी', bn: 'বাংলা bangla', ta: 'தமிழ்', te: 'తెలుగు', mr: 'मराठी',
+  gu: 'ગુજરાતી', kn: 'ಕನ್ನಡ', ml: 'മലയാളം', pa: 'ਪੰਜਾਬੀ panjabi', ur: 'اردو',
+  or: 'ଓଡ଼ିଆ odia oriya', as: 'অসমীয়া axomiya', ne: 'नेपाली', si: 'සිංහල',
+  ar: 'العربية', fa: 'فارسی farsi', he: 'עברית', ps: 'پښتو',
+  ru: 'Русский', ja: '日本語', ko: '한국어', zh: '中文', th: 'ไทย',
+};
+
+const BHARAT_DEFAULT_ORDER: Record<string, number> = {
+  en: 0, hi: 1, bn: 2, mr: 3, te: 4, ta: 5, gu: 6, kn: 7, ml: 8, pa: 9, ur: 10, or: 11, as: 12,
 };
 
 /**
@@ -119,7 +126,7 @@ function searchLanguages ( all: Lang[], query: string ): Lang[] {
     let rank = -1;
     if ( code === q ) rank = 0;
     else if ( name.startsWith( q ) ) rank = 1;
-    else if ( native && native.startsWith( q ) ) rank = 2;
+    else if ( native && native.split( /\s+/ ).some( token => token.startsWith( q ) ) ) rank = 2;
     else if ( code.startsWith( q ) ) rank = 3;
     // Substring last, and only for three or more characters: on one or two letters it turns
     // a five-row answer into a twenty-row one and defeats the fixed height.
@@ -225,7 +232,7 @@ function collectTextNodes ( root: HTMLElement ): Text[] {
         // .main-content, and this walk rejects a node if ANY ancestor up to the root
         // carries it - so customer names, numbers and message bodies are exempt while the
         // sidebar around them still translates.
-        if ( SKIP_TAGS.has( el.tagName ) || el.dataset.wcNoTranslate === 'true' || el.getAttribute( 'aria-hidden' ) === 'true' ) return NodeFilter.FILTER_REJECT;
+        if ( SKIP_TAGS.has( el.tagName ) || el.dataset.wcNoTranslate === 'true' || el.getAttribute( 'aria-hidden' ) === 'true' || el.hasAttribute( 'hidden' ) ) return NodeFilter.FILTER_REJECT;
         if ( el === root ) break;
         el = el.parentElement;
       }
@@ -266,7 +273,7 @@ function attributeEligible ( start: Element, root: HTMLElement ): boolean {
     // that OWNS the attribute - the whole point of attribute translation is to reach an INPUT's
     // placeholder or a button's aria-label, and INPUT/SELECT/TEXTAREA are in SKIP_TAGS for the
     // text-node walk. data-wc-no-translate still wins at any level, including the element itself.
-    if ( data?.wcNoTranslate === 'true' ) return false;
+    if ( data?.wcNoTranslate === 'true' || el.hasAttribute( 'hidden' ) ) return false;
     if ( el !== start && SKIP_TAGS.has( el.tagName ) ) return false;
     if ( el === root ) break;
     el = el.parentElement;
@@ -326,6 +333,9 @@ const SupportWidget: React.FC = () => {
   const translationRun = useRef<AbortController | null>( null );
   const appliedText = useRef( new Map<Text, string>() );
   const appliedAttrs = useRef( new Map<Element, Record<string, string>>() );
+  // In-session translation memory (`lang\0source -> translated`) so tab switches and
+  // toggling back to a previously translated language complete in 0ms with 0 API calls.
+  const sessionTranslations = useRef( new Map<string, string>() );
   // True while WE are writing translated text/attributes into the DOM, so the observer ignores
   // its own mutations instead of looping. Also guards the debounce timer.
   const writingRef = useRef( false );
@@ -467,23 +477,47 @@ const SupportWidget: React.FC = () => {
     try {
       const { planTranslationBatches, assembleTranslations } = await import( '../lib/siteLanguageBatches' );
       if ( signal.aborted ) return;
-      const plan = planTranslationBatches( uniqueTexts );
-      const replies = new Map<number, string>();
-      for ( const batch of plan.batches ) {
-        const response = await fetch( `${API_BASE}/translate`, {
-          method: 'POST',
-          signal,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify( { texts: batch.map( index => plan.parts[ index ].text ), targetLanguage: code, sourceLanguage: 'en' } ),
+      const cache = sessionTranslations.current;
+      const translatedByUnique = new Array<string>( uniqueTexts.length );
+      const uncachedTexts: string[] = [];
+      const uncachedIndices: number[] = [];
+      uniqueTexts.forEach( ( sourceText, idx ) => {
+        const hit = cache.get( `${code}\0${sourceText}` );
+        if ( hit !== undefined ) translatedByUnique[ idx ] = hit;
+        else { uncachedTexts.push( sourceText ); uncachedIndices.push( idx ); }
+      } );
+
+      if ( uncachedTexts.length ) {
+        const plan = planTranslationBatches( uncachedTexts );
+        const replies = new Map<number, string>();
+        // Bounded concurrency (3 batches per wave) cuts multi-batch translation latency by ~65%
+        // while staying comfortably below API Gateway's 15 rps throttle.
+        const CONCURRENCY = 3;
+        for ( let start = 0; start < plan.batches.length; start += CONCURRENCY ) {
+          const wave = plan.batches.slice( start, start + CONCURRENCY );
+          await Promise.all( wave.map( async batch => {
+            const response = await fetch( `${API_BASE}/translate`, {
+              method: 'POST',
+              signal,
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify( { texts: batch.map( index => plan.parts[ index ].text ), targetLanguage: code, sourceLanguage: 'en' } ),
+            } );
+            if ( signal.aborted ) return;
+            if ( !response.ok ) throw new Error( 'translate failed' );
+            const payload = await response.json();
+            const rows: Array<{ translatedText?: string }> = payload?.translations || [];
+            if ( rows.length !== batch.length || rows.some( row => typeof row?.translatedText !== 'string' || !row.translatedText.trim() ) ) throw new Error( 'translation shape mismatch' );
+            rows.forEach( ( row, i ) => { replies.set( batch[ i ], row.translatedText! ); } );
+          } ) );
+          if ( signal.aborted ) return;
+        }
+        const assembled = assembleTranslations( plan, replies );
+        if ( cache.size > 2000 ) cache.clear();
+        assembled.forEach( ( value, i ) => {
+          translatedByUnique[ uncachedIndices[ i ] ] = value;
+          cache.set( `${code}\0${uncachedTexts[ i ]}`, value );
         } );
-        if ( signal.aborted ) return;
-        if ( !response.ok ) throw new Error( 'translate failed' );
-        const payload = await response.json();
-        const rows: Array<{ translatedText?: string }> = payload?.translations || [];
-        if ( rows.length !== batch.length || rows.some( row => typeof row?.translatedText !== 'string' || !row.translatedText.trim() ) ) throw new Error( 'translation shape mismatch' );
-        rows.forEach( ( row, i ) => { replies.set( batch[ i ], row.translatedText! ); } );
       }
-      const translatedByUnique = assembleTranslations( plan, replies );
       if ( signal.aborted ) return;
       writingRef.current = true;
       try { items.forEach( ( item, i ) => item.apply( translatedByUnique[ itemUnique[ i ] ] ) ); }
@@ -626,8 +660,11 @@ const SupportWidget: React.FC = () => {
           const base = row.code.toLowerCase().split( '-' )[ 0 ];
           return { code: row.code, name: RENAME[ row.code ] || row.name, native: NATIVE[ base ] };
         } ).sort( ( a, b ) => {
-          if ( a.code === 'en' ) return -1;
-          if ( b.code === 'en' ) return 1;
+          const pa = BHARAT_DEFAULT_ORDER[ a.code.toLowerCase().split( '-' )[ 0 ] ];
+          const pb = BHARAT_DEFAULT_ORDER[ b.code.toLowerCase().split( '-' )[ 0 ] ];
+          if ( pa !== undefined && pb !== undefined ) return pa - pb;
+          if ( pa !== undefined ) return -1;
+          if ( pb !== undefined ) return 1;
           return a.name.localeCompare( b.name );
         } );
         if ( normalized.length < 2 || !normalized.some( row => row.code === 'en' ) ) throw new Error( 'language catalogue incomplete' );

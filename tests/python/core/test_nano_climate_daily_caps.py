@@ -166,3 +166,68 @@ def test_shared_ddb_cache_hit_and_fail_open(monkeypatch):
     third = m._cached_dispatch("weather_minutes", {"latitude": 28.6, "longitude": 77.2, "regionCode": "IN"})
     assert third == {"value": 42}
     assert len(calls) == 2
+
+
+def test_ip_counter_hashes_client_ip(mod):
+    assert mod.handler(ev(ip="203.0.113.77"), None)["statusCode"] == 200
+    assert all("203.0.113.77" not in k for k in mod.counts)
+    assert any(k.startswith("vayulok-env:ip:") for k in mod.counts)
+
+
+def test_monthly_sku_cap_counts_only_cache_misses(monkeypatch):
+    monkeypatch.setenv("VAYULOK_ENFORCE_MONTHLY_SKU_CAPS", "true")
+    monkeypatch.setenv("VAYULOK_MONTHLY_AIR_CAP", "2")
+    monkeypatch.setenv("VAYULOK_COARSE_CACHE_GRID", "true")
+    spec = importlib.util.spec_from_file_location("vl_monthly", HANDLER)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    store, counts, upstream = {}, {}, []
+
+    class MonthlyDDB:
+        def get_item(self, **kw):
+            it = store.get(kw["Key"]["id"]["S"])
+            return {"Item": it} if it else {}
+
+        def put_item(self, **kw):
+            store[kw["Item"]["id"]["S"]] = kw["Item"]
+
+        def update_item(self, **kw):
+            k = kw["Key"]["id"]["S"]
+            inc = int(kw["ExpressionAttributeValues"][":inc"]["N"])
+            counts[k] = counts.get(k, 0) + inc
+            return {"Attributes": {"messageCount": {"N": str(counts[k])}}}
+
+    m._ddb_client = MonthlyDDB()
+    monkeypatch.setattr(m, "_dispatch", lambda op, p: (upstream.append(op), {"aqi": 120})[1])
+    # First city: cache miss -> upstream count 1
+    assert m._cached_dispatch("air_current", {"latitude": 28.6139, "longitude": 77.2090, "regionCode": "IN"}) == {"aqi": 120}
+    # Nearby point within ~500m hits the same 0.02-deg coarse grid -> cache hit, 0 new upstream count!
+    m._response_cache.clear()
+    assert m._cached_dispatch("air_current", {"latitude": 28.6148, "longitude": 77.2102, "regionCode": "IN"}) == {"aqi": 120}
+    assert len(upstream) == 1
+    # Second distinct city -> upstream count 2 (at cap)
+    assert m._cached_dispatch("air_current", {"latitude": 19.0760, "longitude": 72.8777, "regionCode": "IN"}) == {"aqi": 120}
+    # Third distinct city -> exceeds monthly Air free-tier cap (SpendCapExceeded)
+    with pytest.raises(m.SpendCapExceeded):
+        m._cached_dispatch("air_current", {"latitude": 12.9716, "longitude": 77.5946, "regionCode": "IN"})
+    # Cached cities STILL resolve for free even after monthly cap is reached!
+    m._response_cache.clear()
+    assert m._cached_dispatch("air_current", {"latitude": 28.6139, "longitude": 77.2090, "regionCode": "IN"}) == {"aqi": 120}
+    assert len(upstream) == 2
+
+
+def test_regional_language_code_supported_and_omitted_on_minutes(monkeypatch):
+    spec = importlib.util.spec_from_file_location("vl_lang", HANDLER)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    urls, bodies = [], []
+    monkeypatch.setattr(m, "_google_json", lambda url, **kw: (urls.append(url), bodies.append(kw.get("body")), {"ok": True})[2])
+    req = {"latitude": 22.5726, "longitude": 88.3639, "regionCode": "IN", "languageCode": "hi-IN"}
+    m._dispatch("weather_current", req)
+    m._dispatch("air_current", req)
+    m._dispatch("weather_minutes", req)
+    assert "languageCode=hi" in urls[0]
+    assert bodies[1]["languageCode"] == "hi"
+    assert "languageCode" not in urls[2]
+    with pytest.raises(ValueError):
+        m._language_code({"languageCode": "xx"})
