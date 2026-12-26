@@ -9,12 +9,10 @@ name: Auto-merge
 # Merging does not deploy: the release train (amplify/infra/release-automation-trigger.py)
 # deploys the branch tip in batches.
 on:
-  pull_request:
-    branches: [wecare.digital]
-    types: [opened, reopened, synchronize, ready_for_review]
   workflow_run:
     workflows: [CI]
-    types: [completed]
+    # requested: merge as soon as CI starts on a PR (no wait); runs in branch context for OIDC.
+    types: [requested, completed]
   push:
     branches: [wecare.digital]
   schedule:

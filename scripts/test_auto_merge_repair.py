@@ -284,7 +284,7 @@ class WorkflowShapeTest(unittest.TestCase):
         self.assertIn('test "$(git rev-parse HEAD^2)" = "$BASE"', self.text)
         self.assertNotIn("continue-on-error", ci)
     def test_merges_exact_head_without_waiting_for_ci(self):
-        self.assertIn("types: [completed]", self.merge_workflow)
+        self.assertIn("types: [requested, completed]", self.merge_workflow)
         self.assertNotIn("actions/checkout", self.merge_workflow)
         self.assertIn(' --match-head-commit "$head"', self.merge_workflow)
         self.assertNotIn('commits/$head/check-runs', self.merge_workflow)
