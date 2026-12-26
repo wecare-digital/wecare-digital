@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { API_BASE } from '../config/constants';
 import { glyphs } from '../lib/iconGlyphs';
 import { NanoClimateCompactPill } from './NanoClimateUiPrimitives';
 import { buildAirAiBrief, buildWeatherAiBrief, type AirAiFocus, type WeatherAiFocus } from './NanoClimateAiBrief';
@@ -22,7 +23,8 @@ export type PlaceEmbedMode = 'off' | 'streetview' | 'place';
 type WxSubTab = 'now' | '24h' | '10d' | 'hist';
 type AirSubTab = 'now' | '96h' | 'hist';
 type WxMetricKey = 'temp' | 'rain' | 'wind' | 'humidity' | 'uv';
-type AirMetricKey = 'aqi' | 'pm25' | 'pm10' | 'no2';
+type AirMetricKey = 'aqi' | 'pm25' | 'pm10' | 'no2' | 'o3' | 'co' | 'so2';
+interface NearbyPlace { name: string; primaryType?: string; lat?: number; lng?: number; mapUrl?: string; }
 
 export interface NanoClimateMapOverlayProps {
   place: PlaceState;
@@ -318,6 +320,12 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
   const [ airTab, setAirTab ] = useState<AirSubTab>( 'now' );
   const [ wxMetric, setWxMetric ] = useState<WxMetricKey>( 'temp' );
   const [ airMetric, setAirMetric ] = useState<AirMetricKey>( 'aqi' );
+  const [ selWxHour, setSelWxHour ] = useState<number>( 0 );
+  const [ selAirFcHour, setSelAirFcHour ] = useState<number>( 0 );
+  const [ elevationEntry, setElevationEntry ] = useState<{ key: string; meters: number } | null>( null );
+  const [ nearbyEntry, setNearbyEntry ] = useState<{ key: string; category: 'park' | 'hospital'; items: NearbyPlace[] } | null>( null );
+  const [ nearbyBusy, setNearbyBusy ] = useState<'idle' | 'park' | 'hospital'>( 'idle' );
+  const [ nearbyErr, setNearbyErr ] = useState<string>( '' );
   const [ openDay, setOpenDay ] = useState<number>( 0 );
   const [ openPoll, setOpenPoll ] = useState<string | null>( null );
   const [ wxAiFocus, setWxAiFocus ] = useState<WeatherAiFocus>( 'overview' );
@@ -359,6 +367,54 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
   }, [ query, results ] );
 
   const menuOpen = localDropdownOpen && query.trim().length > 0 && ( searchOpen || combinedResults.length > 0 );
+
+  const elevCoordKey = `${place.lat.toFixed( 2 )},${place.lng.toFixed( 2 )}`;
+  const elevationM = elevationEntry?.key === elevCoordKey ? elevationEntry.meters : null;
+  const activeNearby = nearbyEntry?.key === elevCoordKey ? nearbyEntry : null;
+
+  useEffect( () => {
+    let alive = true;
+    const ac = new AbortController();
+    fetch( API_BASE + '/vayulok/environment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify( { operation: 'elevation', latitude: place.lat, longitude: place.lng } ),
+      signal: ac.signal,
+    } )
+      .then( r => ( r.ok ? r.json() : null ) )
+      .then( ( data: { results?: Array<{ elevation?: number }> } | null ) => {
+        if ( !alive ) return;
+        const elev = data?.results?.[ 0 ]?.elevation;
+        if ( typeof elev === 'number' && Number.isFinite( elev ) ) {
+          setElevationEntry( { key: elevCoordKey, meters: Math.round( elev ) } );
+        }
+      } )
+      .catch( () => { /* optional metadata */ } );
+    return () => { alive = false; ac.abort(); };
+  }, [ place.lat, place.lng, elevCoordKey ] );
+
+  const loadNearby = async ( category: 'park' | 'hospital' ) => {
+    setNearbyBusy( category );
+    setNearbyErr( '' );
+    try {
+      const res = await fetch( API_BASE + '/vayulok/environment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify( { operation: 'nearby_places', latitude: place.lat, longitude: place.lng, category } ),
+      } );
+      if ( res.ok ) {
+        const data = ( await res.json() ) as { places?: NearbyPlace[] };
+        const items = Array.isArray( data?.places ) ? data.places : [];
+        setNearbyEntry( { key: elevCoordKey, category, items } );
+        if ( !items.length ) setNearbyErr( `No nearby ${category}s found within 5 km.` );
+      } else {
+        setNearbyErr( 'Nearby places lookup unavailable right now.' );
+      }
+    } catch {
+      setNearbyErr( 'Nearby places lookup unavailable right now.' );
+    }
+    setNearbyBusy( 'idle' );
+  };
 
   const closeDropdown = useCallback( () => {
     setLocalDropdownOpen( false );
@@ -476,6 +532,9 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
     pm25: { label: 'PM2.5', unit: ' µg/m³', stroke: '#374151', fill: 'rgba(55,65,81,0.16)' },
     pm10: { label: 'PM10', unit: ' µg/m³', stroke: '#8a5a00', fill: 'rgba(138,90,0,0.16)' },
     no2: { label: 'NO₂', unit: ' ppb', stroke: '#2c6a91', fill: 'rgba(44,106,145,0.18)' },
+    o3: { label: 'O₃', unit: ' ppb', stroke: '#0f766e', fill: 'rgba(15,118,110,0.18)' },
+    co: { label: 'CO', unit: ' ppb', stroke: '#6b7280', fill: 'rgba(107,114,128,0.18)' },
+    so2: { label: 'SO₂', unit: ' ppb', stroke: '#7c4a03', fill: 'rgba(124,74,3,0.16)' },
   };
 
   const precipTypeLabel = weather?.precipitationType && !/^none$/i.test( weather.precipitationType )
@@ -689,7 +748,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
           <div className="nco-card-head">
             <div>
               <h2>Weather</h2>
-              <p className="nco-loc" data-wc-no-translate="true">{ place.name }{ place.addr && place.addr !== place.name ? ` · ${place.addr.split( ',' )[ 0 ]}` : '' }</p>
+              <p className="nco-loc" data-wc-no-translate="true">{ place.name }{ place.addr && place.addr !== place.name ? ` · ${place.addr.split( ',' )[ 0 ]}` : '' }{ elevationM !== null ? ` · ${elevationM} m elev` : '' }</p>
             </div>
             <span className="nco-pill-meta tnum" data-wc-no-translate="true">{ weather?.currentTime ? fmtClock( weather.currentTime, displayTimeZoneId ) : ( dataLoading ? '…' : 'Live' ) }</span>
           </div>
@@ -781,7 +840,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
                     <div className="nco-metric"><span>Heat / Chill</span><strong className="tnum" data-wc-no-translate="true">{ fmtTemp( weather.heatIndex, units ) } / { fmtTemp( weather.windChill, units ) }</strong>{ typeof weatherHourly[ 0 ]?.wetBulb === 'number' && <small className="tnum">Wet-bulb <b data-wc-no-translate="true">{ fmtTemp( weatherHourly[ 0 ].wetBulb, units, 1 ) }</b></small> }</div>
                   ) }
                   { typeof weather.windSpeed === 'number' && (
-                    <div className="nco-metric"><span>Wind</span><strong className="tnum" data-wc-no-translate="true">{ fmtSpeed( weather.windSpeed, units ) } { weather.windDir || '' }</strong><small className="tnum" data-wc-no-translate="true">{ typeof weather.windDeg === 'number' ? `${weather.windDeg}°` : '' }{ typeof weather.windGust === 'number' ? ` · Gust ${Math.round( weather.windGust )}` : '' }</small></div>
+                    <div className="nco-metric"><span>Wind</span><strong className="tnum" data-wc-no-translate="true">{ fmtSpeed( weather.windSpeed, units ) } { weather.windDir || '' }</strong><small className="tnum" data-wc-no-translate="true">{ typeof weather.windDeg === 'number' ? `${weather.windDeg}°` : '' }{ typeof weather.windGust === 'number' ? ` · Gust ${fmtSpeed( weather.windGust, units )}` : '' }</small></div>
                   ) }
                   { typeof weather.pressureHpa === 'number' && (
                     <div className="nco-metric"><span>Pressure</span><strong className="tnum" data-wc-no-translate="true">{ Math.round( weather.pressureHpa ) } hPa</strong><small>{ pressureTrend ? `${pressureTrend} · Sea level` : 'Sea level' }</small></div>
@@ -851,22 +910,47 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
                   <div className="nco-spark-stats tnum">
                     <span>Peak rain <strong data-wc-no-translate="true">{ Math.max( ...weatherHourly.map( h => h.rainProb ?? 0 ) ) }%</strong></span>
                     <span>Max UV <strong data-wc-no-translate="true">{ Math.max( ...weatherHourly.map( h => h.uv ?? 0 ) ) }</strong></span>
-                    <span>Peak gust <strong data-wc-no-translate="true">{ Math.max( ...weatherHourly.map( h => Math.round( h.windGust ?? 0 ) ) ) }</strong></span>
+                    <span>Peak gust <strong data-wc-no-translate="true">{ fmtSpeed( Math.max( ...weatherHourly.map( h => h.windGust ?? 0 ) ), units ) }</strong></span>
                   </div>
                 </div>
                 <div className="nco-hour-strip" data-wc-no-translate="true">
-                  { weatherHourly.slice( 0, 24 ).map( h => (
-                    <div key={ h.time } className="nco-hour-chip tnum">
+                  { weatherHourly.slice( 0, 24 ).map( ( h, idx ) => (
+                    <NanoClimateCompactPill
+                      key={ h.time }
+                      className={ `nco-hour-chip-btn tnum${selWxHour === idx ? ' is-selected-chip' : ''}` }
+                      aria-pressed={ selWxHour === idx }
+                      onClick={ () => setSelWxHour( idx ) }
+                    >
                       <span>{ fmtClock( h.time, displayTimeZoneId, true ) }</span>
                       <WeatherGlyph label={ h.condition } size={ 20 } />
                       <strong>{ fmtTemp( h.temp, units ) }</strong>
-                      { typeof h.wetBulb === 'number' && <small>WB { fmtTemp( h.wetBulb, units ) }</small> }
-                      { typeof h.humidity === 'number' && <small>{ h.humidity }% · UV { h.uv ?? 0 }</small> }
-                      <small>{ Math.round( h.windSpeed ?? 0 ) } { h.windDir || '' }</small>
                       <small>{ h.rainProb ?? 0 }%</small>
-                    </div>
+                    </NanoClimateCompactPill>
                   ) ) }
                 </div>
+                { ( () => {
+                  const sh = weatherHourly[ selWxHour ] || weatherHourly[ 0 ];
+                  if ( !sh ) return null;
+                  return (
+                    <div className="nco-hour-detail tnum" aria-label="Selected hour weather details">
+                      <div className="nco-row-head">
+                        <strong>{ fmtClock( sh.time, displayTimeZoneId ) } · { sh.isDaytime === false ? 'Night' : 'Day' }{ sh.condition ? ` · ${sh.condition}` : '' }</strong>
+                        <span>{ sh.precipitationType && !/^none$/i.test( sh.precipitationType ) ? moonLabel( sh.precipitationType ) : 'Dry / Clear' }</span>
+                      </div>
+                      <div className="nco-metrics-grid">
+                        <div className="nco-metric"><span>Rain / Storm</span><strong>{ ( sh.rainMm ?? 0 ).toFixed( 1 ) } mm · { sh.stormProb ?? 0 }%</strong><small>Prob { sh.rainProb ?? 0 }%</small></div>
+                        <div className="nco-metric"><span>Dew / Wet-bulb</span><strong>{ fmtTemp( sh.dewPoint, units, 1 ) } / { fmtTemp( sh.wetBulb, units, 1 ) }</strong><small>Humidity { sh.humidity ?? '—' }%</small></div>
+                        <div className="nco-metric"><span>Heat / Chill</span><strong>{ fmtTemp( sh.heatIndex, units ) } / { fmtTemp( sh.windChill, units ) }</strong><small>Feels { fmtTemp( sh.feelsLike, units ) }</small></div>
+                        <div className="nco-metric"><span>Pressure</span><strong>{ typeof sh.pressureHpa === 'number' ? `${Math.round( sh.pressureHpa )} hPa` : '—' }</strong><small>Cloud { sh.cloudCover ?? '—' }%</small></div>
+                        <div className="nco-metric"><span>Visibility</span><strong>{ typeof sh.visibilityKm === 'number' ? `${sh.visibilityKm} km` : '—' }</strong><small>UV { sh.uv ?? '—' }</small></div>
+                        <div className="nco-metric"><span>Wind / Gust</span><strong>{ fmtSpeed( sh.windSpeed, units ) } { sh.windDir || '' }</strong><small>Gust { fmtSpeed( sh.windGust, units ) }</small></div>
+                        { ( ( typeof sh.snowMm === 'number' && sh.snowMm > 0 ) || ( typeof sh.iceThicknessMm === 'number' && sh.iceThicknessMm > 0 ) ) && (
+                          <div className="nco-metric"><span>Snow / Ice</span><strong>{ ( sh.snowMm ?? 0 ).toFixed( 1 ) } mm · { ( sh.iceThicknessMm ?? 0 ).toFixed( 1 ) } mm</strong><small>Hourly accumulation</small></div>
+                        ) }
+                      </div>
+                    </div>
+                  );
+                } )() }
               </>
             ) : <p className="nco-empty" role="status">Loading 24-hour forecast…</p>
           ) }
@@ -891,7 +975,13 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
                         <div className="nco-day-expand">
                           <div className="nco-d-meta tnum">
                             { typeof day.feelsLikeMin === 'number' && typeof day.feelsLikeMax === 'number' ? `Feels like ${fmtTemp( day.feelsLikeMin, units )}–${fmtTemp( day.feelsLikeMax, units )} · ` : '' }
-                            { typeof day.heatIndex === 'number' ? `Max heat index ${fmtTemp( day.heatIndex, units )} · ` : '' }
+                            { typeof day.heatIndex === 'number' ? `Heat ${fmtTemp( day.heatIndex, units )} · ` : '' }
+                            { typeof day.windChill === 'number' ? `Chill ${fmtTemp( day.windChill, units )} · ` : '' }
+                            { typeof day.pressureHpa === 'number' ? `${Math.round( day.pressureHpa )} hPa · ` : '' }
+                            { typeof day.visibilityKm === 'number' ? `Vis ${day.visibilityKm} km · ` : '' }
+                            { typeof day.windGust === 'number' ? `Gust ${fmtSpeed( day.windGust, units )} · ` : '' }
+                            { day.precipitationType && !/^none$/i.test( day.precipitationType ) ? `${moonLabel( day.precipitationType )} · ` : '' }
+                            { typeof day.iceThicknessMm === 'number' && day.iceThicknessMm > 0 ? `Ice ${day.iceThicknessMm.toFixed( 1 )} mm · ` : '' }
                             { day.sunrise ? `${fmtClock( day.sunrise, displayTimeZoneId )}–${fmtClock( day.sunset, displayTimeZoneId )}` : '' }
                             { day.moonPhase ? ` · ${moonLabel( day.moonPhase )}` : '' }
                           </div>
@@ -950,7 +1040,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
           <div className="nco-card-head">
             <div>
               <h2>Air quality</h2>
-              <p className="nco-loc" data-wc-no-translate="true">{ place.name }{ place.addr && place.addr !== place.name ? ` · ${place.addr.split( ',' )[ 0 ]}` : '' }</p>
+              <p className="nco-loc" data-wc-no-translate="true">{ place.name }{ place.addr && place.addr !== place.name ? ` · ${place.addr.split( ',' )[ 0 ]}` : '' }{ elevationM !== null ? ` · ${elevationM} m elev` : '' }</p>
             </div>
             { canToggleAqiScale && (
               <div className="nco-aqi-seg" role="group" aria-label="Air quality index scale" data-wc-no-translate="true">
@@ -986,15 +1076,24 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
                         <span className="nco-who-badge tnum" data-wc-no-translate="true">{ whoPm25Ratio.toFixed( 1 ) }× WHO</span>
                       ) }
                     </div>
-                    { ( air?.localIndex && air?.universalIndex ) && (
+                    { ( air?.localIndex || air?.universalIndex || ( air?.indexes && air.indexes.length > 0 ) ) && (
                       <div className="nco-dual-aqi tnum" data-wc-no-translate="true">
-                        <span><strong>CPCB</strong> { air.localIndex.aqiDisplay || air.localIndex.aqi }</span>
-                        <span><strong>UAQI</strong> { air.universalIndex.aqiDisplay || air.universalIndex.aqi }</span>
+                        { air?.localIndex && <span><strong>CPCB</strong> { air.localIndex.aqiDisplay || air.localIndex.aqi }</span> }
+                        { air?.universalIndex && <span><strong>UAQI</strong> { air.universalIndex.aqiDisplay || air.universalIndex.aqi }</span> }
+                        { ( air?.indexes || [] )
+                          .filter( ix => ix.code !== air.localIndex?.code && ix.code !== air.universalIndex?.code )
+                          .map( ix => (
+                            <span key={ ix.code }><strong>{ ix.displayName || ix.code.toUpperCase() }</strong> { ix.aqiDisplay || ix.aqi }</span>
+                          ) ) }
                         { bestCleanHour && <span><strong>Cleanest</strong> { fmtClock( bestCleanHour.time, displayTimeZoneId, true ) } ({ bestCleanHour.value })</span> }
                       </div>
                     ) }
                   </div>
                 </div>
+
+                { air?.advisory && (
+                  <div className="nco-advisory-box" role="note">{ air.advisory }</div>
+                ) }
 
                 { airAiBrief && (
                   <div className="nco-ai-box" aria-label="AI Air Brief">
@@ -1061,6 +1160,34 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
                     <div className="nco-guidance-box">{ guidanceText }</div>
                   </div>
                 ) }
+
+                <div className="nco-nearby-wrap" aria-label="Nearby clean-air spots and hospitals">
+                  <div className="nco-row-head"><span>Nearby (on-demand · 5 km)</span><small>Uses search only when tapped</small></div>
+                  <div className="nco-metric-tabs">
+                    <NanoClimateCompactPill className={ activeNearby?.category === 'park' ? 'is-dark-active' : '' } onClick={ () => { void loadNearby( 'park' ); } }>
+                      { nearbyBusy === 'park' ? 'Finding parks…' : 'Parks nearby' }
+                    </NanoClimateCompactPill>
+                    <NanoClimateCompactPill className={ activeNearby?.category === 'hospital' ? 'is-dark-active' : '' } onClick={ () => { void loadNearby( 'hospital' ); } }>
+                      { nearbyBusy === 'hospital' ? 'Finding care…' : 'Hospitals nearby' }
+                    </NanoClimateCompactPill>
+                  </div>
+                  { nearbyErr && <p className="nco-nearby-note" role="status">{ nearbyErr }</p> }
+                  { activeNearby && activeNearby.items.length > 0 && (
+                    <ul className="nco-nearby-list" data-wc-no-translate="true">
+                      { activeNearby.items.map( ( item, idx ) => (
+                        <li key={ `${item.name}-${idx}` }>
+                          <div>
+                            <strong>{ item.name }</strong>
+                            <small>{ moonLabel( item.primaryType ) }</small>
+                          </div>
+                          { item.mapUrl && (
+                            <a href={ item.mapUrl } target="_blank" rel="noopener noreferrer">Open map</a>
+                          ) }
+                        </li>
+                      ) ) }
+                    </ul>
+                  ) }
+                </div>
               </>
             ) : rateLimited ? (
               <div className="nco-empty" role="status">
@@ -1074,7 +1201,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
             airFcVals.length > 0 ? (
               <>
                 <div className="nco-metric-tabs" role="group" aria-label="Air forecast metric">
-                  { ( [ [ 'aqi', 'AQI' ], [ 'pm25', 'PM2.5' ], [ 'pm10', 'PM10' ], [ 'no2', 'NO₂' ] ] as const ).map( ( [ k, label ] ) => (
+                  { ( [ [ 'aqi', 'AQI' ], [ 'pm25', 'PM2.5' ], [ 'pm10', 'PM10' ], [ 'no2', 'NO₂' ], [ 'o3', 'O₃' ], [ 'co', 'CO' ], [ 'so2', 'SO₂' ] ] as const ).map( ( [ k, label ] ) => (
                     <NanoClimateCompactPill key={ k } className={ airMetric === k ? 'is-dark-active' : '' } aria-pressed={ airMetric === k } onClick={ () => setAirMetric( k ) }>{ label }</NanoClimateCompactPill>
                   ) ) }
                 </div>
@@ -1087,17 +1214,34 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
                   <p className="nco-empty" role="status">No hourly { airMetricMeta[ airMetric ].label } series returned for this location. Select AQI or PM2.5.</p>
                 ) }
                 <div className="nco-hour-strip" data-wc-no-translate="true">
-                  { airForecast.filter( ( _, i ) => i % 6 === 0 ).map( pt => {
+                  { airForecast.filter( ( _, i ) => i % 6 === 0 ).map( ( pt, idx ) => {
                     const mv = pickAirMetric( pt, airMetric );
                     return (
-                      <div key={ pt.time } className="nco-hour-chip tnum">
+                      <NanoClimateCompactPill
+                        key={ pt.time }
+                        className={ `nco-hour-chip-btn tnum${selAirFcHour === idx ? ' is-selected-chip' : ''}` }
+                        aria-pressed={ selAirFcHour === idx }
+                        onClick={ () => setSelAirFcHour( idx ) }
+                      >
                         <span>{ fmtClock( pt.time, displayTimeZoneId, true ) }</span>
                         <strong>{ mv !== null ? mv.toFixed( airMetric === 'aqi' ? 0 : 1 ) : '—' }</strong>
                         <small>{ airMetric === 'aqi' ? ( typeof pt.pm25 === 'number' ? `PM2.5 ${pt.pm25.toFixed( 0 )}` : 'AQI' ) : airMetricMeta[ airMetric ].label }</small>
-                      </div>
+                      </NanoClimateCompactPill>
                     );
                   } ) }
                 </div>
+                { ( () => {
+                  const sampled = airForecast.filter( ( _, i ) => i % 6 === 0 );
+                  const sp = sampled[ selAirFcHour ] || sampled[ 0 ];
+                  const recText = sp?.healthRecommendations?.[ activePersona.key ] || sp?.healthRecommendations?.generalPopulation;
+                  if ( !sp || !recText ) return null;
+                  return (
+                    <div className="nco-guidance-box">
+                      <strong style={ { display: 'block', marginBottom: 3 } }>{ fmtClock( sp.time, displayTimeZoneId ) } forecast guidance ({ activePersona.label })</strong>
+                      { recText }
+                    </div>
+                  );
+                } )() }
               </>
             ) : <p className="nco-empty" role="status">Loading 96-hour air forecast…</p>
           ) }
@@ -1106,7 +1250,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
             airHistVals.length > 0 ? (
               <>
                 <div className="nco-metric-tabs" role="group" aria-label="Air history metric">
-                  { ( [ [ 'aqi', 'AQI' ], [ 'pm25', 'PM2.5' ], [ 'pm10', 'PM10' ], [ 'no2', 'NO₂' ] ] as const ).map( ( [ k, label ] ) => (
+                  { ( [ [ 'aqi', 'AQI' ], [ 'pm25', 'PM2.5' ], [ 'pm10', 'PM10' ], [ 'no2', 'NO₂' ], [ 'o3', 'O₃' ], [ 'co', 'CO' ], [ 'so2', 'SO₂' ] ] as const ).map( ( [ k, label ] ) => (
                     <NanoClimateCompactPill key={ k } className={ airMetric === k ? 'is-dark-active' : '' } aria-pressed={ airMetric === k } onClick={ () => setAirMetric( k ) }>{ label }</NanoClimateCompactPill>
                   ) ) }
                 </div>
@@ -1368,6 +1512,27 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         .nco-chat-form{display:flex;align-items:center;gap:6px;background:#f4f7f5;border:1px solid rgba(26,58,42,.12);border-radius:999px;padding:3px 4px 3px 14px;flex-shrink:0}
         .nco-chat-form input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:13px;color:#1a3a2a;height:40px}
         .nco-stage .nco-chat-send{padding:0 16px!important;flex-shrink:0}
+        .nco-stage .nco-hour-chip-btn{flex:0 0 68px!important;height:auto!important;min-height:82px!important;background:#f4f7f5!important;border:1px solid rgba(26,58,42,.08)!important;border-radius:13px!important;padding:8px 5px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;text-align:center!important;color:#1a3a2a!important}
+        .nco-stage .nco-hour-chip-btn.is-selected-chip{background:#fff!important;border-color:#1a3a2a!important;box-shadow:0 2px 8px rgba(26,58,42,.12)}
+        .nco-hour-chip-btn span{font-size:10px;color:#52635a;font-weight:600}
+        .nco-hour-chip-btn strong{font-size:13px;color:#1a3a2a;font-weight:700}
+        .nco-hour-chip-btn small{font-size:9.5px;color:#52635a}
+        .nco-hour-detail{background:#f4f7f5;border:1px solid rgba(26,58,42,.08);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
+        .nco-advisory-box{background:#fef3c7;border:1px solid rgba(124,74,3,.22);border-radius:12px;padding:8px 10px;font-size:11.5px;line-height:1.4;color:#7c4a03;font-weight:500}
+        .nco-nearby-wrap{display:flex;flex-direction:column;gap:6px}
+        .nco-nearby-note{margin:0;font-size:11.5px;color:#52635a}
+        .nco-nearby-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+        .nco-nearby-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f4f7f5;border-radius:11px;padding:7px 10px;font-size:12px}
+        .nco-nearby-list strong{display:block;color:#1a3a2a;font-size:12px}
+        .nco-nearby-list small{color:#52635a;font-size:10.5px}
+        .nco-nearby-list a{color:#1a3a2a;font-weight:700;font-size:11px;text-decoration:underline;white-space:nowrap}
+        .nco-commute-box{background:#f4f7f5;border:1px solid rgba(26,58,42,.08);border-radius:14px;padding:9px 10px;display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+        .nco-commute-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#52635a}
+        .nco-commute-head span{font-weight:700;color:#1a3a2a}
+        .nco-commute-pills{display:flex;flex-wrap:wrap;gap:4px}
+        .nco-stage .nco-commute-pills .vl-ui-compact-pill{padding:0 10px!important;font-size:11px!important;background:#fff!important;border:1px solid rgba(26,58,42,.10)!important;color:#1a3a2a!important}
+        .nco-stage .nco-commute-pills .vl-ui-compact-pill.is-dark-active{background:#1a3a2a!important;color:#fff!important;border-color:#1a3a2a!important}
+        .nco-commute-note{margin:0;font-size:11.5px;color:#1a3a2a;font-weight:600}
 
         .nco-bottom-dock{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:8px;max-width:calc(100% - 290px)}
         .nco-dock-pill{display:inline-flex;align-items:center;gap:2px;background:rgba(255,255,255,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(26,58,42,.09);border-radius:999px;padding:4px;box-shadow:0 10px 28px rgba(26,58,42,.13)}
