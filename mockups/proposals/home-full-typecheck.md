@@ -22,7 +22,7 @@ Measured with Playwright. Live = `next dev` Home (`/`) at 390 and 1280. Today an
 | notice title | 32px/700/34.56/-1.2px | 32px/700/34.56/-1.2px | 32px/700/34.56/-1.2px | ok |
 | notice lead | 22px/400/30.8/-0.125px | 22px/400/30.8/-0.125px | 22px/400/30.8/-0.125px | ok |
 | point title | 24.18px/700/30.71/-0.25px | 24.18px/700/30.71/-0.25px | 26px/700/33.02/-0.25px | ok, approved HN1 26px |
-| point body | 22px/400/30.8/-0.125px | 22px/400/30.8/-0.125px | 22px/400/30.8/-0.125px | ok |
+| point body | 22px/400/30.8/-0.125px | 22px/400/30.8/-0.125px | 24px/400/32.4/-0.125px | ok, approved HN1 24px, line-height 1.35 |
 | closing eyebrow | 16px/700/24.8/1.7px | 16px/700/24/1.7px | 16px/700/24/1.7px | ok |
 | closing title | 32px/700/34.56/-1.2px | 32px/700/34.56/-1.2px | 32px/700/34.56/-1.2px | ok |
 | closing lead | 22px/400/33.44/-0.125px | 22px/400/33.44/-0.125px | 22px/400/33.44/-0.125px | ok |
@@ -51,8 +51,8 @@ Measured with Playwright. Live = `next dev` Home (`/`) at 390 and 1280. Today an
 | intro lead | 20px/400/28/-0.125px | 20px/400/28/-0.125px | 20px/400/28/-0.125px | ok |
 | notice title | 40px/700/43.2/-1.2px | 40px/700/43.2/-1.2px | 40px/700/43.2/-1.2px | ok |
 | notice lead | 20px/400/28/-0.125px | 20px/400/28/-0.125px | 20px/400/28/-0.125px | ok |
-| point title | 24px/700/30.48/-0.25px | 24px/700/30.48/-0.25px | 24px/700/30.48/-0.25px | ok |
-| point body | 20px/400/28/-0.125px | 20px/400/28/-0.125px | 20px/400/28/-0.125px | ok |
+| point title | 24px/700/30.48/-0.25px | 24px/700/30.48/-0.25px | 26px/700/33.02/-0.25px | ok, approved HN1 26px |
+| point body | 20px/400/28/-0.125px | 20px/400/28/-0.125px | 22px/400/29.7/-0.125px | ok, approved HN1 22px, line-height 1.35 |
 | closing eyebrow | 16px/700/24.8/1.7px | 16px/700/24/1.7px | 16px/700/24/1.7px | ok |
 | closing title | 40px/700/43.2/-1.2px | 40px/700/43.2/-1.2px | 40px/700/43.2/-1.2px | ok |
 | closing lead | 20px/400/30.4/-0.125px | 20px/400/30.4/-0.125px | 20px/400/30.4/-0.125px | ok |
@@ -61,5 +61,7 @@ Measured with Playwright. Live = `next dev` Home (`/`) at 390 and 1280. Today an
 | stay connected | 17px/700/17/normal | 17px/700/17/normal | 17px/700/17/normal | ok |
 | footer tagline | 16px/400/25.6/normal | 16px/400/25.6/normal | 16px/400/25.6/normal | ok |
 | card padding/radius/edge | pad 14px, radius 13px, border 1px rgb(248, 212, 119) (shop: pad 14px, radius 13px, border 1px rgb(248, 212, 119)) | pad 14px, radius 13px, border 1px rgb(248, 212, 119) | pad 14px, radius 13px, border 1px rgb(248, 212, 119) | ok |
+
+HN1 spacing (Changed, approved): gap between points 24px at 390 (28px live), 18px at 1280 (unchanged); title to body 6px; card padding 14px block; at 1280 the column is centred beside the code panel.
 
 Section spacing (padding and margins of `.home-hero`, `.home-everything`, `.home-flow`, `.cb`, `.ft-footer`) is identical in live, Today and Changed (checked with the same script); only heights differ where the approved copy or card layout changes them.
