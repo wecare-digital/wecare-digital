@@ -94,7 +94,11 @@ OPERATIONS = frozenset(
     }
 )
 
-_COMMON_FIELDS = frozenset({"operation", "latitude", "longitude", "regionCode"})
+SUPPORTED_LANGUAGES = frozenset(
+    {"en", "hi", "bn", "ta", "te", "mr", "gu", "kn", "ml", "pa", "ur", "or", "as"}
+)
+
+_COMMON_FIELDS = frozenset({"operation", "latitude", "longitude", "regionCode", "languageCode"})
 OPERATION_FIELDS = {
     "air_current": _COMMON_FIELDS,
     "air_grid": _COMMON_FIELDS | {"gridSize"},
@@ -136,6 +140,13 @@ def _cap(name: str, default: int) -> int:
 
 DAILY_IP_CAP = _cap("VAYULOK_DAILY_IP_CAP", 20)
 DAILY_GLOBAL_CAP = _cap("VAYULOK_DAILY_GLOBAL_CAP", 500)
+# Optional India Maps Platform monthly free-tier ceilings (counted only on upstream cache misses):
+# Air Quality free tier = 10,000/mo (cap 8,500); Weather free tier = 70,000/mo (cap 60,000);
+# Compute Routes Essentials = 10,000 global / 70,000 India (cap 8,500).
+MONTHLY_AIR_CAP = _cap("VAYULOK_MONTHLY_AIR_CAP", 8500)
+MONTHLY_WEATHER_CAP = _cap("VAYULOK_MONTHLY_WEATHER_CAP", 60000)
+MONTHLY_ROUTES_CAP = _cap("VAYULOK_MONTHLY_ROUTES_CAP", 8500)
+MONTHLY_COUNTER_TTL_SECONDS = 45 * 24 * 60 * 60
 COUNTER_TTL_SECONDS = 3 * 24 * 60 * 60
 _key_cache: Dict[str, Any] = {"loaded": False, "key": "", "loaded_at": 0.0}
 _response_cache: Dict[str, Dict[str, Any]] = {}
@@ -147,15 +158,15 @@ _provider_cooldowns: Dict[str, float] = {}
 _provider_cooldown_lock = threading.Lock()
 
 CACHE_TTLS = {
-    "air_current": 15 * 60,
-    "weather_current": 15 * 60,
+    "air_current": 20 * 60,
+    "weather_current": 20 * 60,
     "weather_minutes": 15 * 60,
-    "weather_hourly": 30 * 60,
-    "weather_daily": 30 * 60,
+    "weather_hourly": 45 * 60,
+    "weather_daily": 2 * 60 * 60,
     "weather_history": 6 * 60 * 60,
     "weather_alerts": 5 * 60,
-    "air_forecast": 30 * 60,
-    "air_history": 60 * 60,
+    "air_forecast": 60 * 60,
+    "air_history": 2 * 60 * 60,
     # Pollen indexes change slowly; one lookup per place per few hours.
     "pollen_forecast": 3 * 60 * 60,
     # TRAFFIC_UNAWARE route results are stable enough to reuse for identical endpoints,
@@ -234,7 +245,7 @@ def _source_ip(event: Mapping[str, Any]) -> str:
     return str(http.get("sourceIp") or "unknown")[:64]
 
 
-def _bump(counter_id: str, now: int) -> int:
+def _bump(counter_id: str, now: int, ttl_seconds: int = COUNTER_TTL_SECONDS) -> int:
     resp = _ddb().update_item(
         TableName=DAILY_CAP_TABLE,
         Key={"id": {"S": counter_id}},
@@ -246,15 +257,78 @@ def _bump(counter_id: str, now: int) -> int:
             ":zero": {"N": "0"},
             ":one": {"N": "1"},
             ":ch": {"S": "vayulok-environment"},
-            ":exp": {"N": str(now + COUNTER_TTL_SECONDS)},
+            ":exp": {"N": str(now + ttl_seconds)},
         },
         ReturnValues="UPDATED_NEW",
     )
     return int(resp["Attributes"]["messageCount"]["N"])
 
 
+def _hashed_ip(raw_ip: str) -> str:
+    return hashlib.sha256(raw_ip.encode("utf-8")).hexdigest()[:24]
+
+
+def _monthly_sku_enforced() -> bool:
+    return os.environ.get("VAYULOK_ENFORCE_MONTHLY_SKU_CAPS", "").strip().lower() in {
+        "1", "true", "yes", "on"
+    }
+
+
+def _sku_family_and_cost(operation: str, payload: Mapping[str, Any]) -> tuple[str, int, int]:
+    if operation in ("air_current", "air_forecast", "air_history"):
+        return "air", 1, MONTHLY_AIR_CAP
+    if operation == "air_grid":
+        g = _grid_size(payload)
+        return "air", g * g, MONTHLY_AIR_CAP
+    if operation in ("weather_current", "weather_minutes", "weather_hourly", "weather_daily", "weather_history", "weather_alerts"):
+        return "weather", 1, MONTHLY_WEATHER_CAP
+    if operation == "route_drive":
+        return "routes", 1, MONTHLY_ROUTES_CAP
+    return "", 0, 0
+
+
+def _enforce_monthly_sku_cap(operation: str, payload: Mapping[str, Any]) -> None:
+    """Count cache-miss upstream requests against Google Maps Platform India free-tier ceilings."""
+    if not _monthly_sku_enforced() or not DAILY_CAP_TABLE:
+        return
+    family, units, limit = _sku_family_and_cost(operation, payload)
+    if not family or units <= 0:
+        return
+    now = int(time.time())
+    dt_utc = dt.datetime.fromtimestamp(now, dt.timezone.utc)
+    month_key = dt_utc.strftime("%Y%m")
+    # Retry-After seconds until next UTC month start (bounded to 86400s for HTTP clients).
+    retry_after = 3600
+    try:
+        resp = _ddb().update_item(
+            TableName=DAILY_CAP_TABLE,
+            Key={"id": {"S": f"vayulok-env:sku:{family}:{month_key}"}},
+            UpdateExpression=(
+                "SET messageCount = if_not_exists(messageCount, :zero) + :inc, "
+                "channel = :ch, lastUpdatedAt = :exp"
+            ),
+            ExpressionAttributeValues={
+                ":zero": {"N": "0"},
+                ":inc": {"N": str(units)},
+                ":ch": {"S": "vayulok-sku-budget"},
+                ":exp": {"N": str(now + MONTHLY_COUNTER_TTL_SECONDS)},
+            },
+            ReturnValues="UPDATED_NEW",
+        )
+        current = int(resp["Attributes"]["messageCount"]["N"])
+        if current > limit:
+            raise SpendCapExceeded(retry_after)
+    except SpendCapExceeded:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        logging.getLogger(__name__).error(
+            '{"event":"vayulok_monthly_cap_unavailable","error_type":"%s"}', type(exc).__name__
+        )
+        raise SpendCapUnavailable() from None
+
+
 def _enforce_daily_caps(event: Mapping[str, Any]) -> None:
-    """Count this request against the per-IP and global per-UTC-day caps.
+    """Count this request against the per-IP (hashed) and global per-UTC-day caps.
 
     Raises SpendCapExceeded beyond a cap and SpendCapUnavailable if the counter
     cannot be read or written (fail closed: no provider spend without a count).
@@ -262,11 +336,12 @@ def _enforce_daily_caps(event: Mapping[str, Any]) -> None:
     now = int(time.time())
     day = dt.datetime.fromtimestamp(now, dt.timezone.utc).strftime("%Y%m%d")
     retry_after = 86400 - (now % 86400)
+    ip_hash = _hashed_ip(_source_ip(event))
     try:
         # Global first: a request refused by the global cap does not consume IP budget.
         if _bump(f"vayulok-env:global:{day}", now) > DAILY_GLOBAL_CAP:
             raise SpendCapExceeded(retry_after)
-        if _bump(f"vayulok-env:ip:{_source_ip(event)}:{day}", now) > DAILY_IP_CAP:
+        if _bump(f"vayulok-env:ip:{ip_hash}:{day}", now) > DAILY_IP_CAP:
             raise SpendCapExceeded(retry_after)
     except SpendCapExceeded:
         raise
@@ -466,6 +541,18 @@ def _region_code(payload: Mapping[str, Any]) -> str:
     return value.upper()
 
 
+def _language_code(payload: Mapping[str, Any]) -> str:
+    value = payload.get("languageCode")
+    if value in (None, ""):
+        return "en"
+    if not isinstance(value, str):
+        raise ValueError("languageCode must be a string")
+    clean = value.strip().lower().split("-")[0]
+    if clean not in SUPPORTED_LANGUAGES:
+        raise ValueError("unsupported languageCode")
+    return clean
+
+
 def _local_aqi_override(region_code: str) -> Dict[str, Any]:
     return (
         {"customLocalAqis": [{"regionCode": "IN", "aqi": "ind_cpcb"}]}
@@ -644,7 +731,7 @@ def _google_json(
     return parsed
 
 
-def _air_current(lat: float, lng: float, region_code: str = "") -> Dict[str, Any]:
+def _air_current(lat: float, lng: float, region_code: str = "", lang: str = "en") -> Dict[str, Any]:
     body: Dict[str, Any] = {
         "location": {"latitude": lat, "longitude": lng},
         # POLLUTANT_ADDITIONAL_INFO keeps the current pollutant Sources / Effects popovers.
@@ -655,7 +742,7 @@ def _air_current(lat: float, lng: float, region_code: str = "") -> Dict[str, Any
             "DOMINANT_POLLUTANT_CONCENTRATION",
             "POLLUTANT_ADDITIONAL_INFO",
         ],
-        "languageCode": "en",
+        "languageCode": lang,
         "universalAqi": True,
     }
     body.update(_local_aqi_override(region_code))
@@ -749,6 +836,8 @@ def _cache_key(operation: str, payload: Mapping[str, Any]) -> str:
         # rounded key or bypass the regional forecast limit on a cache hit.
         lat, lng = _location(payload)
         region = _region_code(payload)
+        lang = _language_code(payload)
+        precision = 2 if os.environ.get("VAYULOK_COARSE_CACHE_GRID", "").strip().lower() in {"1", "true", "yes", "on"} else 4
         hours = None
         page_token = ""
         if operation in ("weather_hourly", "weather_minutes"):
@@ -758,12 +847,14 @@ def _cache_key(operation: str, payload: Mapping[str, Any]) -> str:
             hours, page_token = _history_hours(payload), _page_token(payload)
         material = {
             "operation": operation,
-            "latitude": round(lat, 4),
-            "longitude": round(lng, 4),
+            "latitude": round(lat, precision),
+            "longitude": round(lng, precision),
             "regionCode": region,
             "hours": hours,
             "pageToken": page_token,
         }
+        if lang != "en" and operation != "weather_minutes":
+            material["languageCode"] = lang
         if operation == "air_grid":
             material["gridSize"] = _grid_size(payload)
     return json.dumps(material, sort_keys=True, separators=(",", ":"))
@@ -842,6 +933,8 @@ def _cached_dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, An
             size = len(encoded.encode("utf-8"))
             _local_cache_put(key, shared, size, min(ttl, 300))
             return shared
+    # Count against monthly India free-tier SKU budget only on cache misses.
+    _enforce_monthly_sku_cap(operation, payload)
     data = _dispatch(operation, payload)
     if ttl:
         encoded = json.dumps(data, separators=(",", ":"), ensure_ascii=False)
@@ -855,11 +948,14 @@ def _snapshot(payload: Mapping[str, Any]) -> Dict[str, Any]:
     """Combined current air + current weather + 6-hour rain nowcast in one round-trip."""
     lat, lng = _location(payload)
     region = _region_code(payload)
+    lang = _language_code(payload)
     # Warm key cache once before spawning worker threads.
     _google_key()
     base_req: Dict[str, Any] = {"latitude": lat, "longitude": lng}
     if region:
         base_req["regionCode"] = region
+    if lang != "en":
+        base_req["languageCode"] = lang
     out: Dict[str, Any] = {}
     errors: Dict[str, str] = {}
 
@@ -890,9 +986,10 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
 
     lat, lng = _location(payload)
     region_code = _region_code(payload)
+    lang = _language_code(payload)
 
     if operation == "air_current":
-        return _air_current(lat, lng, region_code)
+        return _air_current(lat, lng, region_code, lang)
 
     if operation == "air_grid":
         return _air_grid(lat, lng, _grid_size(payload))
@@ -905,7 +1002,7 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
                     "location.latitude": lat,
                     "location.longitude": lng,
                     "unitsSystem": "METRIC",
-                    "languageCode": "en",
+                    "languageCode": lang,
                 },
             )
         )
@@ -934,7 +1031,7 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
                     "hours": _weather_forecast_hours(payload),
                     "pageSize": 24,
                     "unitsSystem": "METRIC",
-                    "languageCode": "en",
+                    "languageCode": lang,
                     "pageToken": token,
                 },
             )
@@ -956,7 +1053,7 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
                     "days": 10,
                     "pageSize": 10,
                     "unitsSystem": "METRIC",
-                    "languageCode": "en",
+                    "languageCode": lang,
                 },
             )
         )
@@ -971,7 +1068,7 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
                     "hours": 24,
                     "pageSize": 24,
                     "unitsSystem": "METRIC",
-                    "languageCode": "en",
+                    "languageCode": lang,
                 },
             )
         )
@@ -1019,7 +1116,7 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
                 "DOMINANT_POLLUTANT_CONCENTRATION",
                 "POLLUTANT_ADDITIONAL_INFO",
             ],
-            "languageCode": "en",
+            "languageCode": lang,
         }
         request_body.update(_local_aqi_override(region_code))
         return _google_json(
@@ -1042,7 +1139,7 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
                 "DOMINANT_POLLUTANT_CONCENTRATION",
                 "POLLUTANT_ADDITIONAL_INFO",
             ],
-            "languageCode": "en",
+            "languageCode": lang,
         }
         request_body.update(_local_aqi_override(region_code))
         if token:

@@ -144,6 +144,7 @@ const NanoClimatePage: React.FC = () => {
         main.vl-page .vl-live-side-map{border:1px solid var(--nc-card-border);border-radius:var(--nc-card-radius);box-shadow:var(--nc-shadow);overflow:hidden;background:#fff}
         @media(max-width:640px){main.vl-page .nc-current-air,main.vl-page .nc-current-weather,main.vl-page .nc-current-daylight{padding:18px;border-radius:18px}}
         main.vl-page .vl-live-clock-layout{padding-top:calc(var(--public-shell-header-height) + var(--public-hero-top));background:transparent}
+        main.vl-page .vl-live-clock-layout[data-overlay-mode="true"]{padding-top:var(--public-shell-header-height,72px)!important}
         main.vl-page .vl-live-clock-layout .vl-live-connected-workspace[data-v13-hero=true]{padding-top:0}
         main.vl-page .vl-live-clock-layout .vl-live-connected-workspace[data-v13-hero=true]>.nc-v15-hero-frame{align-items:start;margin:0;padding-block-end:var(--public-hero-section-gap)}
         main.vl-page .nc-v13-hero-copy .rh-shell{min-height:0;background:transparent;padding:0}

@@ -164,6 +164,67 @@ const WEATHER_METRIC_ICON_PATHS: Record<string, string> = {
 };
 
 // Retain the legacy layout only as an explicit rollback option.
+// Custom MapType fetching provider tiles via allowed connect-src and painting via allowed img-src blob:
+function createBlobTileMapType(
+  name: string,
+  tileSize: unknown,
+  initialOpacity: number,
+  getTileUrl: ( coord: { x: number; y: number }, zoom: number ) => string,
+) {
+  let currentOpacity = initialOpacity;
+  const activeTiles = new Map<HTMLElement, { ac: AbortController; blobUrl: string }>();
+  return {
+    name,
+    tileSize,
+    minZoom: 0,
+    maxZoom: 16,
+    setOpacity( next: number ) {
+      currentOpacity = next;
+      activeTiles.forEach( ( _, el ) => { el.style.opacity = String( next ); } );
+    },
+    getTile( coord: { x: number; y: number } | null, zoom: number, ownerDocument: Document | null ): HTMLElement {
+      const doc = ownerDocument || document;
+      const div = doc.createElement( 'div' );
+      div.style.width = '256px';
+      div.style.height = '256px';
+      div.style.opacity = String( currentOpacity );
+      if ( !coord || zoom < 0 || zoom > 16 ) return div;
+      const maxTile = 1 << zoom;
+      const normX = ( ( coord.x % maxTile ) + maxTile ) % maxTile;
+      if ( coord.y < 0 || coord.y >= maxTile ) return div;
+      const ac = new AbortController();
+      const record = { ac, blobUrl: '' };
+      activeTiles.set( div, record );
+      const url = getTileUrl( { x: normX, y: coord.y }, zoom );
+      void fetch( url, { signal: ac.signal } )
+        .then( res => ( res.ok ? res.blob() : null ) )
+        .then( blob => {
+          if ( !blob || ac.signal.aborted || !activeTiles.has( div ) ) return;
+          const blobUrl = URL.createObjectURL( blob );
+          record.blobUrl = blobUrl;
+          const img = doc.createElement( 'img' );
+          img.alt = '';
+          img.decoding = 'async';
+          img.style.width = '256px';
+          img.style.height = '256px';
+          img.style.display = 'block';
+          img.src = blobUrl;
+          div.appendChild( img );
+        } )
+        .catch( () => { /* empty or out-of-coverage tile */ } );
+      return div;
+    },
+    releaseTile( tile: Element | null ) {
+      if ( !( tile instanceof HTMLElement ) ) return;
+      const record = activeTiles.get( tile );
+      if ( !record ) return;
+      activeTiles.delete( tile );
+      record.ac.abort();
+      if ( record.blobUrl ) URL.revokeObjectURL( record.blobUrl );
+    },
+  };
+}
+
 const LEGACY_MAP_ENABLED = process.env.NEXT_PUBLIC_NANO_CLIMATE_LEGACY_MAP === 'true';
 type ClimateTab = 'now' | 'forecast' | 'history' | 'details';
 const climateIcon = ( path: string ) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ path } /></svg>;
@@ -212,7 +273,8 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
   // starts at the standard map, even when the new location supports tiles.
   const weatherLayerLocation = place.lat + ':' + place.lng + ':' + ( place.regionCode || '' );
   const [ precipitationLocation, setPrecipitationLocation ] = useState( '' );
-  const [ overlayLayer, setOverlayLayer ] = useState<OverlayLayer>( 'weather' );
+  // Default to Clean map on load ($0 tile SKU usage until visitor explicitly activates Weather or Air layer).
+  const [ overlayLayer, setOverlayLayer ] = useState<OverlayLayer>( 'clean' );
   const weatherMapLayer = precipitationLocation === weatherLayerLocation ? 'precipitation' : 'base';
   const [ streetViewVisible, setStreetViewVisible ] = useState( false );
   const [ streetViewNotice, setStreetViewNotice ] = useState( '' );
@@ -1015,17 +1077,15 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
       const gmaps = w.google?.maps;
       const omt = ( map as { overlayMapTypes?: { push?: ( v: unknown ) => void } } ).overlayMapTypes;
       const mapType = layer;
-      if ( gmaps?.ImageMapType && gmaps?.Size && omt?.push && !heatmapOverlayRef.current ) {
-        const imageMapType = new gmaps.ImageMapType( {
-          name: 'vl-live-air-heatmap-' + mapType,
-          tileSize: new gmaps.Size( 256, 256 ),
-          minZoom: 0,
-          maxZoom: 16,
-          opacity: heatmapOpacityRef.current / 100,
-          getTileUrl: ( coord: { x: number; y: number }, zoom: number ): string =>
+      if ( gmaps?.Size && omt?.push && !heatmapOverlayRef.current ) {
+        const imageMapType = createBlobTileMapType(
+          'vl-live-air-heatmap-' + mapType,
+          new gmaps.Size( 256, 256 ),
+          heatmapOpacityRef.current / 100,
+          ( coord: { x: number; y: number }, zoom: number ): string =>
             `${AQI_HEATMAP_TILE_BASE}/${mapType}/heatmapTiles/${zoom}/${coord.x}/${coord.y}`
             + `?key=${encodeURIComponent( MAPS_KEY )}`,
-        } );
+        );
         omt.push( imageMapType );
         heatmapOverlayRef.current = imageMapType;
       }
@@ -1071,17 +1131,15 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
       Size?: new ( width: number, height: number ) => unknown;
     } } };
     const gmaps = w.google?.maps;
-    if ( !gmaps?.ImageMapType || !gmaps?.Size || !omt.push ) return undefined;
+    if ( !gmaps?.Size || !omt.push ) return undefined;
 
-    const overlay = new gmaps.ImageMapType( {
-      name: 'vl-live-current-precipitation',
-      tileSize: new gmaps.Size( 256, 256 ),
-      minZoom: 0,
-      maxZoom: 16,
-      opacity: heatmapOpacityRef.current / 100,
-      getTileUrl: ( coord: { x: number; y: number }, zoom: number ): string =>
+    const overlay = createBlobTileMapType(
+      'vl-live-current-precipitation',
+      new gmaps.Size( 256, 256 ),
+      heatmapOpacityRef.current / 100,
+      ( coord: { x: number; y: number }, zoom: number ): string =>
         `${WEATHER_MAP_TILE_BASE}/${mapType}/mapTiles/${zoom}/${coord.x}/${coord.y}?key=${encodeURIComponent( MAPS_KEY )}`,
-    } );
+    );
     omt.push( overlay );
     weatherOverlayRef.current = overlay;
     return () => { detach(); };
@@ -1254,6 +1312,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         const max = n( row?.maxTemperature?.degrees );
         const flMin = n( row?.feelsLikeMinTemperature?.degrees );
         const flMax = n( row?.feelsLikeMaxTemperature?.degrees );
+        const maxHeat = n( row?.maxHeatIndex?.degrees );
         const ice = n( row?.iceThickness?.thickness ?? day?.iceThickness?.thickness ?? night?.iceThickness?.thickness );
 
         return {
@@ -1273,6 +1332,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
           ...( Object.keys( nightDetails ).length ? { nightDetails } : {} ),
           ...( Number.isFinite( flMin ) ? { feelsLikeMin: flMin } : {} ),
           ...( Number.isFinite( flMax ) ? { feelsLikeMax: flMax } : {} ),
+          ...( Number.isFinite( maxHeat ) ? { heatIndex: maxHeat } : {} ),
           ...( Number.isFinite( ice ) ? { iceThicknessMm: ice } : {} ),
           ...( typeof row?.moonEvents?.moonriseTimes?.[ 0 ] === 'string' ? { moonrise: row.moonEvents.moonriseTimes[ 0 ] } : {} ),
           ...( typeof row?.moonEvents?.moonsetTimes?.[ 0 ] === 'string' ? { moonset: row.moonEvents.moonsetTimes[ 0 ] } : {} ),
@@ -1752,10 +1812,45 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     if ( signal.aborted ) return [];
     const lib = await ensurePlacesLibrary();
     if ( signal.aborted ) return [];
+    const LegacySvc = lib?.AutocompleteService as ( new () => {
+      getPlacePredictions?: ( req: Record<string, unknown>, cb: ( rows: unknown[] | null, status: string ) => void ) => void;
+    } ) | undefined;
+    const Token = lib?.AutocompleteSessionToken as ( new () => unknown ) | undefined;
+    if ( LegacySvc ) {
+      try {
+        if ( Token && !session.token ) session.token = new Token();
+        const svc = new LegacySvc();
+        if ( svc.getPlacePredictions ) {
+          const legacyMapped = await new Promise<SearchResult[]>( resolve => {
+            svc.getPlacePredictions!(
+              { input: text.trim(), ...( session.token ? { sessionToken: session.token } : {} ) },
+              ( rows, status ) => {
+                if ( status !== 'OK' || !Array.isArray( rows ) ) { resolve( [] ); return; }
+                const items = rows.map( row => {
+                  const r = row as {
+                    place_id?: string;
+                    description?: string;
+                    structured_formatting?: { main_text?: string; secondary_text?: string };
+                  };
+                  if ( !r?.place_id ) return null;
+                  return {
+                    name: String( r.structured_formatting?.main_text || r.description?.split( ',' )[ 0 ] || 'Place' ),
+                    addr: String( r.structured_formatting?.secondary_text || r.description || '' ),
+                    prediction: { placeId: r.place_id },
+                  } as SearchResult;
+                } ).filter( Boolean ).slice( 0, 6 ) as SearchResult[];
+                resolve( items );
+              },
+            );
+          } );
+          if ( signal.aborted ) return [];
+          if ( legacyMapped.length ) return legacyMapped;
+        }
+      } catch { /* fall through */ }
+    }
     const Auto = lib?.AutocompleteSuggestion as {
       fetchAutocompleteSuggestions?: ( req: Record<string, unknown> ) => Promise<{ suggestions?: unknown[] }>;
     } | undefined;
-    const Token = lib?.AutocompleteSessionToken as ( new () => unknown ) | undefined;
     if ( !Auto?.fetchAutocompleteSuggestions || !Token ) return local;
     try {
       if ( !session.token ) session.token = new Token();
@@ -1861,10 +1956,51 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     if ( requestSeq !== searchRequestSeqRef.current ) return;
     const lib = await ensurePlacesLibrary();
     if ( requestSeq !== searchRequestSeqRef.current ) return;
+    const LegacySvc = lib?.AutocompleteService as ( new () => {
+      getPlacePredictions?: ( req: Record<string, unknown>, cb: ( rows: unknown[] | null, status: string ) => void ) => void;
+    } ) | undefined;
+    const Token = lib?.AutocompleteSessionToken as ( new () => unknown ) | undefined;
+    if ( LegacySvc ) {
+      try {
+        if ( Token && !autocompleteTokenRef.current ) autocompleteTokenRef.current = new Token();
+        const svc = new LegacySvc();
+        if ( svc.getPlacePredictions ) {
+          const legacyMapped = await new Promise<SearchResult[]>( resolve => {
+            svc.getPlacePredictions!(
+              { input: text.trim(), ...( autocompleteTokenRef.current ? { sessionToken: autocompleteTokenRef.current } : {} ) },
+              ( rows, status ) => {
+                if ( status !== 'OK' || !Array.isArray( rows ) ) { resolve( [] ); return; }
+                const items = rows.map( row => {
+                  const r = row as {
+                    place_id?: string;
+                    description?: string;
+                    structured_formatting?: { main_text?: string; secondary_text?: string };
+                  };
+                  if ( !r?.place_id ) return null;
+                  return {
+                    name: String( r.structured_formatting?.main_text || r.description?.split( ',' )[ 0 ] || 'Place' ),
+                    addr: String( r.structured_formatting?.secondary_text || r.description || '' ),
+                    prediction: { placeId: r.place_id },
+                  } as SearchResult;
+                } ).filter( Boolean ).slice( 0, 6 ) as SearchResult[];
+                resolve( items );
+              },
+            );
+          } );
+          if ( requestSeq !== searchRequestSeqRef.current ) return;
+          if ( legacyMapped.length ) {
+            setResults( legacyMapped );
+            setActive( 0 );
+            setOpen( true );
+            setSearchStatus( 'idle' );
+            return;
+          }
+        }
+      } catch { /* fall through to AutocompleteSuggestion or localFallback */ }
+    }
     const Auto = lib?.AutocompleteSuggestion as {
       fetchAutocompleteSuggestions?: ( req: Record<string, unknown> ) => Promise<{ suggestions?: unknown[] }>;
     } | undefined;
-    const Token = lib?.AutocompleteSessionToken as ( new () => unknown ) | undefined;
 
     if ( !Auto?.fetchAutocompleteSuggestions || !Token ) { localFallback(); return; }
 
@@ -1913,9 +2049,10 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     setMapCandidate( null );
     if ( !hasSelection ) setHasSelection( true );
     setQuery( v );
-    setResults( [] );
-    setOpen( false );
-    setActive( -1 );
+    const immediate = localCityResults( v );
+    setResults( immediate );
+    setOpen( immediate.length > 0 );
+    setActive( immediate.length ? 0 : -1 );
     if ( searchTimer.current ) clearTimeout( searchTimer.current );
     if ( !v.trim() ) {
       autocompleteTokenRef.current = null;
@@ -2289,6 +2426,8 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         healthPersonaId={ healthPersonaId }
         onHealthPersonaChange={ setHealthPersonaId }
         dataLoading={ dataLoading }
+        rateLimited={ airRateLimited || weatherRateLimited }
+        onRetryReadings={ retryCurrentReadings }
         query={ query }
         results={ results }
         searchOpen={ open }
@@ -2296,6 +2435,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         searchStatus={ searchStatus }
         onSearchChange={ applyPlaceQuery }
         onSearchFocus={ () => { if ( query.trim() ) { if ( results.length ) setOpen( true ); else void runSearch( query ); } } }
+        onSearchClose={ () => setOpen( false ) }
         onSearchKeyDown={ onKeyDown }
         onChooseResult={ r => { void choose( r ); } }
         onQuickCity={ city => { void choose( { name: city.name, addr: city.addr, place: city } ); } }
@@ -2320,8 +2460,8 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         </section>
       ) }
       { !LEGACY_MAP_ENABLED && <ReferenceTimelineStyles /> }
-      { hero && ( LEGACY_MAP_ENABLED || !heroClock ) && <div className="vl-live-workspace-hero">{ hero }{ LEGACY_MAP_ENABLED && heroClock }</div> }
-      <div className={ LEGACY_MAP_ENABLED ? 'vl-live-legacy-workspace' : 'vl-live-connected-workspace' } data-v13-mode={ !LEGACY_MAP_ENABLED ? 'air' : undefined } data-nc-combined={ !LEGACY_MAP_ENABLED ? 'true' : undefined } data-v13-hero={ !LEGACY_MAP_ENABLED && heroClock ? 'true' : undefined }>
+      { hero && LEGACY_MAP_ENABLED && <div className="vl-live-workspace-hero">{ hero }{ heroClock }</div> }
+      <div className={ LEGACY_MAP_ENABLED ? 'vl-live-legacy-workspace' : 'vl-live-connected-workspace' } hidden={ !LEGACY_MAP_ENABLED } data-wc-no-translate={ !LEGACY_MAP_ENABLED ? 'true' : undefined } data-v13-mode={ !LEGACY_MAP_ENABLED ? 'air' : undefined } data-nc-combined={ !LEGACY_MAP_ENABLED ? 'true' : undefined } data-v13-hero={ !LEGACY_MAP_ENABLED && heroClock ? 'true' : undefined }>
       <div className="nc-v15-hero-frame"><div className="nc-v15-hero-left">
       { !LEGACY_MAP_ENABLED && heroClock && <div className="nc-v13-hero-copy">{ hero }</div> }
       <section className="vl-live-workspace-location" ref={ mapRegionRef } aria-label="Selected climate location">
