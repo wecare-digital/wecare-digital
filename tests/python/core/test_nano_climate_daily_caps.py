@@ -207,8 +207,8 @@ def test_monthly_sku_cap_counts_only_cache_misses(monkeypatch):
     assert len(upstream) == 1
     # Second distinct city -> upstream count 2 (at cap)
     assert m._cached_dispatch("air_current", {"latitude": 19.0760, "longitude": 72.8777, "regionCode": "IN"}) == {"aqi": 120}
-    # Third distinct city -> exceeds monthly Air free-tier cap (SpendCapExceeded)
-    with pytest.raises(m.SpendCapExceeded):
+    # Third distinct city -> exceeds monthly Air free-tier cap (MonthlyCapExceeded)
+    with pytest.raises(m.MonthlyCapExceeded):
         m._cached_dispatch("air_current", {"latitude": 12.9716, "longitude": 77.5946, "regionCode": "IN"})
     # Cached cities STILL resolve for free even after monthly cap is reached!
     m._response_cache.clear()

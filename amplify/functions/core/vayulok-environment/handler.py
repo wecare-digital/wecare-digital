@@ -141,8 +141,9 @@ def _cap(name: str, default: int) -> int:
 DAILY_IP_CAP = _cap("VAYULOK_DAILY_IP_CAP", 20)
 DAILY_GLOBAL_CAP = _cap("VAYULOK_DAILY_GLOBAL_CAP", 500)
 # Optional India Maps Platform monthly free-tier ceilings (counted only on upstream cache misses):
-# Air Quality free tier = 10,000/mo (cap 8,500); Weather free tier = 70,000/mo (cap 60,000);
-# Compute Routes Essentials = 10,000 global / 70,000 India (cap 8,500).
+# India pricing: Air Quality free tier = 70,000/mo (cap 8,500); Weather Essentials = 70,000/mo
+# (cap 60,000); Compute Routes Essentials = 70,000/mo (cap 8,500). Caps are deliberately
+# conservative and unchanged.
 MONTHLY_AIR_CAP = _cap("VAYULOK_MONTHLY_AIR_CAP", 8500)
 MONTHLY_WEATHER_CAP = _cap("VAYULOK_MONTHLY_WEATHER_CAP", 60000)
 MONTHLY_ROUTES_CAP = _cap("VAYULOK_MONTHLY_ROUTES_CAP", 8500)
@@ -167,6 +168,8 @@ CACHE_TTLS = {
     "weather_alerts": 5 * 60,
     "air_forecast": 60 * 60,
     "air_history": 2 * 60 * 60,
+    # Unused by the page; cached with a coarse key so repeat calls cannot fan out upstream.
+    "air_grid": 30 * 60,
     # Pollen indexes change slowly; one lookup per place per few hours.
     "pollen_forecast": 3 * 60 * 60,
     # TRAFFIC_UNAWARE route results are stable enough to reuse for identical endpoints,
@@ -229,6 +232,10 @@ class SpendCapExceeded(Exception):
         self.retry_after = retry_after
 
 
+class MonthlyCapExceeded(Exception):
+    def __init__(self, retry_after: int) -> None:
+        super().__init__("monthly cap exceeded")
+        self.retry_after = retry_after
 class SpendCapUnavailable(Exception):
     pass
 
@@ -287,46 +294,66 @@ def _sku_family_and_cost(operation: str, payload: Mapping[str, Any]) -> tuple[st
     return "", 0, 0
 
 
-def _enforce_monthly_sku_cap(operation: str, payload: Mapping[str, Any]) -> None:
-    """Count cache-miss upstream requests against Google Maps Platform India free-tier ceilings."""
-    if not _monthly_sku_enforced() or not DAILY_CAP_TABLE:
+def _seconds_until_next_utc_month(now: int) -> int:
+    dt_utc = dt.datetime.fromtimestamp(now, dt.timezone.utc)
+    nxt = (dt_utc.replace(day=1, hour=0, minute=0, second=0, microsecond=0) + dt.timedelta(days=32)).replace(day=1)
+    return max(1, min(86400, int((nxt - dt_utc).total_seconds())))
+def _add_monthly_units(family: str, month_key: str, delta: int, now: int) -> int:
+    resp = _ddb().update_item(
+        TableName=DAILY_CAP_TABLE,
+        Key={"id": {"S": f"vayulok-env:sku:{family}:{month_key}"}},
+        UpdateExpression=(
+            "SET messageCount = if_not_exists(messageCount, :zero) + :inc, "
+            "channel = :ch, lastUpdatedAt = :exp"
+        ),
+        ExpressionAttributeValues={
+            ":zero": {"N": "0"},
+            ":inc": {"N": str(delta)},
+            ":ch": {"S": "vayulok-sku-budget"},
+            ":exp": {"N": str(now + MONTHLY_COUNTER_TTL_SECONDS)},
+        },
+        ReturnValues="UPDATED_NEW",
+    )
+    return int(resp["Attributes"]["messageCount"]["N"])
+def _rollback_monthly_sku(reservation: Optional[tuple[str, str, int]]) -> None:
+    """Give back reserved units when the upstream call did not happen or failed."""
+    if not reservation:
         return
+    family, month_key, units = reservation
+    try:
+        _add_monthly_units(family, month_key, -units, int(time.time()))
+    except Exception as exc:  # noqa: BLE001
+        logging.getLogger(__name__).error(
+            '{"event":"vayulok_monthly_rollback_failed","error_type":"%s"}', type(exc).__name__
+        )
+def _enforce_monthly_sku_cap(
+    operation: str, payload: Mapping[str, Any]
+) -> Optional[tuple[str, str, int]]:
+    """Count cache-miss upstream requests against Google Maps Platform India free-tier ceilings.
+
+    Returns a (family, month, units) reservation to pass to _rollback_monthly_sku if the
+    upstream call fails, or None when nothing was reserved.
+    """
+    if not _monthly_sku_enforced() or not DAILY_CAP_TABLE:
+        return None
     family, units, limit = _sku_family_and_cost(operation, payload)
     if not family or units <= 0:
-        return
+        return None
     now = int(time.time())
     dt_utc = dt.datetime.fromtimestamp(now, dt.timezone.utc)
     month_key = dt_utc.strftime("%Y%m")
-    # Retry-After seconds until next UTC month start (bounded to 86400s for HTTP clients).
-    retry_after = 3600
+    retry_after = _seconds_until_next_utc_month(now)
     try:
-        resp = _ddb().update_item(
-            TableName=DAILY_CAP_TABLE,
-            Key={"id": {"S": f"vayulok-env:sku:{family}:{month_key}"}},
-            UpdateExpression=(
-                "SET messageCount = if_not_exists(messageCount, :zero) + :inc, "
-                "channel = :ch, lastUpdatedAt = :exp"
-            ),
-            ExpressionAttributeValues={
-                ":zero": {"N": "0"},
-                ":inc": {"N": str(units)},
-                ":ch": {"S": "vayulok-sku-budget"},
-                ":exp": {"N": str(now + MONTHLY_COUNTER_TTL_SECONDS)},
-            },
-            ReturnValues="UPDATED_NEW",
-        )
-        current = int(resp["Attributes"]["messageCount"]["N"])
-        if current > limit:
-            raise SpendCapExceeded(retry_after)
-    except SpendCapExceeded:
-        raise
+        current = _add_monthly_units(family, month_key, units, now)
     except Exception as exc:  # noqa: BLE001
         logging.getLogger(__name__).error(
             '{"event":"vayulok_monthly_cap_unavailable","error_type":"%s"}', type(exc).__name__
         )
         raise SpendCapUnavailable() from None
-
-
+    if current > limit:
+        _rollback_monthly_sku((family, month_key, units))
+        raise MonthlyCapExceeded(retry_after)
+    return (family, month_key, units)
 def _enforce_daily_caps(event: Mapping[str, Any]) -> None:
     """Count this request against the per-IP (hashed) and global per-UTC-day caps.
 
@@ -594,7 +621,8 @@ def _grid_size(payload: Mapping[str, Any]) -> int:
     value = payload.get("gridSize", 5)
     if value not in (3, 5):
         raise ValueError("gridSize must be 3 or 5")
-    return int(value)
+    # Hard cap: 3x3 (9 upstream points) regardless of the requested size.
+    return min(int(value), 3)
 
 
 def _validate_payload_fields(operation: str, payload: Mapping[str, Any]) -> None:
@@ -837,7 +865,7 @@ def _cache_key(operation: str, payload: Mapping[str, Any]) -> str:
         lat, lng = _location(payload)
         region = _region_code(payload)
         lang = _language_code(payload)
-        precision = 2 if os.environ.get("VAYULOK_COARSE_CACHE_GRID", "").strip().lower() in {"1", "true", "yes", "on"} else 4
+        precision = 2 if operation == "air_grid" or os.environ.get("VAYULOK_COARSE_CACHE_GRID", "").strip().lower() in {"1", "true", "yes", "on"} else 4
         hours = None
         page_token = ""
         if operation in ("weather_hourly", "weather_minutes"):
@@ -853,6 +881,10 @@ def _cache_key(operation: str, payload: Mapping[str, Any]) -> str:
             "hours": hours,
             "pageToken": page_token,
         }
+        if operation == "air_forecast":
+            # The upstream window starts at the next UTC hour; key on it so a cached
+            # window is never served for a different one.
+            material["window"] = int(time.time() // 3600) + 1
         if lang != "en" and operation != "weather_minutes":
             material["languageCode"] = lang
         if operation == "air_grid":
@@ -914,6 +946,9 @@ def _local_cache_put(key: str, data: Any, size: int, ttl_seconds: float) -> None
     ):
         _response_cache.pop(min(_response_cache, key=lambda k: _response_cache[k]["expires"]))
     _response_cache[key] = {"expires": time.monotonic() + ttl_seconds, "bytes": size, "data": data}
+def _log_upstream(operation: str, payload: Mapping[str, Any], cache: str) -> None:
+    family = _sku_family_and_cost(operation, payload)[0] or "none"
+    logger.info(json.dumps({"metric": "vayulok_upstream", "op": operation, "cache": cache, "family": family}))
 def _cached_dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
     if operation == "snapshot":
         return _snapshot(payload)
@@ -925,6 +960,7 @@ def _cached_dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, An
         _response_cache.pop(expired, None)
     cached = _response_cache.get(key)
     if ttl and cached:
+        _log_upstream(operation, payload, "hit")
         return cached["data"]
     if ttl:
         shared = _ddb_cache_get(key)
@@ -932,10 +968,17 @@ def _cached_dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, An
             encoded = json.dumps(shared, separators=(",", ":"), ensure_ascii=False)
             size = len(encoded.encode("utf-8"))
             _local_cache_put(key, shared, size, min(ttl, 300))
+            _log_upstream(operation, payload, "hit")
             return shared
     # Count against monthly India free-tier SKU budget only on cache misses.
-    _enforce_monthly_sku_cap(operation, payload)
-    data = _dispatch(operation, payload)
+    reservation = _enforce_monthly_sku_cap(operation, payload)
+    _log_upstream(operation, payload, "miss")
+    try:
+        data = _dispatch(operation, payload)
+    except Exception:
+        # The upstream call failed, so it should not use up monthly free-tier budget.
+        _rollback_monthly_sku(reservation)
+        raise
     if ttl:
         encoded = json.dumps(data, separators=(",", ":"), ensure_ascii=False)
         size = len(encoded.encode("utf-8"))
@@ -1210,6 +1253,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:  # noqa: ARG
         return response
     except SpendCapExceeded as exc:
         response = _response(event, 429, {"error": "daily_cap_exceeded", "retryAfterSeconds": exc.retry_after})
+        response["headers"]["Retry-After"] = str(exc.retry_after)
+        response["headers"]["Access-Control-Expose-Headers"] = "Retry-After"
+        return response
+    except MonthlyCapExceeded as exc:
+        response = _response(event, 429, {"error": "monthly_cap_exceeded", "retryAfterSeconds": exc.retry_after})
         response["headers"]["Retry-After"] = str(exc.retry_after)
         response["headers"]["Access-Control-Expose-Headers"] = "Retry-After"
         return response
