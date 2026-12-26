@@ -41,6 +41,9 @@ Resources:
                 aws:SourceAccount: !Ref AWS::AccountId
       ManagedPolicyArns:
         - !Sub 'arn:${AWS::Partition}:iam::aws:policy/AWSXRayDaemonWriteAccess'
+        # hub.* read tools: GetSecretValue on exact provider secret ids (customer-managed, because the role's inline policies
+        # are at the 10,240-byte limit). Document: infra/ai-workspace-hub-read.policy.json. Attached 25 Dec 2026.
+        - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/wecare-ai-workspace-hub-read-secrets'
       Policies:
         - PolicyName: ai-workspace-runtime
           PolicyDocument:
@@ -173,6 +176,97 @@ Resources:
                 Resource:
                   - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/*'
                   - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*'
+        - PolicyName: ai-workspace-aws-read-tools
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: LambdaListAndConfigOnly
+                Effect: Allow
+                Action: [lambda:ListFunctions]
+                Resource: '*'
+              - Sid: LambdaConfigurationNoCode
+                Effect: Allow
+                Action: [lambda:GetFunctionConfiguration]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:wecare-*'
+                  - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:stack-wecare-*'
+              - Sid: ApiGatewayReadRoutesStages
+                Effect: Allow
+                Action: [apigateway:GET]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis'
+                  - !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/*'
+                  - !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}::/restapis'
+                  - !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}::/restapis/*'
+              - Sid: CloudWatchAlarmsAndMetrics
+                Effect: Allow
+                Action: [cloudwatch:DescribeAlarms, cloudwatch:GetMetricStatistics]
+                Resource: '*'
+              - Sid: LogsInsightsStartOnAllowListedGroups
+                Effect: Allow
+                Action: [logs:StartQuery]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/*:*'
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/apigateway/*:*'
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/*:*'
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/amplifygen3/*:*'
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/wecare/*:*'
+              - Sid: LogsInsightsResultsAndStop
+                Effect: Allow
+                Action: [logs:GetQueryResults, logs:StopQuery]
+                Resource: '*'
+              - Sid: DynamoDbMetadataOnly
+                Effect: Allow
+                Action: [dynamodb:ListTables]
+                Resource: '*'
+              - Sid: DynamoDbDescribeTables
+                Effect: Allow
+                Action: [dynamodb:DescribeTable]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-*'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/wecare-*'
+              - Sid: S3ListBuckets
+                Effect: Allow
+                Action: [s3:ListAllMyBuckets]
+                Resource: '*'
+              - Sid: S3ListAllowListedPrefixesOnly
+                Effect: Allow
+                Action: [s3:ListBucket]
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::wecare-digital-get'
+                Condition:
+                  StringLike:
+                    s3:prefix: ['analytics/*', 'infra/*', 'ops/*']
+              - Sid: AthenaGovernedWorkgroupOnly
+                Effect: Allow
+                Action: [athena:GetWorkGroup, athena:StartQueryExecution, athena:GetQueryExecution, athena:GetQueryResults, athena:StopQueryExecution]
+                Resource: !Sub 'arn:${AWS::Partition}:athena:${AWS::Region}:${AWS::AccountId}:workgroup/wecare-analytics-governed'
+              - Sid: GlueReadAnalyticsCatalog
+                Effect: Allow
+                Action: [glue:GetDatabase, glue:GetDatabases, glue:GetTable, glue:GetTables, glue:GetPartitions]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog'
+                  - !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/wecare_analytics'
+                  - !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/wecare_analytics/*'
+              - Sid: AthenaReadsAnalyticsTablesData
+                Effect: Allow
+                Action: [s3:GetObject]
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::wecare-digital-get/secure/d/analytics/whatsapp/operational/*'
+              - Sid: AthenaListAnalyticsTablesData
+                Effect: Allow
+                Action: [s3:ListBucket, s3:GetBucketLocation]
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::wecare-digital-get'
+                Condition:
+                  StringLike:
+                    s3:prefix: ['secure/d/analytics/whatsapp/operational/*']
+              - Sid: EventBridgeRulesAndBuses
+                Effect: Allow
+                Action: [events:ListEventBuses, events:ListRules]
+                Resource: '*'
+              - Sid: SchedulerRead
+                Effect: Allow
+                Action: [scheduler:ListSchedules, scheduler:GetSchedule]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/*'
 Outputs:
   RoleArn:
     Value: !GetAtt Role.Arn

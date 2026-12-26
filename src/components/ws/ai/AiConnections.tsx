@@ -8,20 +8,20 @@ import Select from '../../ui/Select';
 import AiResult from './AiResult';
 import { FieldControl } from './AiExplorer';
 import {
-  MCP_BASE, MCP_URL, authorizeUrl, describeToolResult, isSafeToVerify, orderForVerify, parseCallback, planArguments, planWsArguments, updateWsContext, type WsContext, randomToken, redirectUri, s256, summarize, updateContext,
+  MCP_BASE, MCP_URL, authorizeUrl, describeToolResult, isReadOnlyTool, isSafeToVerify, orderForVerify, parseCallback, planArguments, planWsArguments, updateWsContext, type WsContext, randomToken, redirectUri, s256, summarize, updateContext,
   type McpTool, type VerifyContext, type VerifyRow,
 } from '../../../lib/googleMcpConnect';
 import { ErrorNotice, getJson, newId, postJson, useToolData } from './aiApi';
 
 const CLIENT_KEY = 'wecare.gmcp.client';
 const PENDING_KEY = 'wecare.gmcp.pending';
-const TOKEN_KEY = 'wecare.gmcp.token';
 interface Token { access: string; exp: number }
 type Rpc<T> = { result?: T; error?: { message?: string } };
 
-const readToken = (): Token | null => {
-  try { const t = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null') as Token | null; return t && t.exp > Date.now() + 30_000 ? t : null; } catch { return null; }
-};
+// The owner's MCP access token lives in this module only (never in browser storage): any script on the origin could read
+// storage. Reloading the page means one more "Connect Google" click.
+let memoryToken: Token | null = null;
+const readToken = (): Token | null => (memoryToken && memoryToken.exp > Date.now() + 30_000 ? memoryToken : null);
 async function rpc<T>(token: string, id: number, method: string, params?: unknown): Promise<{ status: number; body: Rpc<T> }> {
   const res = await fetch(MCP_URL, { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: JSON.stringify({ jsonrpc: '2.0', id, method, params: params ?? {} }) });
@@ -79,7 +79,7 @@ export default function AiConnections() {
         const body = await res.json().catch(() => ({})) as { access_token?: string; expires_in?: number };
         if (!res.ok || !body.access_token) { setNotice('The server refused the sign-in. Start again.'); return; }
         const t = { access: body.access_token, exp: Date.now() + (body.expires_in ?? 3600) * 1000 };
-        sessionStorage.setItem(TOKEN_KEY, JSON.stringify(t));
+        memoryToken = t;
         setToken(t);
         setNotice('Google MCP connected. Tag Manager, Analytics, Search Console and Ads access was re-granted for the owner account.');
       } catch { setNotice('Network error during sign-in. Start again.'); }
@@ -105,7 +105,7 @@ export default function AiConnections() {
     } catch (e) { setNotice((e as Error).message); }
   }, []);
 
-  const disconnect = () => { sessionStorage.removeItem(TOKEN_KEY); setToken(null); setGoogleRows([]); };
+  const disconnect = () => { memoryToken = null; setToken(null); setGoogleRows([]); };
 
   const verifyGoogle = useCallback(async () => {
     const t = readToken();
@@ -168,8 +168,12 @@ export default function AiConnections() {
     if (list.state !== 'ready') { setWsRows([{ name: 'GET /ws-ai/tools', outcome: 'failed', detail: list.state === 'error' ? list.message : 'No response' }]); setBusy(''); return; }
     let ctx: WsContext = {};
     for (const tool of orderForVerify(list.data.tools)) {
-      if (tool.risk !== 'read' || tool.needsApproval || tool.costClass === 'metered') {
-        rows.push({ name: tool.name, outcome: 'skipped', detail: tool.costClass === 'metered' ? 'Metered; run it from MCP Explorer' : 'Not a plain read tool' });
+      if (tool.risk !== 'read' || tool.needsApproval || tool.costClass === 'billed') {
+        rows.push({ name: tool.name, outcome: 'skipped', detail: tool.costClass === 'billed' ? 'Billed; run it from MCP Explorer' : 'Not a plain read tool' });
+        continue;
+      }
+      if (tool.sensitivity === 'customer') {   // payments, calls, messages: fetched only on purpose, from MCP Explorer
+        rows.push({ name: tool.name, outcome: 'skipped', detail: 'Customer data; run it from MCP Explorer' });
         continue;
       }
       const plan = planWsArguments(tool, ctx, new Date());
@@ -204,7 +208,7 @@ export default function AiConnections() {
       <div className="aiw-filters">
         {gTools.length === 0 && <Button size="sm" onClick={() => void loadGoogleTools()}>Load Google MCP tools</Button>}
         {gTools.length > 0 && <Select id="gmcp-tool" label="Tool" value={gPick} placeholder="Choose…"
-          options={[{ value: '', label: 'Choose…' }, ...gTools.filter(x => isSafeToVerify({ name: x.name })).map(x => ({ value: x.name, label: x.name }))]}
+          options={[{ value: '', label: 'Choose…' }, ...gTools.filter(x => isReadOnlyTool(x)).map(x => ({ value: x.name, label: x.name }))]}
           onChange={v => { setGPick(v); setGRaw({}); setGErrors({}); setGOut(null); }} />}
       </div>
       {gTool && <form onSubmit={e => { e.preventDefault(); void runGoogle(); }}>

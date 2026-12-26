@@ -200,13 +200,16 @@ assert.equal(parseCallback({ code: 'a', state: 'x' }, null).kind, 'error', 'no s
 assert.equal(parseCallback({ error: 'access_denied', state: 'x' }, 'x').kind, 'error');
 assert.notEqual(randomToken(), randomToken());
 assert.equal(isSafeToVerify({ name: 'gtm_list_containers' }), true);
+assert.equal(isSafeToVerify({ name: 'gtm_revert_workspace', annotations: { readOnlyHint: false } }), false, 'server marker wins over a harmless-looking name');
+assert.equal(isSafeToVerify({ name: 'gtm_list_accounts', annotations: { readOnlyHint: true } }), true);
 assert.equal(isSafeToVerify({ name: 'gtm_get_entity', inputSchema: { required: ['id'] } }), false, 'tools with required arguments are never auto-run');
 for (const n of ['gtm_create_entity', 'gtm_create_version', 'indexing_publish_url_updated', 'meta_campaign_set_status', 'sinch_rcs_send_text', 'conversion_send']) assert.equal(isSafeToVerify({ name: n }), false, n);
 assert.deepEqual(summarize([{ name: 'a', outcome: 'ok', detail: '' }, { name: 'b', outcome: 'failed', detail: '' }, { name: 'c', outcome: 'skipped', detail: '' }]), { ok: 1, failed: 1, skipped: 1, total: 3 });
 assert.equal(describeToolResult({ isError: true, content: [{ type: 'text', text: 'Reconnect the connector\nsecret line' }] }).detail, 'Reconnect the connector');
 assert.equal(describeToolResult({ content: [{ type: 'text', text: '{"token":"abc"}' }] }).detail, 'Returned data', 'tool output is never echoed on success');
 const conn = readFileSync(new URL('../src/components/ws/ai/AiConnections.tsx', import.meta.url), 'utf8');
-assert.ok(/code_verifier/.test(conn) && /sessionStorage/.test(conn) && !/localStorage\.setItem\(TOKEN_KEY/.test(conn), 'the access token lives in sessionStorage only');
+assert.ok(/code_verifier/.test(conn) && /memoryToken = t/.test(conn) && !/Storage\.setItem\([^)]*TOKEN/.test(conn), 'the access token lives in memory only, never in browser storage');
+assert.ok(/sensitivity === 'customer'/.test(conn), 'workspace verify never pulls customer data in bulk');
 assert.ok(!/refresh_token/.test(conn.replace(/grant_types: \['authorization_code', 'refresh_token'\]/, '')), 'the browser never stores a refresh token');
 
 // Verify-all chains arguments from earlier results instead of skipping every tool that needs input.

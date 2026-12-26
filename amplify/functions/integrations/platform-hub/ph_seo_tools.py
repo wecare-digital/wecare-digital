@@ -251,7 +251,7 @@ class SeoAuditAdapter:
         return {"host": host, "sitemaps": fetched, "urlCount": len(urls), "sampled": len(pages), "pages": pages, "findings": findings,
                 "summary": {s: sum(1 for f in findings if f["severity"] == s) for s in ("error", "warning", "info")}}
     def tools(self):
-        url = {"type": "string", "pattern": "^https://"}
+        url = {"type": "string", "pattern": "^https://[^\\s]+$", "maxLength": 500}
         return [
             ToolSpec("schema_generate_jsonld", "schema-org", "Generate validated Organization, Product or BreadcrumbList JSON-LD from inputs (no network).", core.READ,
                      object_schema({
