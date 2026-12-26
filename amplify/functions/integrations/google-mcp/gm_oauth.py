@@ -62,31 +62,36 @@ def authorization_server_metadata():
     }, {"Cache-Control": "public, max-age=300"})
 
 
+def _reg_error(status, code, description, reason):
+    c.log_event("client_register_rejected", reason=reason)
+    return c.oauth_error(status, code, description)
+
+
 def register(event):
     raw = c.raw_body(event)
     if raw is None or len(raw) > c.MAX_REGISTER_BYTES:
-        return c.oauth_error(400, "invalid_client_metadata", "bad body")
+        return _reg_error(400, "invalid_client_metadata", "bad body", "bad_body")
     try:
         meta = json.loads(raw)
     except ValueError:
-        return c.oauth_error(400, "invalid_client_metadata", "invalid JSON")
+        return _reg_error(400, "invalid_client_metadata", "invalid JSON", "invalid_json")
     if not isinstance(meta, dict):
-        return c.oauth_error(400, "invalid_client_metadata", "expected object")
+        return _reg_error(400, "invalid_client_metadata", "expected object", "not_object")
     uris = meta.get("redirect_uris")
     if not isinstance(uris, list) or not 1 <= len(uris) <= 5:
-        return c.oauth_error(400, "invalid_redirect_uri", "redirect_uris required")
+        return _reg_error(400, "invalid_redirect_uri", "redirect_uris required", "missing_redirect_uris")
     if not all(c.redirect_allowed(u) for u in uris):
-        return c.oauth_error(400, "invalid_redirect_uri", "redirect_uri not allowed")
+        return _reg_error(400, "invalid_redirect_uri", "redirect_uri not allowed", "redirect_uri_not_allowed")
     if meta.get("token_endpoint_auth_method", "none") != "none":
-        return c.oauth_error(400, "invalid_client_metadata", "only public clients (none)")
+        return _reg_error(400, "invalid_client_metadata", "only public clients (none)", "unsupported_auth_method")
     name = meta.get("client_name", "")
     if not isinstance(name, str) or len(name) > 100:
-        return c.oauth_error(400, "invalid_client_metadata", "client_name invalid")
+        return _reg_error(400, "invalid_client_metadata", "client_name invalid", "invalid_client_name")
     for key, allowed in (("grant_types", {"authorization_code", "refresh_token"}),
                          ("response_types", {"code"})):
         val = meta.get(key)
         if val is not None and (not isinstance(val, list) or not set(val) <= allowed):
-            return c.oauth_error(400, "invalid_client_metadata", key + " unsupported")
+            return _reg_error(400, "invalid_client_metadata", key + " unsupported", "unsupported_" + key)
     client_id = _tok()[:32]
     now = c.now()
     aws.put({"pk": "client#" + client_id, "redirectUris": uris, "clientName": name,
