@@ -457,7 +457,7 @@ button.btn[data-wc-action][aria-pressed="true"] { --wc-action-fill: var(--public
 .viewer-stage { flex: 1; min-height: 0; overflow: auto; display: flex; justify-content: center; padding: 16px; }
 .viewer-frame { height: 100%; min-height: 480px; border: 1px solid var(--border); border-radius: 12px; background: #fff; box-shadow: var(--public-lift-shadow); flex: none; }
 
-/* ===== Home proposal (home-proposal.html only; body.proposal) =====
+/* ===== Home proposal (body.proposal) =====
  * Everything here is a suggestion shown in the preview first. See proposals/home.md. */
 .pp-tag { display: inline-block; margin-inline-end: 6px; padding: 1px 7px; border-radius: 999px; background: #111; color: #d1f470; font: 700 12px/18px var(--font-sans); letter-spacing: .02em; vertical-align: middle; }
 .pp-legend { position: relative; z-index: 5; padding: 6px var(--public-responsive-gutter); background: #fffbe6; border-bottom: 1px solid #f0d97a; font-size: 13px; line-height: 1.4; color: #5b4a00; }
@@ -505,9 +505,9 @@ body.proposal .cb-banner { bottom: 80px; }
 .viewer-stage.is-compare { justify-content: flex-start; gap: 16px; }
 .viewer [hidden] { display: none !important; }
 
-/* ===== Home refine (home-refine.html only; body.refine) =====
+/* ===== Home refine (body.refine) =====
  * R1 highlight, R2 spacing and wrapping, R3 closing card, R4 Stay connected, R5 copy,
- * R6 footer and chat pill clearance, R7 motion. See proposals/home-refine.md. */
+ * R6 footer and chat pill clearance, R7 motion. */
 .rf-legend { margin: 0; padding: 4px var(--public-responsive-gutter); background: #f6f7f1; border-bottom: 1px solid #e3e7d6; font: 400 13px/1.4 var(--font-sans); color: #52635a; }
 .rf-tag { display: inline-block; margin-inline-start: 6px; padding: 0 6px; border-radius: 999px; background: #eef0e6; color: #52635a; font: 600 11px/16px var(--font-sans); letter-spacing: .02em; vertical-align: middle; opacity: .8; }
 body.refine .home-flow-list span.rf-tag, body.refine .home-flow-title .rf-tag { display: inline-block; font: 600 11px/16px var(--font-sans); letter-spacing: .02em; color: #52635a; }

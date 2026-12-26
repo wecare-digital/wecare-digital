@@ -4,25 +4,7 @@
   'use strict';
 
   var PAGES = [
-    { file: 'prs/index.html', label: 'Home: PR board' },
-    { file: 'prs/nc2.html', label: 'NC2: Nano Climate text, focus, language' },
-    { file: 'prs/nc1.html', label: 'NC1: Nano Climate overlay polish' },
-    { file: 'prs/bharat-studio.html', label: 'BS1: Bharat Studio page and inquiry' },
     { file: 'prs/home-who-shop.html', label: 'Home: Who we are, art and auto-swipe shop card (proposed)' },
-    { file: 'prs/home-who.html', label: 'Home: Who we are options (proposed)' },
-    { file: 'prs/home-fresh.html', label: 'Home: fresh design mockup (proposed)' },
-    { file: 'prs/home-full.html', label: 'Home: full mockup (final)' },
-    { file: 'prs/home-final-2.html', label: 'Home: final changes (superseded by the full mockup)' },
-    { file: 'prs/home-s6.html', label: 'Home: who we are and our services (decided)' },
-    { file: 'prs/home-s5.html', label: 'Home: empty space, share icon, spacing (decided)' },
-    { file: 'prs/home-next.html', label: 'Home: next changes' },
-    { file: 'prs/home-final.html', label: 'Home: final mockup (partly approved)' },
-    { file: 'home-v3.html', label: 'Home v3: footer + code panel' },
-    { file: 'home-v2.html', label: 'Home v2: changes' },
-    { file: 'home-changes.html', label: 'Home: changes only' },
-    { file: 'home.html', label: 'Home' },
-    { file: 'home-proposal.html', label: 'Home: proposal', base: 'home.html' },
-    { file: 'home-refine.html', label: 'Home: refined', base: 'home.html' },
   ];
   // Standard device views (CSS px). Keep in step with the table in mockups/README.md.
   // Listed by width. A frame is width only; h is shown in the button title as a reference for the visible height.

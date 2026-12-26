@@ -12,8 +12,8 @@ Applies to every agent in every session. Follow it unless the owner says otherwi
 - Shared styles are in `mockups/assets/mockup.css`, copied from `src/styles/tokens.css` and the shared Button.
 - Asset URLs use `?v=__MOCKUP_VERSION__`. `.github/workflows/mockups-pages.yml` stamps it at deploy. If the user sees stale styles, check cache-busting first.
 - Show real HTML previews, not text sketches.
-- Standard mockup format: every mockup page shows Current on the left and Changed on the right, aligned row by row, with `<del>` (red strike) and `<ins>` (green highlight) marks, a yellow dashed outline for layout-only changes, and numbered pins (the same pin on both sides). One-line notes under each row, and a plain approval list ("Reply: <code> yes / no") at the bottom. No more than one visual per change. Reuse `mockups/assets/diff.css`. Model page: `mockups/prs/r8.html`.
-- Mockups show ONLY the sections being changed or the page they sit in, as "Current" and "Changed" side by side (stacked on phones). Do not mock full pages. Leave out unchanged sections. See `mockups/home-changes.html`.
+- Standard mockup format: every mockup page shows Current on the left and Changed on the right, aligned row by row, with `<del>` (red strike) and `<ins>` (green highlight) marks, a yellow dashed outline for layout-only changes, and numbered pins (the same pin on both sides). One-line notes under each row, and a plain approval list ("Reply: <code> yes / no") at the bottom. No more than one visual per change. Reuse `mockups/assets/diff.css`. Model page: `mockups/prs/home-who-shop.html`.
+- Mockups show ONLY the sections being changed or the page they sit in, as "Current" and "Changed" side by side (stacked on phones). Do not mock full pages. Leave out unchanged sections. See `mockups/prs/home-who-shop.html`.
 - Shown sections must match the live look: the real Inter font (`mockups/assets/fonts`, same file as `public/fonts`), the real logo mark (inlined from `src/components/BrandMark.tsx`), and the real colors and sizes from `src/styles/tokens.css`. Check the computed font-family and size against https://wecare.digital/ before sharing.
 
 - System and browser default states (selection, focus ring, accent-color, placeholder, autofill, backdrop, pressed feedback) follow `docs/design/foundation/system-states.md`. Change them in the shared foundation only, never per page.
@@ -31,15 +31,15 @@ Applies to every agent in every session. Follow it unless the owner says otherwi
 - Never bundle several sections in one site PR.
 
 ## One PR = one mockup page
-- Each pending change gets its own PR-style mockup page in `mockups/prs/<code>.html` and a card on the board `mockups/prs/index.html` (first entry in `PAGES`, "Home: PR board").
-- Update the card status when the change ships (Live, with its PR link) or is reverted (Reverted). Do it in the same PR.
+- Each pending change gets its own PR-style mockup page in `mockups/prs/<code>.html` and an entry in `PAGES` in `mockups/assets/viewer.js`. There is no PR board. Remove the page once it has shipped or is declined (git history keeps it).
+- Record the status (Proposed, Live with its PR link, Reverted) in `mockups/proposals/<page>.md`. Do it in the same PR.
 - Page assets use `../assets/...?v=__MOCKUP_VERSION__`.
 
 ## Device views
 Every mockup is checked, and every site change is verified (locally before merge, and on live after deploy), at all of these views (CSS px): 320×568 small phone, 360×800 Android phone, 390×844 iPhone, 430×932 large phone, 344×882 foldable folded, 673×841 foldable unfolded, 768×1024 tablet portrait, 1024×768 tablet landscape / small laptop, 1280×800 desktop, 1440×900 large desktop.
 - Per view: no horizontal overflow, phone text 16px or more, tap targets 44px or more, nothing hidden by the fixed chat pill or cookie banner, hero pill on one line.
 - Use Playwright device emulation where it helps (`devices['iPhone 13']`, `devices['Pixel 7']`, touch, iOS and Android user agents). There is no Galaxy Z Fold descriptor, so use custom viewports for the fold sizes.
-- Show Proposed at every view with the device strip. Details: skill "Device views" and `mockups/README.md`.
+- Show Proposed at every view. Details: skill "Device views" and `mockups/README.md`.
 
 ## Keep mockups hidden
 - `noindex` meta on every page, never linked from the site, no trackers, no external requests.
@@ -62,10 +62,10 @@ Every mockup is checked, and every site change is verified (locally before merge
   - T1 option C #4142 (verified in a browser: no gradient; dots amber, purple, green, blue, lime; only the active tile outlined; no "whatsapp" in the panel)
 - Live: S4 #4155 ("Everything you need, in one place" heading with a blank reserved slot; the heading is on live wecare.digital, the slot is still empty; S4a and S4b were declined).
 - Live (verified on wecare.digital at 390 and 1280, buildId aNZbkntiOlCLa-ZQJATxN): P1 #4162, H1 sub #4163, N1 #4164, C2 #4165, L2 #4167, T2a #4168, T2b #4169, T2c #4170, A1 #4171.
-- Decided on Home: next changes (`mockups/prs/home-next.html`): L2, T2a, T2b, T2c and A1 shipped; H2 hero words (the owner re-proposed new words as HW1 in the full mockup), S4a search, S4b topic cards, L1 closing point 2 and W1 ("whatsapp" stays in the panel) declined, do not re-propose. F2, R9 and S6 are live (verified; S6 shipped as #4178 with real shop cards and no contact button); Speed #4182 is merged, deploy pending (still not live). Pending owner approval: `mockups/prs/home-full.html` (HW1, HH1, HS1, HC1, HC2, HN1, HCL1, HE1, HX1; supersedes `home-final-2.html`), and the full T2 card (`mockups/prs/t2.html`, shared tokens and other public pages). `home-final.html` is partly approved (the rest was decided on home-next). R8, R5, S1 and S3 are replaced (their pages stay as reference). Notes: `mockups/proposals/home-v4.md`. Fresh findings: `mockups/proposals/home-assessment-3.md` (earlier: `home-assessment-2.md`).
+- Decided on Home: L2, T2a, T2b, T2c and A1 shipped; H2 hero words (the owner re-proposed new words as HW1), S4a search, S4b topic cards, L1 closing point 2 and W1 ("whatsapp" stays in the panel) declined, do not re-propose. F2, R9 and S6 are live (verified; S6 shipped as #4178 with real shop cards and no contact button); Speed #4182 is merged, deploy pending (still not live). The full-page mockups, the full T2 card and the earlier mockup pages were removed in the mockup cleanup (git history keeps them). The only mockup page kept is `mockups/prs/home-who-shop.html` (#4227), awaiting owner approval. Notes: `mockups/proposals/home-who-shop.md`.
 - Next workstream: the foundation system states (`docs/design/foundation/system-states.md`, P1 list), mockup first. Pages not yet linked to the foundation: /404, plus the inner-shell note.
 - Open question: rename the floating "WhatsApp" support button?
-- Not wanted: R4, `home-proposal.html`, design preview on the site (#4103 reverted in #4107).
+- Not wanted: R4, the Home proposal page, design preview on the site (#4103 reverted in #4107).
 - Reverted bundle: #4122 and #4124, reverted in #4125.
 - Not started: other pages (shop, blog, ...). Stay on Home until the owner moves on.
 - Agent skill with the full procedure: `.agents/skills/design-mockup/SKILL.md`.

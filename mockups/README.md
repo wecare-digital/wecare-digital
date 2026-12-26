@@ -16,33 +16,22 @@ Read [`.kiro/steering/mockup-first.md`](../.kiro/steering/mockup-first.md) befor
 
 ## State
 
-Home is back to the pre-#4122 design (revert merged in #4125). R1 to R7 are NOT applied. The owner will pick the first section to change. `home-refine.html` and `home-changes.html` stay as reference only. R4 and `home-proposal.html` are not wanted.
+Only one page is kept: `prs/home-who-shop.html` (merged in #4227), which is awaiting owner approval. Older mockup pages were removed to avoid confusion. Git history keeps them.
+
+What shipped on Home: P1, H1 sub, N1 and C2 (#4162 to #4165), F2 and R9 (#4174, #4175) and S6, the Who we are block with real shop cards (#4178). R1 to R7 are NOT applied. R4 is not wanted.
 
 Workflow: change one section at a time. Each change gets its own mockup (Current vs Proposed, that section only), owner approval, and its own small site PR. After the Amplify deploy, verify that change on live wecare.digital at all ten device views. Only then start the next section. Never bundle several sections in one site PR.
 
 ## Files
 
-- `prs/index.html`: the PR board, the default viewer page ("Home: PR board"). One card per pending change in the recommended order, plus Replaced, Done and Reverted lists.
-- `prs/home-fresh.html` ("Home: fresh design mockup", Proposed): five Home changes, Today left and Suggested right (HF1 to HF5): Who we are with offset ecosystem cards, phone code panel 726px, lime underline, Tell us what you need and What you notice wording. Standard format. Styles: `assets/home-fresh.css`. Notes: `proposals/home-fresh.md`.
-- `prs/home-full.html` ("Home: full mockup (final)", Proposed): the whole Home page, header to footer, in a Desktop 1280 and a Mobile 390 frame (container queries, `assets/devices.css`), with a Today and Changed switch, the neutral service card, the three first-line options (a, b, c), ranked suggestions and the approval list (HW1 to HX1). Styles: `assets/home-full-live.css` (generated from live Home at origin/wecare.digital, media queries turned into container queries; regenerate, do not edit) and `assets/home-full.css`; behaviour: `assets/home-full.js`. Notes: `proposals/home-full.md`.
-- `prs/home-final-2.html` ("Home: final changes", Superseded by the full mockup): the nine rows from the fresh audit of live (`proposals/home-assessment-3.md`). Standard format, styles in `assets/home-final-2.css`.
-- `prs/home-s6.html` ("Home: who we are and our services", Decided: shipped as #4178 with real shop cards, no contact button): S6, the owner's "Who we are" block and a grid of real service cards in the empty space under "Everything you need, in one place" (replaces S5). Standard format, styles in `assets/s6.css`.
-- `prs/home-s5.html` ("Home: empty space, share icon, spacing", Decided: F2 and R9 shipped in #4174 and #4175, S5 replaced by S6): S5 (blank space under "Everything you need, in one place": option A remove, or option B one sentence B1 to B3), F2 (24px room under the Stay connected row at 359px and narrower, so the chat pill clears the share icon) and R9 (96px section spacing from 768px). Standard format, styles in `assets/s5.css`, real 320px screenshots in `assets/shots/s5/`.
-- `prs/home-next.html` ("Home: next changes"): what is still open on Home after P1, H1 sub, N1 and C2 shipped (#4162 to #4165): hero words, search box and topic cards, wording repeats, type sizes, tap area. Findings: `proposals/home-assessment.md`.
-- `prs/home-final.html` ("Home: final mockup", partly approved: P1, H1 sub, N1 and C2 shipped, the rest moved to home-next): the owner's final review of the whole Home page, row by row. Replaces R8, R5, S1 and S3. Extra styles: `assets/final.css` (search box and topic cards).
-- `prs/<code>.html` (`f1`, `t1`, `r5`, `s2`, `s1`, `s3`, `c1`, `s4`, `t2`): one PR-style page per change. Styles: `assets/prs.css`, on top of `changes.css`, `home-v2.css` and, for F1 and T1, `home-v3.css`.
 - `index.html`: viewer with the page picker and device-view switcher.
-- `home-changes.html`: section-only comparison for the Home refinements (R1 to R7). Each block shows only the changed section, Current and Proposed side by side (stacked on phones). This is the default page in the viewer. Styles: `assets/changes.css`; behaviour: `assets/changes.js`.
-- `assets/fonts/`: Inter v4.1 variable font, the same file the site serves. Pages use it through an `@font-face` in `mockup.css`, so no external request.
-- `home.html`: the full Home page (kept for reference).
-- `home-proposal.html`: proposed Home with numbered tags; see `proposals/home.md`. The viewer has a "Compare with current" button for it.
-- `home-refine.html`: refined Home (R1 onward); see `proposals/home-refine.md`. The viewer has a "Compare with current" button for it.
-- `assets/refine.js`: behaviour for `home-refine.html` only (active highlight cycle, scroll reveal, headline pill width glide).
+- `prs/home-who-shop.html` ("Home: Who we are, art and auto-swipe shop card", Proposed): WS1 About us wording, WS2 cleaner artwork, WS3 auto-swipe shop card. Standard format, Today left and Suggested right. Styles: `assets/home-who-shop.css`; behaviour: `assets/home-who-shop.js`. Notes: `proposals/home-who-shop.md`.
 - `assets/mockup.css`: design tokens, button styles and page styles copied from
-  `src/styles/tokens.css`, `src/styles/button.css` and the components.
-- `assets/page.js`: headline pill rotation, consent banner dismissal and re-open (from the viewer button "Show cookie banner again").
+  `src/styles/tokens.css`, `src/styles/button.css` and the components. Holds the Inter `@font-face`.
+- `assets/changes.css`, `assets/prs.css`, `assets/diff.css`: shared page, per-change page and Today/Suggested diff styles.
+- `assets/fonts/`: Inter v4.1 variable font, the same file the site serves. No external request.
 - `assets/viewer.js`: the `PAGES` list and the device-view switcher.
-- `assets/devices.css`: the device strip (see "Device strip").
+- `robots.txt`: disallow all (only effective at a domain root).
 
 ## Device views
 
@@ -79,21 +68,6 @@ Playwright device emulation, where it helps:
 - Phones and foldables: `hasTouch: true`, `isMobile: true`, and the iOS or Android user agent. Tablets: touch on. Desktop views: plain viewport, no touch.
 - Emulation does not replace the matrix. Run all ten sizes, even when a descriptor exists for only some of them.
 
-### Device strip
-
-`assets/devices.css` shows one change at several widths on a per-change page. Load it after `home-v2.css`. Each `<li class="ds-item">` has a caption and a fixed-width frame. The frame is a size container, so container queries inside it follow the frame width, not the browser window, like `.ft-frame` in `home-v3.css`.
-
-```html
-<ul class="ds-strip">
-  <li class="ds-item">
-    <p class="ds-cap">Small phone 320&times;568 <span>iPhone SE 1st gen</span></p>
-    <div class="ds-scroll"><div class="ds-frame" style="--fw:320px"> ...the section... </div></div>
-  </li>
-</ul>
-```
-
-Write the section's responsive rules as `@container (min-width: 768px)`, not `@media`. A frame wider than the page scrolls inside its `.ds-scroll` box. See `prs/s2.html` for a full example with all ten views.
-
 ## Prompt: create a mockup
 
 Copy, fill the angle brackets, and give it to a new session.
@@ -106,7 +80,7 @@ Read first: .agents/skills/design-mockup/SKILL.md, .kiro/steering/mockup-first.m
 docs/handoff/home-redesign.md.
 
 1. Standard format: Current on the left, Changed on the right, aligned row by row
-   (mockups/assets/diff.css, model page mockups/prs/r8.html). Both sides are live HTML
+   (mockups/assets/diff.css, model page mockups/prs/home-who-shop.html). Both sides are live HTML
    (no screenshots) with the real Inter font, the real logo, and the live section size,
    body size and spacing. Mark removed text with <del>, new text with <ins>, layout-only
    changes with a yellow dashed outline (.diff-moved). Put the same numbered pin on both
@@ -116,7 +90,7 @@ docs/handoff/home-redesign.md.
    options as one short line each under the approval list.
 3. End the page with a plain approval list: one line per change with
    "Reply: <code> yes / no".
-4. Update the board card (mockups/prs/index.html) and the entry in
+4. Add the page to PAGES in mockups/assets/viewer.js and write the entry in
    mockups/proposals/<page>.md. Status: Proposed.
 5. Validate with Playwright on `python3 -m http.server` in mockups/, at all ten views, with
    device emulation where it helps (touch, iOS and Android user agents): no horizontal
@@ -130,21 +104,21 @@ Report: the wording options, and a measurement table per view.
 
 ## Show only what changes
 
-Standard mockup format: every page shows Current on the left and Changed on the right, aligned row by row, with `<del>`/`<ins>` marks and numbered pins (the same pin on both sides), one-line notes under each row, and a plain approval list at the bottom. No more than one visual per change. Styles: `assets/diff.css` (legend, `.diff-row`, `.diff-cell`, pins, `del`/`ins`, `.diff-moved`, `.diff-empty`, width switch). Model page: `prs/r8.html`. Older section-only pages (`home-changes.html`) stay as reference. Sections must match the live look (Inter, the real logo mark, token colors). Keep text at 16px or more on phones.
+Standard mockup format: every page shows Current on the left and Changed on the right, aligned row by row, with `<del>`/`<ins>` marks and numbered pins (the same pin on both sides), one-line notes under each row, and a plain approval list at the bottom. No more than one visual per change. Styles: `assets/diff.css` (legend, `.diff-row`, `.diff-cell`, pins, `del`/`ins`, `.diff-moved`, `.diff-empty`, width switch). Model page: `prs/home-who-shop.html`. Sections must match the live look (Inter, the real logo mark, token colors). Keep text at 16px or more on phones.
 
 ## One PR = one mockup page
 
-Each pending change gets its own page in `prs/` and a card on `prs/index.html`. Update the card status (Proposed, Approved, Live, Reverted) when the change ships or is reverted. Pages in `prs/` load assets as `../assets/x?v=__MOCKUP_VERSION__`.
+Each pending change gets its own page in `prs/` and an entry in `PAGES`. When a change ships or is reverted, update its status in `proposals/<page>.md` and remove the page once it is no longer needed (git history keeps it). Pages in `prs/` load assets as `../assets/x?v=__MOCKUP_VERSION__`.
 
 ## Add a page
 
-1. Copy `home.html` to `mockups/<name>.html`. Keep the `noindex` meta tag and the
-   `assets/mockup.css` link.
+1. Copy `prs/home-who-shop.html` to `mockups/prs/<name>.html`. Keep the `noindex` meta tag and the
+   `../assets/mockup.css` link.
 2. Replace the markup inside `<main>` with the new page. Reuse the classes in
    `assets/mockup.css`. Add page specific styles to that file under a comment naming
    the source component.
 3. Add one line to `PAGES` in `assets/viewer.js`:
-   `{ file: '<name>.html', label: '<Label>' },`
+   `{ file: 'prs/<name>.html', label: '<Label>' },`
 
 Rules for every page:
 
@@ -161,8 +135,7 @@ repository settings before the first deploy succeeds.
 
 ### Cache busting
 
-Pages reference assets as `assets/mockup.css?v=__MOCKUP_VERSION__` (also `page.js` and
-`viewer.js`). The workflow replaces `__MOCKUP_VERSION__` in `mockups/*.html` and `mockups/prs/*.html` with the short
+Pages reference assets as `assets/mockup.css?v=__MOCKUP_VERSION__` (also `viewer.js`). The workflow replaces `__MOCKUP_VERSION__` in `mockups/*.html` and `mockups/prs/*.html` with the short
 commit SHA before upload, so every deploy uses new asset URLs. `viewer.js` reads the same
 version from its own script URL and appends it to the iframe page URLs. Keep the placeholder
 in new pages. Opened locally, the placeholder is just an unused query string.
