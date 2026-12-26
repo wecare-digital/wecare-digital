@@ -123,8 +123,22 @@ export async function requestPushPermission(
 }
 
 /* ── Status Bar ── */
-async function configureStatusBar(dark = true, backgroundColor = '#1a1a1a') {
+/** True when a #rgb / #rrggbb colour is light enough that dark status-bar icons are needed. */
+export function isLightColor(hex: string): boolean {
+  const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return false;
+  const h = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1];
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.6;
+}
+/**
+ * `Style.Dark` means LIGHT icons (for a dark bar); `Style.Light` means DARK icons. On Android 15+
+ * (edge-to-edge) the page itself shows behind the bar and setBackgroundColor is ignored, so the icon
+ * colour must follow the shell background: a white public shell with light icons is invisible.
+ */
+async function configureStatusBar(backgroundColor = '#1a1a1a') {
   if (!isNative()) return;
+  const dark = !isLightColor(backgroundColor);
   await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => {});
   if (isAndroid()) {
     await StatusBar.setBackgroundColor({ color: backgroundColor }).catch(() => {});
@@ -237,7 +251,7 @@ interface InitCapacitorOptions {
 export async function initCapacitor(opts: InitCapacitorOptions) {
   if (!isNative()) return;
 
-  await configureStatusBar(true, opts.statusBarBackground || '#1a1a1a');
+  await configureStatusBar(opts.statusBarBackground || '#1a1a1a');
   await hideSplash().catch(() => {});
   const info = await App.getInfo().catch(() => undefined);
   const staffShell = info?.id === 'wecare.digital' || info?.id === 'digital.wecare.stackcrm';
