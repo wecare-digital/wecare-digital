@@ -1,3 +1,4 @@
+import ActionLink from '../components/ui/ActionLink';
 import ClosingBand from '../components/public/ClosingBand';
 import HomeMobilePilotStyles from '../components/public/HomeMobilePilotStyles';
 /**
@@ -67,7 +68,6 @@ import Head from 'next/head';
 // rather than a decision. Link is already the pattern in Layout, PageHeader, Breadcrumbs
 // and the dashboard pages, and on a trailingSlash:true export '/contact/' resolves the
 // same either way - so this side is the one worth being consistent with.
-import Link from 'next/link';
 import WorkflowTerminal from '../components/WorkflowTerminal';
 import RotatingPill from '../components/RotatingPill';
 import { homeHeroWords } from '../lib/publicHeroRotation';
@@ -336,7 +336,7 @@ const HomePage: React.FC<HomeProps> = ({listings = buildShopListings(SHOP_LISTIN
                   <span>When a follow-up is due, we help keep your request moving.</span>
                 </li>
               </ul>
-              <Link className="home-status-link" href="/orders/">Check your request or order</Link>
+              <ActionLink className="home-status-cta" href="/orders/" variant="primary" arrow={false} data-wc-action-glyph-less="">Track status</ActionLink>
             </div>
           </section>
           </section>
@@ -430,7 +430,9 @@ const HomePage: React.FC<HomeProps> = ({listings = buildShopListings(SHOP_LISTIN
         .home-principles p{margin:0;font-size:var(--public-body-size);line-height:1.5;color:var(--public-body);overflow-wrap:anywhere}
         @media(min-width:1024px){.home-who{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;align-items:start}}
         @media(max-width:330px){.home-principles{grid-template-columns:minmax(0,1fr);gap:18px}}
-        .home-status-link{display:inline-flex;align-items:center;min-height:44px;margin-block-start:12px;color:var(--public-brand-green);font-size:var(--public-responsive-cta-size);font-weight:var(--public-cta-font-weight);text-underline-offset:4px}
+        :global(.home-status-cta[data-wc-action]){display:inline-flex;align-items:center;justify-content:center;min-height:var(--public-cta-height);margin-block-start:20px;padding:12px clamp(12px,4vw,28px);border:var(--public-cta-border) solid var(--public-brand-green);border-radius:var(--public-cta-radius);background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-responsive-cta-size);font-weight:var(--public-cta-font-weight);text-decoration:none}
+        @media(hover:hover) and (pointer:fine){:global(.home-status-cta[data-wc-action]:hover){background:var(--public-button-hover);box-shadow:none}}
+        :global(.home-status-cta[data-wc-action]:focus-visible){outline:3px solid var(--public-control-focus);outline-offset:3px}
         .home-flow-intro-title{
           margin:0 0 16px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
           letter-spacing:var(--public-section-tracking);color:var(--public-heading);text-wrap:balance;overflow-wrap:break-word;
