@@ -4,7 +4,7 @@
   'use strict';
 
   var PAGES = [
-    { file: 'prs/home-who-shop.html', label: 'Home and Shop: unified catalogue cards (proposed)' },
+    { file: 'prs/home-who-shop.html', label: 'WECARE-Home-Shop-Unified (proposed)' },
   ];
   // Standard device views (CSS px). Keep in step with the table in mockups/README.md.
   // Listed by width. A frame is width only; h is shown in the button title as a reference for the visible height.

@@ -1,2 +1,193 @@
-/* Shared catalogue slot mockup; no external requests. */
-(()=>{'use strict';const slides=[...document.querySelectorAll('[data-hw-slide]')],view=document.querySelector('[data-hw-view]'),pause=document.querySelector('[data-hw-pause]'),rail=document.querySelector('[data-shop-rail]'),search=document.querySelector('#unified-filter'),empty=document.querySelector('#unified-empty'),reduce=matchMedia('(prefers-reduced-motion: reduce)');if(!slides.length)return;const vectors=[[1,0],[0,1],[-1,0],[0,-1]];let i=0,direction=0,paused=reduce.matches,hover=false,focus=false,touch=false,visible=true,busy=false,timer=null,x=0,y=0;function status(){pause.textContent=paused?'▶':'Ⅱ';pause.setAttribute('aria-label',paused?'Resume automatic rotation':'Pause automatic rotation');pause.setAttribute('aria-pressed',String(paused))}function state(el,active){el.hidden=!active;el.inert=!active;el.setAttribute('aria-hidden',String(!active))}slides.forEach((el,index)=>state(el,index===0));function schedule(){clearTimeout(timer);if(paused||hover||focus||touch||!visible||document.hidden)return;timer=setTimeout(()=>move(1,vectors[direction++%4]),6500)}function move(n,vec=[Math.sign(n),0]){if(busy){schedule();return}const old=slides[i];i=(i+n+slides.length)%slides.length;const fresh=slides[i];old.inert=true;old.setAttribute('aria-hidden','true');state(fresh,true);if(!reduce.matches&&fresh.animate&&old.animate){busy=true;old.classList.add('is-leaving');fresh.classList.add('is-entering');let [dx,dy]=vec,opts={duration:420,easing:'cubic-bezier(.16,1,.3,1)'};old.animate([{transform:'translate(0,0)'},{transform:'translate('+(-dx*100)+'%,'+(-dy*100)+'%)'}],opts);fresh.animate([{transform:'translate('+(dx*100)+'%,'+(dy*100)+'%)'},{transform:'translate(0,0)'}],opts).finished.catch(()=>{}).then(()=>{state(old,false);old.classList.remove('is-leaving');fresh.classList.remove('is-entering');busy=false})}else state(old,false);schedule()}pause.onclick=()=>{paused=!paused;status();schedule()};view.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hover=true;schedule()}});view.addEventListener('pointerleave',()=>{hover=false;schedule()});view.addEventListener('focusin',()=>{focus=true;schedule()});view.addEventListener('focusout',e=>{focus=view.contains(e.relatedTarget);schedule()});view.addEventListener('keydown',e=>{if(e.target!==view||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();let n=e.key==='ArrowRight'||e.key==='ArrowDown'?1:-1;move(n,e.key==='ArrowUp'||e.key==='ArrowDown'?[0,n]:[n,0])});view.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY;touch=true;schedule()},{passive:true});view.addEventListener('touchend',e=>{touch=false;let dx=x-e.changedTouches[0].clientX,dy=y-e.changedTouches[0].clientY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))move(Math.sign(dx));else schedule()},{passive:true});view.addEventListener('touchcancel',()=>{touch=false;schedule()},{passive:true});if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;schedule()},{threshold:.25}).observe(view);document.addEventListener('visibilitychange',schedule);reduce.addEventListener('change',()=>{paused=reduce.matches;status();schedule()});status();schedule();search.addEventListener('input',()=>{const q=search.value.toLowerCase().trim();let count=0;rail.querySelectorAll('.unified-card').forEach(card=>{card.hidden=!card.textContent.toLowerCase().includes(q);if(!card.hidden)count++});empty.hidden=count!==0;rail.scrollLeft=0})})();
+/* WECARE-Home-Shop-Unified behaviour (prs/home-who-shop.html). Mockup only, no external requests.
+ *
+ * 1. Home card slot: no autoplay and no timer. Previous and Next buttons, swipe, and the Left and Right
+ *    arrow keys. Reason: moving content that starts by itself and lasts over 5 seconds needs a way to
+ *    pause, stop or hide it (WCAG 2.2.2). With no autoplay the rule does not apply.
+ * 2. Shop rail: the search filter.
+ * 3. One-time reveals on scroll (Who we are cards, card art) and the footer reveal. The hidden start
+ *    state is added here, and only when motion is allowed, so without this script or with reduced
+ *    motion every element shows its final state.
+ * 4. Measurement readouts (computed font sizes, footer heights) so the page reports what it renders. */
+( function () {
+  'use strict';
+
+  var reduceMotion = window.matchMedia( '(prefers-reduced-motion: reduce)' );
+  var canObserve = 'IntersectionObserver' in window;
+
+  function one( selector, root ) { return ( root || document ).querySelector( selector ); }
+  function all( selector, root ) { return Array.prototype.slice.call( ( root || document ).querySelectorAll( selector ) ); }
+
+  /* ---------- 1. Home card slot ---------- */
+  function initSlot() {
+    var view = one( '[data-hw-view]' );
+    if ( ! view ) return;
+    var slides = all( '[data-hw-slide]', view );
+    var previous = one( '[data-hw-prev]' );
+    var next = one( '[data-hw-next]' );
+    var count = one( '[data-hw-count]' );
+    var index = 0;
+    var busy = false;
+    var startX = 0;
+    var startY = 0;
+
+    function setActive( slide, active ) {
+      slide.hidden = ! active;
+      slide.inert = ! active;
+      slide.setAttribute( 'aria-hidden', String( ! active ) );
+    }
+
+    function writeCount() {
+      count.textContent = ( index + 1 ) + ' of ' + slides.length;
+    }
+
+    function move( step ) {
+      if ( busy || slides.length < 2 ) return;
+      var from = slides[ index ];
+      index = ( index + step + slides.length ) % slides.length;
+      var to = slides[ index ];
+      setActive( to, true );
+      from.inert = true;
+      from.setAttribute( 'aria-hidden', 'true' );
+      writeCount();
+      if ( reduceMotion.matches || ! from.animate || ! to.animate ) {
+        setActive( from, false );
+        return;
+      }
+      busy = true;
+      from.classList.add( 'is-leaving' );
+      to.classList.add( 'is-entering' );
+      var timing = { duration: 420, easing: 'cubic-bezier(.16, 1, .3, 1)' };
+      from.animate( [ { transform: 'translateX(0)' }, { transform: 'translateX(' + ( -step * 100 ) + '%)' } ], timing );
+      to.animate( [ { transform: 'translateX(' + ( step * 100 ) + '%)' }, { transform: 'translateX(0)' } ], timing ).finished
+        .catch( function () {} )
+        .then( function () {
+          setActive( from, false );
+          from.classList.remove( 'is-leaving' );
+          to.classList.remove( 'is-entering' );
+          busy = false;
+        } );
+    }
+
+    slides.forEach( function ( slide, i ) { setActive( slide, i === 0 ); } );
+    writeCount();
+    previous.addEventListener( 'click', function () { move( -1 ); } );
+    next.addEventListener( 'click', function () { move( 1 ); } );
+    view.addEventListener( 'keydown', function ( event ) {
+      if ( event.key === 'ArrowLeft' ) { event.preventDefault(); move( -1 ); }
+      if ( event.key === 'ArrowRight' ) { event.preventDefault(); move( 1 ); }
+    } );
+    view.addEventListener( 'touchstart', function ( event ) {
+      startX = event.touches[ 0 ].clientX;
+      startY = event.touches[ 0 ].clientY;
+    }, { passive: true } );
+    view.addEventListener( 'touchend', function ( event ) {
+      var dx = startX - event.changedTouches[ 0 ].clientX;
+      var dy = startY - event.changedTouches[ 0 ].clientY;
+      if ( Math.abs( dx ) > 45 && Math.abs( dx ) > Math.abs( dy ) ) move( dx > 0 ? 1 : -1 );
+    }, { passive: true } );
+  }
+
+  /* ---------- 2. Shop rail filter ---------- */
+  function initRailFilter() {
+    var rail = one( '[data-shop-rail]' );
+    var search = one( '#hw-filter' );
+    var empty = one( '#hw-empty' );
+    if ( ! rail || ! search ) return;
+    search.addEventListener( 'input', function () {
+      var query = search.value.toLowerCase().trim();
+      var shown = 0;
+      all( '.shop-card', rail ).forEach( function ( card ) {
+        card.hidden = ! card.textContent.toLowerCase().includes( query );
+        if ( ! card.hidden ) shown += 1;
+      } );
+      empty.hidden = shown !== 0;
+      rail.scrollLeft = 0;
+    } );
+  }
+
+  /* ---------- 3a. One-time reveals on scroll ---------- */
+  function insideView( el ) {
+    var rect = el.getBoundingClientRect();
+    var box = { left: 0, right: window.innerWidth, top: 0, bottom: window.innerHeight };
+    var scroller = el.closest( '[data-shop-rail]' );
+    if ( scroller ) {
+      var s = scroller.getBoundingClientRect();
+      box.left = Math.max( box.left, s.left );
+      box.right = Math.min( box.right, s.right );
+    }
+    return rect.width > 0 && rect.bottom > box.top && rect.top < box.bottom && rect.right > box.left + 8 && rect.left < box.right - 8;
+  }
+
+  function initReveals() {
+    if ( reduceMotion.matches || ! canObserve ) return;
+    var targets = all( '.is-new .who-card' ).concat( all( '.is-new .shop-card-art' ) );
+    all( '.is-new .who-card' ).forEach( function ( card, i ) { card.style.setProperty( '--i', String( i ) ); } );
+    var observer = new IntersectionObserver( function ( entries ) {
+      entries.forEach( function ( entry ) {
+        if ( ! entry.isIntersecting ) return;
+        entry.target.classList.add( 'is-in' );
+        observer.unobserve( entry.target );
+      } );
+    }, { threshold: 0.35 } );
+    targets.forEach( function ( el ) {
+      if ( insideView( el ) ) return;
+      el.classList.add( 'is-armed' );
+      observer.observe( el );
+    } );
+    reduceMotion.addEventListener( 'change', function () {
+      if ( ! reduceMotion.matches ) return;
+      targets.forEach( function ( el ) { el.classList.remove( 'is-armed', 'is-in' ); } );
+      observer.disconnect();
+    } );
+  }
+
+  /* ---------- 3b. Footer reveal (F1): plays once when the footer scrolls into view ---------- */
+  function initFooterReveal() {
+    var footer = one( '.is-new .ft-footer' );
+    if ( ! footer || reduceMotion.matches || ! canObserve ) return;
+    var tagline = one( '.ft-tagline', footer );
+    var dash = one( '.ft-dash', footer );
+    var rect = tagline.getBoundingClientRect();
+    if ( rect.bottom > 0 && rect.top < window.innerHeight ) return;
+    var nodes = [ tagline, dash ];
+    nodes.forEach( function ( node ) { node.classList.add( 'is-armed' ); } );
+    var observer = new IntersectionObserver( function ( entries ) {
+      if ( ! entries.some( function ( entry ) { return entry.isIntersecting && entry.intersectionRatio >= 0.9; } ) ) return;
+      nodes.forEach( function ( node ) { node.classList.add( 'is-in' ); } );
+      observer.disconnect();
+    }, { threshold: [ 0, 0.9, 1 ] } );
+    observer.observe( tagline );
+    reduceMotion.addEventListener( 'change', function () {
+      if ( ! reduceMotion.matches ) return;
+      observer.disconnect();
+      nodes.forEach( function ( node ) { node.classList.remove( 'is-armed', 'is-in' ); } );
+    } );
+  }
+
+  /* ---------- 4. Measurement readouts ---------- */
+  function px( el, prop ) {
+    return el ? parseFloat( getComputedStyle( el )[ prop ] ).toFixed( 1 ).replace( /\.0$/, '' ) + 'px' : 'n/a';
+  }
+
+  function fillTable() {
+    all( '[data-m]' ).forEach( function ( cell ) {
+      cell.textContent = px( one( cell.getAttribute( 'data-m' ) ), cell.getAttribute( 'data-p' ) || 'fontSize' );
+    } );
+    all( '[data-ft-height]' ).forEach( function ( out ) {
+      var footer = one( '.ft-footer', out.parentElement );
+      out.textContent = 'Footer height here: ' + Math.round( footer.getBoundingClientRect().height ) + 'px at ' + window.innerWidth + 'px wide.';
+    } );
+  }
+
+  function init() {
+    initSlot();
+    initRailFilter();
+    initReveals();
+    initFooterReveal();
+    fillTable();
+    window.addEventListener( 'resize', fillTable );
+  }
+
+  if ( document.readyState === 'loading' ) document.addEventListener( 'DOMContentLoaded', init );
+  else init();
+}() );
