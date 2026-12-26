@@ -48,6 +48,13 @@ assert.match(cart, /goToCheckoutStatus\( attemptId, reviewedBasket \);\s*\} catc
 // Concurrent payment protection: the cart reacts to the server slot refusal.
 assert.ok(has(cart, "data.reason === 'CUSTOMER_PAYMENT_IN_FLIGHT'") && has(cart, "'CUSTOMER_PAYMENT_REVIEW_REQUIRED'"), 'Cart handles another payment in flight');
 
+// Explicit authenticated handoff can replace a draft cart only after the
+// server claim succeeds and only if no newer local selection has appeared.
+assert.ok(has(cart, "outcome.kind === 'CLAIMED'") &&
+  has(cart, 'JSON.stringify( readCart() ) !== previousCart') &&
+  has(cart, 'mergeClaimedLines( outcome.lines, { replaceExisting: true } )'), 'Verified handoff replaces only the unchanged draft');
+assert.ok(has(read('src/lib/cart.ts'), 'same || !options.replaceExisting'), 'Background handoff preserves unrelated cart by default');
+
 // Magic Checkout stays retired in the public source.
 for (const file of ['src/components/cart/CartPage.tsx', 'src/lib/razorpayCheckout.ts'])
   assert.doesNotMatch(read(file), /one_click_checkout|magic_checkout|checkoutVariant\s*[:=]\s*['"]magic/i, file + ' does not enable Magic Checkout');

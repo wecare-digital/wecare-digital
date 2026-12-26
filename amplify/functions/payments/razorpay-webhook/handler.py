@@ -249,7 +249,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             # different incidents, so age is emitted beside count. Best-effort: a metrics failure
             # must not fail the reconciliation it is reporting on.
             _emit_reconciliation_metrics(metrics, request_id)
-            # Ride the same 5-minute schedule with the stale-attempt safety net so a dropped
+            # Ride the same one-minute schedule with the stale-attempt safety net so a dropped
             # Razorpay webhook is still recovered without a second EventBridge rule. A sweep
             # failure must never fail the link reconcile it rides on, and `_sweep_stale_attempts`
             # never raises - but guard here too so this contract is local and obvious.
@@ -4554,12 +4554,13 @@ def _retry_deferred_order_status(request_id: str) -> Dict[str, Any]:
 #: possibly already captured at the gateway. The sweep is the safety net: it reconciles such
 #: attempts from the PROVIDER'S own API, never from any event body. Bounded so it cannot turn into
 #: a wide scan - a short window and a small page per status.
-_SWEEP_MIN_AGE_SECONDS = 120          # younger than this is still a live checkout; leave it alone
-_SWEEP_MAX_AGE_SECONDS = 24 * 60 * 60  # older than this is beyond the recovery horizon
+_SWEEP_MIN_AGE_SECONDS = 30           # allow a first readback after 30s, never expire an unpaid order
+_SWEEP_MAX_AGE_SECONDS = 24 * 60 * 60  # paid/invoice recovery horizon stays unchanged
+_SWEEP_IN_FLIGHT_MAX_AGE_SECONDS = 7 * 24 * 60 * 60  # bounded older missed-capture recovery
 _SWEEP_PAGE_LIMIT = 25                 # per query page; pages continue while budget remains
 #: Wall-clock budget for one run. The function's timeout is 60 s and the sweep rides the same
 #: invocation as the customer-link reconcile, so it stops starting new provider lookups after this
-#: and leaves the rest for the next 5-minute run.
+#: and leaves the rest for the next scheduled run.
 _SWEEP_TIME_BUDGET_SECONDS = 30
 #: The in-flight pass stops starting work after this much of the budget, so the paid pass
 #: (missing invoices and unfinished post-capture steps) always gets a turn.
@@ -4692,7 +4693,7 @@ def _reconcile_reference(reference_id: str, request_id: str) -> Dict[str, Any]:
     """Settle the ONE attempt behind a reference, now. The Meta-payment-webhook trigger.
 
     Meta's payment status webhook is advisory and creates no paid state; when it reports a
-    capture, inbound asks for this instead of waiting for the next 5-minute sweep. The attempt
+    capture, inbound asks for this instead of waiting for the next scheduled sweep. The attempt
     is resolved from OUR `PAYREF#` row, and settlement still comes only from the provider
     readback in `_reconcile_in_flight_attempt`. Never raises.
     """
@@ -4718,6 +4719,34 @@ def _reconcile_reference(reference_id: str, request_id: str) -> Dict[str, Any]:
     logger.info(json.dumps({'event': 'reconcile_reference_complete', 'referenceId': reference_id,
                             'outcome': outcome, 'requestId': request_id}))
     return {'outcome': outcome}
+
+
+def _claim_scheduled_capture_read(attempts_table: Any, attempt: Dict[str, Any], now: int) -> bool:
+    """Rate-limit scheduled provider reads without changing the financial state.
+
+    New attempts receive fast recovery; older still-payable orders are checked
+    less frequently. A stale GSI result, concurrent worker, or failed read
+    cannot grant a new provider payment or clear a payment reservation.
+    """
+    age = now - int(attempt.get('createdAt') or 0)
+    interval = 60 if age < 10 * 60 else 300 if age < 24 * 60 * 60 else 3600
+    try:
+        attempts_table.update_item(
+            Key={'paymentAttemptId': attempt['paymentAttemptId']},
+            UpdateExpression='SET scheduledCaptureRecheckAt = :now',
+            ConditionExpression=(
+                '#status = :status AND createdAt = :created AND '
+                'attribute_not_exists(paidAt) AND '
+                '(attribute_not_exists(scheduledCaptureRecheckAt) OR scheduledCaptureRecheckAt <= :cutoff)'),
+            ExpressionAttributeNames={'#status': 'status'},
+            ExpressionAttributeValues={':status': attempt['status'],
+                                       ':created': attempt['createdAt'], ':now': now,
+                                       ':cutoff': now - interval})
+        return True
+    except Exception as error:
+        if order_keys.is_conditional_failure(error):
+            return False
+        raise
 
 
 def _sweep_stale_attempts(request_id: str) -> Dict[str, Any]:
@@ -4750,7 +4779,7 @@ def _sweep_stale_attempts(request_id: str) -> Dict[str, Any]:
     started = time.time()
     deadline = started + _SWEEP_TIME_BUDGET_SECONDS
     in_flight_deadline = started + _SWEEP_IN_FLIGHT_BUDGET_SECONDS
-    low = now - _SWEEP_MAX_AGE_SECONDS
+    low = now - _SWEEP_IN_FLIGHT_MAX_AGE_SECONDS
     high = now - _SWEEP_MIN_AGE_SECONDS
     counts = {'scanned': 0, 'skipped_paid': 0, 'no_capture': 0, 'reconciled': 0,
               'provider_unavailable': 0, 'errors': 0, 'deferred': 0}
@@ -4794,6 +4823,14 @@ def _sweep_stale_attempts(request_id: str) -> Dict[str, Any]:
                         counts['deferred'] += 1
                         continue
                     counts['scanned'] += 1
+                    try:
+                        if not _claim_scheduled_capture_read(attempts_table, attempt, now):
+                            continue
+                    except Exception as error:
+                        counts['errors'] += 1
+                        logger.warning(json.dumps({'event': 'scheduled_capture_read_claim_failed',
+                                                   'error': type(error).__name__, 'requestId': request_id}))
+                        continue
                     outcome = _reconcile_in_flight_attempt(attempt, keys_table, request_id)
                     if outcome in counts:
                         counts[outcome] += 1

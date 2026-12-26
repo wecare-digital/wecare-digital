@@ -558,9 +558,10 @@ export function setContribution ( variantId: string, orderNumber?: string ): Car
  * uses `merged === 0` to say so out loud rather than showing an unchanged cart after a success.
  *
  * A contribution goes through its dedicated setter; an ordinary product goes through addItem.
- * Neither may replace an unrelated existing local selection as part of an automatic claim.
+ * An explicit, authenticated hand-off may replace the draft cart after a successful server claim.
+ * Background callers keep the existing selection by default. No payment attempt is released here.
  */
-export function mergeClaimedLines ( lines: ClaimedLine[] ): { items: CartItem[]; merged: number } {
+export function mergeClaimedLines ( lines: ClaimedLine[], options: { replaceExisting?: boolean } = {} ): { items: CartItem[]; merged: number } {
   // A WhatsApp hand-off may contain a legacy multi-line or multi-quantity basket.
   // Never silently discard paid intent or choose an arbitrary line for checkout.
   if ( !Array.isArray( lines ) || lines.length !== 1 ||
@@ -574,7 +575,7 @@ export function mergeClaimedLines ( lines: ClaimedLine[] ): { items: CartItem[];
     const line = lines[0];
     const same = isSingleCartItem( current ) && current[0].productId === line.productId
       && current[0].variantId === line.variantId;
-    return { items: current, merged: same ? 1 : 0 };
+    if ( same || !options.replaceExisting ) return { items: current, merged: same ? 1 : 0 };
   }
   let merged = 0;
   for ( const line of lines || [] )

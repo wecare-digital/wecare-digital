@@ -6,8 +6,8 @@
       "Type": "AWS::Events::Rule",
       "Properties": {
         "Name": "wecare-commerce-customer-links",
-        "Description": "Reconcile pending order ownership against verified saved contact bindings",
-        "ScheduleExpression": "rate(5 minutes)",
+        "Description": "Reconcile verified payment captures, deferred order status and pending order ownership",
+        "ScheduleExpression": "rate(1 minute)",
         "State": "ENABLED",
         "Targets": [{
           "Id": "VerifiedCustomerOrderLinks",
