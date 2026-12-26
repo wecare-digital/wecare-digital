@@ -1,7 +1,7 @@
 import LegalSearch from '../../../components/dastavez/LegalSearch';
 import Router from 'next/router';
 import Link from 'next/link';
-import {ShopCard} from '../../../components/ShopListingView';
+import {ShopCard} from '../../../components/ShopCard';
 import {PUBLIC_SHELF_CARD_PALETTE as palette} from '../../../lib/publicHeroRotation';
 import React, { useState,useEffect } from 'react';
 import PageShell from '../../../components/public/PageShell';

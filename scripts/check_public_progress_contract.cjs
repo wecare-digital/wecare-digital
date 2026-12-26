@@ -18,7 +18,7 @@ for(const [name,forbidden] of [['ProductBlogPanel','className="pbp-arrow"'],['Na
   if(name!=='ShopListingView') assert.ok(has(source, '<PublicProgressSlider'),name);
   assert.ok(!source.includes(forbidden),name+' redundant control');
 }
-const shop=read('src/components/ShopListingView.tsx');
+const shop=(read('src/components/ShopListingView.tsx')+read('src/components/ShopCard.tsx'));
 const shelfFoundation=read('src/components/public/PublicPageFoundation.tsx');
 assert.match(shelfFoundation,/\[data-public-shelf-track\]\{\s*display:flex;flex-wrap:nowrap;[\s\S]*?overflow-x:auto/,'Shared shelf remains a single native horizontal row');
 assert.match(shelfFoundation,/\[data-public-shelf-track\]\[data-progress-ready="true"\]\{scrollbar-width:none\}/,'Keep the native scrollbar until a measured replacement is ready');

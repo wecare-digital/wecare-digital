@@ -852,9 +852,15 @@ try {
             assert.equal(await page.locator('h1').count(), 1, name + ': Home h1 count');
             const spotlight = page.locator('.home-spotlight');
             assert.equal(await spotlight.count(), 1, name + ': canonical Home Shop spotlight');
-            const cards = spotlight.locator('[data-shop-art-slot]');
-            assert.ok(await cards.count() >= 5, name + ': all canonical listings represented');
-            assert.deepEqual(await cards.evaluateAll(els => els.slice(0,5).map(el=>el.getAttribute('data-shop-art-slot'))), ['1','2','3','4','5'], name + ': five shared geometric slots');
+            const track = spotlight.locator('.spot-track');
+            assert.ok(Number(await track.getAttribute('data-spotlight-count')) >= 5, name + ': all canonical listings represented');
+            const slots = [];
+            for (let step = 0; step < 5; step++) {
+              slots.push(await spotlight.locator('.spot-slide[aria-hidden="false"] [data-shop-art-slot]').getAttribute('data-shop-art-slot'));
+              await spotlight.focus(); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(500);
+            }
+            assert.deepEqual(slots, ['1','2','3','4','5'], name + ': five shared geometric slots');
+            await page.evaluate(() => document.activeElement?.blur());
             assert.equal(await spotlight.locator('.spot-slide[aria-hidden="false"]').count(),1,name + ': one accessible slide');
             assert.doesNotMatch(await spotlight.innerText(), /Base price:|SKU:|View all/i, name + ': clean Home card metadata');
 

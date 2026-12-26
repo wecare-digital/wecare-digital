@@ -161,7 +161,7 @@ PUBLIC_TOKEN_CONSUMERS = {
     SRC / "components/ProductBlogPanel.tsx": ("--public-body-size", "--public-feature-heading-size"),
     SRC / "components/LegalDocument.tsx": ("--public-section-size", "--public-body-size", "--public-feature-heading-size", "--public-muted"),
     SRC / "components/BlogIndexView.tsx": ("--public-body-size", "--public-feature-heading-size", "--public-hairline"),
-    SRC / "components/ShopListingView.tsx": ("--public-body-size", "--public-feature-heading-size", "--public-brand-green"),
+    SRC / "components/ShopCard.tsx": ("--public-body-size", "--public-feature-heading-size", "--public-brand-green"),
     SRC / "components/Header.tsx": ("--public-content-max", "--public-brand-green"),
     SRC / "components/HeaderCart.tsx": ("--public-brand-green", "--public-brand-lime"),
     SRC / "components/Footer.tsx": ("--public-content-max", "--public-muted"),

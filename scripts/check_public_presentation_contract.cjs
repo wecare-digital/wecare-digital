@@ -5,7 +5,7 @@ const { readFileSync } = require('node:fs');
 const required = [
   ["src/components/ElsewhereTravelAssistant.tsx", ".eta-keyhint{margin-inline-end:4px;color:var(--public-muted);font-size:12px}"],
   ["src/components/BlogIndexView.tsx", ".meta{margin-top:auto;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:600;line-height:var(--public-body-leading);color:var(--public-text)}"],
-  ["src/components/ShopListingView.tsx", ' + listing.name }>Open</Link>'],
+  ["src/components/ShopCard.tsx", ' + listing.name }>Open</Link>'],
 
   ["src/styles/tokens.css", "--public-muted: var(--text-secondary);"],
   ["src/components/orders/OrdersPage.tsx", ".ord-list{padding:0;border-radius:var(--public-card-radius)}"],
@@ -88,7 +88,7 @@ const required = [
     "background:var(--shop-card-fill,var(--public-home-surface));border:1px solid var(--shop-card-accent,var(--public-brand-lime))"
   ],
   [
-    "src/components/ShopListingView.tsx",
+    "src/components/ShopCard.tsx",
     "href={ listing.href } prefetch={ false }"
   ],
   [
@@ -164,7 +164,7 @@ const forbidden = [
     ".post-card:hover{border-color:"
   ],
   [
-    "src/components/ShopListingView.tsx",
+    "src/components/ShopCard.tsx",
     "border-color:var(--public-brand-lime);transform:translateY(-2px);box-shadow:"
   ],
   [
@@ -229,7 +229,7 @@ assert.ok(has(post, 'new IntersectionObserver(entries =>') && has(post, "observe
 assert.ok(has(postCss, 'blog-title-enter .32s') && has(postCss, 'blog-meta-enter .24s') && has(postCss, '@keyframes blog-card-enter{from{transform:translateY(8px)}to{transform:none}}') && has(postCss, '@keyframes blog-accent-enter{from{transform:scaleX(.4)}to{transform:none}}'),'Approved finite editorial motion');
 assert.ok(!postCss.includes('opacity:0;') && !postCss.includes('visibility:hidden') && !postCss.includes('content-visibility:hidden'),'Never hide article text before or during enhancement');
 assert.ok(has(read('scripts/audit_export_copy.mjs'), 'blogRows.push(auditPostHtml(html,path))'),'Every exported article is statically audited during normal build');
-const shop = read('src/components/ShopListingView.tsx');
+const shop = (read('src/components/ShopListingView.tsx')+read('src/components/ShopCard.tsx'));
 assert.ok(has(shop, 'data-shop-sku={ spotlight ? undefined : listing.displaySku || listing.sku }'), 'Shop search keeps catalogue identity');
 assert.ok(has(shop, 'data-shop-display-sku={ spotlight ? undefined : sku }') && has(shop, '{ !spotlight && sku && <p className="shop-card-sku"') && has(shop, '<strong>{ sku }</strong>') && !shop.includes('SKU (reference)'), 'Shop displays registered product SKUs only; non-product navigation has no fabricated code');
 assert.ok(has(shop, 'cataloguePaletteBySlug( shelfListings, SHOP_CARD_SLOTS )'), 'Palette reflows against the complete current shelf');
@@ -253,7 +253,7 @@ assert.ok(has(tags, 'border-radius:var(--public-editorial-card-radius)') && !/bo
 assert.ok(!/\.category\{[^}]*border-radius:/.test(postCss), 'Article category is plain metadata');
 
 // All shelf palette consumers share one paint rule without changing assignments or reading geometry.
-for (const [file,role,property] of [["src/components/BlogIndexView.tsx","editorial","--blog-card-fill"],["src/components/ProductBlogPanel.tsx","editorial","--blog-card-fill"],["src/components/ShopListingView.tsx","commerce","--shop-card-fill"],["src/pages/post/[slug].tsx","editorial","--blog-card-fill"]]) {
+for (const [file,role,property] of [["src/components/BlogIndexView.tsx","editorial","--blog-card-fill"],["src/components/ProductBlogPanel.tsx","editorial","--blog-card-fill"],["src/components/ShopCard.tsx","commerce","--shop-card-fill"],["src/pages/post/[slug].tsx","editorial","--blog-card-fill"]]) {
   const source=read(file);
   assert.ok(has(source, 'data-public-shelf-card="" data-public-shelf-palette="'+role+'"') && has(source, property),'Shared shelf palette: '+file);
 }
