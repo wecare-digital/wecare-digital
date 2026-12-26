@@ -7,7 +7,7 @@ const sample=read('docs/design/nano-climate/historical-report-sample.html');
 assert.ok(!existsSync(new URL('../public/samples/nano-climate-historical-report.html',import.meta.url)),'Sample must be served by the GET bucket, not the website export');
 for(const value of ['Air &amp; weather now','className="nc-current-air"','className="nc-current-weather"','await Promise.all( [ fetchAir(), fetchWeather() ] )','data-nc-combined','NanoClimateMapOverlay','data-overlay-mode']) assert.ok(page.includes(value), 'Missing unified result contract: '+value);
 const overlay=read('src/components/NanoClimateMapOverlay.tsx');
-for(const value of ['data-nc-map-overlay="true"','data-card-view=','data-map-layer=','Swap card sides','6-hour rain nowcast','No rain expected for 6 hours','96h forecast','Past 24h','CPCB','UAQI','NanoClimateCompactPill','min-height:44px;min-width:44px']) assert.ok(overlay.includes(value), 'Missing full-map overlay contract: '+value);
+for(const value of ['data-nc-map-overlay="true"','data-card-view=','data-map-layer=','nco-card-switch','6-hour rain nowcast','No rain expected for 6 hours','96h forecast','Past 24h','CPCB','UAQI','NanoClimateCompactPill','min-height:44px;min-width:44px']) assert.ok(overlay.includes(value), 'Missing full-map overlay contract: '+value);
 assert.ok(!/Google/i.test(overlay),'Overlay must not contain Google attribution text');
 assert.ok(!/<button\b/i.test(overlay),'Overlay must use shared NanoClimateCompactPill, no raw button tags');
 assert.ok(!/Pollen/i.test(overlay),'Overlay must not show unavailable India pollen UI');

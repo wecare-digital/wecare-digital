@@ -281,8 +281,18 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
     mapSlot,
   } = props;
 
-  const [ cardView, setCardView ] = useState<OverlayCardView>( 'both' );
-  const [ swapped, setSwapped ] = useState( false );
+  const [ cardView, setCardView ] = useState<OverlayCardView>( 'weather' );
+  const swapped = false;
+  const switchCard = ( v: 'weather' | 'air' ) => {
+    setCardView( v );
+    if ( mapLayer !== 'clean' ) onMapLayerChange( v );
+  };
+  const cardSwitch = (
+    <div className="nco-card-switch" role="group" aria-label="Choose card">
+      <NanoClimateCompactPill className={ cardView !== 'air' ? 'is-active' : '' } aria-pressed={ cardView !== 'air' } onClick={ () => switchCard( 'weather' ) }>Weather</NanoClimateCompactPill>
+      <NanoClimateCompactPill className={ cardView === 'air' ? 'is-active' : '' } aria-pressed={ cardView === 'air' } onClick={ () => switchCard( 'air' ) }>Air quality</NanoClimateCompactPill>
+    </div>
+  );
   const [ wxTab, setWxTab ] = useState<WxSubTab>( 'now' );
   const [ airTab, setAirTab ] = useState<AirSubTab>( 'now' );
   const [ openDay, setOpenDay ] = useState<number>( 0 );
@@ -380,7 +390,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
 
   const circ = 2 * Math.PI * 30;
   const dash = ( ( tone.pct / 100 ) * circ ).toFixed( 1 );
-  const layerClass = `nco-cards${swapped ? ' is-swapped' : ''}${cardView === 'weather' ? ' only-weather' : cardView === 'air' ? ' only-air' : ''}`;
+  const layerClass = `nco-cards${swapped ? ' is-swapped' : ''}${cardView === 'air' ? ' only-air' : ' only-weather'}`;
 
   return (
     <div className="nco-stage" data-nc-map-overlay="true" data-map-layer={ mapLayer } data-card-view={ cardView }>
@@ -540,6 +550,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
       <div className={ layerClass }>
         {/* LEFT CARD: WEATHER */}
         <article className="nco-card nco-card-weather" aria-label="Weather">
+          { cardSwitch }
           <div className="nco-card-head">
             <div>
               <h2>Weather</h2>
@@ -765,6 +776,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
 
         {/* RIGHT CARD: AIR QUALITY */}
         <article className="nco-card nco-card-air" aria-label="Air quality">
+          { cardSwitch }
           <div className="nco-card-head">
             <div>
               <h2>Air quality</h2>
@@ -918,12 +930,6 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
           <NanoClimateCompactPill className={ mapLayer === 'air' ? 'is-active' : '' } aria-pressed={ mapLayer === 'air' } onClick={ () => onMapLayerChange( 'air' ) }>Air quality</NanoClimateCompactPill>
           <NanoClimateCompactPill className={ `nco-desktop-only${mapLayer === 'clean' ? ' is-active' : ''}` } aria-pressed={ mapLayer === 'clean' } onClick={ () => onMapLayerChange( 'clean' ) }>Clean</NanoClimateCompactPill>
         </div>
-        <div className="nco-dock-pill" role="group" aria-label="Switch cards">
-          <NanoClimateCompactPill className={ `nco-desktop-only${cardView === 'both' ? ' is-dark-active' : ''}` } aria-pressed={ cardView === 'both' } onClick={ () => setCardView( 'both' ) }>Both</NanoClimateCompactPill>
-          <NanoClimateCompactPill className={ cardView === 'weather' ? 'is-dark-active' : '' } aria-pressed={ cardView === 'weather' } onClick={ () => setCardView( 'weather' ) }>Weather</NanoClimateCompactPill>
-          <NanoClimateCompactPill className={ cardView === 'air' ? 'is-dark-active' : '' } aria-pressed={ cardView === 'air' } onClick={ () => setCardView( 'air' ) }>Air</NanoClimateCompactPill>
-          <NanoClimateCompactPill className="nco-desktop-only" aria-label="Swap card sides" onClick={ () => setSwapped( s => !s ) }>⇄ Swap</NanoClimateCompactPill>
-        </div>
       </div>
 
       <style jsx global>{`
@@ -969,6 +975,8 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         /* Leave center map wide open and keep bottom >= 82px so right card clears .wc-langbar */
         .nco-cards{position:absolute;inset:20px 18px 84px 18px;z-index:20;display:flex;justify-content:space-between;align-items:stretch;gap:18px;pointer-events:none}
         .nco-cards.is-swapped{flex-direction:row-reverse}
+        .nco-card-switch{display:grid;grid-template-columns:1fr 1fr;background:#f4f7f5;border-radius:999px;padding:3px;gap:2px;border:1px solid rgba(26,58,42,.08)}
+        .nco-stage .nco-card-switch .vl-ui-compact-pill{font-size:14px;font-weight:700}
         .nco-cards.only-weather .nco-card-air,.nco-cards.only-air .nco-card-weather{display:none}
         .nco-cards.only-weather{justify-content:flex-start}
         .nco-cards.only-air{justify-content:flex-end}
