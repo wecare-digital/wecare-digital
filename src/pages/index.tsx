@@ -414,12 +414,10 @@ const HomePage: React.FC<HomeProps> = ({listings = buildShopListings(SHOP_LISTIN
         /* S4 heading and reserved slot. Same section rung as the S2 heading. 24px heading to slot.
            The slot stays blank and unoutlined. */
         .home-everything{min-width:0}
-        /* R9: from 768px every Home section gap is 96px (the .home-layout gap). Two shared rules
-           would trim the hero gap, so Home cancels them here and the shared token stays as is:
-           the fine-pointer hero margin from PublicPageFoundation (-32px over 1024px), and the
-           old 64px trim for S4 between 768 and 1024px. Phones keep 64px. */
+        /* R9: Home section gaps are the .home-layout gap, except hero to Who we are, which
+           the owner asked to tighten: 56px from 768px and 40px on phones. */
         @media(min-width:768px){
-          .home-layout > .home-hero{margin-block-end:0}
+          .home-layout > .home-hero{margin-block-end:calc(56px - var(--public-hero-section-gap))}
           .home-everything{margin-block-start:0}
         }
         .home-who{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;margin-block:0 clamp(52px,6.4vw,80px);min-width:0}
@@ -429,8 +427,15 @@ const HomePage: React.FC<HomeProps> = ({listings = buildShopListings(SHOP_LISTIN
         @media(prefers-reduced-motion:no-preference){.home-who-title[data-home-motion-in]::after{animation:home-who-dash .6s ease-out both}@keyframes home-who-dash{from{transform:scaleX(.08)}to{transform:scaleX(1)}}}
         .home-who-lead{margin:0;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:1.5;color:var(--public-body);text-wrap:pretty;overflow-wrap:anywhere}
         .home-principles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 20px;margin-block-start:28px}
-        .home-principles>div{border-block-start:4px solid #f8d477;padding-block-start:10px;min-width:0}
-        .home-principles>div:nth-child(2){border-color:#d8b8f7}.home-principles>div:nth-child(3){border-color:#acdf9e}.home-principles>div:nth-child(4){border-color:#93c5fd}
+        .home-principles>div{--line:#f8d477;position:relative;padding-block-start:14px;min-width:0}
+        .home-principles>div::before{content:'';position:absolute;inset:0 0 auto;height:4px;background:var(--line);transform-origin:left center}
+        :global([dir='rtl']) .home-principles>div::before{transform-origin:right center}
+        .home-principles>div:nth-child(2){--line:#d8b8f7}.home-principles>div:nth-child(3){--line:#acdf9e}.home-principles>div:nth-child(4){--line:#93c5fd}
+        @media(prefers-reduced-motion:no-preference){
+          .home-principles>div[data-home-motion-in]::before{animation:home-line-draw .7s cubic-bezier(.16,1,.3,1) both}
+          .home-principles>div:nth-child(2)::before{animation-delay:.25s}.home-principles>div:nth-child(3)::before{animation-delay:.5s}.home-principles>div:nth-child(4)::before{animation-delay:.75s}
+          @keyframes home-line-draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+        }
         .home-principles h3{margin:0 0 6px;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);color:var(--public-heading);overflow-wrap:anywhere}
         .home-principles p{margin:0;font-size:var(--public-body-size);line-height:1.5;color:var(--public-body);overflow-wrap:anywhere}
         @media(min-width:1024px){.home-who{grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:clamp(48px,7vw,104px);align-items:start}}
@@ -900,6 +905,7 @@ const HomePage: React.FC<HomeProps> = ({listings = buildShopListings(SHOP_LISTIN
           .home-flow-panel :global(.wt-call-text),
           .home-flow-panel :global(.wt-line-text){text-wrap:pretty}
           .home-shell{padding-top:var(--public-shell-header-height)}
+          .home-layout > .home-hero{margin-block-end:calc(40px - var(--public-hero-section-gap))}
           .home-layout{
             padding:var(--public-hero-top) var(--public-mobile-page-gutter) var(--public-page-bottom);
             padding-left:var(--public-safe-gutter-left);
