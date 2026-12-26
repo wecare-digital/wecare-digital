@@ -231,7 +231,7 @@ const HomePage: React.FC = () => {
                unoutlined. Own classes (not .home-flow-title) so scripts that pick the first
                .home-flow-title still find the S2 flow title. */ }
           <section className="home-everything" aria-labelledby="home-who-title">
-            { /* HF1 (owner-approved, mockups/prs/home-fresh.html): the "Everything you need, in one place"
+            { /* HF1 (owner-approved): the "Everything you need, in one place"
                  heading is gone, so "Care in everything we do." is the section's h2 and labels it. Right
                  side: "Discover our ecosystem" and a 2-column staggered grid of pastel cards (the right
                  column sits 45px lower). Each card keeps the link and name the S6 cards had (#4178),

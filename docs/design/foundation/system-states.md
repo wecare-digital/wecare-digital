@@ -1,6 +1,6 @@
 # System and browser default states
 
-Shared-foundation spec for UI the browser or device draws for us: selection, scrollbars, focus, native controls, autofill, dialogs backdrop, tap feedback and similar. Status: proposed. No `src/` change ships from this document; each group goes through the mockup-first flow in section 6.
+Shared-foundation spec for UI the browser or device draws for us: selection, scrollbars, focus, native controls, autofill, dialogs backdrop, tap feedback and similar. Status: proposed. No `src/` change ships from this document; each group ships as its own small PR (section 6).
 
 Audit sources: live https://wecare.digital (Home, Playwright computed styles) and the code at the line numbers cited below (branch `docs/foundation-system-states`).
 
@@ -165,7 +165,7 @@ Existing and reused as is: `--public-focus-ring` (3px, `tokens.css:241`), `--pub
 
 ## 6. Rollout
 
-1. Mockup first: one page, `mockups/prs/foundation-system-states.html` ("Foundation: system states"), Current vs Proposed per group, at the 10 device views from `.agents/skills/design-mockup/SKILL.md`. Native pieces (autofill, native pickers, scrollbars) are shown with real inputs, not pictures.
+1. Check each group at the 10 device views listed in `.kiro/steering/design-workflow.md`. Native pieces (autofill, native pickers, scrollbars) are shown with real inputs, not pictures.
 2. Owner picks groups. One site PR per group, P1 first, one group at a time, never bundled:
    - G1 (P1): `accent-color`, focus ring unification, pressed feedback, placeholder, autofill, dialog backdrop token, `[data-public-ui]` checked rule.
    - G2 (P2): scroll (`scroll-padding`, smooth, overscroll), `mark`, search cancel, number spinners, `details` marker, range, progress, meter, `user-select`, tooltips, loading and empty states, disabled, safe-area landscape check.

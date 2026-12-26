@@ -84,7 +84,7 @@ Closed sets worth hand-curating once and reviewing with native speakers:
 ### 2.4 Layer 3: fallback
 Anything not in the dictionary and not localised by Google goes to the existing `/site-language/translate` path (already automatic via the widget, since non-flagged text is translatable). Add `data-wc-translate` only to dynamic prose, keep no-translate on numbers.
 
-### 2.5 File-level plan (each as its own small PR with its own mockup, per `.kiro/steering/mockup-first.md`; nothing here is built yet)
+### 2.5 File-level plan (each as its own small PR; nothing here is built yet)
 1. `src/lib/nanoClimateI18n/` (new): `dictionary.en.json` plus 12 language files (`hi, bn, ta, te, mr, gu, kn, ml, pa, ur, or, as`), `index.ts` with `t(key, lang)`, `conditionName(enum, lang)`, `aqiBand(code, lang)`. Lazy-load per language via dynamic `import()` so cost is ~30 KB only when chosen.
 2. `src/components/SupportWidget.tsx`: after language pick, set `document.documentElement.lang` (already done, line 705) and dispatch a `wc:language` CustomEvent; add `or`/`as` visibility (catalogue union below). Do not edit text-node walker.
 3. `amplify/functions/core/site-language/handler.py`: `_handle_translate` validates `target` against union(catalogue, `{or, as, ne}` when Google enabled). Add `batch_get_item` in `_cached_translation`. Add a test in `tests/python/core/`.
@@ -148,7 +148,7 @@ Existing infra: `amplify/functions/messaging/outbound-whatsapp`, `whatsapp-voice
 - DPDP Act 2023: collect phone numbers and locations only with explicit, itemised consent; store purpose, timestamp, language; honour withdrawal; no processing of children's data for ads (schools product: parent consent).
 - Do not store precise location history; store PIN or city. Do not log phone numbers in CloudWatch (the repo already has rules in `.kiro/steering/00-common.md`; follow them).
 - Ads: show only after consent; no third-party trackers by default; label "Sponsored"; no health claims (do not say "cures", "protects from"; say "N95 masks" as product category only after AQI Poor).
-- Cookie banner copy: short, no company names (owner rule, `mockup-first.md`). Reject and Accept look identical.
+- Cookie banner copy: short, no company names (owner rule, `design-workflow.md`). Reject and Accept look identical.
 - Google attribution: `OMIT_GOOGLE_ATTRIBUTION` flag exists in `NanoClimateLive.tsx:22`; Google's terms require attribution for Maps Platform data. Check before enabling any commercial reuse.
 - Any paid tier needs Terms, refund policy, GST invoice (18%), and Razorpay or equivalent (check repo for existing payment integration; not looked at).
 
