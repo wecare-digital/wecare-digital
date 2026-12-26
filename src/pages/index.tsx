@@ -872,6 +872,14 @@ const HomePage: React.FC = () => {
           :global(.cb.home-close .home-close-points svg){width:44px;height:44px;border-radius:12px;padding:10px}
           :global(.cb.home-close .home-close-cta[data-wc-action]){margin-block-start:0}
         }
+        /* Phones: taller closing card, same padding and row spacing as the approved mockup. Height only. */
+        @media(max-width:767px){
+          :global(.cb.home-close .home-close-panel){padding:calc(var(--space-10) + var(--space-1)) var(--space-6) var(--space-12)}
+          :global(.cb.home-close .home-close-panel .home-close-title){margin-block-end:var(--space-5)}
+          :global(.cb.home-close .home-close-panel .home-close-lead){margin-block-end:var(--space-3)}
+          :global(.cb.home-close .home-close-panel .home-close-points > li){padding-block:calc(var(--space-6) + 2px)}
+          :global(.cb.home-close .home-close-panel .home-close-cta[data-wc-action]){margin-block-start:var(--space-5)}
+        }
         @media(max-width:319px){
           :global(.cb.home-close .home-close-panel .home-close-points > li){flex-direction:column;align-items:flex-start;gap:8px}
           :global(.cb.home-close .home-close-rule){display:none}
