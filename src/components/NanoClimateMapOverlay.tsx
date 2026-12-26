@@ -15,6 +15,8 @@ import type {
 
 export type OverlayLayer = 'weather' | 'air' | 'clean';
 export type OverlayCardView = 'both' | 'weather' | 'air';
+export type MapBaseStyle = 'roadmap' | 'terrain' | 'hybrid';
+export type PlaceEmbedMode = 'off' | 'streetview' | 'place';
 type WxSubTab = 'now' | '24h' | '10d' | 'hist';
 type AirSubTab = 'now' | '96h' | 'hist';
 
@@ -56,6 +58,13 @@ export interface NanoClimateMapOverlayProps {
   onRequestWeatherHistory: () => void;
   mapLayer: OverlayLayer;
   onMapLayerChange: ( next: OverlayLayer ) => void;
+  mapBaseStyle?: MapBaseStyle;
+  onMapBaseStyleChange?: ( next: MapBaseStyle ) => void;
+  precipitationAvailable?: boolean;
+  placeEmbedMode?: PlaceEmbedMode;
+  onPlaceEmbedModeChange?: ( next: PlaceEmbedMode ) => void;
+  placeEmbedUrl?: string;
+  streetViewStatus?: 'idle' | 'checking' | 'ok' | 'none';
   mapReady: boolean;
   mapVisible: boolean;
   mapFailed: boolean;
@@ -274,6 +283,13 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
     onRequestWeatherHistory,
     mapLayer,
     onMapLayerChange,
+    mapBaseStyle = 'roadmap',
+    onMapBaseStyleChange,
+    precipitationAvailable,
+    placeEmbedMode = 'off',
+    onPlaceEmbedModeChange,
+    placeEmbedUrl = '',
+    streetViewStatus = 'idle',
     mapVisible,
     mapFailed,
     hasMapBrowserKey,
@@ -394,10 +410,31 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
 
   return (
     <div className="nco-stage" data-nc-map-overlay="true" data-map-layer={ mapLayer } data-card-view={ cardView }>
-      {/* Full-bleed live map canvas */}
+      {/* Full-bleed live map canvas or free place / street view embed */}
       <div className="nco-map-canvas-layer" aria-label="Interactive location map">
         { mapSlot }
-        { ( !hasMapBrowserKey || mapFailed || !mapVisible ) && (
+        { placeEmbedMode !== 'off' && placeEmbedUrl && (
+          <div className="nco-embed-wrap">
+            <iframe
+              src={ placeEmbedUrl }
+              title="Place view"
+              className="nco-embed-frame"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
+            <div className="nco-embed-bar" role="status">
+              <span>{ placeEmbedMode === 'streetview' && streetViewStatus === 'ok' ? 'Street view' : 'Place view' }</span>
+              { onPlaceEmbedModeChange && (
+                <NanoClimateCompactPill onClick={ () => onPlaceEmbedModeChange( 'off' ) }>Back to map</NanoClimateCompactPill>
+              ) }
+            </div>
+          </div>
+        ) }
+        { placeEmbedMode !== 'off' && !placeEmbedUrl && streetViewStatus === 'checking' && (
+          <div className="nco-map-notice" role="status">Checking street imagery…</div>
+        ) }
+        { placeEmbedMode === 'off' && ( !hasMapBrowserKey || mapFailed || !mapVisible ) && (
           <div className="nco-fallback-map" aria-hidden={ mapVisible && !mapFailed }>
             <svg className="nco-fallback-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
               <defs>
@@ -548,11 +585,11 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         ) ) }
       </nav>
 
-      {/* Two Floating Cards on Top of Full Map */}
+      {/* Single Floating Card followed by Weather / Air quality switch */}
       <div className={ layerClass }>
-        {/* LEFT CARD: WEATHER */}
+        <div className="nco-card-column">
+        {/* WEATHER CARD */}
         <article className="nco-card nco-card-weather" aria-label="Weather">
-          { cardSwitch }
           <div className="nco-card-head">
             <div>
               <h2>Weather</h2>
@@ -776,9 +813,8 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
           ) }
         </article>
 
-        {/* RIGHT CARD: AIR QUALITY */}
+        {/* AIR QUALITY CARD */}
         <article className="nco-card nco-card-air" aria-label="Air quality">
-          { cardSwitch }
           <div className="nco-card-head">
             <div>
               <h2>Air quality</h2>
@@ -923,15 +959,37 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
             ) : <p className="nco-empty" role="status">Loading past 24h air history…</p>
           ) }
         </article>
+        <div className="nco-card-switch-wrap">
+          { cardSwitch }
+        </div>
+        </div>
       </div>
 
-      {/* Bottom Floating Pill Dock: Map Layers + Card Switch */}
-      <div className="nco-bottom-dock" role="toolbar" aria-label="Map layers and card switch">
+      { mapLayer === 'weather' && precipitationAvailable === false && mapVisible && !mapFailed && placeEmbedMode === 'off' && (
+        <div className="nco-map-notice" role="status">Radar tiles cover US &amp; EU · Live rain nowcast shown in card</div>
+      ) }
+
+      {/* Bottom Floating Pill Dock: Map Layers + Base Style / Street View */}
+      <div className="nco-bottom-dock" role="toolbar" aria-label="Map layers and views">
         <div className="nco-dock-pill" role="group" aria-label="Map layer">
-          <NanoClimateCompactPill className={ mapLayer === 'weather' ? 'is-active' : '' } aria-pressed={ mapLayer === 'weather' } onClick={ () => onMapLayerChange( 'weather' ) }>Weather</NanoClimateCompactPill>
-          <NanoClimateCompactPill className={ mapLayer === 'air' ? 'is-active' : '' } aria-pressed={ mapLayer === 'air' } onClick={ () => onMapLayerChange( 'air' ) }>Air quality</NanoClimateCompactPill>
-          <NanoClimateCompactPill className={ `nco-desktop-only${mapLayer === 'clean' ? ' is-active' : ''}` } aria-pressed={ mapLayer === 'clean' } onClick={ () => onMapLayerChange( 'clean' ) }>Clean</NanoClimateCompactPill>
+          <NanoClimateCompactPill className={ mapLayer === 'weather' ? 'is-active' : '' } aria-pressed={ mapLayer === 'weather' } onClick={ () => { onPlaceEmbedModeChange?.( 'off' ); onMapLayerChange( 'weather' ); } }>Weather</NanoClimateCompactPill>
+          <NanoClimateCompactPill className={ mapLayer === 'air' ? 'is-active' : '' } aria-pressed={ mapLayer === 'air' } onClick={ () => { onPlaceEmbedModeChange?.( 'off' ); onMapLayerChange( 'air' ); } }>Air quality</NanoClimateCompactPill>
+          <NanoClimateCompactPill className={ `nco-desktop-only${mapLayer === 'clean' ? ' is-active' : ''}` } aria-pressed={ mapLayer === 'clean' } onClick={ () => { onPlaceEmbedModeChange?.( 'off' ); onMapLayerChange( 'clean' ); } }>Clean</NanoClimateCompactPill>
         </div>
+        { ( onMapBaseStyleChange || onPlaceEmbedModeChange ) && (
+          <div className="nco-dock-pill nco-dock-views" role="group" aria-label="Map view style">
+            { onMapBaseStyleChange && (
+              <>
+                <NanoClimateCompactPill className={ `nco-desktop-only${placeEmbedMode === 'off' && mapBaseStyle === 'roadmap' ? ' is-dark-active' : ''}` } aria-pressed={ placeEmbedMode === 'off' && mapBaseStyle === 'roadmap' } onClick={ () => { onPlaceEmbedModeChange?.( 'off' ); onMapBaseStyleChange( 'roadmap' ); } }>Map</NanoClimateCompactPill>
+                <NanoClimateCompactPill className={ `nco-desktop-only${placeEmbedMode === 'off' && mapBaseStyle === 'terrain' ? ' is-dark-active' : ''}` } aria-pressed={ placeEmbedMode === 'off' && mapBaseStyle === 'terrain' } onClick={ () => { onPlaceEmbedModeChange?.( 'off' ); onMapBaseStyleChange( 'terrain' ); } }>Terrain</NanoClimateCompactPill>
+                <NanoClimateCompactPill className={ `nco-desktop-only${placeEmbedMode === 'off' && mapBaseStyle === 'hybrid' ? ' is-dark-active' : ''}` } aria-pressed={ placeEmbedMode === 'off' && mapBaseStyle === 'hybrid' } onClick={ () => { onPlaceEmbedModeChange?.( 'off' ); onMapBaseStyleChange( 'hybrid' ); } }>Satellite</NanoClimateCompactPill>
+              </>
+            ) }
+            { onPlaceEmbedModeChange && (
+              <NanoClimateCompactPill className={ placeEmbedMode !== 'off' ? 'is-dark-active' : '' } aria-pressed={ placeEmbedMode !== 'off' } onClick={ () => onPlaceEmbedModeChange( placeEmbedMode === 'off' ? 'streetview' : 'off' ) }>Street view</NanoClimateCompactPill>
+            ) }
+          </div>
+        ) }
       </div>
 
       <style jsx global>{`
@@ -943,6 +1001,10 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         .nco-fallback-svg{width:100%;height:100%;display:block}
         .nco-pin-label{font-family:var(--font-sans);font-size:12px;font-weight:700;fill:#1a3a2a;paint-order:stroke fill;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
         .nco-map-retry-bar{position:absolute;bottom:84px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.95);padding:8px 14px;border-radius:999px;box-shadow:0 8px 24px rgba(26,58,42,.12);font-size:12.5px}
+        .nco-embed-wrap{position:absolute;inset:0;z-index:3;background:#e6efe8}
+        .nco-embed-frame{position:absolute;inset:0;width:100%;height:100%;border:0}
+        .nco-embed-bar{position:absolute;top:14px;right:18px;z-index:5;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(26,58,42,.09);border-radius:999px;padding:4px 6px 4px 14px;box-shadow:0 8px 24px rgba(26,58,42,.12);font-size:12.5px;font-weight:650;color:#1a3a2a}
+        .nco-map-notice{position:absolute;bottom:74px;left:50%;transform:translateX(-50%);z-index:28;background:rgba(255,255,255,.95);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(26,58,42,.10);border-radius:999px;padding:7px 14px;box-shadow:0 8px 22px rgba(26,58,42,.10);font-size:12px;font-weight:600;color:#384e43;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
 
         /* Enforce the 44x44px accessibility & devicecheck tap-target floor on every interactive pill. */
         .nco-stage .vl-ui-compact-pill{min-height:44px;min-width:44px;padding:0 12px;border-color:transparent;background:transparent;color:#52635a;font-size:12.5px;font-weight:650;border-radius:999px;display:inline-flex;align-items:center;justify-content:center}
@@ -974,9 +1036,11 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         .nco-city-strip{position:absolute;top:72px;left:50%;transform:translateX(-50%);z-index:25;display:flex;gap:6px;flex-wrap:nowrap}
         .nco-city-strip .vl-ui-compact-pill{background:rgba(255,255,255,.92);border:1px solid rgba(26,58,42,.09);color:#1a3a2a;box-shadow:0 3px 10px rgba(26,58,42,.06);padding:0 14px}
 
-        /* Leave center map wide open and keep bottom >= 82px so right card clears .wc-langbar */
-        .nco-cards{position:absolute;inset:20px 18px 84px 18px;z-index:20;display:flex;justify-content:space-between;align-items:stretch;gap:18px;pointer-events:none}
+        /* Leave center map wide open and keep bottom >= 96px so the card + switch clears bottom bars */
+        .nco-cards{position:absolute;inset:20px 18px 96px 18px;z-index:20;display:flex;justify-content:space-between;align-items:stretch;gap:18px;pointer-events:none}
         .nco-cards.is-swapped{flex-direction:row-reverse}
+        .nco-card-column{display:flex;flex-direction:column;gap:10px;width:392px;max-width:calc(100vw - 24px);max-height:100%;pointer-events:none}
+        .nco-card-switch-wrap{pointer-events:auto;flex-shrink:0;background:rgba(255,255,255,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(26,58,42,.09);border-radius:999px;padding:4px;box-shadow:0 10px 28px rgba(26,58,42,.13)}
         .nco-card-switch{display:grid;grid-template-columns:1fr 1fr;background:#f4f7f5;border-radius:999px;padding:3px;gap:2px;border:1px solid rgba(26,58,42,.08)}
         .nco-stage .nco-card-switch .vl-ui-compact-pill{font-size:14px;font-weight:700}
         .nco-cards.only-weather .nco-card-air,.nco-cards.only-air .nco-card-weather{display:none}
@@ -985,7 +1049,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         .nco-cards.is-swapped.only-weather{justify-content:flex-end}
         .nco-cards.is-swapped.only-air{justify-content:flex-start}
 
-        .nco-card{pointer-events:auto;width:392px;max-width:calc(100vw - 24px);max-height:100%;overflow-y:auto;scrollbar-width:thin;background:rgba(255,255,255,.96);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid rgba(26,58,42,.09);border-radius:26px;padding:18px;box-shadow:0 18px 46px rgba(26,58,42,.12),0 2px 8px rgba(26,58,42,.05);display:flex;flex-direction:column;gap:12px}
+        .nco-card{pointer-events:auto;width:100%;flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin;background:rgba(255,255,255,.96);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid rgba(26,58,42,.09);border-radius:26px;padding:18px;box-shadow:0 18px 46px rgba(26,58,42,.12),0 2px 8px rgba(26,58,42,.05);display:flex;flex-direction:column;gap:12px}
         .nco-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
         .nco-card-head h2{margin:0;font-size:16px;font-weight:700;color:#1a3a2a;letter-spacing:-.02em}
         .nco-loc{margin:2px 0 0;font-size:12px;color:#52635a;font-weight:500}
@@ -1079,8 +1143,8 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
 
         @media(max-width:1280px){
           .nco-city-strip{display:none!important}
-          .nco-cards{inset:74px 14px 82px 14px}
-          .nco-card{width:360px}
+          .nco-cards{inset:74px 14px 92px 14px}
+          .nco-card-column{width:360px}
         }
 
         @media(max-width:980px){
@@ -1088,13 +1152,16 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
           .nco-city-strip,.nco-brand,.nco-desktop-only{display:none!important}
           .nco-topbar{top:10px;width:calc(100% - 20px);padding:3px 6px 3px 12px}
           .nco-cards{inset:68px 10px 136px 10px;justify-content:center!important}
-          .nco-card{width:100%;max-width:480px;max-height:100%}
+          .nco-card-column{width:100%;max-width:480px;max-height:100%}
+          .nco-card{width:100%}
           .nco-cards:not(.only-air) .nco-card-air{display:none}
           .nco-cards.only-air .nco-card-weather{display:none}
           /* Dock sits on its own row above the sitewide .wc-langbar / chat pill so nothing overlaps */
-          .nco-bottom-dock{bottom:80px;left:10px;right:10px;transform:none;gap:6px;max-width:none;justify-content:center}
+          .nco-bottom-dock{bottom:80px;left:10px;right:10px;transform:none;gap:6px;max-width:none;justify-content:center;flex-wrap:wrap}
           .nco-dock-pill{padding:2px}
           .nco-dock-pill .vl-ui-compact-pill{padding:0 8px!important}
+          .nco-map-notice{bottom:132px;font-size:11.5px}
+          .nco-embed-bar{top:68px;right:12px}
           .nco-stage .vl-ui-compact-pill{padding:0 10px;font-size:12px}
         }
       `}</style>

@@ -22,6 +22,7 @@ import json
 import logging
 import math
 import os
+import re
 import time
 import threading
 import urllib.error
@@ -153,6 +154,10 @@ _key_cache: Dict[str, Any] = {"loaded": False, "key": "", "loaded_at": 0.0}
 _response_cache: Dict[str, Dict[str, Any]] = {}
 MAX_RESPONSE_CACHE_ENTRIES = 32
 MAX_RESPONSE_CACHE_BYTES = 16 * 1024 * 1024
+_negative_cache: Dict[str, tuple[float, int]] = {}
+NEGATIVE_CACHE_TTL_SECONDS = 300
+MAX_NEGATIVE_CACHE_ENTRIES = 128
+_PAGE_TOKEN_RE = re.compile(r"^[A-Za-z0-9_+/=-]{1,2048}$")
 # Process-local circuit breaker only; project quotas remain the hard boundary.
 PROVIDER_COOLDOWN_SECONDS = 300
 _provider_cooldowns: Dict[str, float] = {}
@@ -592,7 +597,7 @@ def _page_token(payload: Mapping[str, Any]) -> str:
     value = payload.get("pageToken")
     if value in (None, ""):
         return ""
-    if not isinstance(value, str) or len(value) > 2048:
+    if not isinstance(value, str) or not _PAGE_TOKEN_RE.match(value):
         raise ValueError("invalid pageToken")
     return value
 
@@ -865,7 +870,7 @@ def _cache_key(operation: str, payload: Mapping[str, Any]) -> str:
         lat, lng = _location(payload)
         region = _region_code(payload)
         lang = _language_code(payload)
-        precision = 2 if operation == "air_grid" or os.environ.get("VAYULOK_COARSE_CACHE_GRID", "").strip().lower() in {"1", "true", "yes", "on"} else 4
+        precision = 2 if operation == "air_grid" or os.environ.get("VAYULOK_COARSE_CACHE_GRID", "1").strip().lower() not in {"0", "false", "no", "off"} else 4
         hours = None
         page_token = ""
         if operation in ("weather_hourly", "weather_minutes"):
@@ -970,11 +975,25 @@ def _cached_dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, An
             _local_cache_put(key, shared, size, min(ttl, 300))
             _log_upstream(operation, payload, "hit")
             return shared
+    if ttl:
+        for expired in [k for k, entry in _negative_cache.items() if entry[0] <= now]:
+            _negative_cache.pop(expired, None)
+        neg = _negative_cache.get(key)
+        if neg and neg[0] > now:
+            _log_upstream(operation, payload, "neg_hit")
+            raise ProviderFailure(neg[1])
     # Count against monthly India free-tier SKU budget only on cache misses.
     reservation = _enforce_monthly_sku_cap(operation, payload)
     _log_upstream(operation, payload, "miss")
     try:
         data = _dispatch(operation, payload)
+    except ProviderFailure as exc:
+        _rollback_monthly_sku(reservation)
+        if ttl and exc.status in (400, 404):
+            while len(_negative_cache) >= MAX_NEGATIVE_CACHE_ENTRIES:
+                _negative_cache.pop(min(_negative_cache, key=lambda k: _negative_cache[k][0]))
+            _negative_cache[key] = (time.monotonic() + NEGATIVE_CACHE_TTL_SECONDS, exc.status)
+        raise
     except Exception:
         # The upstream call failed, so it should not use up monthly free-tier budget.
         _rollback_monthly_sku(reservation)

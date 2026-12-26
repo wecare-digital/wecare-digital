@@ -21,7 +21,7 @@ import NanoClimateRainNowcast from './NanoClimateRainNowcast';
 import NanoClimateAttribution from './NanoClimateAttribution';
 import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
 import NanoClimateMapLayerControl from './NanoClimateMapLayerControl';
-import NanoClimateMapOverlay, { type OverlayLayer } from './NanoClimateMapOverlay';
+import NanoClimateMapOverlay, { type MapBaseStyle, type OverlayLayer, type PlaceEmbedMode } from './NanoClimateMapOverlay';
 import { climateMapPhase, mapScriptAction, transitionMapLifecycle, type MapLifecycle } from './NanoClimateMapLifecycle';
 import NanoClimateLocationActions from './NanoClimateLocationActions';
 import NanoClimateCompare, { type ComparisonReading } from './NanoClimateCompare';
@@ -275,6 +275,9 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
   const [ precipitationLocation, setPrecipitationLocation ] = useState( '' );
   // Default to Clean map on load ($0 tile SKU usage until visitor explicitly activates Weather or Air layer).
   const [ overlayLayer, setOverlayLayer ] = useState<OverlayLayer>( 'clean' );
+  const [ mapBaseStyle, setMapBaseStyle ] = useState<MapBaseStyle>( 'roadmap' );
+  const [ placeEmbedMode, setPlaceEmbedMode ] = useState<PlaceEmbedMode>( 'off' );
+  const [ streetViewMeta, setStreetViewMeta ] = useState<{ key: string; status: 'ok' | 'none' } | null>( null );
   const weatherMapLayer = precipitationLocation === weatherLayerLocation ? 'precipitation' : 'base';
   const [ streetViewVisible, setStreetViewVisible ] = useState( false );
   const [ streetViewNotice, setStreetViewNotice ] = useState( '' );
@@ -1054,8 +1057,8 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
       heatmapOverlayRef.current = null;
     };
 
-    // Weather mode and native Street View never retain a PM2.5 map overlay.
-    if ( detailTab !== 'air' || streetViewVisible ) {
+    // Weather mode, native Street View, and free place/street view embed never retain a PM2.5 map overlay.
+    if ( detailTab !== 'air' || streetViewVisible || placeEmbedMode !== 'off' ) {
       detachHeatmap();
       return;
     }
@@ -1091,7 +1094,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
       }
       return () => { detachHeatmap(); };
     }
-  }, [ layer, place, refreshNonce, mapReady, hasSelection, detailTab, mapViewRequested, streetViewVisible ] );
+  }, [ layer, place, refreshNonce, mapReady, hasSelection, detailTab, mapViewRequested, streetViewVisible, placeEmbedMode ] );
 
 
   /* ---------------------------------------------------------------------------------
@@ -1099,7 +1102,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
      the United States and Europe. They are mounted lazily only while Weather is active;
      unsupported regions use the local Weather-data sky/cloud/wind visual below. */
   useEffect( () => {
-    if ( !MAPS_KEY || !mapReady || !hasSelection || detailTab !== 'weather' || streetViewVisible || weatherMapLayer !== 'precipitation' || typeof window === 'undefined' ) return;
+    if ( !MAPS_KEY || !mapReady || !hasSelection || detailTab !== 'weather' || streetViewVisible || placeEmbedMode !== 'off' || weatherMapLayer !== 'precipitation' || typeof window === 'undefined' ) return;
     const map = mapRef.current as { overlayMapTypes?: {
       getLength?: () => number;
       getAt?: ( i: number ) => unknown;
@@ -1143,7 +1146,37 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     omt.push( overlay );
     weatherOverlayRef.current = overlay;
     return () => { detach(); };
-  }, [ detailTab, mapReady, hasSelection, place.lat, place.lng, place.regionCode, weatherMapLayer, streetViewVisible ] );
+  }, [ detailTab, mapReady, hasSelection, place.lat, place.lng, place.regionCode, weatherMapLayer, streetViewVisible, placeEmbedMode ] );
+
+  // Switch between roadmap / terrain / hybrid on the existing Dynamic Maps load ($0 extra SKU cost).
+  useEffect( () => {
+    if ( !mapReady ) return;
+    const map = mapRef.current as {
+      setMapTypeId?: ( id: string ) => void;
+      setOptions?: ( opts: { styles?: unknown } ) => void;
+    } | null;
+    map?.setMapTypeId?.( mapBaseStyle );
+    map?.setOptions?.( { styles: mapBaseStyle === 'roadmap' ? MAP_STYLES : null } );
+  }, [ mapReady, mapBaseStyle ] );
+
+  // Check Street View availability with the unlimited free Metadata API before mounting the Street View embed.
+  const streetViewCoordKey = `${place.lat.toFixed( 4 )},${place.lng.toFixed( 4 )}`;
+  useEffect( () => {
+    if ( placeEmbedMode !== 'streetview' || !MAPS_KEY || typeof window === 'undefined' ) return;
+    const ac = new AbortController();
+    void fetch(
+      `https://maps.googleapis.com/maps/api/streetview/metadata?location=${encodeURIComponent( `${place.lat},${place.lng}` )}&key=${encodeURIComponent( MAPS_KEY )}`,
+      { signal: ac.signal },
+    ).then( res => ( res.ok ? res.json() : null ) )
+      .then( ( data: { status?: string } | null ) => {
+        if ( ac.signal.aborted ) return;
+        setStreetViewMeta( { key: streetViewCoordKey, status: data?.status === 'OK' ? 'ok' : 'none' } );
+      } )
+      .catch( () => {
+        if ( !ac.signal.aborted ) setStreetViewMeta( { key: streetViewCoordKey, status: 'none' } );
+      } );
+    return () => { ac.abort(); };
+  }, [ placeEmbedMode, place.lat, place.lng, streetViewCoordKey ] );
 
   /* ---------------------------------------------------------------------------------
      ATMOSPHERE VISUAL. No extra provider request is made here. The live Weather API payload
@@ -2403,6 +2436,20 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     }
   }, [ chosenAirLayer, precipitationAvailable, weatherLayerLocation ] );
 
+  const streetViewStatus: 'idle' | 'checking' | 'ok' | 'none' = placeEmbedMode !== 'streetview' || !MAPS_KEY
+    ? 'idle'
+    : streetViewMeta?.key === streetViewCoordKey
+      ? streetViewMeta.status
+      : 'checking';
+
+  const placeEmbedUrl = !MAPS_KEY || placeEmbedMode === 'off'
+    ? ''
+    : placeEmbedMode === 'streetview' && streetViewStatus === 'ok'
+      ? `https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent( MAPS_KEY )}&location=${encodeURIComponent( `${place.lat},${place.lng}` )}`
+      : placeEmbedMode === 'place' || ( placeEmbedMode === 'streetview' && streetViewStatus === 'none' )
+        ? `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent( MAPS_KEY )}&q=${encodeURIComponent( `${place.name}${place.addr ? ', ' + place.addr : ''}`.trim() )}&center=${encodeURIComponent( `${place.lat},${place.lng}` )}&zoom=13`
+        : '';
+
   return (
     <section className={ LEGACY_MAP_ENABLED ? "vl-live" : "vl-live vl-live-clock-layout" } aria-label="Nano Climate conditions" data-google-attribution-exemption={ OMIT_GOOGLE_ATTRIBUTION ? 'true' : 'false' } data-overlay-mode={ !LEGACY_MAP_ENABLED ? 'true' : undefined }>
       <NanoClimateUiStyles />
@@ -2444,6 +2491,13 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         onRequestWeatherHistory={ () => { setWeatherHistoryLoading( true ); setWeatherHistoryRequested( true ); } }
         mapLayer={ overlayLayer }
         onMapLayerChange={ handleOverlayLayerChange }
+        mapBaseStyle={ mapBaseStyle }
+        onMapBaseStyleChange={ setMapBaseStyle }
+        precipitationAvailable={ precipitationAvailable }
+        placeEmbedMode={ placeEmbedMode }
+        onPlaceEmbedModeChange={ setPlaceEmbedMode }
+        placeEmbedUrl={ placeEmbedUrl }
+        streetViewStatus={ streetViewStatus }
         mapReady={ mapReady }
         mapVisible={ mapVisible }
         mapFailed={ mapFailed }
