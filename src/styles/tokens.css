@@ -233,7 +233,7 @@
   --public-nav-row-mobile: 52px;
   /* Interactive menu roles shared by Header and portaled Order actions. */
   --public-menu-focus-gap: 2px;
-  --public-menu-trigger: #f4f7ee;
+  --public-menu-trigger: transparent;
   --public-menu-row-size: 1.1875rem;
   --public-menu-row-height: var(--public-nav-row-desktop);
   --public-menu-search-size: 1rem;

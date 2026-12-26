@@ -1166,6 +1166,12 @@ const Header: React.FC = () => {
 
            NO LINES HERE, deliberately: a three-line burger was mocked in round one
            (docs/menu-mock/a4-three-lines.png) and the owner kept the chevron. */
+        /* The arrow dips twice on arrival, and again on hover, focus or tap. */
+        @media(prefers-reduced-motion:no-preference){
+          .nav-trigger{animation:nav-arrow-dip .9s ease-in-out .7s 1}
+          .nav-trigger:hover .nav-trigger-icon,.nav-trigger:focus-visible .nav-trigger-icon,.nav-trigger:active .nav-trigger-icon{animation:nav-arrow-dip .9s ease-in-out 1}
+        }
+        @keyframes nav-arrow-dip{25%,65%{translate:0 5px}45%,85%{translate:0 0}}
         .nav-trigger-icon{margin:0;fill:var(--public-nav-arrow);transform:rotate(0deg);transition:transform var(--public-form-motion)}
         .nav-trigger[aria-expanded='true'] .nav-trigger-icon{transform:rotate(180deg)} :global([data-wcs="components-header"].nav-trigger[aria-expanded='true']) .nav-trigger-icon{transform:rotate(180deg)}
 
