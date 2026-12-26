@@ -40,7 +40,7 @@ if (fs.existsSync(workflowDir)) {
   const auto = read('.github/workflows/auto-merge.yml');
   // Owner decision 23 Dec 2026: merge only after both required checks passed on the exact head,
   // never touch drafts, and stop when the release switch is not on.
-  assert.match(auto, /workflow_run:\s*\n\s*workflows: \[CI\]\s*\n\s*types: \[completed\]/);
+  assert.match(auto, /workflow_run:\s*\n\s*workflows: \[CI\]\s*\n(?:\s*#.*\n)?\s*types: \[requested, completed\]/);
   assert.doesNotMatch(auto, /actions\/checkout|gh pr ready|--admin|pull_request_target/);
   assert.match(auto, /--match-head-commit "\$head"/);
   assert.match(auto, /draft; never auto-merged/);
