@@ -12,17 +12,17 @@ Owner rule: every design or UI change, on any page, is shown in the mockup first
 - `mockups/`: one HTML file per change set. Published at https://wecare-digital.github.io/wecare-digital/.
 - `mockups/assets/viewer.js`: the `PAGES` list (add one line per new page) and the device-view switcher (ten views, see "Device views").
 - `mockups/assets/mockup.css`: tokens and component styles copied from `src/styles/tokens.css` and the shared Button.
-- `mockups/assets/changes.css` and `changes.js`: layout and behaviour for section-only pages. Copy a block from `mockups/home-changes.html`.
+- `mockups/assets/changes.css`: layout for section-only pages. See `mockups/prs/home-who-shop.html`.
 - `mockups/assets/fonts/`: the real Inter variable font (same file as `public/fonts`), loaded by `@font-face` in `mockup.css`.
 - Logo: inline the real mark from `src/components/BrandMark.tsx`. Do not redraw it.
 - Cache busting: reference assets as `assets/x.css?v=__MOCKUP_VERSION__`. Keep the placeholder in every page.
 - Workflow: `.github/workflows/mockups-pages.yml` stamps the version and deploys on changes under `mockups/`.
-- `mockups/prs/`: the PR board (`index.html`) and one page per pending change. Styles: `assets/prs.css`.
+- `mockups/prs/`: one page per pending change. Styles: `assets/prs.css`.
 - Proposals: `mockups/proposals/<page>.md`, one entry per change (R1, R2, ...).
 
 ## How to show a change
 
-Standard format (owner decision): Current on the left, Changed on the right, aligned row by row, with `<del>`/`<ins>` marks, a yellow dashed outline for layout-only changes, numbered pins (same pin on both sides), one-line notes under each row, and a plain approval list at the bottom. No more than one visual per change. Reuse `mockups/assets/diff.css`. Model page: `mockups/prs/r8.html`. The steps below still apply for content and checks.
+Standard format (owner decision): Current on the left, Changed on the right, aligned row by row, with `<del>`/`<ins>` marks, a yellow dashed outline for layout-only changes, numbered pins (same pin on both sides), one-line notes under each row, and a plain approval list at the bottom. No more than one visual per change. Reuse `mockups/assets/diff.css`. Model page: `mockups/prs/home-who-shop.html`. The steps below still apply for content and checks.
 
 1. Build the page as live HTML, Current left and Changed right, aligned row by row (stacked on phones).
 2. Use small labels ("Today", "Changed") and numbered pins.
@@ -65,7 +65,7 @@ Playwright device emulation, where it helps:
 - Phones and foldables: `hasTouch: true`, `isMobile: true`, and the iOS or Android user agent. Tablets: touch on. Desktop views: plain viewport, no touch.
 - Emulation does not replace the matrix. Run all ten sizes, even when a descriptor exists for only some of them.
 
-Show Proposed at every view on the per-change page with the device strip (`mockups/assets/devices.css`, see `mockups/README.md`). The viewer (`mockups/index.html`) has one button per view.
+Check Proposed at every view (see `mockups/README.md`). The viewer (`mockups/index.html`) has one button per view.
 
 ## Deploy
 
@@ -73,13 +73,13 @@ Show Proposed at every view on the per-change page with the device strip (`mocku
 2. Merge once the required check "Public release regression checks" passes. No need to ask first.
 3. Wait for the "Mockups Pages" workflow to finish.
 4. Verify in a browser at all ten device views. Check fonts, logo and stacking.
-5. Share links as markdown links: the viewer and the direct page, for example [Viewer](https://wecare-digital.github.io/wecare-digital/) and [Home changes](https://wecare-digital.github.io/wecare-digital/home-changes.html).
+5. Share links as markdown links: the viewer and the direct page, for example [Viewer](https://wecare-digital.github.io/wecare-digital/) and [Home: Who we are](https://wecare-digital.github.io/wecare-digital/prs/home-who-shop.html).
 
 If styles look stale, check cache busting first.
 
 ## After approval
 
-State: Home is back to the pre-#4122 design (revert merged in #4125). R1 to R7 are NOT applied. The owner will pick the first section to change. `home-refine.html` and `home-changes.html` stay as reference only. R4 and `home-proposal.html` are not wanted.
+State: Home is back to the pre-#4122 design (revert merged in #4125). R1 to R7 are NOT applied. The owner will pick the first section to change. R4 and the Home proposal are not wanted. Older mockup pages were removed in the mockup cleanup; the only page kept is `prs/home-who-shop.html`.
 
 ### One section at a time
 
@@ -93,7 +93,7 @@ For local checks before merging, use `next dev` (run `node scripts/generate-vend
 
 ### One PR = one mockup page
 
-1. Each pending change gets its own PR-style mockup page in `mockups/prs/<code>.html` (title, What changes, Before vs After, Files that will change, How we'll verify on live, "Approve by replying: <code> yes") and one card on the PR board `mockups/prs/index.html` ("Home: PR board", the first entry in `PAGES`).
+1. Each pending change gets its own PR-style mockup page in `mockups/prs/<code>.html` (title, What changes, Before vs After, Files that will change, How we'll verify on live, "Approve by replying: <code> yes") and one entry in `PAGES`. There is no PR board.
 2. Cards are in the recommended shipping order. Each card has a PR-style title, a status badge (Proposed, Approved, Live, Reverted), one plain sentence, the src files, the risk and a "View mockup" link.
 3. Update the card status when the change ships (move it to Done with its PR link) or is reverted (move it to Reverted). Do this in the same PR that ships or reverts the change.
 4. Pages in `mockups/prs/` use `../assets/...?v=__MOCKUP_VERSION__` and the workflow stamps `mockups/prs/*.html`.
@@ -113,7 +113,7 @@ For local checks before merging, use `next dev` (run `node scripts/generate-vend
 
 ## Rules and gotchas
 
-- Each change has a card on the board (`mockups/prs/index.html`) and its own per-change page in `mockups/prs/`.
+- Each change has its own per-change page in `mockups/prs/` and an entry in `PAGES`.
 - Amplify deploy lags GitHub merges, sometimes by more than an hour. Verify with the live buildId and page content, using cache-busting `index.html?t=`.
 - CI's stale-revert guard needs the `Intentional-revert: 988c4e02` trailer when re-touching lines the revert restored. Merge such PRs with a merge commit, not squash, so the trailer is visible.
 - Local verification: run `node scripts/generate-vendor-css.js` then `npx next dev`, in one command with Playwright.
@@ -133,7 +133,7 @@ docs/handoff/home-redesign.md,
 docs/design/foundation/system-states.md (browser and device default states, lime selected rule).
 
 1. Standard format: Current on the left, Changed on the right, aligned row by row
-   (mockups/assets/diff.css, model page mockups/prs/r8.html). Both sides are live HTML
+   (mockups/assets/diff.css, model page mockups/prs/home-who-shop.html). Both sides are live HTML
    (no screenshots) with the real Inter font, the real logo, and the live section size,
    body size and spacing. Mark removed text with <del>, new text with <ins>, layout-only
    changes with a yellow dashed outline (.diff-moved). Put the same numbered pin on both
@@ -143,7 +143,7 @@ docs/design/foundation/system-states.md (browser and device default states, lime
    options as one short line each under the approval list.
 3. End the page with a plain approval list: one line per change with
    "Reply: <code> yes / no".
-4. Update the board card (mockups/prs/index.html) and the entry in
+4. Add the page to PAGES in mockups/assets/viewer.js and write the entry in
    mockups/proposals/<page>.md. Status: Proposed.
 5. Validate with Playwright on `python3 -m http.server` in mockups/, at all ten views, with
    device emulation where it helps (touch, iOS and Android user agents): no horizontal

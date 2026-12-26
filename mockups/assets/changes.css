@@ -1,5 +1,5 @@
-/* Styles for home-changes.html only (section-only comparison).
- * Proposed-side rules are the body.refine rules from mockup.css (home-refine.html), copied
+/* Styles for the section-only comparison layout used by prs/home-who-shop.html.
+ * Proposed-side rules are the body.refine rules from mockup.css, copied
  * here under .proposed so the Current side keeps the live styles. */
 .proposed { --rf-gap: 64px; }
 @media (min-width: 768px) { .proposed { --rf-gap: 96px; } }
