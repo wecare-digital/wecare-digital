@@ -70,8 +70,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import WorkflowTerminal from '../components/WorkflowTerminal';
 import RotatingPill from '../components/RotatingPill';
-import { homeHeroWords, PUBLIC_SHELF_CARD_PALETTE } from '../lib/publicHeroRotation';
-import { ShopCard } from '../components/ShopListingView';
+import { homeHeroWords, HOME_HERO_PALETTE, PUBLIC_SHELF_CARD_PALETTE } from '../lib/publicHeroRotation';
 import publicPages from '../../config/public-pages.json';
 
 // S6 services, in display order. Each links to the service's first page.
@@ -83,6 +82,17 @@ const HOME_SERVICES = [
   { slug: 'home-niji-setu', name: 'Niji Setu', path: '/niji-setu/parichay' },
   { slug: 'home-bharat-search', name: 'Bharat Search', path: '/bharat-search/jan-suvidha' },
 ] as const;
+
+// Flat geometric art for the Who we are cards, drawn in --who-art (a deeper tone of the card's pastel).
+// Module scope so the JSX is built once. Decorative: the link carries the accessible name.
+const HOME_WHO_ART: Record<string, React.ReactNode> = {
+  'home-elsewhere': <><circle cx="70" cy="70" r="52" fill="none" stroke="var(--who-art)" strokeWidth="20" /><circle cx="70" cy="70" r="17" fill="var(--who-art)" /></>,
+  'home-dastavez': <g transform="rotate(14 70 70)"><path fillRule="evenodd" fill="var(--who-art)" d="M50 16H90A34 34 0 0 1 124 50V90A34 34 0 0 1 90 124H50A34 34 0 0 1 16 90V50A34 34 0 0 1 50 16ZM54 54V86H86V54Z" /></g>,
+  'home-aastha': <path fillRule="evenodd" fill="var(--who-art)" d="M70 4C74 48 92 66 136 70C92 74 74 92 70 136C66 92 48 74 4 70C48 66 66 48 70 4ZM86 70A16 16 0 1 0 54 70A16 16 0 1 0 86 70Z" />,
+  'home-hunar': <g fill="var(--who-art)" fillOpacity=".72"><circle cx="50" cy="50" r="40" /><circle cx="90" cy="50" r="40" /><circle cx="50" cy="90" r="40" /><circle cx="90" cy="90" r="40" /></g>,
+  'home-niji-setu': <path d="M70 6L125 38V102L70 134L15 102V38Z" fill="var(--who-art)" stroke="var(--public-brand-green)" strokeWidth="5" strokeLinejoin="round" />,
+  'home-bharat-search': <><circle cx="58" cy="58" r="40" fill="none" stroke="var(--who-art)" strokeWidth="12" /><path d="M88 88L128 128" stroke="var(--who-art)" strokeWidth="16" strokeLinecap="round" /></>,
+};
 
 // Module scope, not inside the component: the rotation effect reads .length, and a
 // literal declared in the body would make that a changing dependency and force an
@@ -220,32 +230,40 @@ const HomePage: React.FC = () => {
                so the heading always has content under it. The slot is aria-hidden, blank and
                unoutlined. Own classes (not .home-flow-title) so scripts that pick the first
                .home-flow-title still find the S2 flow title. */ }
-          <section className="home-everything" aria-labelledby="home-everything-title">
-            <h2 className="home-everything-title" id="home-everything-title">Everything you need, in one place</h2>
-            { /* S6: who we are (left) and the shop cards for six services (right). The cards are the
-                 shop's own ShopCard, palette in shop order (amber wraps back in for the sixth). Each
-                 card links to the service's first page, with its description from
-                 config/public-pages.json. No contact button: the menu has it. */ }
+          <section className="home-everything" aria-labelledby="home-who-title">
+            { /* HF1 (owner-approved, mockups/prs/home-fresh.html): the "Everything you need, in one place"
+                 heading is gone, so "Care in everything we do." is the section's h2 and labels it. Right
+                 side: "Discover our ecosystem" and a 2-column staggered grid of pastel cards (the right
+                 column sits 45px lower). Each card keeps the link and name the S6 cards had (#4178),
+                 colours come from PUBLIC_SHELF_CARD_PALETTE and the flat art is inline SVG. */ }
             <div className="home-who">
               <div className="home-who-left">
                 <p className="home-who-eyebrow"><span className="home-who-dot" aria-hidden="true" />Who we are</p>
-                <h3 className="home-who-title">Care in everything we do.</h3>
-                <p className="home-who-lead">We build simple services for people, families and small businesses across Bharat, and we look after every request.</p>
+                <h2 className="home-who-title" id="home-who-title">Care in everything we do.</h2>
+                <p className="home-who-lead">Guided by curiosity, innovation and care, we build products and services that create meaningful value for people, businesses and communities.</p>
               </div>
               <div className="home-who-right">
                 <div className="home-who-rhead">
-                  <h3 className="home-who-rtitle">Our services</h3>
+                  <h3 className="home-who-rtitle">Discover our ecosystem</h3>
                   <p className="home-who-hint">Scroll to explore</p>
                 </div>
-                <div className="home-who-cards" data-public-shelf-track="" role="group" aria-label="Our services" tabIndex={ 0 }>
+                <ul className="home-who-cards" aria-label="Our ecosystem">
                   { HOME_SERVICES.map( ( service, index ) => {
                     const page = publicPages.pages.find( row => row.path === service.path );
-                    return <ShopCard key={ service.slug } headingLevel={ 4 } query="" price=""
-                      listing={ { slug: service.slug, name: service.name, href: service.path + '/', blurb: page?.description ?? '', source: 'catalogue' } }
-                      description={ page?.description }
-                      palette={ PUBLIC_SHELF_CARD_PALETTE[ index % PUBLIC_SHELF_CARD_PALETTE.length ] } />;
+                    const colours = PUBLIC_SHELF_CARD_PALETTE[ index % PUBLIC_SHELF_CARD_PALETTE.length ];
+                    const art = HOME_HERO_PALETTE[ ( index % PUBLIC_SHELF_CARD_PALETTE.length ) % HOME_HERO_PALETTE.length ].dot;
+                    return (
+                      <li key={ service.slug }>
+                        <Link href={ service.path + '/' } className="home-who-card" data-home-who-card={ service.slug }
+                          aria-label={ page?.description ? service.name + '. ' + page.description : service.name }
+                          style={ { '--who-fill': colours.fill, '--who-edge': colours.accent, '--who-art': index % PUBLIC_SHELF_CARD_PALETTE.length === 4 ? 'var(--public-brand-lime)' : art } as React.CSSProperties }>
+                          <svg className="home-who-art" viewBox="0 0 140 140" aria-hidden="true" focusable="false">{ HOME_WHO_ART[ service.slug ] }</svg>
+                          <span className="home-who-label">{ service.name }</span>
+                        </Link>
+                      </li>
+                    );
                   } ) }
-                </div>
+                </ul>
               </div>
             </div>
           <section className="home-flow" aria-labelledby="home-flow-intro-title">
@@ -432,30 +450,33 @@ const HomePage: React.FC = () => {
           .home-layout > .home-hero{margin-block-end:0}
           .home-everything{margin-block-start:0}
         }
-        .home-everything-title{
-          margin:0;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
-          letter-spacing:var(--public-section-tracking);color:var(--public-heading);text-wrap:balance;overflow-wrap:break-word;
-        }
         .home-who{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;margin-block:24px 64px;min-width:0}
         .home-who-left,.home-who-right{min-width:0}
         .home-who-eyebrow{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:600;line-height:1.3;color:var(--public-heading)}
         .home-who-dot{flex:none;box-sizing:border-box;inline-size:12px;block-size:12px;border-radius:50%;background:var(--public-brand-lime);border:2px solid var(--public-brand-green)}
         .home-who-title{
-          margin:0 0 16px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
+          margin:0 0 16px;max-inline-size:9ch;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
           letter-spacing:var(--public-section-tracking);color:var(--public-heading);text-wrap:balance;overflow-wrap:break-word;
         }
         .home-who-lead{margin:0;max-inline-size:34ch;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body);text-wrap:pretty;overflow-wrap:break-word}
         .home-who-rhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px}
         .home-who-rtitle{margin:0;font-size:var(--public-card-size);font-weight:700;line-height:1.25;color:var(--public-heading)}
-        .home-who-hint{margin:0;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));line-height:1.3;color:var(--public-body)}
-        /* Phones: the shop's own shelf rail (data-public-shelf-track), snapping, next card peeking. */
-        .home-who-cards{scroll-snap-type:x mandatory}
-        .home-who-cards :global([data-public-shelf-card]){scroll-snap-align:start}
+        .home-who-hint{margin:0;font-size:16px;line-height:1.3;color:var(--public-body)}
+        /* HF1 cards: 2 columns at every width, the right column 45px lower. 44px+ targets (the
+           whole card is the link), name bottom-left, pastel fill and edge from the shared palette. */
+        .home-who-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+        .home-who-cards > li{display:flex;min-width:0}
+        .home-who-cards > li:nth-child(even){margin-block-start:45px}
+        .home-who-cards :global(.home-who-card){box-sizing:border-box;display:grid;grid-template-rows:1fr auto;justify-items:start;inline-size:100%;min-block-size:220px;padding:14px;
+          border:1px solid var(--who-edge);border-radius:12px;background:var(--who-fill);color:var(--public-brand-green);text-decoration:none}
+        .home-who-cards :global(.home-who-card):focus-visible{outline:3px solid var(--public-control-focus,#2563eb);outline-offset:2px}
+        .home-who-art{place-self:center;inline-size:min(120px,78%);block-size:auto;aspect-ratio:1;overflow:visible}
+        .home-who-label{font-size:max(17px,var(--public-phone-text-floor));line-height:1.2;font-weight:700;letter-spacing:-.01em;color:var(--public-brand-green);overflow-wrap:break-word}
         @media(min-width:768px){
           .home-who{margin-block-end:96px}
-          .home-who-hint{display:none}
-          .home-who-cards[data-public-shelf-track]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;overflow:visible;scroll-snap-type:none;padding:0}
-          .home-who-cards :global([data-public-shelf-card]){flex:none;min-height:0}
+          .home-who-cards :global(.home-who-card){min-block-size:260px}
+          .home-who-art{inline-size:min(130px,70%)}
+          .home-who-cards{gap:16px}
         }
         @media(min-width:1024px){
           .home-who{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:start}
