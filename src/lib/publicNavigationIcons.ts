@@ -1,7 +1,8 @@
 /* Visual-only icon lookup. Kept separate from COLUMNS so the navigation data schema,
    labels, order, URLs and hierarchy remain unchanged. */
 export const NAV_ICON_PATHS: Record<string, string> = {
-  'Bharat Studio': 'M5 5h14v14H5Zm3 5 3-3m-3 7 3 3m5-10 2 3-2 3',
+  // Google Material Symbols Outlined code_xml, FILL 0 / wght 400 / GRAD 0 / opsz 24.
+  'Bharat Studio': 'M240-294 54-480l186-186 42 42-143 144 143 144-42 42Zm172 133-58-18 195-620 57 17-194 621Zm308-133-42-42 143-144-143-144 42-42 186 186-186 186Z',
   'Bharat Search': 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 4 4',
   Home: 'M3 11.5 12 4l9 7.5V21h-6v-6H9v6H3Z',
   Blog: 'M4 4h16v16H4ZM7 8h10M7 12h10M7 16h6',
@@ -69,6 +70,7 @@ const MATERIAL_NAV_ICON_LABELS = new Set( [
   'Orders',
   'App',
   'AI',
+  'Bharat Studio',
 ] );
 // Preserve the approved path geometry and aspect ratios. Every square crop is
 // centered on its measured path bounds: 22px maximum ink extent inside a 24px
@@ -78,6 +80,7 @@ const MATERIAL_NAV_ICON_LABELS = new Set( [
 export const FILLED_NAV_ICON_LABELS = new Set( MATERIAL_NAV_ICON_LABELS );
 export const NAV_ICON_VIEW_BOXES: Record<string, string> = {
   Home: '1.2 1.7 21.6 21.6',
+  'Bharat Studio': '15.27 -944.73 929.45 929.45',
   Blog: '1.2 1.2 21.6 21.6',
   Shop: '21.82 -958.18 916.36 916.36',
   'Hilos': '43.63 -916.37 872.73 872.73',
