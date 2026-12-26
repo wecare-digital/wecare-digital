@@ -203,19 +203,11 @@ class TrainTests(unittest.TestCase):
         self.assertEqual(self.train(), "new-dep")
         self.assertIn("urgent", self.aws.created[0]["Description"])
 
-    def test_urgent_still_requires_green_checks(self):
-        self.aws.deployments[-1]["CreatedAt"] = NOW - datetime.timedelta(minutes=5)
+    def test_red_or_pending_pr_ci_does_not_block_the_train(self):
+        self.gh.conclusions[("ha", "Public release regression checks")] = None
         self.gh.conclusions[("hb", "Public release regression checks")] = "failure"
-        self.assertIsNone(self.train(urgent=True))
-        self.assertEqual(self.aws.created, [])
-        self.assertEqual(len(self.aws.alerts), 1)
-
-    def test_any_red_or_pending_check_in_the_batch_refuses_and_alerts_once(self):
-        for conclusion in ("failure", None, "cancelled", "skipped"):
-            self.gh.conclusions[("ha", "Public release regression checks")] = conclusion
-            self.assertIsNone(self.train())
-        self.assertEqual(self.aws.created, [])
-        self.assertEqual(len(self.aws.alerts), 1)
+        self.assertEqual(self.train(), "new-dep")
+        self.assertEqual(self.aws.alerts, [])
 
     def test_commit_without_a_merged_pr_is_refused(self):
         del self.gh.prs[B]

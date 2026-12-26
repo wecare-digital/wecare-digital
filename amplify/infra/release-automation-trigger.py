@@ -384,7 +384,6 @@ def reconcile(label="reconcile"):
 
 
 REPO = "wecare-digital/wecare-digital"
-REQUIRED_CHECKS = ("Public release regression checks",)
 BATCH_MINUTES = int(os.environ.get("BATCH_MINUTES", "60"))
 URGENT_LABEL = "urgent-release"
 MAX_BATCH = 40
@@ -415,19 +414,6 @@ def github(path):
     request = urllib.request.Request(f"https://api.github.com/repos/{REPO}/{path}", headers=headers)
     with urllib.request.urlopen(request, timeout=15) as response:
         return json.load(response)
-
-
-def checks_green(head):
-    """Latest run of each required check on this exact commit completed with success."""
-    latest = {}
-    for run in github(f"commits/{head}/check-runs?per_page=100").get("check_runs", []):
-        if (run.get("app") or {}).get("slug") != "github-actions" or run.get("name") not in REQUIRED_CHECKS:
-            continue
-        prev = latest.get(run["name"])
-        if prev is None or (run.get("started_at") or "") > (prev.get("started_at") or ""):
-            latest[run["name"]] = run
-    return all(latest.get(n, {}).get("status") == "completed" and latest[n].get("conclusion") == "success"
-               for n in REQUIRED_CHECKS)
 
 
 def merged_pr(commit):
@@ -510,9 +496,6 @@ def train(urgent=False, now=None):
         pr = merged_pr(commit)
         if pr is None:
             refuse(tip, f"{commit[:12]} is not the merge of exactly one same-repo PR")
-            return None
-        if not checks_green(pr["head"]["sha"]):
-            refuse(tip, f"PR #{pr['number']} head {pr['head']['sha'][:12]} did not pass {', '.join(REQUIRED_CHECKS)}")
             return None
         prs.append(pr)
     urgent = urgent or any(URGENT_LABEL in [l.get("name") for l in pr.get("labels") or []] for pr in prs)

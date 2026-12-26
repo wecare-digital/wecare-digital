@@ -1,8 +1,7 @@
 name: Auto-merge
 # Merge eligible same-repository PRs after CI completes, with a scheduled fallback.
-# - A PR merges only when both required checks succeeded on its exact head commit
-#   (and GitHub merges only that commit: --match-head-commit). The ruleset
-#   "Required PR regression checks" enforces the same two checks on the branch.
+# - PRs merge without waiting for CI (owner decision, 26 Dec 2026). GitHub merges only
+#   the exact head seen (--match-head-commit). CI still runs and reports.
 # - Draft PRs are never merged and never marked ready.
 # - Nothing merges while the release switch (SSM /wecare/release/automatic) is not "on".
 #   An unreadable switch stops the run (fail closed).
@@ -10,6 +9,9 @@ name: Auto-merge
 # Merging does not deploy: the release train (amplify/infra/release-automation-trigger.py)
 # deploys the branch tip in batches.
 on:
+  pull_request:
+    branches: [wecare.digital]
+    types: [opened, reopened, synchronize, ready_for_review]
   workflow_run:
     workflows: [CI]
     types: [completed]
@@ -88,16 +90,6 @@ jobs:
             # Payments and sign-in: backend handlers, their shared modules and the customer pages.
             if grep -Eq '^(amplify/functions/(payments|auth)/.*|amplify/functions/core/auth-middleware/.*|amplify/functions/ecommerce/(checkout|customer-session|customer-invoice|customer-orders)/.*|amplify/functions/shared/lambda_utils/(ecommerce/.*|(customer_auth|customer_session[a-z_]*|otp_[a-z_]*|staff_session|payment_[a-z_]*|legal_acceptance)\.py|legal_reference\.json)|src/pages/(auth\.tsx|checkout/.*)|src/components/(cart/.*|(Auth|Checkout)[^/]*\.tsx|HeaderCart\.tsx)|src/lib/(customerAuth|authStateQuery|authStepFeedback|checkout[A-Za-z]*|payment[A-Za-z]*|razorpay[A-Za-z]*|vault-payment[a-z-]*|vaultCheckoutReturn|wsPaymentHandoff|staffPersistentSession)\.tsx?|src/config/productCheckout\.ts)$' /tmp/files.txt; then
               echo "::notice::#$number changes payments or sign-in; the owner merges it."; continue
-            fi
-            # Both required checks, latest run of each, on this exact head commit.
-            gh api "repos/$repo/commits/$head/check-runs?per_page=100" > /tmp/checks.json
-            if ! jq -e '
-              ["Public release regression checks"] as $required
-              | [.check_runs[] | select(.app.slug == "github-actions" and (.name as $n | $required | index($n)))]
-              | group_by(.name) | map(max_by(.started_at)) as $latest
-              | $required | all(. as $n | any($latest[]; .name == $n and .status == "completed" and .conclusion == "success"))
-            ' /tmp/checks.json >/dev/null; then
-              echo "#$number: required checks have not all passed on $head; skipped"; continue
             fi
             if gh pr merge "$number" --repo "$repo" --squash --match-head-commit "$head"; then
               echo "#$number merged at $head"

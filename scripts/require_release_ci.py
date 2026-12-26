@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Release gate. Push CI is retired; the protected branch only takes pull requests whose head
-passed "Public release regression checks". The gate requires exact evidence of that for the commit
-being released and fails closed when it is missing, pending, failed or ambiguous."""
+"""Release gate. The commit being released must be the merge of exactly one same-repo pull request
+into the production branch, and (when required) the exact Gen 3 production deployment. PR CI
+results no longer gate releases (owner decision, 26 Dec 2026)."""
 from __future__ import annotations
 
 import argparse
@@ -16,7 +16,6 @@ import tarfile
 import tempfile
 import time
 from urllib.error import HTTPError
-from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
@@ -85,61 +84,6 @@ def _json(path: str, base: str = REPO_API):
 CHECK = "Public release regression checks"
 
 
-def _replacement_check(required, head, read):
-    """GitHub filter=latest can return multiple suites after CI cancels an older run."""
-    query = urlencode({"event": "pull_request", "head_sha": head["sha"], "per_page": 100})
-    try:
-        page = read(f"/actions/runs?{query}", base=REPO_API)
-    except RateLimitedError as exc:
-        # An observed cancellation must never fall back to ancestry alone.
-        raise ReleaseGateError("Cannot verify replacement CI while rate limited") from exc
-    workflows = page.get("workflow_runs") if isinstance(page, dict) else None
-    if not isinstance(workflows, list) or not workflows or page.get("total_count") != len(workflows):
-        return None
-    workflows = [w for w in workflows if w.get("path") == ".github/workflows/ci.yml"]
-    suites = {w.get("check_suite_id"): w for w in workflows}
-    if len(suites) != len(workflows) or len(suites) != len(required):
-        return None
-    workflow_id = workflows[0].get("workflow_id")
-    ordered = {}
-    for check in required:
-        suite = (check.get("check_suite") or {}).get("id")
-        w = suites.pop(suite, {}) if suite else {}
-        number = w.get("run_number")
-        if (not workflow_id or w.get("workflow_id") != workflow_id
-                or not isinstance(number, int) or number in ordered
-                or w.get("event") != "pull_request" or w.get("head_sha") != head["sha"]
-                or not head.get("ref") or w.get("head_branch") != head["ref"]
-                or (w.get("head_repository") or {}).get("full_name") != REPO
-                or w.get("status") != "completed" or w.get("conclusion") != check.get("conclusion")):
-            return None
-        ordered[number] = check
-    latest = ordered[max(ordered)]
-    return latest if latest["conclusion"] == "success" else None
-
-
-def _failed_only_release_gate(check, read):
-    # The release hold step runs after all required regression checks and may fail until
-    # a hold is removed. Only that exact, provider-reported job failure is supersedable.
-    job_id = check.get("id")
-    url = check.get("details_url") or ""
-    if not isinstance(job_id, int) or not re.fullmatch(
-            rf"https://github[.]com/{REPO}/actions/runs/[0-9]+/job/{job_id}", url):
-        return False
-    try:
-        job = read(f"/actions/jobs/{job_id}", base=REPO_API)
-    except RateLimitedError as exc:
-        raise ReleaseGateError("Cannot verify a prior QA failure while rate limited") from exc
-    if not isinstance(job, dict) or (job.get("id"), job.get("head_sha"), job.get("conclusion")) != (
-            job_id, check["head_sha"], "failure"):
-        return False
-    steps = job.get("steps") or []
-    return ([step["name"] for step in steps if step.get("conclusion") == "failure"] in
-            [["Check production QA approval"], ["Check production release holds"]]
-            and any(step.get("name") == "Run PR checks" and step.get("conclusion") == "success"
-                    for step in steps))
-
-
 def check_release(commit: str, *, read=_json) -> dict:
     """Return exact evidence that `commit` is the merge of a PR whose head passed required CI.
 
@@ -162,41 +106,9 @@ def check_release(commit: str, *, read=_json) -> dict:
     if not re.fullmatch("[0-9a-f]{40}", head) or (
             ((pr.get("head") or {}).get("repo") or {}).get("full_name") != REPO):
         raise ReleaseGateError(f"Pull request #{pr.get('number')} has no exact same-repository head revision")
-    # GitHub can return the latest attempt of each distinct suite.
-    query = urlencode({"check_name": CHECK, "filter": "latest", "per_page": 100})
-    result = read(f"/commits/{head}/check-runs?{query}", base=REPO_API)
-    runs = result.get("check_runs") if isinstance(result, dict) else None
-    if not isinstance(runs, list):
-        raise ReleaseGateError("GitHub did not return check runs for the pull request head")
-    required = [run for run in runs if run.get("name") == CHECK
-                and (run.get("app") or {}).get("slug") == "github-actions"
-                and run.get("head_sha") == head]
-    if not required:
-        raise PendingEvidenceError(f"Required check '{CHECK}' is absent for pull request #{pr['number']} head")
-    # A run that CI's concurrency group cancelled lives in its own check suite, so filter=latest
-    # still returns it next to the run that replaced it (PR #3727 and #3730, 19 Dec 2026). Ignore a
-    # cancelled run only when a run that started LATER on the same head succeeded. A cancelled run
-    # with no later success or a regression failure still blocks.
-    later_success = [run.get("started_at") for run in required
-                     if run.get("conclusion") == "success" and run.get("status") == "completed"
-                     and isinstance(run.get("started_at"), str) and run.get("started_at")]
-    newest_success = max(later_success) if later_success else None
-    required = [run for run in required
-                if not (newest_success and isinstance(run.get("started_at"), str)
-                        and run["started_at"] < newest_success
-                        and (run.get("conclusion") == "cancelled"
-                             or (run.get("conclusion") == "failure" and _failed_only_release_gate(run, read))))]
-    if any(run.get("status") != "completed" for run in required):
-        raise PendingEvidenceError(f"Required check '{CHECK}' is still running for pull request #{pr['number']} head")
-    outcomes = {run.get("conclusion") for run in required}
-    if outcomes == {"cancelled", "success"} and result.get("total_count") == len(runs):
-        replacement = _replacement_check(required, pr["head"], read)
-        if replacement:
-            required = [replacement]
-    if any(run.get("conclusion") != "success" for run in required):
-        raise ReleaseGateError(f"Required check '{CHECK}' is not green for pull request #{pr['number']} head")
-    return {"commit": commit, "branch": BRANCH, "ci": "pull-request-check",
-            "pullRequest": pr["number"], "headSha": head, "checkRunId": max(int(run["id"]) for run in required)}
+    # Owner decision 26 Dec 2026: PR CI no longer gates releases; a merged same-repo PR is enough.
+    return {"commit": commit, "branch": BRANCH, "ci": "not-required",
+            "pullRequest": pr["number"], "headSha": head, "checkRunId": None}
 GEN3 = {"AppName": "wecare-digital", "EnvironmentName": "production"}
 
 
