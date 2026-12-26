@@ -38,31 +38,41 @@ def _luhn(digits: str) -> bool:
     return total % 10 == 0
 
 
-# Platform object ids (Meta business/ad account/pixel/catalog/WABA/Page ids, Instagram ids) are long digit runs that the phone
-# pattern would otherwise mask, which breaks follow-up lookups (and the Explorer's chained arguments). They are kept ONLY when they sit under an id-named key (or carry
-# the act_ prefix) and are pure digits. wa_id is a WhatsApp user's phone number and is never treated as an id.
+# Platform object ids (Meta business, ad account, pixel, catalog, WABA, Page, Instagram ids) are long digit runs that the phone
+# pattern would otherwise mask, which breaks follow-up lookups. A value is kept only when ALL of these hold: the key is on the
+# explicit allow-list below (exact, case-insensitive), the value is 14-25 digits (or act_ + digits), and it is not a
+# Luhn-valid card number. Everything else (wa_id, from/to, recipient, camelCase variants, free text) is still masked.
+ID_KEYS = frozenset({"id", "ids", "business_id", "ad_account_id", "account_id", "ad_accounts", "waba_id", "wabas", "phone_number_id",
+                     "pixel_id", "catalog_id", "page_id", "instagram_id", "ig_id", "flow_id", "template_id", "product_id", "feed_id",
+                     "ad_id", "adset_id", "campaign_id", "creative_id", "app_id", "product_catalog_id"})
 _ISO_DATE = re.compile(r"(19|20)\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])")
-_ID_KEY = re.compile(r"^(id|ids|[A-Za-z0-9]+_ids?|[a-z]+Id|ad_accounts|wabas)$")
-_NOT_ID_KEY = frozenset({"wa_id", "contact_id", "customer_id", "recipient_id", "from_id", "to_id"})
-_ID_VALUE = re.compile(r"^(act_\d{5,25}|\d{14,25})$")   # 14+ digits: longer than any national phone number in use here
-_ID_PAIR = re.compile(r'("(?:id|[A-Za-z0-9]+_id|[a-z]+Id)"\s*:\s*")(act_\d{5,25}|\d{14,25})(")')
+_DATETIME = re.compile(r"(?<![\d-])(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:[ T][0-2]\d:[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?(?:Z|[+-][0-2]\d:?[0-5]\d)?)?(?![\d])")
+_ID_VALUE = re.compile(r"^(act_\d{5,25}|\d{14,25})$")
+_ID_PAIR = re.compile(r'("([A-Za-z_]+)"\s*:\s*")(act_\d{5,25}|\d{14,25})(")')
 _ACT = re.compile(r"\bact_\d{5,25}\b")
+_PHONE_KEYS = ("phone", "mobile", "msisdn", "number", "contact", "wa_id", "from", "to", "recipient", "sender")
 def _is_id_key(k: Any) -> bool:
-    k = str(k)
-    return bool(_ID_KEY.match(k)) and k.lower() not in _NOT_ID_KEY
+    return str(k).lower() in ID_KEYS
+def _is_platform_id(v: str) -> bool:
+    if not _ID_VALUE.match(v):
+        return False
+    digits = v[4:] if v.startswith("act_") else v
+    return not (13 <= len(digits) <= 19 and _luhn(digits))
 def redact_text(text: str) -> str:
+    text = text.replace("\x00", "")           # the placeholders below use NUL; input can never forge one
     kept: List[str] = []
-    def keep(m):
-        if m.group(0).lower().startswith('"wa_id"') or any(m.group(1).lower().startswith('"%s"' % k) for k in _NOT_ID_KEY):
-            return m.group(0)
-        kept.append(m.group(2))
-        return "%s\x00ID%d\x00%s" % (m.group(1), len(kept) - 1, m.group(3))
-    def keep_act(m):
-        kept.append(m.group(0))
-        return "\x00ID%d\x00" % (len(kept) - 1)
-    text = _ACT.sub(keep_act, _ID_PAIR.sub(keep, text))
+    def hold(value: str) -> str:
+        kept.append(value)
+        return "\x00K%d\x00" % (len(kept) - 1)
+    def keep_pair(m):
+        if _is_id_key(m.group(2)) and _is_platform_id(m.group(3)):
+            return m.group(1) + hold(m.group(3)) + m.group(4)
+        return m.group(0)
+    text = _ID_PAIR.sub(keep_pair, text)
+    text = _ACT.sub(lambda m: hold(m.group(0)) if _is_platform_id(m.group(0)) else m.group(0), text)
+    text = _DATETIME.sub(lambda m: hold(m.group(0)), text)   # dates and date-times are not personal data
     text = _redact_text(text)
-    return re.sub(r"\x00ID(\d+)\x00", lambda m: kept[int(m.group(1))], text)
+    return re.sub(r"\x00K(\d+)\x00", lambda m: kept[int(m.group(1))] if int(m.group(1)) < len(kept) else "", text)
 def _redact_text(text: str) -> str:
     text = _PEM.sub("[redacted-key]", text)
     text = _BEARER.sub(r"\1[redacted]", text)
@@ -84,22 +94,24 @@ def redact(obj: Any) -> Any:
     if isinstance(obj, dict):
         out = {}
         for k, v in obj.items():
-            if any(s in str(k).lower() for s in _SENSITIVE_KEY):
-                out[k] = "[redacted]"
-            elif _is_id_key(k) and isinstance(v, str) and _ID_VALUE.match(v):
-                out[k] = v
-            elif _is_id_key(k) and isinstance(v, list) and all(isinstance(x, str) and _ID_VALUE.match(x) for x in v):
-                out[k] = list(v)
+            rk = redact_text(k) if isinstance(k, str) else k          # a phone number can be a key
+            lk = str(k).lower()
+            if any(s in lk for s in _SENSITIVE_KEY):
+                out[rk] = "[redacted]"
+            elif _is_id_key(k) and isinstance(v, str) and _is_platform_id(v):
+                out[rk] = v
+            elif _is_id_key(k) and isinstance(v, list) and all(isinstance(x, str) and _is_platform_id(x) for x in v):
+                out[rk] = list(v)
+            elif isinstance(v, int) and not isinstance(v, bool) and any(s in lk for s in _PHONE_KEYS) and abs(v) >= 10 ** 7:
+                out[rk] = redact_text(str(v))                          # a phone number stored as an integer
             else:
-                out[k] = redact(v)
+                out[rk] = redact(v)
         return out
     if isinstance(obj, list):
         return [redact(v) for v in obj]
     if isinstance(obj, str):
         return redact_text(obj[:MAX_STRING])
     return obj
-
-
 # ---- minimal JSON Schema subset (type, required, properties, enum, bounds, additionalProperties) ----
 class SchemaError(ValueError):
     pass

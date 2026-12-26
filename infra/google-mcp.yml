@@ -180,6 +180,7 @@ Resources:
                 Resource:
                   - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/google/mcp-oauth-*'
                   - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/google/ads-*'
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/google-maps-*'
               - Sid: DecryptGoogleSecretsViaSecretsManager
                 Effect: Allow
                 Action: kms:Decrypt

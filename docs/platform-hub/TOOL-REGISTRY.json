@@ -12142,14 +12142,13 @@
    "permissions": "Platform hub read tool (openai-ads). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
    "provider": "openai-ads",
    "rateLimit": {
-    "perMinute": 20,
+    "perMinute": 10,
     "scope": "per user"
    },
-   "requiresMfa": false,
+   "requiresMfa": true,
    "risk": "read",
    "roles": [
-    "Admin",
-    "Operator"
+    "Admin"
    ],
    "servedBy": "ai-workspace"
   },
@@ -13144,7 +13143,8 @@
      },
      "image": {
       "items": {
-       "pattern": "^https://",
+       "maxLength": 500,
+       "pattern": "^https://[^\\s]+$",
        "type": "string"
       },
       "maxItems": 6,
@@ -13159,7 +13159,8 @@
          "type": "string"
         },
         "url": {
-         "pattern": "^https://",
+         "maxLength": 500,
+         "pattern": "^https://[^\\s]+$",
          "type": "string"
         }
        },
@@ -13174,7 +13175,8 @@
       "type": "array"
      },
      "logo": {
-      "pattern": "^https://",
+      "maxLength": 500,
+      "pattern": "^https://[^\\s]+$",
       "type": "string"
      },
      "name": {
@@ -13207,7 +13209,8 @@
         "type": "string"
        },
        "url": {
-        "pattern": "^https://",
+        "maxLength": 500,
+        "pattern": "^https://[^\\s]+$",
         "type": "string"
        }
       },
@@ -13219,7 +13222,8 @@
      },
      "same_as": {
       "items": {
-       "pattern": "^https://",
+       "maxLength": 500,
+       "pattern": "^https://[^\\s]+$",
        "type": "string"
       },
       "maxItems": 10,
@@ -13239,7 +13243,8 @@
       "type": "string"
      },
      "url": {
-      "pattern": "^https://",
+      "maxLength": 500,
+      "pattern": "^https://[^\\s]+$",
       "type": "string"
      }
     },
@@ -13463,7 +13468,8 @@
      },
      "image": {
       "items": {
-       "pattern": "^https://",
+       "maxLength": 500,
+       "pattern": "^https://[^\\s]+$",
        "type": "string"
       },
       "maxItems": 6,
@@ -13478,7 +13484,8 @@
          "type": "string"
         },
         "url": {
-         "pattern": "^https://",
+         "maxLength": 500,
+         "pattern": "^https://[^\\s]+$",
          "type": "string"
         }
        },
@@ -13493,7 +13500,8 @@
       "type": "array"
      },
      "logo": {
-      "pattern": "^https://",
+      "maxLength": 500,
+      "pattern": "^https://[^\\s]+$",
       "type": "string"
      },
      "name": {
@@ -13526,7 +13534,8 @@
         "type": "string"
        },
        "url": {
-        "pattern": "^https://",
+        "maxLength": 500,
+        "pattern": "^https://[^\\s]+$",
         "type": "string"
        }
       },
@@ -13538,7 +13547,8 @@
      },
      "same_as": {
       "items": {
-       "pattern": "^https://",
+       "maxLength": 500,
+       "pattern": "^https://[^\\s]+$",
        "type": "string"
       },
       "maxItems": 10,
@@ -13558,7 +13568,8 @@
       "type": "string"
      },
      "url": {
-      "pattern": "^https://",
+      "maxLength": 500,
+      "pattern": "^https://[^\\s]+$",
       "type": "string"
      }
     },
@@ -14121,13 +14132,14 @@
    "permissions": "Platform hub read tool (whatsapp-business). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
    "provider": "whatsapp-business",
    "rateLimit": {
-    "perMinute": 10,
+    "perMinute": 20,
     "scope": "per user"
    },
-   "requiresMfa": true,
+   "requiresMfa": false,
    "risk": "read",
    "roles": [
-    "Admin"
+    "Admin",
+    "Operator"
    ],
    "servedBy": "ai-workspace"
   },
@@ -14263,13 +14275,14 @@
    "permissions": "Platform hub read tool (whatsapp-business). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
    "provider": "whatsapp-business",
    "rateLimit": {
-    "perMinute": 10,
+    "perMinute": 20,
     "scope": "per user"
    },
-   "requiresMfa": true,
+   "requiresMfa": false,
    "risk": "read",
    "roles": [
-    "Admin"
+    "Admin",
+    "Operator"
    ],
    "servedBy": "ai-workspace"
   },
@@ -14328,13 +14341,14 @@
    "permissions": "Platform hub read tool (whatsapp-business). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
    "provider": "whatsapp-business",
    "rateLimit": {
-    "perMinute": 10,
+    "perMinute": 20,
     "scope": "per user"
    },
-   "requiresMfa": true,
+   "requiresMfa": false,
    "risk": "read",
    "roles": [
-    "Admin"
+    "Admin",
+    "Operator"
    ],
    "servedBy": "ai-workspace"
   },
@@ -14393,13 +14407,14 @@
    "permissions": "Platform hub read tool (whatsapp-business). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
    "provider": "whatsapp-business",
    "rateLimit": {
-    "perMinute": 10,
+    "perMinute": 20,
     "scope": "per user"
    },
-   "requiresMfa": true,
+   "requiresMfa": false,
    "risk": "read",
    "roles": [
-    "Admin"
+    "Admin",
+    "Operator"
    ],
    "servedBy": "ai-workspace"
   },
@@ -14475,13 +14490,14 @@
    "permissions": "Platform hub read tool (whatsapp-business). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager.",
    "provider": "whatsapp-business",
    "rateLimit": {
-    "perMinute": 10,
+    "perMinute": 20,
     "scope": "per user"
    },
-   "requiresMfa": true,
+   "requiresMfa": false,
    "risk": "read",
    "roles": [
-    "Admin"
+    "Admin",
+    "Operator"
    ],
    "servedBy": "ai-workspace"
   },

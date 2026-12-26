@@ -32,7 +32,14 @@ def _statement(sid):
 def test_role_template_is_least_privilege():
     text = _policies()
     assert "Action: secretsmanager:*" not in text and "Action: dynamodb:*" not in text and "Action: bedrock:*" not in text
-    assert not re.search(r"Resource:\s*'?\*'?\s*$", text, re.M)
+    # Resource '*' only where AWS has no resource-level permission for the action (list/describe-all calls of the read tools).
+    star_ok = {"LambdaListAndConfigOnly", "CloudWatchAlarmsAndMetrics", "LogsInsightsResultsAndStop", "DynamoDbMetadataOnly",
+               "S3ListBuckets", "EventBridgeRulesAndBuses"}
+    for sid in re.findall(r"Sid:\s*(\S+)", text):
+        block = _statement(sid)
+        if re.search(r"Resource:\s*'?\*'?\s*$", block, re.M):
+            assert sid in star_ok, sid
+            assert re.search(r"Action:\s*\[?\s*(lambda:ListFunctions|cloudwatch:DescribeAlarms|logs:GetQueryResults|dynamodb:ListTables|s3:ListAllMyBuckets|events:ListEventBuses)", block), sid
     for guarded in ("aiappr#*", "aiidem#*", "aiws:*", "aiws#*", "ai.*"):
         assert guarded in text
     assert "ainonce#" not in text                                    # signed-token approvals are gone

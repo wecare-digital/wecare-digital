@@ -231,8 +231,8 @@
     "wecare-faq-handler": {},
     "wecare-get-miss-redirect": {},
     "wecare-google-mcp": {
-      "ALLOWED_CLIENT_REDIRECTS": "https://chatgpt.com/connector_platform_oauth_redirect,https://chatgpt.com/connector/oauth/{id},loopback",
-      "GOOGLE_ADS_API_VERSION": "v21",
+      "ALLOWED_CLIENT_REDIRECTS": "https://chatgpt.com/connector_platform_oauth_redirect,https://chatgpt.com/connector/oauth/{id},https://wecare.digital/ws/ai/,loopback",
+      "GOOGLE_ADS_API_VERSION": "v26",
       "GOOGLE_ADS_SECRET": "wecare/google/ads",
       "GOOGLE_CLIENT_ID": "sha256:f619bab68dcc",
       "GOOGLE_OAUTH_SECRET": "wecare/google/mcp-oauth",
@@ -242,6 +242,7 @@
       "GTM_ACCOUNT_ID": "6372080304",
       "KMS_KEY_ID": "alias/wecare-google-mcp",
       "OWNER_EMAILS": "wecare.digital.bw@gmail.com",
+      "PLATFORM_HUB_GOOGLE_SERVICES": "enabled",
       "TABLE_NAME": "wecare-google-mcp"
     },
     "wecare-inbound-whatsapp": {

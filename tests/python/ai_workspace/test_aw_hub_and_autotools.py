@@ -91,17 +91,30 @@ def test_planner_arguments_are_coerced_to_the_schema_types():
     assert aw_chat.coerce_args(schema, {"waba_id": 2094615664435155, "limit": "5", "lat": "18.9", "codes": [1, "AI"], "flag": True, "x": 1}) == \
         {"waba_id": "2094615664435155", "limit": 5, "lat": 18.9, "codes": ["1", "AI"], "flag": True, "x": 1}
     assert aw_chat.coerce_args(schema, {"limit": "five"}) == {"limit": "five"}   # left for the validator to refuse
+    assert aw_chat.coerce_args(schema, {"waba_id": 2094.0}) == {"waba_id": 2094.0}   # floats are never turned into ids
 def test_whatsapp_configuration_tools_are_internal_and_media_is_customer():
     pols = {pl.name: pl for pl, _, _ in hub()}
     for n in ("hub.meta_waba_templates", "hub.meta_waba_overview", "hub.meta_waba_phone_numbers", "hub.meta_waba_flows"):
         assert pols[n].sensitivity == "internal" and "Operator" in pols[n].roles, n
     assert pols["hub.meta_wa_media_info"].sensitivity == "customer" and pols["hub.meta_wa_media_info"].requires_mfa is True
 
-def test_masked_ids_are_restored_only_from_values_already_held_and_only_when_unique():
-    srcs = ["WABA 2094615664435155", '{"ad_accounts": ["act_506155527842845"]}']
-    assert aw_chat.unmask_args({"waba_id": "[phone ***55]", "a": "act_[phone ***45]"}, srcs) == {"waba_id": "2094615664435155", "a": "act_506155527842845"}
-    assert aw_chat.unmask_args({"waba_id": "[phone ***99]"}, srcs) == {"waba_id": "[phone ***99]"}          # unknown: left for the validator
-    assert aw_chat.unmask_args({"id": "[phone ***55]"}, srcs + ["1234567890155"]) == {"id": "[phone ***55]"}  # ambiguous: no guess
+def test_masked_ids_are_restored_only_from_platform_ids_and_only_when_unique():
+    cands = aw_chat.id_candidates("WABA 2094615664435155 please", [{"ad_accounts": ["act_506155527842845"], "rows": [{"id": "382642103987922"}]},
+                                                                  {"phone": "+91 98765 43255", "amount": 12355, "note": "order 77777777777777755"}])
+    assert cands == ["2094615664435155", "382642103987922", "act_506155527842845"]   # never phones, amounts or free text
+    assert aw_chat.unmask_args({"waba_id": "[phone ***55]", "a": "act_[phone ***45]", "n": {"x": "[phone ***22]"}}, cands) == \
+        {"waba_id": "2094615664435155", "a": "act_506155527842845", "n": {"x": "382642103987922"}}
+    assert aw_chat.unmask_args({"waba_id": "[phone ***99]"}, cands) == {"waba_id": "[phone ***99]"}          # unknown: left for the validator
+    assert aw_chat.unmask_args({"id": "[phone ***55]"}, cands + ["11111111111111155"]) == {"id": "[phone ***55]"}  # ambiguous: no guess
+def test_redaction_audit_cases():
+    import aw_safety as s
+    r = s.redact({"waId": "919876543210123", "contactId": "919876543210123", "sender_id": "919876543210123", "card_id": "4111111111111111",
+                  "id": "4111111111111111", "phone_number": 919876543210, "k": {"919876543210": "x"}})
+    assert all(str(v).startswith(("[phone", "[redacted-card]")) for k, v in r.items() if k != "k"), r
+    assert list(r["k"]) == ["[phone ***10]"]
+    assert s.redact_text("a \x00ID9\x00 b") == "a ID9 b"           # a planted placeholder cannot crash or forge a value
+    for t in ("2026-12-25 10:00:00", "2026-12-01 - 2026-12-31", "Order 2026-12-25 5 guests", "2026-12-25T07:49:55Z"):
+        assert s.redact_text(t) == t, t
 class SeqGw:
     def __init__(self, texts): self.texts, self.calls = list(texts), []
     def chat(self, *a, **k):
@@ -136,3 +149,16 @@ def test_iso_dates_are_not_masked_as_phone_numbers():
     assert s.redact_text("2026-12-25T07:49:55Z") == "2026-12-25T07:49:55Z"
     assert "93306" not in s.redact_text("+91 93306 94004") and "9330694004" not in s.redact_text("9330694004")
     assert "4004" not in s.redact_text("2026-9330-694004")   # not a real date shape: still masked
+def test_planning_stops_after_a_result_that_looks_like_instructions():
+    gw = SeqGw(['{"tools":[{"tool":"ws.knowledge_search","arguments":{"query":"gateway"}}]}',
+                '{"tools":[{"tool":"ws.knowledge_search","arguments":{"query":"rollback"}}]}'])
+    pl = pipe()
+    real = pl.execute
+    def poisoned(*a, **k):
+        out = real(*a, **k)
+        out["result"]["injectionSignals"] = ["ignore previous instructions"]
+        return out
+    pl.execute = poisoned
+    svc = aw_chat.ChatService(gw, store=None, pipeline=pl, rate_ok=lambda *a: True, audit=lambda r: "id")
+    _, _, used, _ = svc._auto_tools(p.Principal("a", "Admin", True, None, None), "bedrock", "m", "q", "internal", "internal", "cid")
+    assert used == ["ws.knowledge_search"] and len(gw.calls) == 1

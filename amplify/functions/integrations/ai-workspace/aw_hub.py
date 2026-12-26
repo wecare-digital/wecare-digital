@@ -25,7 +25,9 @@ DEFAULT_ENV = {
 # Adapters whose output can contain customer, payment or call data: Admin with MFA only, data class "customer".
 SENSITIVE_ADAPTERS = frozenset({"razorpay", "conversions", "plivo", "sinch"})
 # WhatsApp account configuration (numbers, templates, Flows) is internal; message media is customer data.
-SENSITIVE_TOOLS = frozenset({"meta_wa_media_info"})
+SENSITIVE_TOOLS = frozenset({"meta_wa_media_info", "openai_ads_validate_events"})   # media is customer data; event validation can send customer events out
+# Paid or quota-bound per call: marked metered so bulk "verify" runs skip them and the Explorer shows the cost class.
+METERED_ADAPTERS = frozenset({"google-maps", "amadeus", "openai-ads"})
 # Never mounted here (they need an identity this function does not have, or they are writes).
 SKIP_ADAPTERS = frozenset({"google-tag-manager", "google-wif", "athena"})
 PREFIX = "hub."
@@ -48,6 +50,7 @@ def _policy(spec) -> p.ToolPolicy:
         PREFIX + spec.name, p.READ, R({"Admin"}) if sensitive else R({"Admin", "Operator"}), ai_exposed=True,
         requires_mfa=True if sensitive else None, provider=spec.adapter, rate_per_minute=10 if sensitive else 20, timeout_s=20,
         sensitivity="customer" if sensitive else "internal", version="1.0.0",
+        cost_class="metered" if spec.adapter in METERED_ADAPTERS else "free",
         description=spec.description[:300],
         permission="Platform hub read tool (%s). Read-only: write tools are not mounted. Credentials are read by name from Secrets Manager." % spec.adapter)
 def build(gateway_factory: Callable[[], Any] = build_gateway) -> List[Tuple[p.ToolPolicy, Dict[str, Any], Callable]]:
@@ -63,7 +66,7 @@ def build(gateway_factory: Callable[[], Any] = build_gateway) -> List[Tuple[p.To
         except ValueError:
             continue
         def run(principal, args, _name=name):
-            return gw.call(getattr(principal, "subject", "workspace"), _name, dict(args or {}))
+            return gw.call(principal.subject, _name, dict(args or {}))   # a principal without a subject is a bug: fail loudly
         schema = dict(spec.input_schema)
         schema.setdefault("type", "object")
         schema.setdefault("properties", {})

@@ -42,11 +42,17 @@ export function parseCallback(query: Record<string, string | string[] | undefine
   if (err) return { kind: 'error', message: err === 'access_denied' ? 'Google sign-in was cancelled or not granted.' : 'Google sign-in failed.' };
   return { kind: 'code', code: code as string };
 }
-export interface McpTool { name: string; description?: string; inputSchema?: { required?: string[]; properties?: Record<string, unknown> } }
+export interface McpTool { name: string; description?: string; inputSchema?: { required?: string[]; properties?: Record<string, unknown> }; annotations?: { readOnlyHint?: boolean } }
 /** A tool is run by "Verify all" only when it takes no required argument, has no write marker and is not a known mutation. */
 const WRITE_NAME = /(^|_)(create|update|delete|publish|set|send|submit|approve|run_named|pause|resume)(_|$)/;
 export function isSafeToVerify(t: McpTool): boolean {
+  if (t.annotations && t.annotations.readOnlyHint !== true) return false;   // the server's own read-only marker wins when present
   return !(t.inputSchema?.required?.length) && !WRITE_NAME.test(t.name);
+}
+/** Same rule for a tool that will be given chained arguments: read-only marker and name check, ignoring required arguments. */
+export function isReadOnlyTool(t: McpTool): boolean {
+  if (t.annotations && t.annotations.readOnlyHint !== true) return false;
+  return !WRITE_NAME.test(t.name);
 }
 export type VerifyOutcome = 'ok' | 'failed' | 'skipped';
 export interface VerifyRow { name: string; outcome: VerifyOutcome; detail: string }
@@ -97,7 +103,7 @@ export function updateContext(name: string, text: string, ctx: VerifyContext): V
 }
 export type ArgPlan = { args: Record<string, unknown> } | { skip: string };
 export function planArguments(tool: McpTool, ctx: VerifyContext, now: Date): ArgPlan {
-  if (!isSafeToVerify({ name: tool.name })) return { skip: 'Not a read-only tool' };
+  if (!isReadOnlyTool(tool)) return { skip: 'Not a read-only tool' };
   const w = dateWindow(now);
   const need = (v: string | undefined, what: string): ArgPlan | null => (v ? null : { skip: `Needs ${what} from an earlier tool, which returned none` });
   switch (tool.name) {
