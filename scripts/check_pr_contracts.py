@@ -108,8 +108,8 @@ CORE_NODE = frozenset({
     "check_production_data_safety.cjs", "check_payflow_release_safety.cjs",
     "check_legal_acceptance_contracts.cjs", "check_checkout_acceptance_contracts.cjs", "check_checkout_routes.mjs",
     "check_product_data_policies.mjs", "check_public_native_links.mjs",
-    "check_public_blog_request_gate.mjs", "check_mattercount_cloud.mjs",
-    "check_mattercount_records.mjs", "check_nano_climate_build_flags.mjs",
+    
+    
 })
 
 
@@ -273,7 +273,6 @@ def main() -> None:
     # (scripts/gen3_build.sh), so PRs do not repeat them.
     for name in sorted(CORE_NODE):
         run("node", "scripts/" + name)
-    run(sys.executable, "scripts/check_openai_pixel_single_install.py")
 
 if __name__ == "__main__":
     main()
