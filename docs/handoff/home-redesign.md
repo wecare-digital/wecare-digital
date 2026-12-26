@@ -3,9 +3,9 @@
 ## Start here
 
 1. Read `.kiro/steering/mockup-first.md` and `.agents/skills/design-mockup/SKILL.md`.
-2. S4 (#4155) is live (heading "Everything you need, in one place" with a blank slot under it). S4a and S4b were declined, so the slot needs a decision: see `mockups/proposals/home-assessment-2.md` (remove it, or one plain sentence).
+2. S4 (#4155) is live and the slot now holds S6 (#4178, who we are plus real shop cards). Open items: `mockups/prs/home-final-2.html`.
 3. Browser and device default states (selection, focus, accent-color, autofill, backdrop) are specified in `docs/design/foundation/system-states.md`. Follow it; change them in the foundation only.
-4. Ask the owner which card is next. S6 (who we are and our services, replaces S5) is mocked up on `mockups/prs/home-s6.html` and waits for approval, plus the full T2 card. F2 and R9 are merged (#4174, #4175), deploy pending.
+4. Ask the owner which card is next. F2 #4174, R9 #4175 and S6 #4178 are live (verified); Speed #4182 is merged, deploy pending (not live after 40 minutes). Pending owner approval: `mockups/prs/home-final-2.html` (HF1 to HF9) and the full T2 card (`mockups/prs/t2.html`). Fresh audit: `mockups/proposals/home-assessment-3.md`.
 
 ## State
 - Live on wecare.digital:
@@ -18,7 +18,7 @@
   - T1 option C #4142 (verified in a browser: no gradient; dots amber, purple, green, blue, lime; only the active tile outlined; no "whatsapp" in the panel)
 - Live: S4 #4155 ("Everything you need, in one place" heading with a blank reserved slot; the heading is on live wecare.digital, the slot is still empty; S4a and S4b were declined).
 - Live (verified on wecare.digital at 390 and 1280, buildId aNZbkntiOlCLa-ZQJATxN): P1 #4162, H1 sub #4163, N1 #4164, C2 #4165, L2 #4167, T2a #4168, T2b #4169, T2c #4170, A1 #4171.
-- Decided on Home: next changes (`mockups/prs/home-next.html`): L2, T2a, T2b, T2c and A1 shipped; H2 hero words, S4a search, S4b topic cards, L1 closing point 2 and W1 ("whatsapp" stays in the panel) declined, do not re-propose. Pending owner approval: the full T2 card (`mockups/prs/t2.html`, shared tokens and other public pages). `home-final.html` is partly approved (the rest was decided on home-next). R8, R5, S1 and S3 are replaced (their pages stay as reference). Notes: `mockups/proposals/home-v4.md`. Fresh findings: `mockups/proposals/home-assessment-2.md` (open: the blank S4 slot, the 320 chat pill over the share icon, 96px desktop rhythm; suggestions S5, F2, R9).
+- Decided on Home: next changes (`mockups/prs/home-next.html`): L2, T2a, T2b, T2c and A1 shipped; H2 hero words, S4a search, S4b topic cards, L1 closing point 2 and W1 ("whatsapp" stays in the panel) declined, do not re-propose. Pending owner approval: `mockups/prs/home-final-2.html` (HF1 to HF9) and the full T2 card (`mockups/prs/t2.html`, shared tokens and other public pages). `home-final.html` is partly approved (the rest was decided on home-next). R8, R5, S1 and S3 are replaced (their pages stay as reference). Notes: `mockups/proposals/home-v4.md`. Fresh findings: `mockups/proposals/home-assessment-3.md` (earlier: `home-assessment-2.md`).
 - Next workstream: the foundation system states (`docs/design/foundation/system-states.md`, P1 list), mockup first. Pages not yet linked to the foundation: /404, plus the inner-shell note.
 - Open question: rename the floating "WhatsApp" support button?
 - Not wanted: R4, `home-proposal.html`, design preview on the site (#4103 reverted in #4107).
