@@ -6,6 +6,7 @@
   var PAGES = [
     { file: 'prs/index.html', label: 'Home: PR board' },
     { file: 'prs/bharat-studio.html', label: 'BS1: Bharat Studio page and inquiry' },
+    { file: 'prs/home-fresh.html', label: 'Home: fresh design mockup (proposed)' },
     { file: 'prs/home-full.html', label: 'Home: full mockup (final)' },
     { file: 'prs/home-final-2.html', label: 'Home: final changes (superseded by the full mockup)' },
     { file: 'prs/home-s6.html', label: 'Home: who we are and our services (decided)' },
