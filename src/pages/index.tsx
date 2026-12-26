@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import ClosingBand from '../components/public/ClosingBand';
 import HomeMobilePilotStyles from '../components/public/HomeMobilePilotStyles';
 /**
@@ -67,7 +68,6 @@ import Head from 'next/head';
 // rather than a decision. Link is already the pattern in Layout, PageHeader, Breadcrumbs
 // and the dashboard pages, and on a trailingSlash:true export '/contact/' resolves the
 // same either way - so this side is the one worth being consistent with.
-import Link from 'next/link';
 import WorkflowTerminal from '../components/WorkflowTerminal';
 import RotatingPill from '../components/RotatingPill';
 import { homeHeroWords } from '../lib/publicHeroRotation';
@@ -336,7 +336,12 @@ const HomePage: React.FC<HomeProps> = ({listings = buildShopListings(SHOP_LISTIN
                   <span>When a follow-up is due, we help keep your request moving.</span>
                 </li>
               </ul>
-              <Link className="home-status-link" href="/orders/">Check your request or order</Link>
+              <Link className="home-status-cta" href="/orders/">
+                <span>Track status</span>
+                <span className="home-status-arrow" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                </span>
+              </Link>
             </div>
           </section>
           </section>
@@ -430,7 +435,17 @@ const HomePage: React.FC<HomeProps> = ({listings = buildShopListings(SHOP_LISTIN
         .home-principles p{margin:0;font-size:var(--public-body-size);line-height:1.5;color:var(--public-body);overflow-wrap:anywhere}
         @media(min-width:1024px){.home-who{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;align-items:start}}
         @media(max-width:330px){.home-principles{grid-template-columns:minmax(0,1fr);gap:18px}}
-        .home-status-link{display:inline-flex;align-items:center;min-height:44px;margin-block-start:12px;color:var(--public-brand-green);font-size:var(--public-responsive-cta-size);font-weight:var(--public-cta-font-weight);text-underline-offset:4px}
+        /* The band cycles through the three row accents above it (purple, blue, green). */
+        :global(a.home-status-cta){display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;inline-size:100%;max-inline-size:380px;min-height:56px;margin-block-start:20px;padding:7px 8px 7px 20px;border:0;border-radius:var(--public-cta-radius);background:linear-gradient(90deg,#d8b8f7,#93c5fd,#acdf9e,#d8b8f7) 0 0/300% 100%;color:var(--public-brand-green);font-size:var(--public-responsive-cta-size);font-weight:var(--public-cta-font-weight);text-decoration:none}
+        .home-status-arrow{flex:none;display:grid;place-items:center;inline-size:40px;block-size:40px;border-radius:50%;background:#fff}
+        @media(hover:hover) and (pointer:fine){:global(a.home-status-cta:hover){filter:brightness(.96);box-shadow:none}}
+        :global(a.home-status-cta:focus-visible){outline:3px solid var(--public-control-focus);outline-offset:3px}
+        @media(prefers-reduced-motion:no-preference){
+          :global(a.home-status-cta){animation:home-status-colours 9s linear infinite}
+          .home-status-arrow svg{animation:home-status-nudge 1.6s ease-in-out infinite}
+        }
+        @keyframes home-status-colours{to{background-position:150% 0}}
+        @keyframes home-status-nudge{50%{transform:translateX(4px)}}
         .home-flow-intro-title{
           margin:0 0 16px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
           letter-spacing:var(--public-section-tracking);color:var(--public-heading);text-wrap:balance;overflow-wrap:break-word;
