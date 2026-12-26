@@ -16,7 +16,7 @@ Read [`.kiro/steering/mockup-first.md`](../.kiro/steering/mockup-first.md) befor
 
 ## State
 
-Only one page is kept: `prs/home-who-shop.html` (merged in #4227), which is awaiting owner approval. Older mockup pages were removed to avoid confusion. Git history keeps them.
+Two pages are kept, both awaiting owner approval: `prs/home-who-shop.html` (merged in #4227) and `prs/home-footer-type-unify.html` (WS3 to WS9: footer, cards, type, dashes; notes in `proposals/home-footer-type-unify.md`). Older mockup pages were removed to avoid confusion. Git history keeps them.
 
 What shipped on Home: P1, H1 sub, N1 and C2 (#4162 to #4165), F2 and R9 (#4174, #4175) and S6, the Who we are block with real shop cards (#4178). R1 to R7 are NOT applied. R4 is not wanted.
 
