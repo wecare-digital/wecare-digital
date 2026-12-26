@@ -12,7 +12,7 @@ import { localSearchState } from '../lib/searchCoordinator';
 import SearchMatchText from './SearchMatchText';
 import { orderRequestMenuHref, takeOrderRequest } from '../lib/orderRequestSelection';
 import {
-  NAV_ICON_PATHS, SECTION_ICON_PATHS, FILLED_NAV_ICON_LABELS, MATERIAL_SECTION_ICON_LABELS,
+  NAV_ICON_PATHS, SECTION_ICON_PATHS, FILLED_NAV_ICON_LABELS, BOLD_NAV_ICON_LABELS, MATERIAL_SECTION_ICON_LABELS,
   navIconViewBox, sectionIconViewBox, FALLBACK_NAV_ICON_PATH,
   SUBNAV_ICON_PATH, SUBNAV_DOT_PATH, SUBNAV_ICON_VIEW_BOX, ROW_CHEVRON_PATH, ROW_CHEVRON_VIEW_BOX,
 } from '../lib/publicNavigationIcons';
@@ -832,7 +832,7 @@ const Header: React.FC = () => {
                                   </svg>
                                 ) : (
                                   <svg
-                                    className={ `nav-row-icon ${FILLED_NAV_ICON_LABELS.has( link.label ) ? 'nav-row-icon-material' : ''}`.trim() }
+                                    className={ `nav-row-icon ${FILLED_NAV_ICON_LABELS.has( link.label ) ? 'nav-row-icon-material' : ''} ${BOLD_NAV_ICON_LABELS.has( link.label ) ? 'nav-row-icon-bold' : ''}`.trim() }
                                     viewBox={ navIconViewBox( link.label ) }
                                     aria-hidden="true"
                                     focusable="false"
@@ -858,7 +858,7 @@ const Header: React.FC = () => {
                                   : setFamilyOverrides( previous => ( { ...previous, [ link.label ]: !familyOpen } ) ) }>
                                 { (
                                   <svg
-                                    className={ `nav-row-icon ${FILLED_NAV_ICON_LABELS.has( link.label ) ? 'nav-row-icon-material' : ''}`.trim() }
+                                    className={ `nav-row-icon ${FILLED_NAV_ICON_LABELS.has( link.label ) ? 'nav-row-icon-material' : ''} ${BOLD_NAV_ICON_LABELS.has( link.label ) ? 'nav-row-icon-bold' : ''}`.trim() }
                                     viewBox={ navIconViewBox( link.label ) }
                                     aria-hidden="true"
                                     focusable="false"
@@ -1259,6 +1259,7 @@ const Header: React.FC = () => {
         .nav-section-icon,.nav-row-icon,.nav-sub-icon,.nav-row-chevron{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
         .nav-section-icon path,.nav-row-icon path,.nav-sub-icon path,.nav-row-chevron path{vector-effect:non-scaling-stroke}
         .nav-section-icon-material,.nav-row-icon-material{fill:currentColor;stroke:none}
+        .nav-row-icon.nav-row-icon-material.nav-row-icon-bold{stroke:currentColor;stroke-width:.8}
         .nav-sub-icon{color:var(--public-nav-arrow)}
         .nav-sub-icon .nav-sub-dots{fill:currentColor;stroke:none}
         :global([dir='rtl']) .nav-sub-icon{transform:scaleX(-1)}

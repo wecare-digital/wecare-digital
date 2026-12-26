@@ -15,7 +15,7 @@ const TOP = 'M8 8H70A19 19 0 0 1 70 46H46Z';
 const SIDE = 'M8 8L46 46V70A19 19 0 0 1 8 70Z';
 // Both edges are drawn under both fills, so the two arms read as one piece until they part.
 const arms = (layer: string) => `<path class="wc-top ${layer}" d="${TOP}"/><path class="wc-side ${layer}" d="${SIDE}"/>`;
-const SVG = `<svg width="34" height="34" viewBox="0 0 96 96" focusable="false">
+const SVG = `<svg width="24" height="24" viewBox="0 0 96 96" focusable="false">
 <circle class="wc-ring" cx="8" cy="8" r="40" fill="none" stroke-width="6"/>${arms('wc-edge')}${arms('wc-fill')}</svg>`;
 
 const CSS = `
@@ -23,8 +23,8 @@ html.${ON},html.${ON} *{cursor:none!important}
 html.${ON} :is(input,textarea,[contenteditable]:not([contenteditable="false"])){cursor:text!important}
 html.${ON} :is(input[type="button"],input[type="submit"],input[type="checkbox"],input[type="radio"],input[type="range"],input[type="file"],select,iframe,dialog,dialog *){cursor:auto!important}
 html.${ON} :is(:disabled,[aria-disabled="true"]){cursor:not-allowed!important}
-#${HOST}{position:fixed;left:0;top:0;width:34px;height:34px;pointer-events:none;z-index:2147483647;display:none}
-#${HOST} svg{display:block;overflow:visible;margin:-3px 0 0 -3px}
+#${HOST}{position:fixed;left:0;top:0;width:24px;height:24px;pointer-events:none;z-index:2147483647;display:none}
+#${HOST} svg{display:block;overflow:visible;margin:-2px 0 0 -2px}
 #${HOST} path{stroke-linejoin:round}
 #${HOST} .wc-edge{fill:#1a3a2a;stroke:#1a3a2a;stroke-width:12}
 #${HOST} .wc-fill{fill:#d1f470;stroke:#d1f470;stroke-width:1}
