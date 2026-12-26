@@ -336,7 +336,12 @@ const HomePage: React.FC<HomeProps> = ({listings = buildShopListings(SHOP_LISTIN
                   <span>When a follow-up is due, we help keep your request moving.</span>
                 </li>
               </ul>
-              <ActionLink className="home-status-cta" href="/orders/" variant="primary" arrow={false} data-wc-action-glyph-less="">Track status</ActionLink>
+              <ActionLink className="home-status-cta" href="/orders/" variant="primary" arrow={false} data-wc-action-glyph-less="">
+                <span>Track status</span>
+                <span className="home-status-arrow" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                </span>
+              </ActionLink>
             </div>
           </section>
           </section>
@@ -430,9 +435,17 @@ const HomePage: React.FC<HomeProps> = ({listings = buildShopListings(SHOP_LISTIN
         .home-principles p{margin:0;font-size:var(--public-body-size);line-height:1.5;color:var(--public-body);overflow-wrap:anywhere}
         @media(min-width:1024px){.home-who{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;align-items:start}}
         @media(max-width:330px){.home-principles{grid-template-columns:minmax(0,1fr);gap:18px}}
-        :global(.home-status-cta[data-wc-action]){display:inline-flex;align-items:center;justify-content:center;min-height:var(--public-cta-height);margin-block-start:20px;padding:12px clamp(12px,4vw,28px);border:var(--public-cta-border) solid var(--public-brand-green);border-radius:var(--public-cta-radius);background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-responsive-cta-size);font-weight:var(--public-cta-font-weight);text-decoration:none}
-        @media(hover:hover) and (pointer:fine){:global(.home-status-cta[data-wc-action]:hover){background:var(--public-button-hover);box-shadow:none}}
+        /* The band cycles through the three row accents above it (purple, blue, green). */
+        :global(.home-status-cta[data-wc-action]){display:flex;align-items:center;justify-content:space-between;gap:12px;inline-size:100%;max-inline-size:380px;min-height:56px;margin-block-start:20px;padding:7px 8px 7px 20px;border:0;border-radius:var(--public-cta-radius);background:linear-gradient(90deg,#d8b8f7,#93c5fd,#acdf9e,#d8b8f7) 0 0/300% 100%;color:var(--public-brand-green);font-size:var(--public-responsive-cta-size);font-weight:var(--public-cta-font-weight);text-decoration:none}
+        .home-status-arrow{flex:none;display:grid;place-items:center;inline-size:40px;block-size:40px;border-radius:50%;background:#fff}
+        @media(hover:hover) and (pointer:fine){:global(.home-status-cta[data-wc-action]:hover){filter:brightness(.96);box-shadow:none}}
         :global(.home-status-cta[data-wc-action]:focus-visible){outline:3px solid var(--public-control-focus);outline-offset:3px}
+        @media(prefers-reduced-motion:no-preference){
+          :global(.home-status-cta[data-wc-action]){animation:home-status-colours 9s linear infinite}
+          .home-status-arrow svg{animation:home-status-nudge 1.6s ease-in-out infinite}
+        }
+        @keyframes home-status-colours{to{background-position:150% 0}}
+        @keyframes home-status-nudge{50%{transform:translateX(4px)}}
         .home-flow-intro-title{
           margin:0 0 16px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
           letter-spacing:var(--public-section-tracking);color:var(--public-heading);text-wrap:balance;overflow-wrap:break-word;
