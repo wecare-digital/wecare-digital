@@ -238,16 +238,13 @@ const HomePage: React.FC = () => {
                  colours come from PUBLIC_SHELF_CARD_PALETTE and the flat art is inline SVG. */ }
             <div className="home-who">
               <div className="home-who-left">
-                <p className="home-who-eyebrow"><span className="home-who-dot" aria-hidden="true" />Who we are</p>
+                <p className="home-who-eyebrow">Who we are</p>
                 <h2 className="home-who-title" id="home-who-title">Care in everything we do.</h2>
                 <p className="home-who-lead">Guided by curiosity, innovation and care, we build products and services that create meaningful value for people, businesses and communities.</p>
               </div>
               <div className="home-who-right">
-                <div className="home-who-rhead">
-                  <h3 className="home-who-rtitle">Discover our ecosystem</h3>
-                  <p className="home-who-hint">Scroll to explore</p>
-                </div>
-                <ul className="home-who-cards" aria-label="Our ecosystem">
+                <h3 className="home-who-eyebrow">Our services</h3>
+                <ul className="home-who-cards" aria-label="Our services">
                   { HOME_SERVICES.map( ( service, index ) => {
                     const page = publicPages.pages.find( row => row.path === service.path );
                     const colours = PUBLIC_SHELF_CARD_PALETTE[ index % PUBLIC_SHELF_CARD_PALETTE.length ];
@@ -452,16 +449,15 @@ const HomePage: React.FC = () => {
         }
         .home-who{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;margin-block:24px 64px;min-width:0}
         .home-who-left,.home-who-right{min-width:0}
-        .home-who-eyebrow{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:600;line-height:1.3;color:var(--public-heading)}
-        .home-who-dot{flex:none;box-sizing:border-box;inline-size:12px;block-size:12px;border-radius:50%;background:var(--public-brand-lime);border:2px solid var(--public-brand-green)}
+        /* Same eyebrow as the closing band (.cb-eyebrow + the Home override): 16px/700, .1em-ish 1.7px
+           tracking, uppercase, brand green, and the 25x3 lime dash drawn as ::before. */
+        .home-who-eyebrow{position:relative;margin:0 0 12px;padding-inline-start:36px;font-size:16px;font-weight:700;letter-spacing:1.7px;text-transform:uppercase;color:var(--public-brand-green)}
+        .home-who-eyebrow::before{content:'';position:absolute;inset-inline-start:0;top:50%;width:25px;height:3px;margin-top:-1.5px;border-radius:3px;background:#99c534}
         .home-who-title{
           margin:0 0 16px;max-inline-size:9ch;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
           letter-spacing:var(--public-section-tracking);color:var(--public-heading);text-wrap:balance;overflow-wrap:break-word;
         }
         .home-who-lead{margin:0;max-inline-size:34ch;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body);text-wrap:pretty;overflow-wrap:break-word}
-        .home-who-rhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px}
-        .home-who-rtitle{margin:0;font-size:var(--public-card-size);font-weight:700;line-height:1.25;color:var(--public-heading)}
-        .home-who-hint{margin:0;font-size:16px;line-height:1.3;color:var(--public-body)}
         /* HF1 cards: 2 columns at every width, the right column 45px lower. 44px+ targets (the
            whole card is the link), name bottom-left, pastel fill and edge from the shared palette. */
         .home-who-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
