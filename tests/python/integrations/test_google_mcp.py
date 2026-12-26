@@ -285,6 +285,29 @@ def test_ads_list_customers(net, tok):
     assert net.calls[-1][1].endswith("/customers:listAccessibleCustomers")
 
 
+def test_api_error_surfaces_only_sanitized_code(net, tok, monkeypatch, caplog):
+    caplog.set_level(logging.INFO)
+    secret_msg = "SUPER_SECRET_BODY_VALUE"
+    ads_err = {"error": {"status": "PERMISSION_DENIED", "message": secret_msg,
+                         "details": [{"errors": [{"errorCode": {"authorizationError": "DEVELOPER_TOKEN_NOT_APPROVED"},
+                                                  "message": secret_msg}]}]}}
+    monkeypatch.setattr(gm_common, "http_request",
+                        lambda *a, **k: (403, json.dumps(ads_err).encode()) if "googleAds:search" in a[1] else net(*a, **k))
+    out = _tool(tok, "ads_search", {"customer_id": "1234567890", "query": "SELECT customer.id FROM customer LIMIT 1"})
+    text = out["result"]["content"][0]["text"]
+    assert out["result"]["isError"] is True
+    assert text == "Google API request failed (HTTP 403, authorizationError:DEVELOPER_TOKEN_NOT_APPROVED)."
+    assert secret_msg not in text and secret_msg not in caplog.text
+    assert "authorizationError:DEVELOPER_TOKEN_NOT_APPROVED" in caplog.text
+
+    std_err = {"error": {"status": "RESOURCE_EXHAUSTED", "message": secret_msg}}
+    monkeypatch.setattr(gm_common, "http_request",
+                        lambda *a, **k: (429, json.dumps(std_err).encode()) if "sites" in a[1] else net(*a, **k))
+    out2 = _tool(tok, "gsc_list_sites", {})
+    assert out2["result"]["content"][0]["text"] == "Google API request failed (HTTP 429, RESOURCE_EXHAUSTED)."
+    assert secret_msg not in caplog.text
+
+
 @pytest.mark.parametrize("args", [
     {"property_id": "abc", "start_date": "2024-01-01", "end_date": "2024-01-31", "metrics": ["sessions"]},
     {"property_id": "123", "start_date": "bad", "end_date": "2024-01-31", "metrics": ["sessions"]},

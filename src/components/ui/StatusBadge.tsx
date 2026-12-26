@@ -20,6 +20,6 @@ export default function StatusBadge({children,tone='neutral',title,className}:St
   return <span data-status-tone={tone} title={title} className={className} style={{
     display:'inline-flex',alignItems:'center',boxSizing:'border-box',minWidth:0,maxWidth:'100%',
     padding:'2px 8px',borderRadius:'var(--radius-full)',fontSize:'var(--text-xs)',
-    fontWeight:600,lineHeight:1.5,overflowWrap:'anywhere',...paint[tone],
+    fontWeight:600,lineHeight:1.5,overflowWrap:'normal',wordBreak:'normal',...paint[tone],
   }}>{children}</span>;
 }

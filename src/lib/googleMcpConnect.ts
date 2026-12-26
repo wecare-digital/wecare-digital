@@ -83,11 +83,26 @@ export function dateWindow(now: Date): { start: string; end: string } {
   return { start: isoDay(new Date(now.getTime() - 7 * 86_400_000)), end: isoDay(new Date(now.getTime() - 86_400_000)) };
 }
 const first = (text: string, re: RegExp): string | undefined => re.exec(text)?.[1];
+const GSC_SITE_RE = /^(?:sc-domain:[A-Za-z0-9.-]{1,253}|https?:\/\/[^\s]{1,280})$/;
+export function pickGscSite(text: string): string | undefined {
+  let sites: string[] = [];
+  try {
+    const parsed = JSON.parse(text) as { siteEntry?: Array<{ siteUrl?: unknown }> };
+    if (Array.isArray(parsed?.siteEntry)) {
+      sites = parsed.siteEntry.map(e => e?.siteUrl).filter((u): u is string => typeof u === 'string');
+    }
+  } catch { /* fall back to regex extraction for truncated JSON */ }
+  if (!sites.length) sites = [...text.matchAll(/"siteUrl":"([^"]+)"/g)].map(m => m[1]);
+  const valid = sites.filter(u => GSC_SITE_RE.test(u));
+  return valid.find(u => u === 'https://wecare.digital/' || u === 'sc-domain:wecare.digital')
+    ?? valid.find(u => u.includes('wecare.digital'))
+    ?? valid[0];
+}
 export function updateContext(name: string, text: string, ctx: VerifyContext): VerifyContext {
   const next = { ...ctx };
   switch (name) {
     case 'ga4_list_properties': next.gaProperty = first(text, /properties\/(\d{1,20})/); break;
-    case 'gsc_list_sites': next.gscSite = first(text, /"siteUrl":"([^"]+)"/); break;
+    case 'gsc_list_sites': next.gscSite = pickGscSite(text); break;
     case 'ads_list_customers': next.adsCustomer = first(text, /customers\/(\d{10})/); break;
     case 'gtm_list_containers': {
       const paths = [...text.matchAll(/"path":"(accounts\/\d+\/containers\/\d+)"/g)].map(m => m[1]);
