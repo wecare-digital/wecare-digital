@@ -436,15 +436,15 @@ const HomePage: React.FC<HomeProps> = ({listings = buildShopListings(SHOP_LISTIN
         @media(min-width:1024px){.home-who{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;align-items:start}}
         @media(max-width:330px){.home-principles{grid-template-columns:minmax(0,1fr);gap:18px}}
         /* The band cycles through the three row accents above it (purple, blue, green). */
-        :global(a.home-status-cta){display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;inline-size:100%;max-inline-size:380px;min-height:56px;margin-block-start:20px;padding:7px 8px 7px 20px;border:0;border-radius:var(--public-cta-radius);background:linear-gradient(90deg,#d8b8f7,#93c5fd,#acdf9e,#d8b8f7) 0 0/300% 100%;color:var(--public-brand-green);font-size:var(--public-responsive-cta-size);font-weight:var(--public-cta-font-weight);text-decoration:none}
+        :global(a.home-status-cta){display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;inline-size:100%;max-inline-size:380px;min-height:56px;margin-block-start:20px;padding:7px 8px 7px 20px;border:0;border-radius:var(--public-cta-radius);background:#d8b8f7;color:var(--public-brand-green);font-size:var(--public-responsive-cta-size);font-weight:var(--public-cta-font-weight);text-decoration:none}
         .home-status-arrow{flex:none;display:grid;place-items:center;inline-size:40px;block-size:40px;border-radius:50%;background:#fff}
         @media(hover:hover) and (pointer:fine){:global(a.home-status-cta:hover){filter:brightness(.96);box-shadow:none}}
         :global(a.home-status-cta:focus-visible){outline:3px solid var(--public-control-focus);outline-offset:3px}
         @media(prefers-reduced-motion:no-preference){
-          :global(a.home-status-cta){animation:home-status-colours 9s linear infinite}
+          :global(a.home-status-cta){animation:home-status-colours 9s ease-in-out infinite}
           .home-status-arrow svg{animation:home-status-nudge 1.6s ease-in-out infinite}
         }
-        @keyframes home-status-colours{to{background-position:150% 0}}
+        @keyframes home-status-colours{0%,25%,100%{background-color:#d8b8f7}33%,58%{background-color:#93c5fd}66%,92%{background-color:#acdf9e}}
         @keyframes home-status-nudge{50%{transform:translateX(4px)}}
         .home-flow-intro-title{
           margin:0 0 16px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
