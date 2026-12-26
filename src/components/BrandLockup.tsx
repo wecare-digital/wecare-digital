@@ -139,11 +139,11 @@ const BrandLockup: React.FC<BrandLockupProps> = ( { className = '', compact = fa
          same ~0.88 to 54px/21px, which still clears the mobile header's 68px content box
          (96px height less 14px padding each side). */
       /* COMPACT remains the generic secondary scale for non-public consumers. The public
-         footer opts into 48px/19px below, still clearly subordinate to the public header. */
+         footer matches the public header size below, on owner request. */
       .brand-lockup.compact :global(img){height:44px;border-radius:10px}
       .brand-lockup.compact .brand-copy>span{font-size:18px;letter-spacing:-.4px}
-      .brand-lockup.public-footer.compact :global(img){height:50px}
-      .brand-lockup.public-footer.compact .brand-copy>span{font-size:20px}
+      .brand-lockup.public-footer.compact :global(img){height:64px;border-radius:12px}
+      .brand-lockup.public-footer.compact .brand-copy>span{font-size:24px}
 
       @media(max-width:767px){
         .brand-lockup{gap:8px}
@@ -154,8 +154,8 @@ const BrandLockup: React.FC<BrandLockupProps> = ( { className = '', compact = fa
         /* Public common-shell scale on normal smartphones. */
         .brand-lockup.public-header :global(img){height:58px}
         .brand-lockup.public-header .brand-copy>span{font-size:22px}
-        .brand-lockup.public-footer.compact :global(img){height:46px}
-        .brand-lockup.public-footer.compact .brand-copy>span{font-size:19px}
+        .brand-lockup.public-footer.compact :global(img){height:58px}
+        .brand-lockup.public-footer.compact .brand-copy>span{font-size:22px}
       }
       /* NARROW PHONE / FOLDED DEVICE FALLBACK. Keep the measured pre-increase header scale so
          280-340px devices retain room for the menu trigger and 44px shopping-bag control. The

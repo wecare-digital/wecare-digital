@@ -165,6 +165,13 @@ const HeaderCart: React.FC = () => {
            the note beside accessibleName for what that costs. No width breakpoint either: the
            control is a constant 44px square, so the old 767px label-clipping query had nothing
            left to clip. */
+        /* The bag swings once on arrival, and again on hover, focus or tap. */
+        @media(prefers-reduced-motion:no-preference){
+          .hdr-cart-glyph{transform-origin:50% 12%;animation:cart-swing .9s ease-in-out .7s 1}
+          .hdr-cart-glyph svg{transform-origin:50% 12%}
+          .hdr-cart:hover svg,.hdr-cart:focus-visible svg,.hdr-cart:active svg{animation:cart-swing .9s ease-in-out 1}
+        }
+        @keyframes cart-swing{20%{rotate:14deg}40%{rotate:-11deg}60%{rotate:7deg}80%{rotate:-4deg}}
         @media(prefers-reduced-motion:reduce){
           .hdr-cart{transition:none}
           .hdr-cart-n{animation:none}
