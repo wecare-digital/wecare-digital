@@ -92,6 +92,9 @@ OPERATIONS = frozenset(
         "pollen_forecast",
         "route_drive",
         "snapshot",
+        "place_autocomplete",
+        "geocode",
+        "climate_chat",
     }
 )
 
@@ -113,6 +116,9 @@ OPERATION_FIELDS = {
     "air_history": _COMMON_FIELDS | {"hours", "pageToken"},
     "pollen_forecast": _COMMON_FIELDS,
     "snapshot": _COMMON_FIELDS,
+    "place_autocomplete": frozenset({"operation", "query", "languageCode"}),
+    "geocode": frozenset({"operation", "placeId", "address", "languageCode"}),
+    "climate_chat": frozenset({"operation", "latitude", "longitude", "question", "context"}),
     "route_drive": {
         "operation",
         "originLatitude",
@@ -180,6 +186,8 @@ CACHE_TTLS = {
     # TRAFFIC_UNAWARE route results are stable enough to reuse for identical endpoints,
     # reducing repeated billable Compute Routes events.
     "route_drive": 6 * 60 * 60,
+    "place_autocomplete": 10 * 60,
+    "geocode": 24 * 60 * 60,
 }
 SHARED_CACHE_MAX_BYTES = 250_000
 SHARED_CACHE_PREFIX = "vayulok-cache:"
@@ -852,6 +860,19 @@ def _route_drive(payload: Mapping[str, Any]) -> Dict[str, Any]:
 
 
 def _cache_key(operation: str, payload: Mapping[str, Any]) -> str:
+    if operation == "place_autocomplete":
+        q = str(payload.get("query") or "").strip().lower()[:120]
+        if len(q) < 2:
+            raise ValueError("query too short")
+        return json.dumps({"operation": operation, "q": q, "lang": _language_code(payload)}, sort_keys=True, separators=(",", ":"))
+    if operation == "geocode":
+        pid = str(payload.get("placeId") or "").strip()[:300]
+        addr = str(payload.get("address") or "").strip().lower()[:200]
+        if not pid and not addr:
+            raise ValueError("placeId or address required")
+        return json.dumps({"operation": operation, "placeId": pid, "address": addr}, sort_keys=True, separators=(",", ":"))
+    if operation == "climate_chat":
+        return json.dumps({"operation": operation, "nonce": time.monotonic_ns()}, separators=(",", ":"))
     if operation == "route_drive":
         (origin_lat, origin_lng), (destination_lat, destination_lng) = _route_locations(
             payload
@@ -1045,6 +1066,22 @@ def _snapshot(payload: Mapping[str, Any]) -> Dict[str, Any]:
 def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
     if operation == "route_drive":
         return _route_drive(payload)
+    if operation == "place_autocomplete":
+        q = str(payload.get("query") or "").strip()[:120]
+        if len(q) < 2:
+            raise ValueError("query too short")
+        return _google_json(
+            "https://places.googleapis.com/v1/places:autocomplete",
+            method="POST",
+            body={"input": q, "includedRegionCodes": ["in"], "languageCode": _language_code(payload)},
+        )
+    if operation == "geocode":
+        pid = str(payload.get("placeId") or "").strip()[:300]
+        addr = str(payload.get("address") or "").strip()[:200]
+        if not pid and not addr:
+            raise ValueError("placeId or address required")
+        params = {"place_id": pid} if pid else {"address": addr, "region": "in"}
+        return _google_json(_query("https://maps.googleapis.com/maps/api/geocode/json", params))
 
     lat, lng = _location(payload)
     region_code = _region_code(payload)
@@ -1209,6 +1246,48 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
         return _google_json(
             f"{AIR_BASE}/history:lookup", method="POST", body=request_body
         )
+
+    if operation == "climate_chat":
+        question = str(payload.get("question") or "").strip()[:500]
+        context = str(payload.get("context") or "").strip()[:2400]
+        if not question:
+            raise ValueError("question required")
+        gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+        if not gemini_key and GOOGLE_SECRET_NAME:
+            try:
+                sec = _secrets().get_secret_value(SecretId=GOOGLE_SECRET_NAME)
+                raw = json.loads(sec.get("SecretString") or "{}")
+                gemini_key = str(raw.get("gemini_api_key") or raw.get("GEMINI_API_KEY") or "").strip()
+            except Exception:
+                gemini_key = ""
+        if not gemini_key:
+            raise ProviderUnavailable("gemini key not configured")
+        sys_prompt = (
+            "You are Nano Climate AI by WECARE.DIGITAL, a concise environmental assistant. "
+            "Answer strictly using the provided live readings in 2-4 clear sentences with exact numbers."
+        )
+        req_body = json.dumps({
+            "contents": [{"role": "user", "parts": [{"text": f"{sys_prompt}\n\nLIVE DATA:\n{context}\n\nQUESTION: {question}"}]}],
+            "generationConfig": {"temperature": 0.3, "maxOutputTokens": 260},
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={urllib.parse.quote(gemini_key, safe='')}",
+            data=req_body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=GOOGLE_TIMEOUT_SECONDS) as resp:
+                parsed = json.loads(resp.read(262_144).decode("utf-8"))
+            parts = (((parsed.get("candidates") or [{}])[0]).get("content") or {}).get("parts") or []
+            reply = "".join(str(p.get("text") or "") for p in parts).strip()
+            if not reply:
+                raise ProviderFailure(502)
+            return {"reply": reply, "source": "gemini"}
+        except urllib.error.HTTPError as exc:
+            raise ProviderFailure(exc.code if exc.code in (400, 404, 429) else 502) from None
+        except Exception:
+            raise ProviderFailure(502) from None
 
     if operation == "pollen_forecast":
         # Coverage is by country list. An unsupported place returns a provider

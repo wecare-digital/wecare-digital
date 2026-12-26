@@ -29,6 +29,7 @@ import { humidityPercent, windCompass, uvIndicator, climateUnit, formatClimateMe
 import { climateLocationResult, parseClimateShareHash } from './NanoClimateLocationLinks';
 import IconButton from './ui/IconButton';
 import { PublicLimeArrow } from './PublicSearchDropdown';
+import { API_BASE } from '../config/constants';
 import { clearReadingCooldowns, fetchNanoClimateReading, type WeatherForecastHours } from './NanoClimateReadingClient';
 import { localCityResults, localCityTimeZone } from './NanoClimateLocalCities';
 import {
@@ -1846,6 +1847,94 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
   }, [] );
 
 
+  const fetchServerAutocomplete = useCallback( async ( text: string, signal?: AbortSignal ): Promise<SearchResult[]> => {
+    const q = text.trim();
+    if ( q.length < 2 ) return [];
+    try {
+      const res = await fetch( API_BASE + '/vayulok/environment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify( { operation: 'place_autocomplete', query: q.slice( 0, 120 ), languageCode: 'en' } ),
+        signal,
+      } );
+      if ( !res.ok ) return [];
+      const data = ( await res.json() ) as {
+        suggestions?: Array<{
+          placePrediction?: {
+            placeId?: string;
+            text?: { text?: string };
+            structuredFormat?: {
+              mainText?: { text?: string };
+              secondaryText?: { text?: string };
+            };
+          };
+        }>;
+      };
+      return ( Array.isArray( data?.suggestions ) ? data.suggestions : [] )
+        .map( s => {
+          const p = s?.placePrediction;
+          if ( !p?.placeId ) return null;
+          const fullText = p.text?.text || '';
+          const name = p.structuredFormat?.mainText?.text || fullText.split( ',' )[ 0 ] || 'Place';
+          const addr = p.structuredFormat?.secondaryText?.text || ( fullText !== name ? fullText : '' );
+          return { name: String( name ), addr: String( addr ), prediction: { placeId: String( p.placeId ) } } as SearchResult;
+        } )
+        .filter( ( x ): x is SearchResult => x !== null )
+        .slice( 0, 6 );
+    } catch {
+      return [];
+    }
+  }, [] );
+
+  const fetchServerGeocode = useCallback( async ( placeId: string | undefined, address: string, fallbackName: string ): Promise<PlaceState | undefined> => {
+    try {
+      const body = placeId
+        ? { operation: 'geocode', placeId: placeId.slice( 0, 300 ) }
+        : { operation: 'geocode', address: address.slice( 0, 200 ) };
+      const res = await fetch( API_BASE + '/vayulok/environment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify( body ),
+      } );
+      if ( !res.ok ) return undefined;
+      const data = ( await res.json() ) as {
+        results?: Array<{
+          place_id?: string;
+          formatted_address?: string;
+          geometry?: {
+            location?: { lat?: number; lng?: number };
+            viewport?: {
+              northeast?: { lat?: number; lng?: number };
+              southwest?: { lat?: number; lng?: number };
+            };
+          };
+          address_components?: { types?: string[]; short_name?: string }[];
+        }>;
+      };
+      const row = data?.results?.[ 0 ];
+      const lat = row?.geometry?.location?.lat;
+      const lng = row?.geometry?.location?.lng;
+      if ( !row || typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite( lat ) || !Number.isFinite( lng ) ) return undefined;
+      const country = row.address_components?.find( c => c.types?.includes( 'country' ) )?.short_name;
+      const ne = row.geometry?.viewport?.northeast;
+      const sw = row.geometry?.viewport?.southwest;
+      const viewport = ( ne && sw && [ ne.lat, sw.lat, ne.lng, sw.lng ].every( v => typeof v === 'number' && Number.isFinite( v ) ) )
+        ? { north: ne.lat as number, south: sw.lat as number, east: ne.lng as number, west: sw.lng as number }
+        : undefined;
+      return {
+        name: row.formatted_address?.split( ',' )[ 0 ] || fallbackName,
+        addr: row.formatted_address || address || fallbackName,
+        lat,
+        lng,
+        ...( row.place_id || placeId ? { placeId: row.place_id || placeId } : {} ),
+        ...( viewport ? { viewport } : {} ),
+        ...( country ? { regionCode: country.toUpperCase() } : {} ),
+      };
+    } catch {
+      return undefined;
+    }
+  }, [] );
+
   // Comparison uses the same provider and local/coordinate fallback as the main search.
   // Its cancellation and session are independent of the selected primary location.
   const searchComparisonPlaces = useCallback( async ( text: string, signal: AbortSignal, session: { token?: unknown } ): Promise<SearchResult[]> => {
@@ -1853,86 +1942,92 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     if ( point ) return [ { name: point.name, addr: point.addr, place: point } ];
     if ( /^[\d+.,\s-]+$/.test( text ) && text.includes( ',' ) ) return [];
     const local = localCityResults( text );
-    if ( !MAPS_KEY || text.trim().length < 2 || signal.aborted ) return local;
-    setMapViewRequested( true );
-    setMapCanvasRequested( true );
-    const w = window as unknown as { google?: { maps?: { importLibrary?: unknown; places?: unknown } } };
-    for ( let attempt = 0; attempt < 50 && !w.google?.maps?.importLibrary && !w.google?.maps?.places; attempt++ ) {
+    if ( text.trim().length < 2 || signal.aborted ) return local;
+    if ( MAPS_KEY ) {
+      setMapViewRequested( true );
+      setMapCanvasRequested( true );
+      const w = window as unknown as { google?: { maps?: { importLibrary?: unknown; places?: unknown } } };
+      for ( let attempt = 0; attempt < 15 && !w.google?.maps?.importLibrary && !w.google?.maps?.places; attempt++ ) {
+        if ( signal.aborted ) return [];
+        await new Promise( resolve => setTimeout( resolve, 100 ) );
+      }
       if ( signal.aborted ) return [];
-      await new Promise( resolve => setTimeout( resolve, 100 ) );
-    }
-    if ( signal.aborted ) return [];
-    const lib = await ensurePlacesLibrary();
-    if ( signal.aborted ) return [];
-    const LegacySvc = lib?.AutocompleteService as ( new () => {
-      getPlacePredictions?: ( req: Record<string, unknown>, cb: ( rows: unknown[] | null, status: string ) => void ) => void;
-    } ) | undefined;
-    const Token = lib?.AutocompleteSessionToken as ( new () => unknown ) | undefined;
-    if ( LegacySvc ) {
-      try {
-        if ( Token && !session.token ) session.token = new Token();
-        const svc = new LegacySvc();
-        if ( svc.getPlacePredictions ) {
-          const legacyMapped = await new Promise<SearchResult[]>( resolve => {
-            svc.getPlacePredictions!(
-              { input: text.trim(), ...( session.token ? { sessionToken: session.token } : {} ) },
-              ( rows, status ) => {
-                if ( status !== 'OK' || !Array.isArray( rows ) ) { resolve( [] ); return; }
-                const items = rows.map( row => {
-                  const r = row as {
-                    place_id?: string;
-                    description?: string;
-                    structured_formatting?: { main_text?: string; secondary_text?: string };
-                  };
-                  if ( !r?.place_id ) return null;
-                  return {
-                    name: String( r.structured_formatting?.main_text || r.description?.split( ',' )[ 0 ] || 'Place' ),
-                    addr: String( r.structured_formatting?.secondary_text || r.description || '' ),
-                    prediction: { placeId: r.place_id },
-                  } as SearchResult;
-                } ).filter( Boolean ).slice( 0, 6 ) as SearchResult[];
-                resolve( items );
-              },
-            );
-          } );
+      const lib = await ensurePlacesLibrary();
+      if ( signal.aborted ) return [];
+      const Token = lib?.AutocompleteSessionToken as ( new () => unknown ) | undefined;
+      // Prefer modern AutocompleteSuggestion (places.googleapis.com, higher quota) before legacy AutocompleteService.
+      const Auto = lib?.AutocompleteSuggestion as {
+        fetchAutocompleteSuggestions?: ( req: Record<string, unknown> ) => Promise<{ suggestions?: unknown[] }>;
+      } | undefined;
+      if ( Auto?.fetchAutocompleteSuggestions && Token ) {
+        try {
+          if ( !session.token ) session.token = new Token();
+          const out = await Auto.fetchAutocompleteSuggestions( { input: text.trim(), sessionToken: session.token } );
           if ( signal.aborted ) return [];
-          if ( legacyMapped.length ) return legacyMapped;
-        }
-      } catch { /* fall through */ }
+          const mapped: SearchResult[] = ( Array.isArray( out?.suggestions ) ? out.suggestions : [] )
+            .map( suggestion => {
+              const prediction = ( suggestion as { placePrediction?: SearchResult['prediction'] & {
+                mainText?: { text?: string; toString?: () => string };
+                secondaryText?: { text?: string; toString?: () => string };
+                text?: { toString?: () => string };
+              } } )?.placePrediction;
+              if ( !prediction ) return null;
+              const name = prediction.mainText?.text || prediction.mainText?.toString?.() || prediction.text?.toString?.() || 'Place';
+              const addr = prediction.secondaryText?.text || prediction.secondaryText?.toString?.() || '';
+              return { name: String( name ), addr: String( addr ), prediction };
+            } ).filter( Boolean ).slice( 0, 6 ) as SearchResult[];
+          if ( mapped.length ) return mapped;
+        } catch { /* fall through to legacy or server */ }
+      }
+      const LegacySvc = lib?.AutocompleteService as ( new () => {
+        getPlacePredictions?: ( req: Record<string, unknown>, cb: ( rows: unknown[] | null, status: string ) => void ) => void;
+      } ) | undefined;
+      if ( LegacySvc ) {
+        try {
+          if ( Token && !session.token ) session.token = new Token();
+          const svc = new LegacySvc();
+          if ( svc.getPlacePredictions ) {
+            const legacyMapped = await new Promise<SearchResult[]>( resolve => {
+              svc.getPlacePredictions!(
+                { input: text.trim(), ...( session.token ? { sessionToken: session.token } : {} ) },
+                ( rows, status ) => {
+                  if ( status !== 'OK' || !Array.isArray( rows ) ) { resolve( [] ); return; }
+                  const items = rows.map( row => {
+                    const r = row as {
+                      place_id?: string;
+                      description?: string;
+                      structured_formatting?: { main_text?: string; secondary_text?: string };
+                    };
+                    if ( !r?.place_id ) return null;
+                    return {
+                      name: String( r.structured_formatting?.main_text || r.description?.split( ',' )[ 0 ] || 'Place' ),
+                      addr: String( r.structured_formatting?.secondary_text || r.description || '' ),
+                      prediction: { placeId: r.place_id },
+                    } as SearchResult;
+                  } ).filter( Boolean ).slice( 0, 6 ) as SearchResult[];
+                  resolve( items );
+                },
+              );
+            } );
+            if ( signal.aborted ) return [];
+            if ( legacyMapped.length ) return legacyMapped;
+          }
+        } catch { /* fall through to server */ }
+      }
     }
-    const Auto = lib?.AutocompleteSuggestion as {
-      fetchAutocompleteSuggestions?: ( req: Record<string, unknown> ) => Promise<{ suggestions?: unknown[] }>;
-    } | undefined;
-    if ( !Auto?.fetchAutocompleteSuggestions || !Token ) return local;
-    try {
-      if ( !session.token ) session.token = new Token();
-      const out = await Auto.fetchAutocompleteSuggestions( { input: text.trim(), sessionToken: session.token } );
-      if ( signal.aborted ) return [];
-      const mapped: SearchResult[] = ( Array.isArray( out?.suggestions ) ? out.suggestions : [] )
-        .map( suggestion => {
-          const prediction = ( suggestion as { placePrediction?: SearchResult['prediction'] & {
-            mainText?: { text?: string; toString?: () => string };
-            secondaryText?: { text?: string; toString?: () => string };
-            text?: { toString?: () => string };
-          } } )?.placePrediction;
-          if ( !prediction ) return null;
-          const name = prediction.mainText?.text || prediction.mainText?.toString?.() || prediction.text?.toString?.() || 'Place';
-          const addr = prediction.secondaryText?.text || prediction.secondaryText?.toString?.() || '';
-          return { name: String( name ), addr: String( addr ), prediction };
-        } ).filter( Boolean ).slice( 0, 6 ) as SearchResult[];
-      return mapped.length ? mapped : local;
-    } catch {
-      return signal.aborted ? [] : local;
-    }
-  }, [ ensurePlacesLibrary ] );
+    const serverRows = await fetchServerAutocomplete( text, signal );
+    if ( signal.aborted ) return [];
+    return serverRows.length ? serverRows : local;
+  }, [ ensurePlacesLibrary, fetchServerAutocomplete ] );
 
   const resolveComparisonLocation = async ( result: SearchResult, signal: AbortSignal ): Promise<PlaceState | null> => {
     if ( signal.aborted ) return null;
     if ( result.place ) return result.place;
     const id = result.prediction?.placeId;
-    if ( !id || !MAPS_KEY ) return null;
-    const gc = await ensureGeocoder();
-    if ( signal.aborted || !gc?.geocode ) return null;
+    if ( !id ) return null;
+    const gc = MAPS_KEY ? await ensureGeocoder() : null;
+    if ( signal.aborted ) return null;
+    if ( !gc?.geocode ) return ( await fetchServerGeocode( id, result.addr || result.name, result.name ) ) || null;
     const geocode = gc.geocode.bind( gc );
     return new Promise<PlaceState | null>( resolve => {
       const finish = ( value: PlaceState | null ) => { signal.removeEventListener( 'abort', cancel ); window.clearTimeout( timeout ); resolve( value ); };
@@ -1987,111 +2082,131 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
       return;
     }
     const local = localCityResults( text );
-    const localFallback = () => {
+    const trimmed = text.trim();
+    const localFallback = ( emptyStatus: 'idle' | 'no-results' | 'unavailable' = 'unavailable' ) => {
       autocompleteTokenRef.current = null;
       setResults( local );
       setActive( local.length ? 0 : -1 );
       setOpen( local.length > 0 );
-      setSearchStatus( local.length ? 'idle' : 'unavailable' );
+      setSearchStatus( local.length ? 'idle' : emptyStatus );
     };
-    if ( !MAPS_KEY || !text.trim() ) { localFallback(); return; }
-    setMapViewRequested( true );
-    setMapCanvasRequested( true );
+    if ( !trimmed ) { localFallback( 'idle' ); return; }
     setSearchStatus( 'searching' );
-    // Explicit search can precede the deferred Maps loader. Wait briefly without
-    // dispatching a provider request, and stop if this search has been superseded.
-    const w = window as unknown as { google?: { maps?: { importLibrary?: unknown; places?: unknown } } };
-    for ( let attempt = 0; attempt < 50 && !w.google?.maps?.importLibrary && !w.google?.maps?.places; attempt++ ) {
+    let providerRespondedEmpty = false;
+    if ( MAPS_KEY ) {
+      setMapViewRequested( true );
+      setMapCanvasRequested( true );
+      // Explicit search can precede the deferred Maps loader. Wait briefly without
+      // dispatching a provider request, and stop if this search has been superseded.
+      const w = window as unknown as { google?: { maps?: { importLibrary?: unknown; places?: unknown } } };
+      for ( let attempt = 0; attempt < 15 && !w.google?.maps?.importLibrary && !w.google?.maps?.places; attempt++ ) {
+        if ( requestSeq !== searchRequestSeqRef.current ) return;
+        await new Promise( resolve => setTimeout( resolve, 100 ) );
+      }
       if ( requestSeq !== searchRequestSeqRef.current ) return;
-      await new Promise( resolve => setTimeout( resolve, 100 ) );
-    }
-    if ( requestSeq !== searchRequestSeqRef.current ) return;
-    const lib = await ensurePlacesLibrary();
-    if ( requestSeq !== searchRequestSeqRef.current ) return;
-    const LegacySvc = lib?.AutocompleteService as ( new () => {
-      getPlacePredictions?: ( req: Record<string, unknown>, cb: ( rows: unknown[] | null, status: string ) => void ) => void;
-    } ) | undefined;
-    const Token = lib?.AutocompleteSessionToken as ( new () => unknown ) | undefined;
-    if ( LegacySvc ) {
-      try {
-        if ( Token && !autocompleteTokenRef.current ) autocompleteTokenRef.current = new Token();
-        const svc = new LegacySvc();
-        if ( svc.getPlacePredictions ) {
-          const legacyMapped = await new Promise<SearchResult[]>( resolve => {
-            svc.getPlacePredictions!(
-              { input: text.trim(), ...( autocompleteTokenRef.current ? { sessionToken: autocompleteTokenRef.current } : {} ) },
-              ( rows, status ) => {
-                if ( status !== 'OK' || !Array.isArray( rows ) ) { resolve( [] ); return; }
-                const items = rows.map( row => {
-                  const r = row as {
-                    place_id?: string;
-                    description?: string;
-                    structured_formatting?: { main_text?: string; secondary_text?: string };
-                  };
-                  if ( !r?.place_id ) return null;
-                  return {
-                    name: String( r.structured_formatting?.main_text || r.description?.split( ',' )[ 0 ] || 'Place' ),
-                    addr: String( r.structured_formatting?.secondary_text || r.description || '' ),
-                    prediction: { placeId: r.place_id },
-                  } as SearchResult;
-                } ).filter( Boolean ).slice( 0, 6 ) as SearchResult[];
-                resolve( items );
-              },
-            );
+      const lib = await ensurePlacesLibrary();
+      if ( requestSeq !== searchRequestSeqRef.current ) return;
+      const Token = lib?.AutocompleteSessionToken as ( new () => unknown ) | undefined;
+      // 1. Prefer modern AutocompleteSuggestion (places.googleapis.com, 2,250/day).
+      const Auto = lib?.AutocompleteSuggestion as {
+        fetchAutocompleteSuggestions?: ( req: Record<string, unknown> ) => Promise<{ suggestions?: unknown[] }>;
+      } | undefined;
+      if ( Auto?.fetchAutocompleteSuggestions && Token ) {
+        try {
+          if ( !autocompleteTokenRef.current ) autocompleteTokenRef.current = new Token();
+          const out = await Auto.fetchAutocompleteSuggestions( {
+            input: trimmed,
+            sessionToken: autocompleteTokenRef.current,
           } );
           if ( requestSeq !== searchRequestSeqRef.current ) return;
-          if ( legacyMapped.length ) {
-            setResults( legacyMapped );
+          const mapped: SearchResult[] = ( Array.isArray( out?.suggestions ) ? out.suggestions : [] )
+            .map( suggestion => {
+              const prediction = ( suggestion as { placePrediction?: SearchResult['prediction'] & {
+                mainText?: { text?: string; toString?: () => string };
+                secondaryText?: { text?: string; toString?: () => string };
+                text?: { toString?: () => string };
+              } } )?.placePrediction;
+              if ( !prediction ) return null;
+              const name = prediction.mainText?.text
+                || prediction.mainText?.toString?.()
+                || prediction.text?.toString?.()
+                || 'Place';
+              const addr = prediction.secondaryText?.text
+                || prediction.secondaryText?.toString?.()
+                || '';
+              return { name: String( name ), addr: String( addr ), prediction };
+            } )
+            .filter( Boolean )
+            .slice( 0, 6 ) as SearchResult[];
+          if ( mapped.length ) {
+            setResults( mapped );
             setActive( 0 );
             setOpen( true );
             setSearchStatus( 'idle' );
             return;
           }
-        }
-      } catch { /* fall through to AutocompleteSuggestion or localFallback */ }
+          providerRespondedEmpty = true;
+        } catch { /* fall through to legacy AutocompleteService or server */ }
+      }
+      // 2. Fallback to legacy AutocompleteService (places-backend.googleapis.com, 220/day).
+      const LegacySvc = lib?.AutocompleteService as ( new () => {
+        getPlacePredictions?: ( req: Record<string, unknown>, cb: ( rows: unknown[] | null, status: string ) => void ) => void;
+      } ) | undefined;
+      if ( LegacySvc ) {
+        try {
+          if ( Token && !autocompleteTokenRef.current ) autocompleteTokenRef.current = new Token();
+          const svc = new LegacySvc();
+          if ( svc.getPlacePredictions ) {
+            const legacyMapped = await new Promise<SearchResult[]>( resolve => {
+              svc.getPlacePredictions!(
+                { input: trimmed, ...( autocompleteTokenRef.current ? { sessionToken: autocompleteTokenRef.current } : {} ) },
+                ( rows, status ) => {
+                  if ( status === 'ZERO_RESULTS' ) { providerRespondedEmpty = true; resolve( [] ); return; }
+                  if ( status !== 'OK' || !Array.isArray( rows ) ) { resolve( [] ); return; }
+                  const items = rows.map( row => {
+                    const r = row as {
+                      place_id?: string;
+                      description?: string;
+                      structured_formatting?: { main_text?: string; secondary_text?: string };
+                    };
+                    if ( !r?.place_id ) return null;
+                    return {
+                      name: String( r.structured_formatting?.main_text || r.description?.split( ',' )[ 0 ] || 'Place' ),
+                      addr: String( r.structured_formatting?.secondary_text || r.description || '' ),
+                      prediction: { placeId: r.place_id },
+                    } as SearchResult;
+                  } ).filter( Boolean ).slice( 0, 6 ) as SearchResult[];
+                  resolve( items );
+                },
+              );
+            } );
+            if ( requestSeq !== searchRequestSeqRef.current ) return;
+            if ( legacyMapped.length ) {
+              setResults( legacyMapped );
+              setActive( 0 );
+              setOpen( true );
+              setSearchStatus( 'idle' );
+              return;
+            }
+          }
+        } catch { /* fall through to server autocomplete */ }
+      }
     }
-    const Auto = lib?.AutocompleteSuggestion as {
-      fetchAutocompleteSuggestions?: ( req: Record<string, unknown> ) => Promise<{ suggestions?: unknown[] }>;
-    } | undefined;
-
-    if ( !Auto?.fetchAutocompleteSuggestions || !Token ) { localFallback(); return; }
-
-    try {
-      if ( !autocompleteTokenRef.current ) autocompleteTokenRef.current = new Token();
-      const out = await Auto.fetchAutocompleteSuggestions( {
-        input: text,
-        sessionToken: autocompleteTokenRef.current,
-      } );
+    // 3. Server-side fallback via /vayulok/environment (works for PIN codes and unlisted towns even when Maps JS is blocked).
+    if ( trimmed.length >= 2 ) {
+      const serverMapped = await fetchServerAutocomplete( trimmed );
       if ( requestSeq !== searchRequestSeqRef.current ) return;
-      const mapped: SearchResult[] = ( Array.isArray( out?.suggestions ) ? out.suggestions : [] )
-        .map( suggestion => {
-          const prediction = ( suggestion as { placePrediction?: SearchResult['prediction'] & {
-            mainText?: { text?: string; toString?: () => string };
-            secondaryText?: { text?: string; toString?: () => string };
-            text?: { toString?: () => string };
-          } } )?.placePrediction;
-          if ( !prediction ) return null;
-          const name = prediction.mainText?.text
-            || prediction.mainText?.toString?.()
-            || prediction.text?.toString?.()
-            || 'Place';
-          const addr = prediction.secondaryText?.text
-            || prediction.secondaryText?.toString?.()
-            || '';
-          return { name: String( name ), addr: String( addr ), prediction };
-        } )
-        .filter( Boolean )
-        .slice( 0, 6 ) as SearchResult[];
-      if ( !mapped.length && local.length ) { localFallback(); return; }
-      setResults( mapped );
-      setActive( mapped.length ? 0 : -1 );
-      setOpen( mapped.length > 0 );
-      setSearchStatus( mapped.length ? 'idle' : 'no-results' );
-    } catch {
-      if ( requestSeq !== searchRequestSeqRef.current ) return;
-      localFallback();
+      if ( serverMapped.length ) {
+        setResults( serverMapped );
+        setActive( 0 );
+        setOpen( true );
+        setSearchStatus( 'idle' );
+        return;
+      }
+      providerRespondedEmpty = providerRespondedEmpty || trimmed.length >= 2;
     }
-  }, [ ensurePlacesLibrary ] );
+    localFallback( providerRespondedEmpty ? 'no-results' : 'unavailable' );
+  }, [ ensurePlacesLibrary, fetchServerAutocomplete ] );
 
 
   const applyPlaceQuery = ( v: string ) => {
@@ -2125,13 +2240,14 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     let next = r.place;
 
     if ( !next ) {
-      if ( !MAPS_KEY ) { setHasSelection( true ); setSearchStatus( 'unavailable' ); return false; }
-      setMapViewRequested( true );
-      setMapCanvasRequested( true );
+      if ( MAPS_KEY ) {
+        setMapViewRequested( true );
+        setMapCanvasRequested( true );
+      }
       // Shared and saved place IDs can be opened before Maps finishes loading.
       // Reuse the same bounded namespace wait as autocomplete; never dispatch while superseded.
       const w = window as unknown as { google?: { maps?: { importLibrary?: unknown; Geocoder?: unknown } } };
-      for ( let attempt = 0; attempt < 50 && !w.google?.maps?.importLibrary && !w.google?.maps?.Geocoder; attempt++ ) {
+      for ( let attempt = 0; attempt < 15 && !w.google?.maps?.importLibrary && !w.google?.maps?.Geocoder; attempt++ ) {
         if ( seq !== selectionSeqRef.current ) return false;
         await new Promise( resolve => setTimeout( resolve, 100 ) );
       }
@@ -2139,53 +2255,54 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
       const gc = await ensureGeocoder();
       if ( seq !== selectionSeqRef.current ) return false;
       const geocode = gc?.geocode?.bind( gc );
-      if ( !geocode ) {
-        setHasSelection( true );
-        setSearchStatus( 'unavailable' );
-        return false;
-      }
       let placeId = r.prediction?.placeId;
       if ( !placeId ) {
         try { placeId = r.prediction?.toPlace?.()?.id; } catch { /* address fallback below */ }
       }
-      next = await new Promise<PlaceState | undefined>( resolve => {
-        geocode(
-          placeId ? { placeId } : { address: r.addr || r.name },
-          ( rows: unknown[] | null, status: string ) => {
-            if ( status !== 'OK' || !Array.isArray( rows ) || !rows.length ) {
-              resolve( undefined );
-              return;
-            }
-            const row = rows[ 0 ] as {
-              formatted_address?: string;
-              place_id?: string;
-              geometry?: {
-                location?: { lat: () => number; lng: () => number };
-                viewport?: { toJSON?: () => { north: number; south: number; east: number; west: number } };
+      if ( geocode ) {
+        next = await new Promise<PlaceState | undefined>( resolve => {
+          geocode(
+            placeId ? { placeId } : { address: r.addr || r.name },
+            ( rows: unknown[] | null, status: string ) => {
+              if ( status !== 'OK' || !Array.isArray( rows ) || !rows.length ) {
+                resolve( undefined );
+                return;
+              }
+              const row = rows[ 0 ] as {
+                formatted_address?: string;
+                place_id?: string;
+                geometry?: {
+                  location?: { lat: () => number; lng: () => number };
+                  viewport?: { toJSON?: () => { north: number; south: number; east: number; west: number } };
+                };
+                address_components?: { types?: string[]; short_name?: string }[];
               };
-              address_components?: { types?: string[]; short_name?: string }[];
-            };
-            const lat = row.geometry?.location?.lat?.();
-            const lng = row.geometry?.location?.lng?.();
-            if ( !Number.isFinite( lat ) || !Number.isFinite( lng ) ) {
-              resolve( undefined );
-              return;
-            }
-            const country = row.address_components?.find( c => c.types?.includes( 'country' ) )?.short_name;
-            const viewport = row.geometry?.viewport?.toJSON?.();
-            resolve( {
-              name: row.formatted_address?.split( ',' )[ 0 ] || r.name,
-              addr: row.formatted_address || r.addr || r.name,
-              lat: lat as number,
-              lng: lng as number,
-              ...( row.place_id || placeId ? { placeId: row.place_id || placeId } : {} ),
-              ...( viewport && [ viewport.north, viewport.south, viewport.east, viewport.west ].every( Number.isFinite ) ? { viewport } : {} ),
-              ...( country ? { regionCode: country.toUpperCase() } : {} ),
-            } );
-          },
-        );
-      } ).catch( () => undefined );
+              const lat = row.geometry?.location?.lat?.();
+              const lng = row.geometry?.location?.lng?.();
+              if ( !Number.isFinite( lat ) || !Number.isFinite( lng ) ) {
+                resolve( undefined );
+                return;
+              }
+              const country = row.address_components?.find( c => c.types?.includes( 'country' ) )?.short_name;
+              const viewport = row.geometry?.viewport?.toJSON?.();
+              resolve( {
+                name: row.formatted_address?.split( ',' )[ 0 ] || r.name,
+                addr: row.formatted_address || r.addr || r.name,
+                lat: lat as number,
+                lng: lng as number,
+                ...( row.place_id || placeId ? { placeId: row.place_id || placeId } : {} ),
+                ...( viewport && [ viewport.north, viewport.south, viewport.east, viewport.west ].every( Number.isFinite ) ? { viewport } : {} ),
+                ...( country ? { regionCode: country.toUpperCase() } : {} ),
+              } );
+            },
+          );
+        } ).catch( () => undefined );
+      }
       if ( seq !== selectionSeqRef.current ) return false;
+      if ( !next ) {
+        next = await fetchServerGeocode( placeId, r.addr || r.name, r.name );
+        if ( seq !== selectionSeqRef.current ) return false;
+      }
       autocompleteTokenRef.current = null;
     }
 
@@ -2209,7 +2326,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     setActive( -1 );
     setSearchStatus( 'idle' );
     return true;
-  }, [ ensureGeocoder, resetLocationReadings ] );
+  }, [ ensureGeocoder, fetchServerGeocode, resetLocationReadings ] );
 
   // The fragment carries only a validated location reference and mode, never weather/AQI data.
   // A shared provider ID is resolved with the existing Geocoder on opening; do not

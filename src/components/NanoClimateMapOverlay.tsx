@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { glyphs } from '../lib/iconGlyphs';
 import { NanoClimateCompactPill } from './NanoClimateUiPrimitives';
 import { buildAirAiBrief, buildWeatherAiBrief, type AirAiFocus, type WeatherAiFocus } from './NanoClimateAiBrief';
+import NanoClimateAiChat from './NanoClimateAiChat';
 import type {
   AirPoint,
   AirState,
@@ -15,11 +16,13 @@ import type {
 } from './NanoClimateLive.types';
 
 export type OverlayLayer = 'weather' | 'air' | 'clean';
-export type OverlayCardView = 'both' | 'weather' | 'air';
+export type OverlayCardView = 'both' | 'weather' | 'air' | 'chat';
 export type MapBaseStyle = 'roadmap' | 'terrain' | 'hybrid';
 export type PlaceEmbedMode = 'off' | 'streetview' | 'place';
 type WxSubTab = 'now' | '24h' | '10d' | 'hist';
 type AirSubTab = 'now' | '96h' | 'hist';
+type WxMetricKey = 'temp' | 'rain' | 'wind' | 'humidity' | 'uv';
+type AirMetricKey = 'aqi' | 'pm25' | 'pm10' | 'no2';
 
 export interface NanoClimateMapOverlayProps {
   place: PlaceState;
@@ -300,18 +303,21 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
 
   const [ cardView, setCardView ] = useState<OverlayCardView>( 'weather' );
   const swapped = false;
-  const switchCard = ( v: 'weather' | 'air' ) => {
+  const switchCard = ( v: 'weather' | 'air' | 'chat' ) => {
     setCardView( v );
-    if ( mapLayer !== 'clean' ) onMapLayerChange( v );
+    if ( v !== 'chat' && mapLayer !== 'clean' ) onMapLayerChange( v );
   };
   const cardSwitch = (
     <div className="nco-card-switch" role="group" aria-label="Choose card">
-      <NanoClimateCompactPill className={ cardView !== 'air' ? 'is-active' : '' } aria-pressed={ cardView !== 'air' } onClick={ () => switchCard( 'weather' ) }>Weather</NanoClimateCompactPill>
+      <NanoClimateCompactPill className={ cardView === 'weather' || cardView === 'both' ? 'is-active' : '' } aria-pressed={ cardView === 'weather' || cardView === 'both' } onClick={ () => switchCard( 'weather' ) }>Weather</NanoClimateCompactPill>
       <NanoClimateCompactPill className={ cardView === 'air' ? 'is-active' : '' } aria-pressed={ cardView === 'air' } onClick={ () => switchCard( 'air' ) }>Air quality</NanoClimateCompactPill>
+      <NanoClimateCompactPill className={ cardView === 'chat' ? 'is-active' : '' } aria-pressed={ cardView === 'chat' } onClick={ () => switchCard( 'chat' ) }>Ask AI</NanoClimateCompactPill>
     </div>
   );
   const [ wxTab, setWxTab ] = useState<WxSubTab>( 'now' );
   const [ airTab, setAirTab ] = useState<AirSubTab>( 'now' );
+  const [ wxMetric, setWxMetric ] = useState<WxMetricKey>( 'temp' );
+  const [ airMetric, setAirMetric ] = useState<AirMetricKey>( 'aqi' );
   const [ openDay, setOpenDay ] = useState<number>( 0 );
   const [ openPoll, setOpenPoll ] = useState<string | null>( null );
   const [ wxAiFocus, setWxAiFocus ] = useState<WeatherAiFocus>( 'overview' );
@@ -399,10 +405,82 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
     if ( aqiScalePref === 'local' && typeof pt.localAqi === 'number' ) return pt.localAqi;
     return typeof pt.aqi === 'number' ? pt.aqi : null;
   }, [ aqiScalePref ] );
+  const pickAirMetric = useCallback( ( pt: AirPoint, metric: AirMetricKey ): number | null => {
+    if ( metric === 'aqi' ) return pickAirValue( pt );
+    if ( metric === 'pm25' ) {
+      if ( typeof pt.pm25 === 'number' && Number.isFinite( pt.pm25 ) ) return pt.pm25;
+      const found = pt.pollutants?.find( p => p.code.toLowerCase() === 'pm25' );
+      return typeof found?.value === 'number' && Number.isFinite( found.value ) ? found.value : null;
+    }
+    const found = pt.pollutants?.find( p => p.code.toLowerCase() === metric );
+    return typeof found?.value === 'number' && Number.isFinite( found.value ) ? found.value : null;
+  }, [ pickAirValue ] );
+
   const airFcVals = useMemo( () => airForecast.map( pickAirValue ).filter( ( v ): v is number => v !== null ), [ airForecast, pickAirValue ] );
-  const airFcPm = useMemo( () => airForecast.map( p => p.pm25 ).filter( ( v ): v is number => typeof v === 'number' && Number.isFinite( v ) ), [ airForecast ] );
+  const airFcMetricVals = useMemo( () => airForecast.map( p => pickAirMetric( p, airMetric ) ).filter( ( v ): v is number => v !== null ), [ airForecast, pickAirMetric, airMetric ] );
   const airHistVals = useMemo( () => airHistory.map( pickAirValue ).filter( ( v ): v is number => v !== null ), [ airHistory, pickAirValue ] );
-  const airHistPm = useMemo( () => airHistory.map( p => p.pm25 ).filter( ( v ): v is number => typeof v === 'number' && Number.isFinite( v ) ), [ airHistory ] );
+  const airHistMetricVals = useMemo( () => airHistory.map( p => pickAirMetric( p, airMetric ) ).filter( ( v ): v is number => v !== null ), [ airHistory, pickAirMetric, airMetric ] );
+
+  const pm25Reading = useMemo( () => displayAir?.pollutants.find( p => p.code.toLowerCase() === 'pm25' ), [ displayAir ] );
+  const whoPm25Ratio = pm25Reading && Number.isFinite( pm25Reading.value ) ? pm25Reading.value / 15 : null;
+
+  const pressureTrend = useMemo( () => {
+    const samples = weatherHistory.filter( h => typeof h.pressureHpa === 'number' && Number.isFinite( h.pressureHpa ) );
+    if ( samples.length < 3 ) return '';
+    const latest = samples[ samples.length - 1 ].pressureHpa as number;
+    const prevIdx = Math.max( 0, samples.length - 4 );
+    const delta = latest - ( samples[ prevIdx ].pressureHpa as number );
+    if ( delta >= 1.2 ) return 'Rising';
+    if ( delta <= -1.2 ) return 'Falling';
+    return 'Steady';
+  }, [ weatherHistory ] );
+
+  const bestCleanHour = useMemo( () => {
+    if ( airForecast.length < 4 ) return null;
+    const sample = airForecast.slice( 0, 24 );
+    let best: AirPoint | null = null;
+    let bestVal = isCpcb ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
+    for ( const pt of sample ) {
+      const v = pickAirValue( pt );
+      if ( v === null ) continue;
+      if ( isCpcb ? v < bestVal : v > bestVal ) {
+        bestVal = v;
+        best = pt;
+      }
+    }
+    return best ? { time: best.time, value: bestVal } : null;
+  }, [ airForecast, isCpcb, pickAirValue ] );
+
+  const bestOutdoorHour = useMemo( () => {
+    if ( weatherHourly.length < 4 ) return null;
+    const sample = weatherHourly.slice( 0, 12 );
+    let best = sample[ 0 ];
+    for ( const h of sample ) {
+      const score = ( h.rainProb ?? 0 ) * 2 + Math.abs( ( h.temp ?? 24 ) - 24 );
+      const bestScore = ( best.rainProb ?? 0 ) * 2 + Math.abs( ( best.temp ?? 24 ) - 24 );
+      if ( score < bestScore ) best = h;
+    }
+    return best;
+  }, [ weatherHourly ] );
+
+  const wxMetricSeries = useMemo( () => {
+    if ( wxMetric === 'rain' ) return { label: 'Next 24h rain chance (%)', unit: '%', stroke: '#2c6a91', fill: 'rgba(44,106,145,0.22)', vals: weatherHourly.map( h => h.rainProb ?? 0 ) };
+    if ( wxMetric === 'wind' ) return { label: `Next 24h wind (${units === 'metric' ? 'km/h' : 'mph'})`, unit: units === 'metric' ? ' km/h' : ' mph', stroke: '#1a3a2a', fill: 'rgba(26,58,42,0.16)', vals: weatherHourly.map( h => Math.round( ( h.windSpeed ?? 0 ) * ( units === 'metric' ? 1 : 0.621371 ) ) ) };
+    if ( wxMetric === 'humidity' ) return { label: 'Next 24h humidity (%)', unit: '%', stroke: '#0f766e', fill: 'rgba(15,118,110,0.20)', vals: weatherHourly.map( h => h.humidity ?? 0 ) };
+    if ( wxMetric === 'uv' ) return { label: 'Next 24h UV index', unit: '', stroke: '#8a5a00', fill: 'rgba(254,243,199,0.65)', vals: weatherHourly.map( h => h.uv ?? 0 ) };
+    return { label: 'Next 24h temperature', unit: '°', stroke: '#1a3a2a', fill: 'rgba(209,244,112,0.45)', vals: hourlyTemps };
+  }, [ wxMetric, weatherHourly, units, hourlyTemps ] );
+
+  const airMetricMeta: Record<AirMetricKey, { label: string; unit: string; stroke: string; fill: string }> = {
+    aqi: { label: isCpcb ? 'CPCB AQI' : 'AQI', unit: '', stroke: tone.color, fill: tone.bg },
+    pm25: { label: 'PM2.5', unit: ' µg/m³', stroke: '#374151', fill: 'rgba(55,65,81,0.16)' },
+    pm10: { label: 'PM10', unit: ' µg/m³', stroke: '#8a5a00', fill: 'rgba(138,90,0,0.16)' },
+    no2: { label: 'NO₂', unit: ' ppb', stroke: '#2c6a91', fill: 'rgba(44,106,145,0.18)' },
+  };
+
+  const precipTypeLabel = weather?.precipitationType && !/^none$/i.test( weather.precipitationType )
+    ? moonLabel( weather.precipitationType )
+    : '';
 
   const selectWxTab = ( next: WxSubTab ) => {
     setWxTab( next );
@@ -418,7 +496,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
 
   const circ = 2 * Math.PI * 30;
   const dash = ( ( tone.pct / 100 ) * circ ).toFixed( 1 );
-  const layerClass = `nco-cards${swapped ? ' is-swapped' : ''}${cardView === 'air' ? ' only-air' : ' only-weather'}`;
+  const layerClass = `nco-cards${swapped ? ' is-swapped' : ''}${cardView === 'air' ? ' only-air' : cardView === 'chat' ? ' only-chat' : ' only-weather'}`;
 
   return (
     <div className="nco-stage" data-nc-map-overlay="true" data-map-layer={ mapLayer } data-card-view={ cardView }>
@@ -574,8 +652,14 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
               ) ) }
             </ul>
           ) }
+          { localDropdownOpen && query.trim().length >= 2 && combinedResults.length === 0 && searchStatus === 'searching' && (
+            <div className="nco-search-note" role="status">Searching places…</div>
+          ) }
           { localDropdownOpen && query.trim().length >= 2 && combinedResults.length === 0 && searchStatus === 'no-results' && (
-            <div className="nco-search-note" role="status">No matching place. Try a city or PIN code.</div>
+            <div className="nco-search-note" role="status">No matching place. Try a city, town or PIN code.</div>
+          ) }
+          { localDropdownOpen && query.trim().length >= 2 && combinedResults.length === 0 && searchStatus === 'unavailable' && (
+            <div className="nco-search-note" role="status">Live place search is temporarily unavailable. Try a major city or latitude, longitude.</div>
           ) }
         </div>
         <div className="nco-unit-seg" role="group" aria-label="Temperature unit" data-wc-no-translate="true">
@@ -700,16 +784,19 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
                     <div className="nco-metric"><span>Wind</span><strong className="tnum" data-wc-no-translate="true">{ fmtSpeed( weather.windSpeed, units ) } { weather.windDir || '' }</strong><small className="tnum" data-wc-no-translate="true">{ typeof weather.windDeg === 'number' ? `${weather.windDeg}°` : '' }{ typeof weather.windGust === 'number' ? ` · Gust ${Math.round( weather.windGust )}` : '' }</small></div>
                   ) }
                   { typeof weather.pressureHpa === 'number' && (
-                    <div className="nco-metric"><span>Pressure</span><strong className="tnum" data-wc-no-translate="true">{ Math.round( weather.pressureHpa ) } hPa</strong><small>Sea level</small></div>
+                    <div className="nco-metric"><span>Pressure</span><strong className="tnum" data-wc-no-translate="true">{ Math.round( weather.pressureHpa ) } hPa</strong><small>{ pressureTrend ? `${pressureTrend} · Sea level` : 'Sea level' }</small></div>
                   ) }
                   { ( typeof weather.uv === 'number' || typeof weather.cloudCover === 'number' ) && (
                     <div className="nco-metric"><span>UV / Cloud</span><strong className="tnum" data-wc-no-translate="true">UV { weather.uv ?? '—' } · { weather.cloudCover ?? '—' }%</strong>{ typeof weather.visibilityKm === 'number' && <small className="tnum">Visibility <b data-wc-no-translate="true">{ weather.visibilityKm } km</b></small> }</div>
                   ) }
                   { ( typeof weather.rainProb === 'number' || typeof weather.stormProb === 'number' ) && (
-                    <div className="nco-metric"><span>Rain / Storm</span><strong className="tnum" data-wc-no-translate="true">{ weather.rainProb ?? 0 }% / { weather.stormProb ?? 0 }%</strong><small className="tnum" data-wc-no-translate="true">{ ( weather.rainMm ?? 0 ).toFixed( 1 ) } mm{ typeof weather.recentQpf === 'number' ? ` · 24h ${weather.recentQpf.toFixed( 1 )} mm` : '' }</small></div>
+                    <div className="nco-metric"><span>Rain / Storm</span><strong className="tnum" data-wc-no-translate="true">{ weather.rainProb ?? 0 }% / { weather.stormProb ?? 0 }%</strong><small className="tnum" data-wc-no-translate="true">{ precipTypeLabel ? `${precipTypeLabel} · ` : '' }{ ( weather.rainMm ?? 0 ).toFixed( 1 ) } mm{ typeof weather.recentQpf === 'number' ? ` · 24h ${weather.recentQpf.toFixed( 1 )} mm` : '' }</small></div>
                   ) }
-                  { typeof weather.snowMm === 'number' && weather.snowMm > 0 && (
-                    <div className="nco-metric"><span>Snowfall</span><strong className="tnum" data-wc-no-translate="true">{ weather.snowMm.toFixed( 1 ) } mm</strong><small>Past hour</small></div>
+                  { ( ( typeof weather.snowMm === 'number' && weather.snowMm > 0 ) || ( typeof weather.recentSnowMm === 'number' && weather.recentSnowMm > 0 ) ) && (
+                    <div className="nco-metric"><span>Snowfall</span><strong className="tnum" data-wc-no-translate="true">{ ( weather.snowMm ?? 0 ).toFixed( 1 ) } mm</strong><small className="tnum">{ typeof weather.recentSnowMm === 'number' && weather.recentSnowMm > 0 ? `24h ${weather.recentSnowMm.toFixed( 1 )} mm` : 'Past hour' }</small></div>
+                  ) }
+                  { bestOutdoorHour && (
+                    <div className="nco-metric"><span>Best window</span><strong className="tnum" data-wc-no-translate="true">{ fmtClock( bestOutdoorHour.time, displayTimeZoneId, true ) }</strong><small className="tnum">{ fmtTemp( bestOutdoorHour.temp, units ) } · { bestOutdoorHour.rainProb ?? 0 }% rain</small></div>
                   ) }
                 </div>
 
@@ -746,9 +833,21 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
           { wxTab === '24h' && (
             weatherHourly.length > 0 ? (
               <>
+                <div className="nco-metric-tabs" role="group" aria-label="Hourly weather metric">
+                  { ( [ [ 'temp', 'Temp' ], [ 'rain', 'Rain %' ], [ 'wind', 'Wind' ], [ 'humidity', 'Humidity' ], [ 'uv', 'UV' ] ] as const ).map( ( [ k, label ] ) => (
+                    <NanoClimateCompactPill key={ k } className={ wxMetric === k ? 'is-dark-active' : '' } aria-pressed={ wxMetric === k } onClick={ () => setWxMetric( k ) }>{ label }</NanoClimateCompactPill>
+                  ) ) }
+                </div>
                 <div className="nco-spark-box">
-                  <div className="nco-row-head"><span>Next 24h temperature</span><strong className="tnum" data-wc-no-translate="true">{ hourlyTemps.length ? `${fmtTemp( Math.min( ...hourlyTemps ), units )} – ${fmtTemp( Math.max( ...hourlyTemps ), units )}` : '' }</strong></div>
-                  <Sparkline values={ hourlyTemps } stroke="#1a3a2a" fill="rgba(209,244,112,0.45)" />
+                  <div className="nco-row-head">
+                    <span>{ wxMetricSeries.label }</span>
+                    <strong className="tnum" data-wc-no-translate="true">
+                      { wxMetric === 'temp'
+                        ? ( hourlyTemps.length ? `${fmtTemp( Math.min( ...hourlyTemps ), units )} – ${fmtTemp( Math.max( ...hourlyTemps ), units )}` : '' )
+                        : ( wxMetricSeries.vals.length ? `${Math.min( ...wxMetricSeries.vals )}${wxMetricSeries.unit} – ${Math.max( ...wxMetricSeries.vals )}${wxMetricSeries.unit}` : '' ) }
+                    </strong>
+                  </div>
+                  <Sparkline values={ wxMetricSeries.vals } stroke={ wxMetricSeries.stroke } fill={ wxMetricSeries.fill } />
                   <div className="nco-spark-stats tnum">
                     <span>Peak rain <strong data-wc-no-translate="true">{ Math.max( ...weatherHourly.map( h => h.rainProb ?? 0 ) ) }%</strong></span>
                     <span>Max UV <strong data-wc-no-translate="true">{ Math.max( ...weatherHourly.map( h => h.uv ?? 0 ) ) }</strong></span>
@@ -883,7 +982,17 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
                     <div className="nco-aqi-badges">
                       <span className="nco-aqi-pill" data-wc-no-translate="true" style={ { background: tone.bg, color: tone.color } }><i style={ { background: tone.color } } />{ displayAir.indexName || ( isCpcb ? 'NAQI (IN)' : 'Universal AQI' ) }</span>
                       { displayAir.dominant && <span className="nco-aqi-pill">Primary: <strong data-wc-no-translate="true">{ displayAir.dominant.toUpperCase().replace( 'PM25', 'PM2.5' ) }</strong></span> }
+                      { whoPm25Ratio !== null && (
+                        <span className="nco-who-badge tnum" data-wc-no-translate="true">{ whoPm25Ratio.toFixed( 1 ) }× WHO</span>
+                      ) }
                     </div>
+                    { ( air?.localIndex && air?.universalIndex ) && (
+                      <div className="nco-dual-aqi tnum" data-wc-no-translate="true">
+                        <span><strong>CPCB</strong> { air.localIndex.aqiDisplay || air.localIndex.aqi }</span>
+                        <span><strong>UAQI</strong> { air.universalIndex.aqiDisplay || air.universalIndex.aqi }</span>
+                        { bestCleanHour && <span><strong>Cleanest</strong> { fmtClock( bestCleanHour.time, displayTimeZoneId, true ) } ({ bestCleanHour.value })</span> }
+                      </div>
+                    ) }
                   </div>
                 </div>
 
@@ -964,24 +1073,30 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
           { airTab === '96h' && (
             airFcVals.length > 0 ? (
               <>
-                <div className="nco-spark-box">
-                  <div className="nco-row-head"><span>Next { airForecast.length }h AQI forecast</span><strong className="tnum" data-wc-no-translate="true">{ Math.min( ...airFcVals ) } – { Math.max( ...airFcVals ) }</strong></div>
-                  <Sparkline values={ airFcVals } stroke={ tone.color } fill={ tone.bg } height={ 64 } />
+                <div className="nco-metric-tabs" role="group" aria-label="Air forecast metric">
+                  { ( [ [ 'aqi', 'AQI' ], [ 'pm25', 'PM2.5' ], [ 'pm10', 'PM10' ], [ 'no2', 'NO₂' ] ] as const ).map( ( [ k, label ] ) => (
+                    <NanoClimateCompactPill key={ k } className={ airMetric === k ? 'is-dark-active' : '' } aria-pressed={ airMetric === k } onClick={ () => setAirMetric( k ) }>{ label }</NanoClimateCompactPill>
+                  ) ) }
                 </div>
-                { airFcPm.length > 1 && (
+                { airFcMetricVals.length > 1 ? (
                   <div className="nco-spark-box">
-                    <div className="nco-row-head"><span>Next { airForecast.length }h PM2.5 (µg/m³)</span><strong className="tnum" data-wc-no-translate="true">{ Math.min( ...airFcPm ).toFixed( 0 ) } – { Math.max( ...airFcPm ).toFixed( 0 ) }</strong></div>
-                    <Sparkline values={ airFcPm } stroke="#374151" fill="rgba(55,65,81,0.16)" height={ 50 } />
+                    <div className="nco-row-head"><span>Next { airForecast.length }h { airMetricMeta[ airMetric ].label } forecast</span><strong className="tnum" data-wc-no-translate="true">{ Math.min( ...airFcMetricVals ).toFixed( airMetric === 'aqi' ? 0 : 1 ) } – { Math.max( ...airFcMetricVals ).toFixed( airMetric === 'aqi' ? 0 : 1 ) }{ airMetricMeta[ airMetric ].unit }</strong></div>
+                    <Sparkline values={ airFcMetricVals } stroke={ airMetricMeta[ airMetric ].stroke } fill={ airMetricMeta[ airMetric ].fill } height={ 64 } />
                   </div>
+                ) : (
+                  <p className="nco-empty" role="status">No hourly { airMetricMeta[ airMetric ].label } series returned for this location. Select AQI or PM2.5.</p>
                 ) }
                 <div className="nco-hour-strip" data-wc-no-translate="true">
-                  { airForecast.filter( ( _, i ) => i % 6 === 0 ).map( pt => (
-                    <div key={ pt.time } className="nco-hour-chip tnum">
-                      <span>{ fmtClock( pt.time, displayTimeZoneId, true ) }</span>
-                      <strong>{ pickAirValue( pt ) ?? '—' }</strong>
-                      { typeof pt.pm25 === 'number' && <small>PM2.5 { pt.pm25.toFixed( 0 ) }</small> }
-                    </div>
-                  ) ) }
+                  { airForecast.filter( ( _, i ) => i % 6 === 0 ).map( pt => {
+                    const mv = pickAirMetric( pt, airMetric );
+                    return (
+                      <div key={ pt.time } className="nco-hour-chip tnum">
+                        <span>{ fmtClock( pt.time, displayTimeZoneId, true ) }</span>
+                        <strong>{ mv !== null ? mv.toFixed( airMetric === 'aqi' ? 0 : 1 ) : '—' }</strong>
+                        <small>{ airMetric === 'aqi' ? ( typeof pt.pm25 === 'number' ? `PM2.5 ${pt.pm25.toFixed( 0 )}` : 'AQI' ) : airMetricMeta[ airMetric ].label }</small>
+                      </div>
+                    );
+                  } ) }
                 </div>
               </>
             ) : <p className="nco-empty" role="status">Loading 96-hour air forecast…</p>
@@ -990,29 +1105,59 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
           { airTab === 'hist' && (
             airHistVals.length > 0 ? (
               <>
-                <div className="nco-spark-box">
-                  <div className="nco-row-head"><span>Past 24h AQI</span><strong className="tnum" data-wc-no-translate="true">{ Math.min( ...airHistVals ) } – { Math.max( ...airHistVals ) }</strong></div>
-                  <Sparkline values={ airHistVals } stroke="#52635a" fill="rgba(82,99,90,0.18)" height={ 64 } />
+                <div className="nco-metric-tabs" role="group" aria-label="Air history metric">
+                  { ( [ [ 'aqi', 'AQI' ], [ 'pm25', 'PM2.5' ], [ 'pm10', 'PM10' ], [ 'no2', 'NO₂' ] ] as const ).map( ( [ k, label ] ) => (
+                    <NanoClimateCompactPill key={ k } className={ airMetric === k ? 'is-dark-active' : '' } aria-pressed={ airMetric === k } onClick={ () => setAirMetric( k ) }>{ label }</NanoClimateCompactPill>
+                  ) ) }
                 </div>
-                { airHistPm.length > 1 && (
+                { airHistMetricVals.length > 1 ? (
                   <div className="nco-spark-box">
-                    <div className="nco-row-head"><span>Past 24h PM2.5 (µg/m³)</span><strong className="tnum" data-wc-no-translate="true">{ Math.min( ...airHistPm ).toFixed( 0 ) } – { Math.max( ...airHistPm ).toFixed( 0 ) }</strong></div>
-                    <Sparkline values={ airHistPm } stroke="#374151" fill="rgba(55,65,81,0.16)" height={ 50 } />
+                    <div className="nco-row-head"><span>Past 24h { airMetricMeta[ airMetric ].label }</span><strong className="tnum" data-wc-no-translate="true">{ Math.min( ...airHistMetricVals ).toFixed( airMetric === 'aqi' ? 0 : 1 ) } – { Math.max( ...airHistMetricVals ).toFixed( airMetric === 'aqi' ? 0 : 1 ) }{ airMetricMeta[ airMetric ].unit }</strong></div>
+                    <Sparkline values={ airHistMetricVals } stroke={ airMetricMeta[ airMetric ].stroke } fill={ airMetricMeta[ airMetric ].fill } height={ 64 } />
                   </div>
+                ) : (
+                  <p className="nco-empty" role="status">No past 24h { airMetricMeta[ airMetric ].label } series returned for this location. Select AQI or PM2.5.</p>
                 ) }
                 <div className="nco-hour-strip" data-wc-no-translate="true">
-                  { airHistory.filter( ( _, i ) => i % 2 === 0 ).map( pt => (
-                    <div key={ pt.time } className="nco-hour-chip tnum">
-                      <span>{ fmtClock( pt.time, displayTimeZoneId, true ) }</span>
-                      <strong>{ pickAirValue( pt ) ?? '—' }</strong>
-                      { typeof pt.pm25 === 'number' && <small>PM2.5 { pt.pm25.toFixed( 0 ) }</small> }
-                    </div>
-                  ) ) }
+                  { airHistory.filter( ( _, i ) => i % 2 === 0 ).map( pt => {
+                    const mv = pickAirMetric( pt, airMetric );
+                    return (
+                      <div key={ pt.time } className="nco-hour-chip tnum">
+                        <span>{ fmtClock( pt.time, displayTimeZoneId, true ) }</span>
+                        <strong>{ mv !== null ? mv.toFixed( airMetric === 'aqi' ? 0 : 1 ) : '—' }</strong>
+                        <small>{ airMetric === 'aqi' ? ( typeof pt.pm25 === 'number' ? `PM2.5 ${pt.pm25.toFixed( 0 )}` : 'AQI' ) : airMetricMeta[ airMetric ].label }</small>
+                      </div>
+                    );
+                  } ) }
                 </div>
               </>
             ) : <p className="nco-empty" role="status">Loading past 24h air history…</p>
           ) }
         </article>
+
+        {/* ASK AI CHATBOT CARD */}
+        <article className="nco-card nco-card-chat" aria-label="Ask Nano AI">
+          <div className="nco-card-head">
+            <div>
+              <h2>Ask Nano AI</h2>
+              <p className="nco-loc" data-wc-no-translate="true">{ place.name } · Live climate assistant</p>
+            </div>
+            <span className="nco-ai-badge">AI Chat</span>
+          </div>
+          <NanoClimateAiChat
+            key={ `${place.lat.toFixed( 3 )},${place.lng.toFixed( 3 )}` }
+            place={ place }
+            displayTimeZoneId={ displayTimeZoneId }
+            air={ displayAir || air }
+            weather={ weather }
+            weatherMinutes={ weatherMinutes }
+            weatherHourly={ weatherHourly }
+            forecastDays={ forecastDays }
+            airForecast={ airForecast }
+            units={ units }
+          />
+        </article>
+
         <div className="nco-card-choice-wrap">
           { cardSwitch }
         </div>
@@ -1054,7 +1199,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         .nco-fallback-map{position:absolute;inset:0;z-index:2;border-radius:inherit;overflow:hidden}
         .nco-fallback-svg{width:100%;height:100%;display:block}
         .nco-pin-label{font-family:var(--font-sans);font-size:12px;font-weight:700;fill:#1a3a2a;paint-order:stroke fill;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
-        .nco-map-retry-bar{position:absolute;bottom:84px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.95);padding:8px 14px;border-radius:999px;box-shadow:0 8px 24px rgba(26,58,42,.12);font-size:12.5px}
+        .nco-map-retry-bar{position:absolute;bottom:84px;right:20px;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.95);padding:6px 6px 6px 14px;border-radius:999px;box-shadow:0 8px 24px rgba(26,58,42,.12);font-size:12.5px;z-index:10}
         .nco-embed-wrap{position:absolute;inset:0;z-index:3;background:#e6efe8;border-radius:inherit;overflow:hidden}
         .nco-embed-frame{position:absolute;inset:0;width:100%;height:100%;border:0}
         .nco-embed-bar{position:absolute;top:14px;right:18px;z-index:5;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(26,58,42,.09);border-radius:999px;padding:4px 6px 4px 14px;box-shadow:0 8px 24px rgba(26,58,42,.12);font-size:12.5px;font-weight:650;color:#1a3a2a}
@@ -1068,7 +1213,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         /* Design parity: units are ink-active, card sub-tabs are white-active, AQI scale and dock layers stay lime. */
         .nco-stage .nco-unit-seg .vl-ui-compact-pill.is-active{background:#1a3a2a;color:#fff}
         .nco-stage .nco-sub-seg .vl-ui-compact-pill.is-active{background:#fff;color:#1a3a2a;border-color:transparent;box-shadow:0 1px 4px rgba(26,58,42,.10)}
-        .nco-stage .vl-ui-compact-pill:focus-visible,.nco-search-wrap input:focus-visible{outline:2px solid #1a3a2a;outline-offset:2px}
+        .nco-stage .vl-ui-compact-pill:focus-visible,.nco-topbar:focus-within,.nco-chat-form:focus-within{outline:2px solid #1a3a2a;outline-offset:2px}
         @media(prefers-reduced-motion:reduce){.nco-stage *{animation:none!important;transition:none!important}}
 
         .nco-topbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:35;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(26,58,42,.09);border-radius:999px;padding:4px 6px 4px 14px;box-shadow:0 10px 28px rgba(26,58,42,.13);width:min(520px,calc(100% - 24px))}
@@ -1095,11 +1240,11 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         .nco-cards.is-swapped{flex-direction:row-reverse}
         .nco-card-column{display:flex;flex-direction:column;gap:10px;width:392px;max-width:calc(100vw - 24px);max-height:100%;pointer-events:none}
         .nco-card-choice-wrap{pointer-events:auto;flex-shrink:0;background:rgba(255,255,255,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(26,58,42,.09);border-radius:999px;padding:4px;box-shadow:0 10px 28px rgba(26,58,42,.13)}
-        .nco-card-switch{display:grid;grid-template-columns:1fr 1fr;background:#f4f7f5;border-radius:999px;padding:3px;gap:2px;border:1px solid rgba(26,58,42,.08)}
-        .nco-stage .nco-card-switch .vl-ui-compact-pill{font-size:14px;font-weight:700}
-        .nco-cards.only-weather .nco-card-air,.nco-cards.only-air .nco-card-weather{display:none}
-        .nco-cards.only-weather,.nco-cards.only-air{justify-content:flex-start}
-        .nco-cards.is-swapped.only-weather,.nco-cards.is-swapped.only-air{justify-content:flex-end}
+        .nco-card-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#f4f7f5;border-radius:999px;padding:3px;gap:2px;border:1px solid rgba(26,58,42,.08)}
+        .nco-stage .nco-card-switch .vl-ui-compact-pill{font-size:13px;font-weight:700;padding:0 8px;white-space:nowrap}
+        .nco-cards.only-weather .nco-card-air,.nco-cards.only-weather .nco-card-chat,.nco-cards.only-air .nco-card-weather,.nco-cards.only-air .nco-card-chat,.nco-cards.only-chat .nco-card-weather,.nco-cards.only-chat .nco-card-air{display:none}
+        .nco-cards.only-weather,.nco-cards.only-air,.nco-cards.only-chat{justify-content:flex-start}
+        .nco-cards.is-swapped.only-weather,.nco-cards.is-swapped.only-air,.nco-cards.is-swapped.only-chat{justify-content:flex-end}
 
         .nco-card{pointer-events:auto;width:100%;flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin;background:rgba(255,255,255,.96);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid rgba(26,58,42,.09);border-radius:26px;padding:18px;box-shadow:0 18px 46px rgba(26,58,42,.12),0 2px 8px rgba(26,58,42,.05);display:flex;flex-direction:column;gap:12px}
         .nco-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -1201,6 +1346,29 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         .nco-empty{margin:0;padding:14px 12px;background:#f4f7f5;border-radius:14px;font-size:12.5px;color:#52635a;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
         .nco-empty p{margin:0}
 
+        .nco-metric-tabs{display:flex;flex-wrap:wrap;gap:4px}
+        .nco-stage .nco-metric-tabs .vl-ui-compact-pill{padding:0 11px;font-size:11.5px;background:#f4f7f5;border:1px solid rgba(26,58,42,.08);color:#52635a}
+        .nco-stage .nco-metric-tabs .vl-ui-compact-pill.is-dark-active{background:#1a3a2a;color:#fff;border-color:#1a3a2a}
+        .nco-who-badge{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:#fef3c7;color:#7c4a03;border:1px solid rgba(124,74,3,.16)}
+        .nco-dual-aqi{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;font-size:11px;color:#52635a}
+        .nco-dual-aqi span{display:inline-flex;align-items:center;gap:4px;background:#f4f7f5;padding:3px 8px;border-radius:8px}
+        .nco-dual-aqi strong{color:#1a3a2a;font-weight:700}
+
+        .nco-chat{display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:280px}
+        .nco-chat-chips{display:flex;flex-wrap:wrap;gap:6px}
+        .nco-stage .nco-chat-chip{padding:0 11px!important;font-size:11.5px!important;background:#f4f7f5!important;border:1px solid rgba(26,58,42,.10)!important;color:#1a3a2a!important;text-align:left}
+        .nco-stage .nco-chat-chip:hover{background:#e7f1ea!important}
+        .nco-chat-log{flex:1 1 auto;min-height:140px;max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;scrollbar-width:thin}
+        .nco-chat-msg{max-width:92%;padding:9px 12px;border-radius:14px;font-size:12.5px;line-height:1.45}
+        .nco-chat-msg p{margin:0}
+        .nco-chat-msg.is-user{align-self:flex-end;background:#1a3a2a;color:#fff;border-bottom-right-radius:4px}
+        .nco-chat-msg.is-assistant{align-self:flex-start;background:#f4f7f5;color:#1a3a2a;border:1px solid rgba(26,58,42,.08);border-bottom-left-radius:4px}
+        .nco-chat-msg.is-thinking{opacity:.75;font-style:italic}
+        .nco-chat-src{display:block;margin-top:4px;font-size:10px;font-weight:600;color:#52635a}
+        .nco-chat-form{display:flex;align-items:center;gap:6px;background:#f4f7f5;border:1px solid rgba(26,58,42,.12);border-radius:999px;padding:3px 4px 3px 14px;flex-shrink:0}
+        .nco-chat-form input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:13px;color:#1a3a2a;height:40px}
+        .nco-stage .nco-chat-send{padding:0 16px!important;flex-shrink:0}
+
         .nco-bottom-dock{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:8px;max-width:calc(100% - 290px)}
         .nco-dock-pill{display:inline-flex;align-items:center;gap:2px;background:rgba(255,255,255,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(26,58,42,.09);border-radius:999px;padding:4px;box-shadow:0 10px 28px rgba(26,58,42,.13)}
         .tnum{font-variant-numeric:tabular-nums}
@@ -1218,8 +1386,10 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
           .nco-cards{inset:68px 10px 136px 10px;justify-content:center!important}
           .nco-card-column{width:100%;max-width:480px;max-height:100%}
           .nco-card{width:100%}
-          .nco-cards:not(.only-air) .nco-card-air{display:none}
-          .nco-cards.only-air .nco-card-weather{display:none}
+          .nco-cards.only-weather .nco-card-air,.nco-cards.only-weather .nco-card-chat{display:none}
+          .nco-cards.only-air .nco-card-weather,.nco-cards.only-air .nco-card-chat{display:none}
+          .nco-cards.only-chat .nco-card-weather,.nco-cards.only-chat .nco-card-air{display:none}
+          .nco-map-retry-bar{bottom:136px;right:auto;left:50%;transform:translateX(-50%);white-space:nowrap}
           /* Dock sits on its own row above the sitewide .wc-langbar / chat pill so nothing overlaps */
           .nco-bottom-dock{bottom:80px;left:10px;right:10px;transform:none;gap:6px;max-width:none;justify-content:center;flex-wrap:wrap}
           .nco-dock-pill{padding:2px}
