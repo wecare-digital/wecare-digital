@@ -4,7 +4,7 @@
  *    arrow keys. Reason: moving content that starts by itself and lasts over 5 seconds needs a way to
  *    pause, stop or hide it (WCAG 2.2.2). With no autoplay the rule does not apply.
  * 2. Shop rail: the search filter.
- * 3. One-time reveals on scroll (Who we are cards, card art) and the footer reveal. The hidden start
+ * 3. One-time reveals on scroll (Who we are cards, card art) and the footer reveal (which replays, as in Footer.tsx). The hidden start
  *    state is added here, and only when motion is allowed, so without this script or with reduced
  *    motion every element shows its final state.
  * 4. Measurement readouts (computed font sizes, footer heights) so the page reports what it renders. */
@@ -27,6 +27,7 @@
     var count = one( '[data-hw-count]' );
     var index = 0;
     var busy = false;
+    var queued = [];
     var startX = 0;
     var startY = 0;
 
@@ -41,8 +42,15 @@
     }
 
     function move( step ) {
-      if ( busy || slides.length < 2 ) return;
+      if ( slides.length < 2 ) return;
+      if ( busy ) {
+        /* Keep rapid clicks and key repeats: replay them in order once the slide settles. */
+        if ( queued.length < 8 ) queued.push( step );
+        return;
+      }
       var from = slides[ index ];
+      /* Focus inside the outgoing slide would fall to the body once it is inert, so park it on the view. */
+      if ( from.contains( document.activeElement ) ) view.focus( { preventScroll: true } );
       index = ( index + step + slides.length ) % slides.length;
       var to = slides[ index ];
       setActive( to, true );
@@ -65,10 +73,16 @@
           from.classList.remove( 'is-leaving' );
           to.classList.remove( 'is-entering' );
           busy = false;
+          if ( queued.length ) move( queued.shift() );
         } );
     }
 
-    slides.forEach( function ( slide, i ) { setActive( slide, i === 0 ); } );
+    slides.forEach( function ( slide, i ) {
+      slide.setAttribute( 'role', 'group' );
+      slide.setAttribute( 'aria-roledescription', 'slide' );
+      slide.setAttribute( 'aria-label', ( i + 1 ) + ' of ' + slides.length );
+      setActive( slide, i === 0 );
+    } );
     writeCount();
     previous.addEventListener( 'click', function () { move( -1 ); } );
     next.addEventListener( 'click', function () { move( 1 ); } );
@@ -92,6 +106,7 @@
     var rail = one( '[data-shop-rail]' );
     var search = one( '#hw-filter' );
     var empty = one( '#hw-empty' );
+    var result = one( '#hw-result' );
     if ( ! rail || ! search ) return;
     search.addEventListener( 'input', function () {
       var query = search.value.toLowerCase().trim();
@@ -101,6 +116,8 @@
         if ( ! card.hidden ) shown += 1;
       } );
       empty.hidden = shown !== 0;
+      /* Live region: the count, or the empty state, is read out after each change. */
+      result.textContent = shown === 0 ? 'No matching listings.' : shown + ' of ' + all( '.shop-card', rail ).length + ' listings shown.';
       rail.scrollLeft = 0;
     } );
   }
@@ -141,26 +158,32 @@
     } );
   }
 
-  /* ---------- 3b. Footer reveal (F1): plays once when the footer scrolls into view ---------- */
+  /* ---------- 3b. Footer reveal: the behaviour already in src/components/Footer.tsx ----------
+   * Arm the tagline and dash, add is-in when the whole tagline is on screen, remove it again once the
+   * tagline is fully out of view, so scrolling away and back plays it again. It is shown on both the
+   * Current and the Proposed footer, because only the padding differs. */
   function initFooterReveal() {
-    var footer = one( '.is-new .ft-footer' );
-    if ( ! footer || reduceMotion.matches || ! canObserve ) return;
-    var tagline = one( '.ft-tagline', footer );
-    var dash = one( '.ft-dash', footer );
-    var rect = tagline.getBoundingClientRect();
-    if ( rect.bottom > 0 && rect.top < window.innerHeight ) return;
-    var nodes = [ tagline, dash ];
-    nodes.forEach( function ( node ) { node.classList.add( 'is-armed' ); } );
-    var observer = new IntersectionObserver( function ( entries ) {
-      if ( ! entries.some( function ( entry ) { return entry.isIntersecting && entry.intersectionRatio >= 0.9; } ) ) return;
-      nodes.forEach( function ( node ) { node.classList.add( 'is-in' ); } );
-      observer.disconnect();
-    }, { threshold: [ 0, 0.9, 1 ] } );
-    observer.observe( tagline );
-    reduceMotion.addEventListener( 'change', function () {
-      if ( ! reduceMotion.matches ) return;
-      observer.disconnect();
-      nodes.forEach( function ( node ) { node.classList.remove( 'is-armed', 'is-in' ); } );
+    if ( reduceMotion.matches || ! canObserve ) return;
+    all( '.ft-footer' ).forEach( function ( footer ) {
+      var tagline = one( '.ft-tagline', footer );
+      var dash = one( '.ft-dash', footer );
+      var nodes = [ tagline, dash ];
+      nodes.forEach( function ( node ) { node.classList.add( 'is-armed' ); } );
+      var observer = new IntersectionObserver( function ( entries ) {
+        entries.forEach( function ( entry ) {
+          if ( entry.isIntersecting && entry.intersectionRatio >= 1 ) {
+            nodes.forEach( function ( node ) { node.classList.add( 'is-in' ); } );
+          } else if ( ! entry.isIntersecting ) {
+            nodes.forEach( function ( node ) { node.classList.remove( 'is-in' ); } );
+          }
+        } );
+      }, { threshold: [ 0, 1 ] } );
+      observer.observe( tagline );
+      reduceMotion.addEventListener( 'change', function () {
+        if ( ! reduceMotion.matches ) return;
+        observer.disconnect();
+        nodes.forEach( function ( node ) { node.classList.remove( 'is-armed', 'is-in' ); } );
+      } );
     } );
   }
 

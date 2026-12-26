@@ -6,13 +6,15 @@ The live site is unchanged on purpose. PRs #4230 and #4231 touched only `mockups
 
 ## Codes
 
-- F1: footer. The tagline and lime dash reveal once when the footer scrolls into view (IntersectionObserver, transform and opacity only). Reduced motion shows the final state. Bottom padding goes from 96px (140px under 561px) to 72px (60px under 561px), the fixed chat pill's reach (16px + 48px, or 8px + 44px) plus 8px. Measured footer height, Current to Proposed: 390px wide 310px to 230px, 1280px wide 258px to 234px. No layout shift when the reveal runs (height, offsets and page height equal before and after).
-- S1: one shared shop card (`.shop-card`) for the Home card slot and the Shop rail. Same width (340px), height (448px), padding (20px, 16px under 481px), radius (12px), 120px art slot, name clamped to 2 lines, description to 3 lines, SKU row (Shop only), shared Button. Five palette slots from PUBLIC_SHELF_CARD_PALETTE. The old `.is-original` and `.unified-card` split is removed.
-- H1: no autoplay, no pause button, no "View all" in the Home card area. Previous and Next buttons (shared Button, 54px), swipe, and Left and Right arrow keys. Reason: WCAG 2.2.2 (moving content that starts by itself and lasts over 5 seconds needs pause, stop or hide). Alternative: autoplay only while pointer and focus are away, with pause on hover and focus. Owner decisions: keep a link to the full Shop list? Arrow icons instead of the words Previous and Next?
+- F1: footer. Only the bottom padding changes. The reveal is the behaviour already in `src/components/Footer.tsx` (armed by script, plays at full visibility of the tagline, plays again after it leaves the screen) and runs on both Current and Proposed. The demo frames sit mid-page, so they do not reproduce the live end-of-document case. Bottom padding goes from 96px (140px under 561px) to 72px (60px under 561px), the fixed chat pill's reach (16px + 48px, or 8px + 44px) plus 8px. Measured footer height, Current to Proposed: 390px wide 310px to 230px, 1280px wide 258px to 234px. No layout shift when the reveal runs (height, offsets and page height equal before and after). Cookie banner (geometry from `ConsentBanner.tsx`: 16px left, 80px up, 60px up and full width under 561px), footer scrolled to the end, first visit: the banner (178px tall at 1280 and 768, 212px at 390 and 320) hides the whole brand block at both paddings, except 5px of the home link at 390 and 320 with the old 140px padding. So the padding cut does not add a hidden element. The pill stays clear (64px up at 1280, 52px at 390, footer padding 72px and 60px).
+- S1: one shared shop card (`.shop-card`) for the Home card slot and the Shop rail. Same width (340px), height (448px), padding (20px, 16px under 481px), radius (12px), 120px art slot, name clamped to 2 lines, description to 3 lines, SKU row (Shop only), shared Button. Five palette slots from PUBLIC_SHELF_CARD_PALETTE. The old `.is-original` and `.unified-card` split is removed. Content changes on the Shop card: the "Base price" line is removed and the accent-filled Open button becomes the shared Button (also in the approval line, with an S1 decision to keep the price).
+- H1: no autoplay, no pause button, no "View all" in the Home card area. Previous and Next buttons (shared Button, 54px), swipe, and Left and Right arrow keys. Reason: WCAG 2.2.2 (moving content that starts by itself and lasts over 5 seconds needs pause, stop or hide). Alternative: autoplay only while pointer and focus are away, with pause on hover and focus. Owner decisions: keep a link to the full Shop list? Arrow icons instead of the words Previous and Next? Keyboard: Left or Right from the Open link moves focus to the slide view before the swap, quick clicks and key repeats queue (up to 8) instead of being dropped, slides are `role=group`, `aria-roledescription=slide`, labelled "n of 59". Not checked with a real screen reader, only the accessibility tree.
 - T1: type from existing tokens only. Body 20px (22px on phones), section title 40px (32px at 390), card heading 24px (24 to 26px), eyebrow 16px. Service card label live 17px, proposed 24px (1280) and 24.2px (390). Forest green #1a3a2a for headings, labels and body (contrast 12.48 on white, 10.23 to 11.21 on the card fills). Muted #52635a for meta (6.38 on white). Owner decision: body in forest green (today) or muted.
 - D1: Who we are cards: white, amber and lime top rule, rise in once on scroll (opacity and 16px lift, 520ms, 90ms stagger). Services (shop) cards: tinted fill, all five palette slots, art draws in once on scroll (scale and fade, 560ms) and pops on hover. Once only, no loops, reduced motion shows the final state.
-- C1: copy. Shorter Who we are lead, principle 2 shortened, one term (listing) for shop items, no semicolons, no em dashes. Footer tagline "Trusted everyday services for Bharat" is live and unchanged.
+- C1: copy. Shorter Who we are lead, principle 2 shortened, one term (listing) for shop items, no semicolons, no em dashes. Footer tagline "Trusted everyday services for Bharat" is live and unchanged. The Shop filter reports the count or "No matching listings." in a `role=status` region.
 - U1: written rules below. No code.
+
+One page, seven codes: this is the unified revision that was asked for. Dependencies: S1, H1 and D1 share `.shop-card` and the slot markup, T1 sets the sizes the cards use, C1 edits strings in all of them. F1, T1 and U1 can be answered alone. The Services part of D1 and the Shop strings in C1 need S1 yes. The Type, Gaps and U1 rows are reference rows, not Current/Changed pairs.
 
 ## Gaps found
 
@@ -23,13 +25,13 @@ Content
 
 Design
 - Home card (354px, 24px padding) and Shop card (220px, 14px padding) had different geometry and art.
-- The Open button was filled with the card accent instead of the shared Button.
-- The Shop card showed a price. Live service labels are 17px, below the card heading token.
-- The page had no footer, so the footer motion problem was not visible.
+- The Open button was filled with the card accent instead of the shared Button. S1 changes it, disclosed in the approval line.
+- The Shop card showed a price. S1 removes it (owner decision, listed in the approval line and as an S1 decision). Live service labels are 17px, below the card heading token.
+- The page had no footer, so footer padding next to the chat pill was not shown.
 
 Animation
 - The card slot moved by itself every 6.5s in four directions while swipe moved sideways only.
-- Footer: the hidden start state stays, the reveal never plays, the 14px offset and zero width dash remain.
+- Footer: no motion gap found. `Footer.tsx` already arms, plays at full visibility and replays. An earlier draft of this page showed a forced broken state as Current and a play-once reveal as Proposed. Both were wrong and are removed.
 - No scroll reveals for Who we are or the card art. No hover feedback on the art.
 
 ## Unified rules (proposal, Home and Shop only, no rollout)
