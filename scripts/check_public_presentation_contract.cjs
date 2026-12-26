@@ -235,7 +235,7 @@ assert.ok(has(shop, 'data-shop-display-sku={ spotlight ? undefined : sku }') && 
 assert.ok(has(shop, 'cataloguePaletteBySlug( shelfListings, SHOP_CARD_SLOTS )'), 'Palette reflows against the complete current shelf');
 // 26 Dec owner approval: browse cards hide price and REF; explicitly priced detail shelves retain their own price.
 assert.ok(!shop.includes('shopCardPrice(') && !shop.includes('data-shop-reference=') && has(shop,'!spotlight && price && <p className="shop-card-price"') && !shop.slice(0,shop.indexOf('export default ShopListingView;')).includes('price={'), 'Home/Shop hide base prices and reference codes; detail caller may supply explicit price');
-assert.ok(has(shop, 'Free public information tools') && has(shop, 'Applicable taxes and fees are shown at checkout'), 'Distinguish free discovery and disclose checkout charges');
+assert.ok(has(shop, 'Applicable taxes and fees are shown at checkout'), 'Distinguish free discovery and disclose checkout charges');
 for (const retired of ['<CheckoutAction','fetchShopCataloguePrices','className="shop-card-category"']) assert.ok(!shop.includes(retired), 'Shop browse shelf must not restore '+retired);
 const orders = read('src/components/orders/OrdersPage.tsx');
 const historyStart = orders.indexOf('<section className="ord-list"');

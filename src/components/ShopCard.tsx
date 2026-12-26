@@ -47,7 +47,6 @@ export function ShopCard({listing,query,palette,description,price,detail,spotlig
                 <p className="shop-card-tag">{ description ?? shopCardDescription(listing) }</p>
                 {detail && <p className="shop-card-sku shop-card-match"><SearchMatchText text={detail} query={query} /></p>}
                 { !spotlight && price && <p className="shop-card-price">{price}</p> }
-                { listing.discoveryStatus === 'Free tool' && <p className="shop-card-availability">Free public information tools</p> }
                 { listing.discoveryStatus === 'Quote on request' && <p className="shop-card-availability">Quote on request</p> }
                 { !spotlight && sku && <p className="shop-card-sku" data-wc-no-translate="true">SKU: <strong>{ sku }</strong></p> }
                 <div className="shop-card-actions">
@@ -66,11 +65,11 @@ export function ShopCard({listing,query,palette,description,price,detail,spotlig
           .shop-card-scoop-fill{fill:#fff}
           .shop-card-scoop-edge{fill:none;stroke:var(--shop-card-accent,var(--public-brand-lime));stroke-width:1px;vector-effect:non-scaling-stroke}
           :global([dir='rtl']) .shop-card-scoop{transform:scaleX(-1)}
-          .shop-card-art{position:relative;z-index:1;display:block;align-self:flex-end;width:88px;max-width:100%;aspect-ratio:1;flex:none;margin-block:-14px 30px;margin-inline-end:-14px;pointer-events:none}
-          .shop-card-art svg{display:block;width:100%;height:100%;overflow:visible}
-          @media(min-width:1024px){.shop-card[data-shop-spotlight]{--shop-scoop:168px}.shop-card[data-shop-spotlight] .shop-card-art{width:120px}}
-          @media(max-width:767px){.shop-card{padding:18px}.shop-card-art{margin-block-start:-10px;margin-inline-end:-10px}.shop-card[data-shop-spotlight]{min-height:300px}}
-          @media(max-width:330px){.shop-card{padding:14px;--shop-scoop:112px}.shop-card-art{width:76px;margin-block-start:-6px;margin-inline-end:-6px}}
+          .shop-card-art{position:relative;z-index:1;display:grid;place-items:center;box-sizing:border-box;align-self:flex-end;width:calc(var(--shop-scoop) * .66);aspect-ratio:1;flex:none;border-radius:50%;border:1px solid var(--shop-card-accent,var(--public-brand-lime));background:var(--shop-card-fill);margin-block:-22px calc(var(--shop-scoop) * .34);margin-inline-end:-22px;pointer-events:none}
+          .shop-card-art svg{display:block;width:60%;height:60%;overflow:visible}
+          @media(min-width:1024px){.shop-card[data-shop-spotlight]{--shop-scoop:168px}}
+          @media(max-width:767px){.shop-card{padding:18px}.shop-card-art{margin-block-start:-18px;margin-inline-end:-18px}.shop-card[data-shop-spotlight]{min-height:300px}}
+          @media(max-width:330px){.shop-card{padding:14px;--shop-scoop:112px}.shop-card-art{margin-block-start:-14px;margin-inline-end:-14px}}
           .shop-card-name::after{content:'';display:block;width:var(--public-title-stroke-width);max-width:100%;height:var(--public-title-stroke-height);margin-top:4px;border-radius:999px;background:var(--shop-card-accent,var(--public-brand-lime))}
           .shop-card-name{margin:0;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:1.2;letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
           .shop-card-tag{margin:0;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:1.45;letter-spacing:var(--public-body-tracking);color:var(--public-brand-green)}
