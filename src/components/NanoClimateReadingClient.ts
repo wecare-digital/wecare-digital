@@ -28,7 +28,11 @@ const cooldowns = new Map<ReadingOperation, number>();
 const DEFAULT_COOLDOWN_SECONDS = 300;
 
 export function readingRetrySeconds( value: string | null ): number {
-  return value && /^\d+$/.test( value ) ? Math.max( 1, Math.min( 86400, Number( value ) ) ) : DEFAULT_COOLDOWN_SECONDS;
+  return value && /^\d+$/.test( value ) ? Math.max( 1, Math.min( 60, Number( value ) ) ) : DEFAULT_COOLDOWN_SECONDS;
+}
+
+export function clearReadingCooldowns(): void {
+  cooldowns.clear();
 }
 
 function localRateLimit( seconds: number ): Response {

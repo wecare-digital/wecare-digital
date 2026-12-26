@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { glyphs } from '../lib/iconGlyphs';
 import { NanoClimateCompactPill } from './NanoClimateUiPrimitives';
+import { buildAirAiBrief, buildWeatherAiBrief, type AirAiFocus, type WeatherAiFocus } from './NanoClimateAiBrief';
 import type {
   AirPoint,
   AirState,
@@ -313,8 +314,19 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
   const [ airTab, setAirTab ] = useState<AirSubTab>( 'now' );
   const [ openDay, setOpenDay ] = useState<number>( 0 );
   const [ openPoll, setOpenPoll ] = useState<string | null>( null );
+  const [ wxAiFocus, setWxAiFocus ] = useState<WeatherAiFocus>( 'overview' );
+  const [ airAiFocus, setAirAiFocus ] = useState<AirAiFocus>( 'overview' );
   const [ localDropdownOpen, setLocalDropdownOpen ] = useState( false );
   const searchWrapRef = useRef<HTMLDivElement | null>( null );
+
+  const weatherAiBrief = useMemo(
+    () => buildWeatherAiBrief( weather, forecastDays, weatherMinutes, weatherHourly, units, wxAiFocus ),
+    [ weather, forecastDays, weatherMinutes, weatherHourly, units, wxAiFocus ],
+  );
+  const airAiBrief = useMemo(
+    () => buildAirAiBrief( displayAir, airForecast, airAiFocus ),
+    [ displayAir, airForecast, airAiFocus ],
+  );
 
   // Instant 0ms Bharat directory matches merged with live provider suggestions.
   const combinedResults = useMemo<SearchResult[]>( () => {
@@ -619,6 +631,27 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
                   <div className="nco-wx-glyph"><WeatherGlyph label={ weather.condition } size={ 40 } /></div>
                 </div>
 
+                { weatherAiBrief && (
+                  <div className="nco-ai-box" aria-label="AI Weather Brief">
+                    <div className="nco-ai-head">
+                      <span className="nco-ai-badge">AI Weather Brief</span>
+                      <span className="nco-ai-meta">Live insights</span>
+                    </div>
+                    <div className="nco-ai-tabs" role="group" aria-label="Weather brief focus">
+                      { ( [ [ 'overview', 'Overview' ], [ 'outdoor', 'Outdoor' ], [ 'commute', 'Commute' ], [ 'uv', 'UV' ] ] as const ).map( ( [ k, label ] ) => (
+                        <NanoClimateCompactPill key={ k } className={ wxAiFocus === k ? 'is-dark-active' : '' } aria-pressed={ wxAiFocus === k } onClick={ () => setWxAiFocus( k ) }>{ label }</NanoClimateCompactPill>
+                      ) ) }
+                    </div>
+                    <div className="nco-ai-headline">{ weatherAiBrief.headline }</div>
+                    <p className="nco-ai-summary">{ weatherAiBrief.summary }</p>
+                    <div className="nco-ai-chips tnum">
+                      { weatherAiBrief.chips.map( chip => (
+                        <span key={ chip.label } className="nco-ai-chip">{ chip.label }: <strong>{ chip.value }</strong></span>
+                      ) ) }
+                    </div>
+                  </div>
+                ) }
+
                 { forecastDays.length > 0 && (
                   <div className="nco-days-grid">
                     { forecastDays.slice( 0, 3 ).map( ( day, idx ) => (
@@ -854,6 +887,27 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
                   </div>
                 </div>
 
+                { airAiBrief && (
+                  <div className="nco-ai-box" aria-label="AI Air Brief">
+                    <div className="nco-ai-head">
+                      <span className="nco-ai-badge">AI Air Brief</span>
+                      <span className="nco-ai-meta">Live insights</span>
+                    </div>
+                    <div className="nco-ai-tabs" role="group" aria-label="Air brief focus">
+                      { ( [ [ 'overview', 'Overview' ], [ 'workout', 'Workout' ], [ 'indoors', 'Indoors' ], [ 'sensitive', 'Sensitive' ] ] as const ).map( ( [ k, label ] ) => (
+                        <NanoClimateCompactPill key={ k } className={ airAiFocus === k ? 'is-dark-active' : '' } aria-pressed={ airAiFocus === k } onClick={ () => setAirAiFocus( k ) }>{ label }</NanoClimateCompactPill>
+                      ) ) }
+                    </div>
+                    <div className="nco-ai-headline">{ airAiBrief.headline }</div>
+                    <p className="nco-ai-summary">{ airAiBrief.summary }</p>
+                    <div className="nco-ai-chips tnum">
+                      { airAiBrief.chips.map( chip => (
+                        <span key={ chip.label } className="nco-ai-chip">{ chip.label }: <strong>{ chip.value }</strong></span>
+                      ) ) }
+                    </div>
+                  </div>
+                ) }
+
                 { displayAir.pollutants.length > 0 && (
                   <div className="nco-poll-list">
                     <div className="nco-row-head"><span>Pollutants ({ displayAir.pollutants.length } live)</span><small>Tap for sources &amp; effects</small></div>
@@ -993,15 +1047,15 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
       </div>
 
       <style jsx global>{`
-        .nco-stage{position:relative;width:100%;min-height:580px;height:calc(100svh - var(--public-shell-header-height,72px));max-height:960px;overflow:hidden;background:#d4e9f0;font-family:var(--font-sans);color:#1a3a2a}
-        .nco-map-canvas-layer{position:absolute;inset:0;z-index:1}
+        .nco-stage{position:relative;width:min(1360px,calc(100% - 32px));margin:14px auto 24px;min-height:580px;height:calc(100svh - var(--public-shell-header-height,72px) - 38px);max-height:920px;border-radius:28px;border:1px solid rgba(26,58,42,.10);box-shadow:0 18px 46px rgba(26,58,42,.08);overflow:hidden;background:#d4e9f0;font-family:var(--font-sans);color:#1a3a2a}
+        .nco-map-canvas-layer{position:absolute;inset:0;z-index:1;border-radius:inherit;overflow:hidden}
         .nco-map-canvas-layer .vl-live-side-map-canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:100%!important;opacity:0;transition:opacity .3s ease}
         .nco-map-canvas-layer .vl-live-side-map-canvas.is-visible{opacity:1}
-        .nco-fallback-map{position:absolute;inset:0;z-index:2}
+        .nco-fallback-map{position:absolute;inset:0;z-index:2;border-radius:inherit;overflow:hidden}
         .nco-fallback-svg{width:100%;height:100%;display:block}
         .nco-pin-label{font-family:var(--font-sans);font-size:12px;font-weight:700;fill:#1a3a2a;paint-order:stroke fill;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
         .nco-map-retry-bar{position:absolute;bottom:84px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.95);padding:8px 14px;border-radius:999px;box-shadow:0 8px 24px rgba(26,58,42,.12);font-size:12.5px}
-        .nco-embed-wrap{position:absolute;inset:0;z-index:3;background:#e6efe8}
+        .nco-embed-wrap{position:absolute;inset:0;z-index:3;background:#e6efe8;border-radius:inherit;overflow:hidden}
         .nco-embed-frame{position:absolute;inset:0;width:100%;height:100%;border:0}
         .nco-embed-bar{position:absolute;top:14px;right:18px;z-index:5;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(26,58,42,.09);border-radius:999px;padding:4px 6px 4px 14px;box-shadow:0 8px 24px rgba(26,58,42,.12);font-size:12.5px;font-weight:650;color:#1a3a2a}
         .nco-map-notice{position:absolute;bottom:74px;left:50%;transform:translateX(-50%);z-index:28;background:rgba(255,255,255,.95);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(26,58,42,.10);border-radius:999px;padding:7px 14px;box-shadow:0 8px 22px rgba(26,58,42,.10);font-size:12px;font-weight:600;color:#384e43;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
@@ -1044,10 +1098,8 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         .nco-card-switch{display:grid;grid-template-columns:1fr 1fr;background:#f4f7f5;border-radius:999px;padding:3px;gap:2px;border:1px solid rgba(26,58,42,.08)}
         .nco-stage .nco-card-switch .vl-ui-compact-pill{font-size:14px;font-weight:700}
         .nco-cards.only-weather .nco-card-air,.nco-cards.only-air .nco-card-weather{display:none}
-        .nco-cards.only-weather{justify-content:flex-start}
-        .nco-cards.only-air{justify-content:flex-end}
-        .nco-cards.is-swapped.only-weather{justify-content:flex-end}
-        .nco-cards.is-swapped.only-air{justify-content:flex-start}
+        .nco-cards.only-weather,.nco-cards.only-air{justify-content:flex-start}
+        .nco-cards.is-swapped.only-weather,.nco-cards.is-swapped.only-air{justify-content:flex-end}
 
         .nco-card{pointer-events:auto;width:100%;flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin;background:rgba(255,255,255,.96);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid rgba(26,58,42,.09);border-radius:26px;padding:18px;box-shadow:0 18px 46px rgba(26,58,42,.12),0 2px 8px rgba(26,58,42,.05);display:flex;flex-direction:column;gap:12px}
         .nco-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -1134,6 +1186,18 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         .nco-persona-chips .vl-ui-compact-pill{padding:0 12px;font-size:11.5px;background:#fff;border:1px solid rgba(26,58,42,.10);color:#52635a}
         .nco-persona-chips .vl-ui-compact-pill.is-active{background:#1a3a2a;color:#fff;border-color:#1a3a2a}
         .nco-guidance-box{background:#f4f7f5;border-radius:13px;padding:10px 11px;font-size:12px;line-height:1.48;color:#384e43;border-left:3px solid #1a3a2a}
+        .nco-ai-box{background:#f4f7f5;border:1px solid rgba(26,58,42,.08);border-left:3px solid #1a3a2a;border-radius:15px;padding:11px;display:flex;flex-direction:column;gap:8px}
+        .nco-ai-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+        .nco-ai-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:#d1f470;color:#1a3a2a;font-size:11px;font-weight:700;letter-spacing:.01em}
+        .nco-ai-meta{font-size:10.5px;font-weight:600;color:#52635a}
+        .nco-ai-tabs{display:flex;flex-wrap:wrap;gap:4px}
+        .nco-stage .nco-ai-tabs .vl-ui-compact-pill{padding:0 10px;font-size:11.5px;background:#fff;border:1px solid rgba(26,58,42,.10);color:#52635a}
+        .nco-stage .nco-ai-tabs .vl-ui-compact-pill.is-dark-active{background:#1a3a2a;color:#fff;border-color:#1a3a2a}
+        .nco-ai-headline{font-size:13px;font-weight:700;color:#1a3a2a;line-height:1.3}
+        .nco-ai-summary{margin:0;font-size:12px;line-height:1.46;color:#384e43}
+        .nco-ai-chips{display:flex;flex-wrap:wrap;gap:6px}
+        .nco-ai-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:#fff;border:1px solid rgba(26,58,42,.08);font-size:11px;color:#52635a}
+        .nco-ai-chip strong{color:#1a3a2a;font-weight:700}
         .nco-empty{margin:0;padding:14px 12px;background:#f4f7f5;border-radius:14px;font-size:12.5px;color:#52635a;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
         .nco-empty p{margin:0}
 
@@ -1148,7 +1212,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         }
 
         @media(max-width:980px){
-          .nco-stage{height:calc(100svh - var(--public-shell-header-height,64px));min-height:420px;max-height:none}
+          .nco-stage{width:calc(100% - 20px);margin:10px auto 16px;border-radius:22px;height:calc(100svh - var(--public-shell-header-height,64px) - 26px);min-height:460px;max-height:none}
           .nco-city-strip,.nco-brand,.nco-desktop-only{display:none!important}
           .nco-topbar{top:10px;width:calc(100% - 20px);padding:3px 6px 3px 12px}
           .nco-cards{inset:68px 10px 136px 10px;justify-content:center!important}
