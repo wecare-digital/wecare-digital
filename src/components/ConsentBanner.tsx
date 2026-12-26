@@ -63,8 +63,10 @@ const ConsentBanner: React.FC = () => {
 
   if ( untracked || !open ) return null;
 
+  const isNanoClimate = router.pathname === '/atmos/nano-climate';
+
   return (
-    <section className="cb" role="region" aria-labelledby="cb-title" aria-describedby="cb-desc" data-consent-banner>
+    <section className={ isNanoClimate ? 'cb cb-nano-climate' : 'cb' } role="region" aria-labelledby="cb-title" aria-describedby="cb-desc" data-consent-banner>
       <h2 id="cb-title" className="cb-title" tabIndex={ -1 } ref={ headingRef }>Cookies</h2>
       <p id="cb-desc" className="cb-text">
         Cookies show how you reach us. Nothing loads unless you accept.{ ' ' }
@@ -80,6 +82,7 @@ const ConsentBanner: React.FC = () => {
           border:var(--public-home-surface-border);border-radius:var(--public-home-surface-radius);box-shadow:var(--public-lift-shadow);
           margin-bottom:env(safe-area-inset-bottom);
           animation:cb-in var(--motion-duration-slow) var(--ease-out) both}
+        @media(min-width:981px){.cb-nano-climate{left:auto;right:16px;bottom:80px}}
         .cb-title{margin:0 0 6px;font-size:var(--public-body-size);line-height:var(--public-card-leading);font-weight:var(--public-card-weight);color:var(--public-heading)}
         .cb-title:focus-visible{outline:var(--public-focus-outline);outline-offset:var(--public-focus-gap)}
         .cb-text{margin:0 0 12px;font-size:var(--public-supporting-size);line-height:var(--public-body-leading);color:var(--public-body)}
