@@ -162,7 +162,7 @@ Existing infra: `amplify/functions/messaging/outbound-whatsapp`, `whatsapp-voice
 ## 4. Design and accessibility improvements
 
 ### 4.1 Consistent with the design system
-Rules to keep: shared Button (`src/styles/button.css`: lime fill, no border, 13px radius, 54px, 600, 17/18px, no end icon), Inter, `#d1f470` lime, `#1a3a2a` forest, phone text >= 16px, short crisp copy, one section per PR with a mockup first.
+Rules to keep: shared Button (`src/styles/button.css`: lime fill, no border, 13px radius, 54px, 600, 17/18px, no end icon), Inter, `#d1f470` lime, `#1a3a2a` forest, phone text >= 16px, short crisp copy, one section per PR.
 - The overlay uses its own `NanoClimateCompactPill` (`NanoClimateUiPrimitives`) and 9.5-13px inline CSS (30+ sizes under 16px). Either document this as a data-dense exception in `docs/design/foundation` or move to tokens. On phones this breaks the owner rule; propose: card labels 14px min on desktop, 16px on phones; collapse secondary metrics behind "More".
 - Inline `<style>` blocks inside `NanoClimateMapOverlay.tsx` (lines ~930-1086) duplicate token values (`#1a3a2a`, rgba whites). Move to CSS using `var(--text)`, `var(--lime)`; stops design-drift checks (`scripts/check_design_drift.py`) from flagging.
 - Language bar vs overlay collision is handled by CSS comments (overlay 964, 1079). Make it structural: reserve a `--wc-langbar-clear` custom property set by the widget (it already computes `--wc-visible-right`) and consume it in the overlay.
