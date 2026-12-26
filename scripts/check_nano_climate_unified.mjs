@@ -11,6 +11,9 @@ for(const value of ['data-nc-map-overlay="true"','data-card-view=','data-map-lay
 assert.ok(!/Google/i.test(overlay),'Overlay must not contain Google attribution text');
 assert.ok(!/<button\b/i.test(overlay),'Overlay must use shared NanoClimateCompactPill, no raw button tags');
 assert.ok(!/Pollen/i.test(overlay),'Overlay must not show unavailable India pollen UI');
+// Clearing the search starts a new selection sequence; clearing after choosing cancels Geocoder-backed picks (PIN codes).
+assert.doesNotMatch(overlay,/onChooseResult\(\s*\w+\s*\);\s*onSearchChange\(\s*''\s*\)/,'Overlay must clear the search before choosing a result');
+assert.equal((overlay.match(/onSearchChange\(\s*''\s*\);\s*onChooseResult\(/g)||[]).length,2,'Both overlay pick paths clear first, then choose');
 for(const value of ['NanoClimateHistoryOffer','historical-report-sample.html','nc-history-offer']) assert.ok(!page.includes(value), 'Sample report offer must remain removed from live page: '+value);
 for(const value of ['currencyPanelRef','loadFxRate','checkRoute','FX_API_BASE','route-from','route-to']) assert.ok(!page.includes(value), 'Retired utility remains: '+value);
 const priceRows=JSON.parse(read('src/content/cataloguePricing20261207.json'));

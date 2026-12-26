@@ -480,9 +480,11 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
                 e.preventDefault();
                 const pick = combinedResults[ Math.max( 0, Math.min( searchActive, combinedResults.length - 1 ) ) ];
                 if ( pick ) {
+                  // Clear first: clearing starts a new selection sequence, so clearing after
+                  // choosing cancels a Geocoder-backed pick (PIN codes, non-listed places).
                   closeDropdown();
-                  onChooseResult( pick );
                   onSearchChange( '' );
+                  onChooseResult( pick );
                 }
                 return;
               }
@@ -513,8 +515,8 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
                   onPointerDown={ e => {
                     e.preventDefault();
                     closeDropdown();
-                    onChooseResult( r );
                     onSearchChange( '' );
+                    onChooseResult( r );
                   } }
                 >
                   <strong>{ r.name }</strong>
