@@ -1,4 +1,4 @@
-import ActionLink from '../components/ui/ActionLink';
+import Link from 'next/link';
 import ClosingBand from '../components/public/ClosingBand';
 import HomeMobilePilotStyles from '../components/public/HomeMobilePilotStyles';
 /**
@@ -336,12 +336,12 @@ const HomePage: React.FC<HomeProps> = ({listings = buildShopListings(SHOP_LISTIN
                   <span>When a follow-up is due, we help keep your request moving.</span>
                 </li>
               </ul>
-              <ActionLink className="home-status-cta" href="/orders/" variant="primary" arrow={false} data-wc-action-glyph-less="">
+              <Link className="home-status-cta" href="/orders/">
                 <span>Track status</span>
                 <span className="home-status-arrow" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                 </span>
-              </ActionLink>
+              </Link>
             </div>
           </section>
           </section>
@@ -436,12 +436,12 @@ const HomePage: React.FC<HomeProps> = ({listings = buildShopListings(SHOP_LISTIN
         @media(min-width:1024px){.home-who{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;align-items:start}}
         @media(max-width:330px){.home-principles{grid-template-columns:minmax(0,1fr);gap:18px}}
         /* The band cycles through the three row accents above it (purple, blue, green). */
-        :global(.home-status-cta[data-wc-action]){display:flex;align-items:center;justify-content:space-between;gap:12px;inline-size:100%;max-inline-size:380px;min-height:56px;margin-block-start:20px;padding:7px 8px 7px 20px;border:0;border-radius:var(--public-cta-radius);background:linear-gradient(90deg,#d8b8f7,#93c5fd,#acdf9e,#d8b8f7) 0 0/300% 100%;color:var(--public-brand-green);font-size:var(--public-responsive-cta-size);font-weight:var(--public-cta-font-weight);text-decoration:none}
+        :global(a.home-status-cta){display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;inline-size:100%;max-inline-size:380px;min-height:56px;margin-block-start:20px;padding:7px 8px 7px 20px;border:0;border-radius:var(--public-cta-radius);background:linear-gradient(90deg,#d8b8f7,#93c5fd,#acdf9e,#d8b8f7) 0 0/300% 100%;color:var(--public-brand-green);font-size:var(--public-responsive-cta-size);font-weight:var(--public-cta-font-weight);text-decoration:none}
         .home-status-arrow{flex:none;display:grid;place-items:center;inline-size:40px;block-size:40px;border-radius:50%;background:#fff}
-        @media(hover:hover) and (pointer:fine){:global(.home-status-cta[data-wc-action]:hover){filter:brightness(.96);box-shadow:none}}
-        :global(.home-status-cta[data-wc-action]:focus-visible){outline:3px solid var(--public-control-focus);outline-offset:3px}
+        @media(hover:hover) and (pointer:fine){:global(a.home-status-cta:hover){filter:brightness(.96);box-shadow:none}}
+        :global(a.home-status-cta:focus-visible){outline:3px solid var(--public-control-focus);outline-offset:3px}
         @media(prefers-reduced-motion:no-preference){
-          :global(.home-status-cta[data-wc-action]){animation:home-status-colours 9s linear infinite}
+          :global(a.home-status-cta){animation:home-status-colours 9s linear infinite}
           .home-status-arrow svg{animation:home-status-nudge 1.6s ease-in-out infinite}
         }
         @keyframes home-status-colours{to{background-position:150% 0}}
