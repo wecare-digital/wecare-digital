@@ -97,7 +97,7 @@ PUBLIC_TOKEN_CONTRACT = {
     "--public-hero-weight": "600",
     "--public-hero-leading": "1.04",
     "--public-hero-tracking": "-0.04em",
-    "--public-section-size": "clamp(28px, 3.4vw, 46px)",
+    "--public-section-size": "clamp(36px, 3.4vw, 46px)",
     "--public-section-weight": "700",
     "--public-section-leading": "1.08",
     "--public-section-tracking": "-1.2px",

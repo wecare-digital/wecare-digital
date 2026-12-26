@@ -59,9 +59,18 @@ export default function HomeShopSpotlight({ listings, visaCount }: { listings: S
     }, HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [paused,reduced,visible,pageVisible,hover,focused,touching,previous,index,listings.length]);
+  const running = !(paused || reduced || !visible || !pageVisible || hover || focused || touching) && listings.length > 1;
   if (!current) return null;
   return <div className="home-who-right" style={{'--active-slot-accent':accent,'--slide-x':vector[0]*100+'%','--slide-y':vector[1]*100+'%'} as React.CSSProperties}>
-    <h3 className="spot-heading" id="home-services-title">Our services</h3>
+    <div className="spot-head">
+      <h3 className="spot-heading" id="home-services-title">Our services<span key={index+'-'+running} className={'spot-progress'+(running?' is-running':'')} aria-hidden="true"/></h3>
+      {listings.length>1 && <IconButton size="sm" appearance="public" className="spot-pause" ariaLabel={paused?'Resume automatic product rotation':'Pause automatic product rotation'} aria-pressed={paused}
+        title={paused?'Resume automatic product rotation':'Pause automatic product rotation'} onClick={()=>setPaused(value=>!value)} disabled={reduced}>
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+          {paused?<path d="M8 5l12 7-12 7z"/>:<path d="M7 5h4v14H7zM14 5h4v14h-4z"/>}
+        </svg>
+      </IconButton>}
+    </div>
     <div ref={region} className="home-spotlight" role="region" aria-roledescription="carousel" aria-labelledby="home-services-title"
       tabIndex={0}
       onPointerEnter={event=>{if(event.pointerType==='mouse')setHover(true)}}
@@ -82,12 +91,6 @@ export default function HomeShopSpotlight({ listings, visaCount }: { listings: S
         touchStart.current=null;setTouching(false);
         if(start&&t){const dx=start.x-t.clientX,dy=start.y-t.clientY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){const n=dx>0?1:-1;move(n,[n,0])}}
       }}>
-      {listings.length>1 && <IconButton size="sm" appearance="public" className="spot-pause" ariaLabel={paused?'Resume automatic product rotation':'Pause automatic product rotation'} aria-pressed={paused}
-        title={paused?'Resume automatic product rotation':'Pause automatic product rotation'} onClick={()=>setPaused(value=>!value)} disabled={reduced}>
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-          {paused?<path d="M8 5l12 7-12 7z"/>:<path d="M7 5h4v14H7zM14 5h4v14h-4z"/>}
-        </svg>
-      </IconButton>}
       <div className="spot-track" data-spotlight-index={index}>
         {listings.map((listing,i)=>{
           const active=i===index, leaving=i===previous;
@@ -101,26 +104,31 @@ export default function HomeShopSpotlight({ listings, visaCount }: { listings: S
     </div>
     <style jsx>{`
       .home-who-right{min-width:0}
-      .spot-heading{position:relative;margin:0 0 20px;padding-block-end:12px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading);overflow-wrap:anywhere}
-      .spot-heading::after{content:'';position:absolute;inset-inline-start:0;bottom:0;width:56px;max-width:100%;height:4px;border-radius:4px;background:var(--active-slot-accent,#f8d477);transition:background-color .42s ease}
+      .spot-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-block-end:20px}
+      .spot-heading{position:relative;margin:0;padding-block-end:12px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading);overflow-wrap:anywhere}
+      .spot-heading::after,.spot-progress{content:'';position:absolute;inset-inline-start:0;bottom:0;width:56px;max-width:100%;height:4px;border-radius:4px}
+      .spot-heading::after{background:var(--active-slot-accent,#f8d477);opacity:.3}
+      .spot-progress{background:var(--active-slot-accent,#f8d477);transform-origin:left center;z-index:1}
       .home-spotlight{position:relative;min-width:0;touch-action:pan-y;border-radius:13px}
       .home-spotlight:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
       .spot-track{display:grid;overflow:hidden;isolation:isolate;border-radius:13px;min-width:0}
       .spot-slide{grid-area:1/1;display:flex;min-width:0;visibility:hidden;pointer-events:none}
       .spot-slide.is-active,.spot-slide.is-leaving{visibility:visible}
       .spot-slide.is-active{pointer-events:auto;z-index:2}
+      .spot-slide :global(.shop-card[data-shop-spotlight]){min-height:406px}
       .spot-slide.is-leaving{z-index:1}
-      .home-spotlight :global(.spot-pause){position:absolute;inset-inline-start:10px;inset-block-start:10px;z-index:4;display:grid;place-items:center;inline-size:44px;block-size:44px;min-inline-size:44px;border-radius:50%;border:1px solid var(--active-slot-accent,#f8d477);background:rgba(255,255,255,.75);color:var(--public-brand-green);cursor:pointer;padding:0}
-      .home-spotlight :global(.spot-pause:disabled){visibility:hidden}
-      .home-spotlight :global(.spot-pause:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px}
+      .spot-head :global(.spot-pause){flex:none;display:grid;place-items:center;inline-size:44px;block-size:44px;min-inline-size:44px;border-radius:50%;border:1px solid var(--active-slot-accent,#f8d477);background:#fff;color:var(--public-brand-green);cursor:pointer;padding:0}
+      .spot-head :global(.spot-pause:disabled){visibility:hidden}
+      .spot-head :global(.spot-pause:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px}
       @media(prefers-reduced-motion:no-preference){
         .spot-slide.is-entering{animation:spot-in .42s cubic-bezier(.16,1,.3,1) both}
         .spot-slide.is-leaving{animation:spot-out .42s cubic-bezier(.16,1,.3,1) both}
+        .spot-progress.is-running{animation:spot-fill 6.5s linear both}
+        @keyframes spot-fill{from{transform:scaleX(.08)}to{transform:scaleX(1)}}
         @keyframes spot-in{from{transform:translate(var(--slide-x),var(--slide-y))}to{transform:none}}
         @keyframes spot-out{from{transform:none}to{transform:translate(calc(-1 * var(--slide-x)),calc(-1 * var(--slide-y)))}}
       }
-      @media(prefers-reduced-motion:reduce){.spot-heading::after{transition:none}}
-      @media(forced-colors:active){.home-spotlight :global(.spot-pause){border:1px solid ButtonText;color:ButtonText;background:ButtonFace}.spot-heading::after{background:CanvasText}}
+      @media(forced-colors:active){.home-spotlight :global(.spot-pause){border:1px solid ButtonText;color:ButtonText;background:ButtonFace}.spot-progress{background:CanvasText}}
     `}</style>
   </div>;
 }
