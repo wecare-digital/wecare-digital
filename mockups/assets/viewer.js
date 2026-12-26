@@ -8,6 +8,7 @@
     { file: 'prs/nc2.html', label: 'NC2: Nano Climate text, focus, language' },
     { file: 'prs/nc1.html', label: 'NC1: Nano Climate overlay polish' },
     { file: 'prs/bharat-studio.html', label: 'BS1: Bharat Studio page and inquiry' },
+    { file: 'prs/home-who-shop.html', label: 'Home: Who we are, art and auto-swipe shop card (proposed)' },
     { file: 'prs/home-who.html', label: 'Home: Who we are options (proposed)' },
     { file: 'prs/home-fresh.html', label: 'Home: fresh design mockup (proposed)' },
     { file: 'prs/home-full.html', label: 'Home: full mockup (final)' },
