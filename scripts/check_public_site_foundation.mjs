@@ -18,14 +18,14 @@ test('ordinary public and owner-verified Vault share route-lifetime typography a
   assert.ok(!vault.includes('<PublicToastProvider'));
 });
 
-test('all existing continuous shelves use the common controller and shared typography roles (compact Shop exception)', () => {
+test('all existing continuous shelves use the common controller and shared typography roles', () => {
   for (const name of ['ShopListingView','BlogIndexView','ProductBlogPanel']) {
     const source = read('src/components/'+name+'.tsx');
     assert.ok(has(source, 'usePublicShelf<'), name);
     assert.ok(has(source, 'data-public-shelf-track=""'), name);
     assert.ok(has(source, 'data-public-shelf-card=""'), name);
     assert.ok(has(source, 'data-public-shelf-progress=""'), name);
-    assert.ok(has(source, name==='ShopListingView' ? 'font-size:max(20px,var(--public-supporting-size))' : 'font-size:var(--public-feature-heading-size)'), name);
+    assert.ok(has(source, 'font-size:var(--public-feature-heading-size)'), name);
     assert.ok(!source.includes('new ResizeObserver( measureShelf )'), name);
     assert.ok(!source.includes('el.scrollWidth - el.clientWidth'), name);
   }
