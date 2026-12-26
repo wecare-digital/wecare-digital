@@ -33,6 +33,37 @@ def access_token(owner):
     return body["access_token"]
 
 
+_CODE_RE = re.compile(r"[A-Z][A-Z0-9_]{0,63}\Z")
+_KEY_RE = re.compile(r"[a-zA-Z][a-zA-Z0-9_]{0,40}\Z")
+
+
+def _safe_error_code(body):
+    """Extract only strict enum error codes from a Google REST/Ads error body (never messages or ids)."""
+    if not isinstance(body, dict):
+        return None
+    err = body.get("error")
+    if not isinstance(err, dict):
+        return None
+    codes = []
+    for det in err.get("details") or []:
+        if not isinstance(det, dict):
+            continue
+        for item in det.get("errors") or []:
+            if not isinstance(item, dict) or not isinstance(item.get("errorCode"), dict):
+                continue
+            for k, v in item["errorCode"].items():
+                if isinstance(k, str) and _KEY_RE.match(k) and isinstance(v, str) and _CODE_RE.match(v):
+                    codes.append("%s:%s" % (k, v))
+                    if len(codes) >= 3:
+                        return ",".join(codes)
+    if codes:
+        return ",".join(codes)
+    status = err.get("status")
+    if isinstance(status, str) and _CODE_RE.match(status):
+        return status
+    return None
+
+
 def api(owner, method, url, payload=None, extra_headers=None):
     headers = {"Authorization": "Bearer " + access_token(owner)}
     headers.update(extra_headers or {})
@@ -40,7 +71,13 @@ def api(owner, method, url, payload=None, extra_headers=None):
     if status == 401:
         _access_cache.pop(owner, None)
     if status != 200 or body is None:
-        c.log_event("google_api_error", status=status, host=url.split("/")[2])
+        err_code = _safe_error_code(body)
+        fields = {"status": status, "host": url.split("/")[2]}
+        if err_code:
+            fields["error_code"] = err_code
+        c.log_event("google_api_error", **fields)
+        if err_code:
+            raise ToolError("Google API request failed (HTTP %s, %s)." % (status, err_code))
         raise ToolError("Google API request failed (HTTP %s)." % status)
     return body
 

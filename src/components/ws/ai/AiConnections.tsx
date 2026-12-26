@@ -42,7 +42,7 @@ const INTEGRATION_COLUMNS: Column<Integration>[] = [
 ];
 const COLUMNS: Column<VerifyRow>[] = [
   { key: 'name', header: 'Tool', rowHeader: true },
-  { key: 'outcome', header: 'Result', render: r => <StatusBadge tone={r.outcome === 'ok' ? 'success' : r.outcome === 'failed' ? 'failed' : 'pending'}>{r.outcome === 'ok' ? 'Passed' : r.outcome === 'failed' ? 'Failed' : 'Skipped'}</StatusBadge> },
+  { key: 'outcome', header: 'Result', cellProps: () => ({ style: { whiteSpace: 'nowrap' } }), render: r => <StatusBadge tone={r.outcome === 'ok' ? 'success' : r.outcome === 'failed' ? 'failed' : 'pending'}>{r.outcome === 'ok' ? 'Passed' : r.outcome === 'failed' ? 'Failed' : 'Skipped'}</StatusBadge> },
   { key: 'detail', header: 'Detail' },
 ];
 
