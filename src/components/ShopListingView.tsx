@@ -8,7 +8,6 @@ import PageShell from './public/PageShell';
 import BlogSearch from './BlogSearch';
 import { PublicProgressSlider } from './PublicProgress';
 import { usePublicShelf } from './public/usePublicShelf';
-import BrandLockup from './BrandLockup';
 import Button from './ui/Button';
 import { PUBLIC_SHELF_CARD_PALETTE as SHOP_CARD_PALETTE, PUBLIC_TASK_HERO_WORDS } from '../lib/publicHeroRotation';
 import { type ShopListing } from '../content/shopProducts';
@@ -16,7 +15,6 @@ import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
 import SearchMatchText from './SearchMatchText';
 import { MATTERCOUNT_TOOL_SEARCH_TERMS } from '../content/mattercountTools';
 import { catalogueDisplaySku, registeredShopSku } from '../lib/catalogueDisplaySku';
-import { shopCardPrice } from '../content/shopCatalogueDisplay';
 import { shopCardDescription } from '../content/shopCardCopy';
 
 function shopCategory(listing: ShopListing) {
@@ -60,6 +58,12 @@ const REQUEST_LISTINGS: ShopListing[] = ORDER_REQUESTS.map(item => ({
   blurb:item.description, href:orderRequestMenuHref(item.label, '/orders/'), source:'catalogue',
 }));
 
+/** The Home spotlight and the Shop shelf use exactly the same catalogue projection. */
+export function buildShopListings(allListings: readonly ShopListing[]): ShopDisplayListing[] {
+  return buildPublicShopShelf(PUBLIC_NAV_COLUMNS, [...allListings, ...REQUEST_LISTINGS], DISCOVERY_LISTINGS, orderRequestMenuHref);
+}
+export const SHOP_CARD_SLOTS = SHOP_CARD_PALETTE.map((palette, slot) => ({...palette, slot}));
+
 interface ShopListingViewProps {
   /** The whole shelf, for the search box's denominator and for filtering. */
   allListings: ShopListing[];
@@ -89,15 +93,10 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, visaDes
 
   const filtering = Boolean( query.trim() );
 
-  const shelfListings = useMemo( () => buildPublicShopShelf(
-    PUBLIC_NAV_COLUMNS,
-    [...allListings, ...REQUEST_LISTINGS],
-    DISCOVERY_LISTINGS,
-    orderRequestMenuHref,
-  ), [ allListings ] );
+  const shelfListings = useMemo( () => buildShopListings(allListings), [ allListings ] );
   // Recompute the complete contiguous sequence after every membership/order change;
   // filtering keeps the assigned product colour rather than reshuffling it.
-  const cardPaletteBySlug = useMemo( () => cataloguePaletteBySlug( shelfListings, SHOP_CARD_PALETTE ), [ shelfListings ] );
+  const cardPaletteBySlug = useMemo( () => cataloguePaletteBySlug( shelfListings, SHOP_CARD_SLOTS ), [ shelfListings ] );
 
   /**
    * The menu controls membership; catalogue metadata still owns direct routes
@@ -148,7 +147,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, visaDes
           noun="products"
         />
 
-        <p className="shop-price-note">Prices are in INR. Applicable taxes and fees are shown at checkout. Unavailable products cannot be purchased.</p>
+        <p className="shop-price-note">Open a listing for pricing, availability and applicable terms. Applicable taxes and fees are shown at checkout. Unavailable products cannot be purchased.</p>
         { visible.length > 0 ? (
           <div className="shop-shelf">
           <section
@@ -164,7 +163,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, visaDes
               const destinationQuery = isVisa && visaMatches.length
                 ? (visaMatches.length === 1 ? visaMatches[0].sku : visaDestinationQuery(query)) : '';
               const cardListing = destinationQuery ? {...listing, href: VISA_DIRECTORY_HREF + '?q=' + encodeURIComponent(destinationQuery)} : listing;
-              return <ShopCard key={listing.slug} listing={cardListing} query={query} showReference palette={cardPaletteBySlug.get(listing.slug)}
+              return <ShopCard key={listing.slug} listing={cardListing} query={query} palette={cardPaletteBySlug.get(listing.slug)}
                 description={isVisa ? `Visa preparation · ${visaDestinations.length} destinations` : undefined}
                 detail={isVisa && visaMatches.length ? (visaMatches.length === 1
                   ? `${visaMatches[0].name} · ${visaMatches[0].sku}`
@@ -198,52 +197,66 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, visaDes
 
 export default ShopListingView;
 
-export function ShopCard({listing,query,palette,description,price,detail,showReference = false,headingLevel = 2}:{
-  listing:ShopDisplayListing; query:string; palette?:{fill:string;accent:string};
-  description?:string; price?:string; detail?:string; showReference?:boolean;
+/** Five decorative geometric forms; palette slot is stable across browse/search and Home. */
+const CARD_ART: React.ReactNode[] = [
+  <><circle cx="64" cy="64" r="43" fill="none" stroke="currentColor" strokeWidth="16"/><circle cx="64" cy="64" r="25" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="102" cy="26" r="13" fill="currentColor"/><path d="M18 82L110 43" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity=".55"/></>,
+  <g transform="rotate(-12 64 64)"><rect x="21" y="21" width="86" height="86" rx="23" fill="none" stroke="currentColor" strokeWidth="12"/><rect x="36" y="36" width="56" height="56" rx="15" fill="currentColor"/><rect x="48" y="48" width="32" height="32" rx="8" fill="var(--shop-card-fill)"/></g>,
+  <><path d="M64 8C72 42 86 56 120 64C86 72 72 86 64 120C56 86 42 72 8 64C42 56 56 42 64 8Z" fill="currentColor"/><circle cx="64" cy="64" r="15" fill="var(--shop-card-fill)"/><circle cx="64" cy="64" r="28" fill="none" stroke="var(--shop-card-fill)" strokeWidth="2"/></>,
+  <><g fill="none" stroke="currentColor" strokeWidth="10"><circle cx="43" cy="43" r="29"/><circle cx="85" cy="43" r="29"/><circle cx="43" cy="85" r="29"/><circle cx="85" cy="85" r="29"/></g><circle cx="64" cy="64" r="10" fill="currentColor"/></>,
+  <g transform="rotate(-12 64 64)"><path d="M64 9L112 36V92L64 119L16 92V36Z" fill="none" stroke="currentColor" strokeWidth="13" strokeLinejoin="round"/><path d="M64 35L89 50V78L64 93L39 78V50Z" fill="currentColor"/><path d="M64 43L82 54V74L64 85L46 74V54Z" fill="var(--shop-card-fill)"/></g>,
+];
+const CARD_ART_COLOURS = ['#dba32b','#a97de2','#65ac71','#6ba1e6','#97bc37'] as const;
+
+export function ShopCard({listing,query,palette,description,price,detail,spotlight = false,headingLevel = 2}:{
+  listing:ShopDisplayListing; query:string; palette?:{fill:string;accent:string;slot?:number};
+  description?:string; price?:string; detail?:string; spotlight?:boolean;
   /** Heading rank of the card title; the shop shelf uses h2, Home nests it under an h3. */
   headingLevel?:2|4;
 }) {
-  const reference = showReference && !registeredShopSku(listing) ? catalogueDisplaySku(listing) : undefined;
+  const slot = palette?.slot ?? Math.max(0, SHOP_CARD_PALETTE.findIndex(item => item.fill === palette?.fill));
+  const sku = registeredShopSku(listing);
   const pending = listing.discoveryStatus === 'Coming soon';
   return (
               <article className="shop-card" data-public-shelf-card="" data-public-shelf-palette="commerce"
                 data-shop-discovery={ listing.discoveryStatus || undefined }
-                data-shop-sku={ listing.displaySku || listing.sku }
+                data-shop-sku={ spotlight ? undefined : listing.displaySku || listing.sku }
                 data-shop-slug={ listing.slug }
-                data-shop-display-sku={ registeredShopSku(listing) }
-                data-shop-reference={reference}
+                data-shop-display-sku={ spotlight ? undefined : sku }
+                data-shop-art-slot={slot + 1} data-shop-spotlight={spotlight ? "" : undefined}
                 style={ { '--shop-card-fill': palette?.fill, '--shop-card-accent': palette?.accent, '--shop-card-glyph-fill': palette?.accent === 'var(--public-brand-lime)' ? 'var(--public-action-primary-glyph-fill)' : palette?.fill } as React.CSSProperties }>
-                <div className="shop-card-mark" aria-hidden="true"><BrandLockup compact iconOnly /></div>
+                <div className="shop-card-art" aria-hidden="true" style={{color:CARD_ART_COLOURS[slot]}}><svg viewBox="0 0 128 128" focusable="false" aria-hidden="true">{CARD_ART[slot]}</svg></div>
                 { headingLevel === 4
                   ? <h4 className="shop-card-name"><SearchMatchText text={ listing.name } query={ query } /></h4>
                   : <h2 className="shop-card-name"><SearchMatchText text={ listing.name } query={ query } /></h2> }
                 <p className="shop-card-tag">{ description ?? shopCardDescription(listing) }</p>
                 {detail && <p className="shop-card-sku shop-card-match"><SearchMatchText text={detail} query={query} /></p>}
-                { (price ?? shopCardPrice(listing.slug, registeredShopSku(listing))) && <p className="shop-card-price">{ (price ?? shopCardPrice(listing.slug, registeredShopSku(listing))) }</p> }
-                { listing.discoveryStatus === 'Free tool' && <p className="shop-card-sku">Free public information tools</p> }
-                { listing.discoveryStatus === 'Quote on request' && <p className="shop-card-price">Quote on request</p> }
-                { registeredShopSku(listing) && <p className="shop-card-sku" data-wc-no-translate="true">SKU: <strong>{ registeredShopSku(listing) }</strong></p> }
-                { reference && <p className="shop-card-sku" data-wc-no-translate="true">REF: <span>{reference}</span></p> }
+                { !spotlight && price && <p className="shop-card-price">{price}</p> }
+                { listing.discoveryStatus === 'Free tool' && <p className="shop-card-availability">Free public information tools</p> }
+                { listing.discoveryStatus === 'Quote on request' && <p className="shop-card-availability">Quote on request</p> }
+                { !spotlight && sku && <p className="shop-card-sku" data-wc-no-translate="true">SKU: <strong>{ sku }</strong></p> }
                 <div className="shop-card-actions">
                   {pending ? <Button variant="primary" glyph={false} className="shop-card-action" type="button" disabled>Coming soon</Button>
                     : <Link className="shop-card-action" data-wc-action="primary" data-wc-action-arrow="" href={ listing.href } prefetch={ false } aria-label={ ( listing.href.startsWith('/orders/') ? 'Open in Orders: ' : 'Open ' ) + listing.name }>Open</Link>}
                 </div>
               <style jsx>{`
           .shop-card{
-            flex-direction:column;gap:8px;padding:min(14px,var(--public-shelf-card-padding));
+            flex:0 0 min(100%,340px);flex-direction:column;gap:10px;padding:22px;min-height:330px;
           }
-          .shop-card-mark{display:flex;align-items:center;justify-content:flex-start;width:36px;max-width:100%;flex:none;background:transparent}
-          .shop-card-mark :global(.brand-lockup img){display:block;max-width:100%;height:auto;width:36px;aspect-ratio:1;object-fit:contain;background:transparent}
+          .shop-card[data-shop-spotlight]{flex:1 1 auto;inline-size:100%;min-height:365px}
+          .shop-card-art{display:block;align-self:flex-end;width:104px;max-width:100%;aspect-ratio:1;flex:none;margin-block-end:6px;pointer-events:none}
+          .shop-card-art svg{display:block;width:100%;height:100%;overflow:visible}
+          @media(min-width:1024px){.shop-card[data-shop-spotlight] .shop-card-art{width:132px}}
+          @media(max-width:767px){.shop-card{padding:18px}.shop-card[data-shop-spotlight]{min-height:300px}}
+          @media(max-width:330px){.shop-card{padding:14px}.shop-card-art{width:88px}}
           .shop-card-name::after{content:'';display:block;width:var(--public-title-stroke-width);max-width:100%;height:var(--public-title-stroke-height);margin-top:4px;border-radius:999px;background:var(--shop-card-accent,var(--public-brand-lime))}
-          .shop-card-name{margin:0;font-size:max(20px,var(--public-supporting-size));font-weight:var(--public-card-weight);line-height:1.2;letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
-          .shop-card-tag{margin:0;font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:1.3;letter-spacing:var(--public-body-tracking);color:var(--public-brand-green)}
+          .shop-card-name{margin:0;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:1.2;letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
+          .shop-card-tag{margin:0;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:1.45;letter-spacing:var(--public-body-tracking);color:var(--public-brand-green)}
 
-          .shop-card-price{margin:0;font-size:var(--public-supporting-size);font-weight:600;color:var(--public-brand-green);overflow-wrap:anywhere}
+          .shop-card-price,.shop-card-availability{margin:0;font-size:var(--public-supporting-size);font-weight:600;color:var(--public-brand-green);overflow-wrap:anywhere}
           .shop-card-sku{margin:0;font-size:max(var(--public-meta-size),var(--public-phone-text-floor));font-weight:400;line-height:1.35;color:var(--public-brand-green);overflow-wrap:anywhere}
           .shop-card-sku strong,.shop-card-sku span{font-weight:600}
           .shop-card-match{overflow-wrap:anywhere}
-          .shop-card-actions{display:flex;align-items:center;min-width:0;margin-top:auto;padding-top:0}
+          .shop-card-actions{display:flex;align-items:center;min-width:0;margin-top:auto;padding-top:4px}
           .shop-card .shop-card-actions :global(.shop-card-action){
             /* Shop-only palette exception through the shared V6 action geometry. */
             --wc-action-fill:var(--shop-card-accent,var(--public-brand-lime));
@@ -269,3 +282,4 @@ export function ShopCard({listing,query,palette,description,price,detail,showRef
               </article>
   );
 }
+

@@ -68,7 +68,7 @@ test('shared shelf has no retired closures and narrative and map roles stay alig
     assert.ok(!source.includes('const scrollShelf ='),name);
     assert.ok(!source.includes('observer?.disconnect(); window.removeEventListener'),name);
   }
-  assert.ok(has(read('src/components/ShopListingView.tsx'), '.shop-card-tag{margin:0;font-size:var(--public-supporting-size)'));
+  assert.ok(has(read('src/components/ShopListingView.tsx'), '.shop-card-tag{margin:0;font-size:var(--public-body-size)'));
   assert.ok(!read('src/pages/shop/[slug].tsx').includes('.shopd-p{font-size:18px}'));
   assert.ok(has(read('scripts/audit_public_acceptance.mjs'), 'expectedHeight:Math.max(360,Math.min(400,innerWidth*.92))'));
   assert.ok(has(read('src/components/ContactLocation.tsx'), 'height:clamp(360px,92vw,400px)'));
@@ -96,3 +96,4 @@ const accessibilityTerms=read('src/content/legal/terms.ts');
 assert.ok(has(accessibilityTerms, "number: '47.1', heading: 'Accessibility', id: 's47-1'")&&has(accessibilityTerms, 'We have not yet completed a full conformance assessment.')&&has(accessibilityTerms, 'email one@wecare.digital')&&has(accessibilityTerms, 'without sharing passwords or verification codes')&&has(read('src/components/LegalDocument.tsx'), 'href="mailto:one@wecare.digital"'),'Truthful accessibility statement in Terms with feedback link');
 assert.ok(!read('src/pages/contact.tsx').includes('contact-accessibility')&&!read('src/components/Footer.tsx').includes('ft-accessibility'),'No duplicate Contact or footer accessibility statement');
 });
+

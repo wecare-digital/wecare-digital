@@ -231,10 +231,10 @@ assert.ok(!postCss.includes('opacity:0;') && !postCss.includes('visibility:hidde
 assert.ok(has(read('scripts/audit_export_copy.mjs'), 'blogRows.push(auditPostHtml(html,path))'),'Every exported article is statically audited during normal build');
 const shop = read('src/components/ShopListingView.tsx');
 assert.ok(has(shop, 'data-shop-sku={ listing.displaySku || listing.sku }'), 'Shop search keeps catalogue identity');
-assert.ok(has(shop, 'data-shop-display-sku={ registeredShopSku(listing) }') && has(shop, '{ registeredShopSku(listing) && <p className="shop-card-sku"') && has(shop, '<strong>{ registeredShopSku(listing) }</strong>') && !shop.includes('SKU (reference)'), 'Shop displays registered product SKUs only; non-product navigation has no fabricated code');
-assert.ok(has(shop, 'cataloguePaletteBySlug( shelfListings, SHOP_CARD_PALETTE )'), 'Palette reflows against the complete current shelf');
-// 12 Dec owner update: display registered catalogue prices without adding checkout to the shelf.
-assert.ok(has(shop, 'shopCardPrice(listing.slug, registeredShopSku(listing))') && has(shop, 'className="shop-card-price"'), 'Show the catalogue price only for a verified registered SKU');
+assert.ok(has(shop, 'data-shop-display-sku={ spotlight ? undefined : sku }') && has(shop, '{ !spotlight && sku && <p className="shop-card-sku"') && has(shop, '<strong>{ sku }</strong>') && !shop.includes('SKU (reference)'), 'Shop displays registered product SKUs only; non-product navigation has no fabricated code');
+assert.ok(has(shop, 'cataloguePaletteBySlug( shelfListings, SHOP_CARD_SLOTS )'), 'Palette reflows against the complete current shelf');
+// 26 Dec owner approval: browse cards hide price and REF; explicitly priced detail shelves retain their own price.
+assert.ok(!shop.includes('shopCardPrice(') && !shop.includes('data-shop-reference=') && has(shop,'!spotlight && price && <p className="shop-card-price"') && !shop.slice(0,shop.indexOf('export default ShopListingView;')).includes('price={'), 'Home/Shop hide base prices and reference codes; detail caller may supply explicit price');
 assert.ok(has(shop, 'Free public information tools') && has(shop, 'Applicable taxes and fees are shown at checkout'), 'Distinguish free discovery and disclose checkout charges');
 for (const retired of ['<CheckoutAction','fetchShopCataloguePrices','className="shop-card-category"']) assert.ok(!shop.includes(retired), 'Shop browse shelf must not restore '+retired);
 const orders = read('src/components/orders/OrdersPage.tsx');
@@ -260,3 +260,4 @@ for (const [file,role,property] of [["src/components/BlogIndexView.tsx","editori
 assert.ok(has(read('src/components/public/PublicPageFoundation.tsx'), '@media(forced-colors:active){[data-public-shelf-card][data-public-shelf-palette]{border:1px solid CanvasText}}'),'Shared shelf forced-colour boundary');
 
 assert.ok(has(index,'This does not mean no posts match.'),'Unavailable archive must not be classified as globally empty');
+

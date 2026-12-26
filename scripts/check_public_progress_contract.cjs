@@ -25,11 +25,11 @@ assert.match(shelfFoundation,/\[data-public-shelf-track\]\[data-progress-ready="
 assert.ok(has(shop, 'className="shop-grid" data-public-shelf-track=""') && has(shop, 'data-public-shelf-card=""'),'Shop uses the shared scrollable row and card geometry');
 assert.ok(has(shop, '<PublicProgressSlider') && has(shop, 'aria-label="Scroll product catalogue"') && has(shop, 'onScroll={ measureShelf }'),'Shop uses the shared native progress control with scroll readback');
 assert.ok(!/shop-pager|shop-arrow/.test(shop),'Shop has no duplicate catalogue arrows or pager');
-assert.ok(has(shop, '<BrandLockup compact iconOnly />') && has(shop, 'className="shop-card-mark"'),'Catalogue cards reuse the exact Home brand mark');
+assert.ok(has(shop, 'className="shop-card-art"') && has(shop, 'data-shop-art-slot={slot + 1}') && has(read('src/components/public/HomeShopSpotlight.tsx'), '<ShopCard listing={listing}'),'Home and Shop reuse the same decorative artwork and card renderer');
 assert.ok(has(shop, 'PUBLIC_SHELF_CARD_PALETTE') && has(shop, 'cardPaletteBySlug.get( listing.slug )') && has(shop, 'data-public-shelf-palette="commerce"') && has(shelfFoundation, 'background:var(--shop-card-fill,var(--public-home-surface));border:1px solid var(--shop-card-accent,var(--public-brand-lime))'),'Catalogue derives stable hero-palette fills from the unfiltered shelf');
-assert.match(shop,/\.shop-card-mark\{[^}]*background:transparent/,'Header mark sits directly on the card base');
+assert.ok(has(shop, 'const CARD_ART: React.ReactNode[]') && has(shop, '{CARD_ART[slot]}') && has(shop, 'SHOP_CARD_SLOTS'),'five stable geometric art slots share the complete catalogue palette');
 assert.ok(has(shop, '--wc-action-fill:var(--shop-card-accent,var(--public-brand-lime));') && has(shop, '--wc-action-hover:var(--shop-card-accent,var(--public-brand-lime));') && has(shop, '--wc-action-glyph-fill:var(--shop-card-glyph-fill,var(--public-action-primary-glyph-fill));') && has(tokens, '--public-title-stroke-width: 36px;') && has(tokens, '--public-title-stroke-height: 3px;') && has(shop, 'width:var(--public-title-stroke-width);max-width:100%;height:var(--public-title-stroke-height);margin-top:4px;border-radius:999px;background:var(--shop-card-accent,var(--public-brand-lime))'),'Shop Open and title accent use their matching five-colour pair through V6 tokens');
-assert.ok(has(shop, 'flex-direction:column;gap:8px;padding:min(14px,var(--public-shelf-card-padding));') && has(shop, 'font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:1.3'),'Shop alone restores compact content spacing without clipping');
+assert.ok(has(shop, 'flex-direction:column;gap:10px;padding:22px;min-height:330px;') && has(shop, 'font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:1.45'),'Shared card uses readable typography and stable shelf geometry');
 for(const name of ['NanoClimateClimateClock','NanoClimateLive','NanoClimateReferenceTimeline']) assert.ok(read('src/components/'+name+'.tsx').includes('<PublicProgressIndicator'),name);
 
 const blog=read('src/components/BlogIndexView.tsx');
@@ -45,3 +45,4 @@ assert.ok(has(perspectives, 'className="pbp-track" data-public-shelf-track=""') 
 assert.ok(has(perspectives, 'aria-label="Scroll perspectives"') && has(perspectives, '<PublicProgressSlider') && !/CARDS_PER_PAGE|Choose perspective page|className="pbp-page"|scroll-snap-type:x mandatory/.test(perspectives),'Anew slider measures actual scroll rather than pages');
 assert.ok(has(perspectives, 'PUBLIC_SHELF_CARD_PALETTE') && has(perspectives, 'cardPaletteBySlug.get( card.slug )') && has(perspectives, 'loadBlogCardIndex( attempt > 0 )'),'Anew shares palette and index with retry');
 console.log('Shared public progress contract passed.');
+

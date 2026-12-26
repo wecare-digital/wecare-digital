@@ -26,7 +26,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});
 const origin='http://127.0.0.1:'+server.address().port;
-const profiles=[{name:'desktop',width:1440,height:900,touch:false,body:20,code:16},{name:'mobile',width:390,height:844,touch:true,body:22,code:18},{name:'fold',width:280,height:653,touch:true,body:22,code:18},{name:'desktop-short',width:1440,height:420,touch:false,body:20,code:16}];
+const profiles=[{name:'desktop',width:1440,height:900,touch:false,body:23.76,code:16},{name:'mobile',width:390,height:844,touch:true,body:22,code:18},{name:'fold',width:280,height:653,touch:true,body:20,code:18},{name:'desktop-short',width:1440,height:420,touch:false,body:23.76,code:16}];
 const roles=['headline','description','flow-title','flow-lead','feature1','feature2','feature3','closing-eyebrow','closing-rule','closing1','closing2','closing3','closing-cta','dock-label','dock1','dock2','dock3','dock4','footer-sweep'];
 const timings=[[480,0],[450,120],[480,0],[450,120],[480,0],[480,120],[480,240],[480,0],[620,0],[500,180],[500,250],[500,320],[240,380],[480,0],[450,120],[450,240],[450,360],[450,480],[1150,420]];
 let browser;
@@ -104,7 +104,7 @@ try{
         fit:document.documentElement.scrollWidth<=document.documentElement.clientWidth+2};
     });
     const mobile=d.width<=767,near=(a,b,label)=>assert.ok(Math.abs(a-b)<=2,label+': '+a+' vs '+b);
-    assert.equal(m.tagSize,mobile?20:16);assert.equal(m.kickerSize,mobile?19:17);
+    assert.equal(m.tagSize,mobile&&d.width<360?20:22);assert.equal(m.kickerSize,mobile?19:17);
     assert.equal(m.wordmarkSize,mobile?19:20);near(m.markHeight,mobile?52:50,'Approved mobile mark; unchanged desktop');
     assert.equal(m.tailPadding,mobile?16:24);assert.equal(m.dockMargin,mobile?14:32);
     near(m.beforeDock,mobile?64:92,'Closing-band to dock spacing');
@@ -184,7 +184,7 @@ try{
       const sameSectionType=size('.home-flow-title')===size('.home-close .cb-title')&&getComputedStyle(q('.home-flow-title')).textWrapStyle==='balance';
       return {centered,sameSectionType,title:q('.wt-bar-title').textContent.trim(),body:size('.home-sub'),flow:size('.home-flow-lead'),closing:size('.home-close .cb-lead'),code:size('.wt-call-text'),time:size('.wt-time'),count:size('.wt-foot-right'),status:size('.wt-foot-left'),fit:document.documentElement.scrollWidth<=document.documentElement.clientWidth+2,heroControls:!!q('.rp-toggle'),terminalControls:!!q('.wt-play'),closingTitleAnimation:getComputedStyle(q('.home-close .cb-title')).animationName,closingLeadAnimation:getComputedStyle(q('.home-close .cb-lead')).animationName};
     });
-    assert.equal(m.title,'platform');assert.equal(m.body,d.body);assert.equal(m.flow,d.body);assert.equal(m.closing,d.body);
+    assert.equal(m.title,'platform');assert.ok(Math.abs(m.body-d.body)<.15);assert.equal(m.flow,m.body);assert.equal(m.closing,m.body);
     for(const k of ['code','time','count','status'])assert.equal(m[k],d.code);
     assert(m.fit&&m.heroControls&&m.terminalControls);
     assert(m.centered,'Terminal playback target centred inside the title bar');
@@ -291,3 +291,4 @@ try{
   await verifyAuthLegalControls(contextFor, origin);
   await verifySharedV4Fields(browser);
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
+

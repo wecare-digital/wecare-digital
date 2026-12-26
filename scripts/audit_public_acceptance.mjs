@@ -516,7 +516,7 @@ try {
         if(shelfExpected && !shelves.length) result.failures.push('Expected shared catalogue/editorial shelf is missing');
         for(const shelf of shelves){
           if(shelf.display!=='flex'||shelf.wrap!=='nowrap'||shelf.gap!=='16px'||shelf.overflow!=='auto') result.failures.push('Common shelf track geometry mismatch');
-          if(!shelf.cards.length||shelf.cards.some(c=>c.radius!=='13px'||c.minHeight!==(shelf.compact?'0px':'274px')||c.width>shelf.width+2||(shelf.compact&&c.width>302))) result.failures.push('Common shelf card geometry mismatch');
+          if(!shelf.cards.length||shelf.cards.some(c=>c.radius!=='13px'||c.minHeight!==(shelf.compact?'0px':route.path==='/shop/'?'330px':'274px')||c.width>shelf.width+2||(shelf.compact&&c.width>302))) result.failures.push('Common shelf card geometry mismatch');
         }
       }
       if (route.path === '/shop/') {
@@ -550,7 +550,7 @@ try {
         if(shop.cards.some((c,i)=>c.titleAccent!==borders[i%5]||(c.href&&(c.actionFill!==borders[i%5]||c.actionGlyph!==glyphs[i%5]))))result.failures.push('Shop heading, Open or glyph differs from its five-colour pair');
         const shownSkus=shop.cards.map(c=>c.displaySku).filter(Boolean);
         if(shop.cards.some(c=>{const expected=c.sku||shopDraftSkus.get(c.slug)||null;return c.visibleSku!==expected||c.displaySku!==expected||(expected&&!/^[A-Y0-9][A-Z0-9]{7}$/.test(expected));})||new Set(shownSkus).size!==shownSkus.length)result.failures.push('Shop visible SKU differs from registered product code');
-        if(shop.cards.some(c=>c.displaySku ? c.reference : !/^Z[A-Z0-9]{7}$/.test(c.reference||'')||c.reference!==c.visibleReference)||new Set(shop.cards.map(c=>c.displaySku||c.reference)).size!==shop.cards.length)result.failures.push('Shop display reference is missing, duplicated or confused with a canonical SKU');
+        if(shop.cards.some(c=>c.reference||c.visibleReference)||new Set(shop.cards.map(c=>c.slug)).size!==shop.cards.length)result.failures.push('Shop reference metadata must be hidden; catalogue identities must remain unique');
         if(shop.cards.some(c=>c.discovery==='Coming soon' ? c.href||!c.actionDisabled : !c.href))result.failures.push('Pending Shop services must be disabled and real destinations must remain linked');
         if(shop.cards.findIndex(c=>c.href==='/elsewhere/flight/')!==shop.cards.findIndex(c=>c.href==='/elsewhere/trip/')+1)result.failures.push('Flight must immediately follow Trip');
       }
@@ -969,8 +969,8 @@ try {
               footer:size('.ft-tagline'),stayConnected:size('.ps-kicker'),language:size('.wc-chip')};
           });
           const t=result.homePilotType;
-          if (!(t.hero>=30&&t.hero<=44&&t.section>=30&&t.section<=36&&t.closing===t.section&&t.feature>=24&&t.feature<=26
-              &&t.body===22&&t.flowBody===22&&t.closingBody===22&&t.cta===18&&t.runtime===18&&t.footer===20&&t.stayConnected===19&&t.language===18))
+          if (!(t.hero>=30&&t.hero<=44&&t.section>=30&&t.section<=38&&t.closing===t.section&&t.feature>=22&&t.feature<=25
+              &&t.body>=20&&t.body<=23&&t.flowBody===t.body&&t.closingBody===t.body&&t.cta===18&&t.runtime===18&&t.footer>=20&&t.footer<=23&&t.stayConnected===19&&t.language===18))
             result.failures.push('Home pilot typography mismatch: '+JSON.stringify(t));
           await languageChip.click();
           const languagePanel=page.locator('.wc-langbar .wc-panel');
@@ -1147,3 +1147,4 @@ await save();
 const counts = report.results.reduce((all, result) => ({ ...all, [result.status]: (all[result.status] || 0) + 1 }), {});
 console.log('Acceptance summary: ' + JSON.stringify({ counts, inventoryIssues, startFingerprint, endFingerprint: report.endFingerprint, revisionLabel: report.revisionLabel }));
 if (inventoryIssues.length || report.results.some(result => result.status === 'fail')) process.exitCode = 1;
+

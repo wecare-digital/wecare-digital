@@ -70,29 +70,13 @@ import Head from 'next/head';
 import Link from 'next/link';
 import WorkflowTerminal from '../components/WorkflowTerminal';
 import RotatingPill from '../components/RotatingPill';
-import { homeHeroWords, HOME_HERO_PALETTE, PUBLIC_SHELF_CARD_PALETTE } from '../lib/publicHeroRotation';
-import publicPages from '../../config/public-pages.json';
-
-// S6 services, in display order. Each links to the service's first page.
-const HOME_SERVICES = [
-  { slug: 'home-elsewhere', name: 'Elsewhere', path: '/elsewhere/trip' },
-  { slug: 'home-dastavez', name: 'Dastavez', path: '/dastavez/registration' },
-  { slug: 'home-aastha', name: 'Aastha', path: '/aastha/vidhi' },
-  { slug: 'home-hunar', name: 'Hunar', path: '/hunar/kaushal' },
-  { slug: 'home-niji-setu', name: 'Niji Setu', path: '/niji-setu/parichay' },
-  { slug: 'home-bharat-search', name: 'Bharat Search', path: '/bharat-search/jan-suvidha' },
-] as const;
-
-// Flat geometric art for the Who we are cards, drawn in --who-art (a deeper tone of the card's pastel).
-// Module scope so the JSX is built once. Decorative: the link carries the accessible name.
-const HOME_WHO_ART: Record<string, React.ReactNode> = {
-  'home-elsewhere': <><circle cx="70" cy="70" r="52" fill="none" stroke="var(--who-art)" strokeWidth="20" /><circle cx="70" cy="70" r="17" fill="var(--who-art)" /></>,
-  'home-dastavez': <g transform="rotate(14 70 70)"><path fillRule="evenodd" fill="var(--who-art)" d="M50 16H90A34 34 0 0 1 124 50V90A34 34 0 0 1 90 124H50A34 34 0 0 1 16 90V50A34 34 0 0 1 50 16ZM54 54V86H86V54Z" /></g>,
-  'home-aastha': <path fillRule="evenodd" fill="var(--who-art)" d="M70 4C74 48 92 66 136 70C92 74 74 92 70 136C66 92 48 74 4 70C48 66 66 48 70 4ZM86 70A16 16 0 1 0 54 70A16 16 0 1 0 86 70Z" />,
-  'home-hunar': <g fill="var(--who-art)" fillOpacity=".72"><circle cx="50" cy="50" r="40" /><circle cx="90" cy="50" r="40" /><circle cx="50" cy="90" r="40" /><circle cx="90" cy="90" r="40" /></g>,
-  'home-niji-setu': <path d="M70 6L125 38V102L70 134L15 102V38Z" fill="var(--who-art)" stroke="var(--public-brand-green)" strokeWidth="5" strokeLinejoin="round" />,
-  'home-bharat-search': <><circle cx="58" cy="58" r="40" fill="none" stroke="var(--who-art)" strokeWidth="12" /><path d="M88 88L128 128" stroke="var(--who-art)" strokeWidth="16" strokeLinecap="round" /></>,
-};
+import { homeHeroWords } from '../lib/publicHeroRotation';
+import type { GetStaticProps } from 'next';
+import { SHOP_LISTINGS } from '../content/shopProducts';
+import visaProducts from '../content/visaProducts.json';
+import { buildShopListings } from '../components/ShopListingView';
+import HomeShopSpotlight from '../components/public/HomeShopSpotlight';
+import type { ShopDisplayListing } from '../lib/publicCatalogueOrder';
 
 // Module scope, not inside the component: the rotation effect reads .length, and a
 // literal declared in the body would make that a changing dependency and force an
@@ -166,7 +150,11 @@ const HOME_WHO_ART: Record<string, React.ReactNode> = {
 // Home owns the four words and the shared four-slot palette. No new hues.
 const CYCLE_WORDS = homeHeroWords( ['consumers', 'enterprises', 'governments', 'communities'] );
 
-const HomePage: React.FC = () => {
+type HomeProps = { listings?: ShopDisplayListing[]; visaCount?: number };
+export const getStaticProps: GetStaticProps<HomeProps> = async () => ({
+  props: { listings: JSON.parse(JSON.stringify(buildShopListings(SHOP_LISTINGS))), visaCount: visaProducts.length },
+});
+const HomePage: React.FC<HomeProps> = ({listings = buildShopListings(SHOP_LISTINGS), visaCount = visaProducts.length}) => {
   const homeRef = useRef<HTMLElement | null>( null );
   useHomeMotionReplay( homeRef );
   // The same RotatingPill owns the finite first-paint entrance, four-word
@@ -231,37 +219,18 @@ const HomePage: React.FC = () => {
                unoutlined. Own classes (not .home-flow-title) so scripts that pick the first
                .home-flow-title still find the S2 flow title. */ }
           <section className="home-everything" aria-labelledby="home-who-title">
-            { /* HF1 (owner-approved): the "Everything you need, in one place"
-                 heading is gone, so "Care in everything we do." is the section's h2 and labels it. Right
-                 side: "Discover our ecosystem" and a 2-column staggered grid of pastel cards (the right
-                 column sits 45px lower). Each card keeps the link and name the S6 cards had (#4178),
-                 colours come from PUBLIC_SHELF_CARD_PALETTE and the flat art is inline SVG. */ }
             <div className="home-who">
               <div className="home-who-left">
-                <p className="home-who-eyebrow">Who we are</p>
-                <h2 className="home-who-title" id="home-who-title">Care in everything we do.</h2>
-                <p className="home-who-lead">Guided by curiosity, innovation and care, we build products and services that create meaningful value for people, businesses and communities.</p>
+                <h2 className="home-who-title home-who-heading" id="home-who-title">Who we are</h2>
+                <p className="home-who-lead">WECARE.DIGITAL builds AI-powered products and services to simplify everyday life and work. We focus on practical innovation, dependable experiences and lasting value for people, businesses and communities.</p>
+                <div className="home-principles" aria-label="Our guiding principles">
+                  <div><h3>You come first</h3><p>We start with what matters to you.</p></div>
+                  <div><h3>Built for real tasks</h3><p>We invent practical ways to make life simpler.</p></div>
+                  <div><h3>We do it well</h3><p>We care about every detail.</p></div>
+                  <div><h3>We think long term</h3><p>Trust is built over years.</p></div>
+                </div>
               </div>
-              <div className="home-who-right">
-                <h3 className="home-who-eyebrow">Our services</h3>
-                <ul className="home-who-cards" aria-label="Our services">
-                  { HOME_SERVICES.map( ( service, index ) => {
-                    const page = publicPages.pages.find( row => row.path === service.path );
-                    const colours = PUBLIC_SHELF_CARD_PALETTE[ index % PUBLIC_SHELF_CARD_PALETTE.length ];
-                    const art = HOME_HERO_PALETTE[ ( index % PUBLIC_SHELF_CARD_PALETTE.length ) % HOME_HERO_PALETTE.length ].dot;
-                    return (
-                      <li key={ service.slug }>
-                        <Link href={ service.path + '/' } className="home-who-card" data-home-who-card={ service.slug }
-                          aria-label={ page?.description ? service.name + '. ' + page.description : service.name }
-                          style={ { '--who-fill': colours.fill, '--who-edge': colours.accent, '--who-art': index % PUBLIC_SHELF_CARD_PALETTE.length === 4 ? 'var(--public-brand-lime)' : art } as React.CSSProperties }>
-                          <svg className="home-who-art" viewBox="0 0 140 140" aria-hidden="true" focusable="false">{ HOME_WHO_ART[ service.slug ] }</svg>
-                          <span className="home-who-label">{ service.name }</span>
-                        </Link>
-                      </li>
-                    );
-                  } ) }
-                </ul>
-              </div>
+              <HomeShopSpotlight listings={listings} visaCount={visaCount} />
             </div>
           <section className="home-flow" aria-labelledby="home-flow-intro-title">
             { /* S2: a heading block above the code panel, spanning both columns so the panel
@@ -271,7 +240,7 @@ const HomePage: React.FC = () => {
             <div className="home-flow-intro">
               <h3 className="home-flow-intro-title" id="home-flow-intro-title">We work in the background</h3>
               <p className="home-flow-intro-lead">
-                One backend runs every service. Here’s a request moving through it, start to finish.
+                See how a customer request moves from the first message to a clear update, with the right steps connected along the way.
               </p>
             </div>
             <div className="home-flow-panel">
@@ -295,7 +264,7 @@ const HomePage: React.FC = () => {
                   someone non-technical: it is the part you are not meant to have to look at. */}
               <h2 className="home-flow-title" id="home-flow-title">What you notice</h2>
               <p className="home-flow-lead">
-                Fewer steps, less effort and better coordination.
+                Less effort for you, clearer progress at each step.
               </p>
               { /* THREE BEATS, EACH ONE SOMETHING A CUSTOMER CAN NOTICE HAPPENING TO THEM.
                    These have now been rewritten twice. First they named components ("Built
@@ -356,17 +325,18 @@ const HomePage: React.FC = () => {
               <ul className="home-flow-list">
                 <li>
                   <strong>Less to repeat</strong>
-                  <span>What you share carries forward.</span>
+                  <span>Relevant details you’ve already shared carry forward, so you don’t have to start again.</span>
                 </li>
                 <li>
                   <strong>Updates come to you</strong>
-                  <span>Stay informed as your request progresses.</span>
+                  <span>Stay informed about progress and what happens next.</span>
                 </li>
                 <li>
                   <strong>We handle follow-ups</strong>
-                  <span>We help keep your request moving.</span>
+                  <span>When a follow-up is due, we help keep your request moving.</span>
                 </li>
               </ul>
+              <Link className="home-status-link" href="/orders/">Check your request or order</Link>
             </div>
           </section>
           </section>
@@ -390,10 +360,10 @@ const HomePage: React.FC = () => {
               the three lines stagger in behind it; small reverse scrolls never restart it. */}
           <ClosingBand id="home-close" managedMotion eyebrow="Everyday Bharat"
             title="Start with what you need today."
-            lead="Whatever comes next, start in your own words."
-            points={ [ 'Prices up front. Know the cost before you commit.', 'Your language. Use the one you’re comfortable in.', 'Clear status. See where your request stands.' ] }
+            lead="Choose a service, or tell us what you need in your own words."
+            points={ [ 'Explore your options. Review the service details and price in the shop.', 'Share your need. Tell us what you need in your own words.', 'Track your progress. Check your request or order as it moves forward.' ] }
             renderPoint={ ( point, index ) => {
-              const label = [ 'Prices up front.', 'Your language.', 'Clear status.' ][ index ];
+              const label = [ 'Explore your options.', 'Share your need.', 'Track your progress.' ][ index ];
               return <>
                 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                   strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
@@ -447,36 +417,20 @@ const HomePage: React.FC = () => {
           .home-layout > .home-hero{margin-block-end:0}
           .home-everything{margin-block-start:0}
         }
-        .home-who{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;margin-block:24px 64px;min-width:0}
-        .home-who-left,.home-who-right{min-width:0}
-        /* Same eyebrow as the closing band (.cb-eyebrow + the Home override): 16px/700, .1em-ish 1.7px
-           tracking, uppercase, brand green, and the 25x3 lime dash drawn as ::before. */
-        .home-who-eyebrow{position:relative;margin:0 0 12px;padding-inline-start:36px;font-size:16px;font-weight:700;letter-spacing:1.7px;text-transform:uppercase;color:var(--public-brand-green)}
-        .home-who-eyebrow::before{content:'';position:absolute;inset-inline-start:0;top:50%;width:25px;height:3px;margin-top:-1.5px;border-radius:3px;background:#99c534}
-        .home-who-title{
-          margin:0 0 16px;max-inline-size:9ch;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
-          letter-spacing:var(--public-section-tracking);color:var(--public-heading);text-wrap:balance;overflow-wrap:break-word;
-        }
-        .home-who-lead{margin:0;max-inline-size:34ch;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body);text-wrap:pretty;overflow-wrap:break-word}
-        /* HF1 cards: 2 columns at every width, the right column 45px lower. 44px+ targets (the
-           whole card is the link), name bottom-left, pastel fill and edge from the shared palette. */
-        .home-who-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-        .home-who-cards > li{display:flex;min-width:0}
-        .home-who-cards > li:nth-child(even){margin-block-start:45px}
-        .home-who-cards :global(.home-who-card){box-sizing:border-box;display:grid;grid-template-rows:1fr auto;justify-items:start;inline-size:100%;min-block-size:220px;padding:14px;
-          border:1px solid var(--who-edge);border-radius:12px;background:var(--who-fill);color:var(--public-brand-green);text-decoration:none}
-        .home-who-cards :global(.home-who-card):focus-visible{outline:3px solid var(--public-control-focus,#2563eb);outline-offset:2px}
-        .home-who-art{place-self:center;inline-size:min(120px,78%);block-size:auto;aspect-ratio:1;overflow:visible}
-        .home-who-label{font-size:max(17px,var(--public-phone-text-floor));line-height:1.2;font-weight:700;letter-spacing:-.01em;color:var(--public-brand-green);overflow-wrap:break-word}
-        @media(min-width:768px){
-          .home-who{margin-block-end:96px}
-          .home-who-cards :global(.home-who-card){min-block-size:260px}
-          .home-who-art{inline-size:min(130px,70%)}
-          .home-who-cards{gap:16px}
-        }
-        @media(min-width:1024px){
-          .home-who{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:start}
-        }
+        .home-who{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;margin-block:0 clamp(52px,6.4vw,80px);min-width:0}
+        .home-who-left{min-width:0}
+        .home-who-title{position:relative;margin:0 0 20px;padding-block-end:12px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading);overflow-wrap:anywhere}
+        .home-who-title::after{content:'';position:absolute;inset-inline-start:0;bottom:0;width:56px;max-width:100%;height:4px;border-radius:4px;background:linear-gradient(90deg,#d1f470,#acdf9e,#93c5fd,#d8b8f7,#f8d477);transform-origin:left center}
+        @media(prefers-reduced-motion:no-preference){.home-who-title[data-home-motion-in]::after{animation:home-who-dash .6s ease-out both}@keyframes home-who-dash{from{transform:scaleX(.08)}to{transform:scaleX(1)}}}
+        .home-who-lead{margin:0;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:1.5;color:var(--public-body);text-wrap:pretty;overflow-wrap:anywhere}
+        .home-principles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 20px;margin-block-start:28px}
+        .home-principles>div{border-block-start:4px solid #f8d477;padding-block-start:10px;min-width:0}
+        .home-principles>div:nth-child(2){border-color:#d8b8f7}.home-principles>div:nth-child(3){border-color:#acdf9e}.home-principles>div:nth-child(4){border-color:#93c5fd}
+        .home-principles h3{margin:0 0 6px;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);color:var(--public-heading);overflow-wrap:anywhere}
+        .home-principles p{margin:0;font-size:var(--public-body-size);line-height:1.5;color:var(--public-muted);overflow-wrap:anywhere}
+        @media(min-width:1024px){.home-who{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;align-items:start}}
+        @media(max-width:330px){.home-principles{grid-template-columns:minmax(0,1fr);gap:18px}}
+        .home-status-link{display:inline-flex;align-items:center;min-height:44px;margin-block-start:12px;color:var(--public-brand-green);font-size:var(--public-responsive-cta-size);font-weight:var(--public-cta-font-weight);text-underline-offset:4px}
         .home-flow-intro-title{
           margin:0 0 16px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
           letter-spacing:var(--public-section-tracking);color:var(--public-heading);text-wrap:balance;overflow-wrap:break-word;
@@ -551,7 +505,7 @@ const HomePage: React.FC = () => {
            (~160 CSS-px viewport). minmax(0,1fr) lets the column shrink to the container width so
            the rows wrap instead; the grid-auto-rows:1fr equal-height behaviour below is
            unaffected, and normal-zoom layout is unchanged because 1fr equals the full width there. */
-        .home-flow-list{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr;gap:18px}
+        .home-flow-list{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;gap:12px}
         /* LIME, AND 3px RATHER THAN 1px - both parts are deliberate.
            This was a 1px #e5e7eb hairline. The owner asked for the separating line to be
            lime green, and lime simply does not survive at 1px: #d1f470 measures about
@@ -609,7 +563,7 @@ const HomePage: React.FC = () => {
 
            Hue-to-beat is deliberate, not arbitrary: green for continuity, blue for delivery
            (it is the messaging hue elsewhere in this repo), purple for the automated system. */
-        .home-flow-list li{--flow-accent:#3da35a;position:relative;padding:14px 16px 14px 24px;border:0;border-radius:12px}
+        .home-flow-list li{--flow-accent:#3da35a;position:relative;padding:16px 18px 16px 24px;border:0;border-radius:12px;background:var(--sync-fill,#f8faf4)}
         .home-flow-list li:nth-child(2){--flow-accent:#2563eb}
         .home-flow-list li:nth-child(3){--flow-accent:#9849e8}
         .home-flow-list li::before{content:"";position:absolute;inset-block:10px;inset-inline-start:10px;inline-size:4px;border-radius:999px;background:var(--flow-accent);opacity:calc(.45 + .55 * var(--sync-on,0));transform:scaleY(calc(.55 + .45 * var(--sync-on,0)))}
@@ -835,12 +789,12 @@ const HomePage: React.FC = () => {
         :global(.cb.home-close .home-close-lead){font-size:var(--public-body-size);line-height:1.52;max-width:397px;text-wrap:balance}
         :global(.cb.home-close .home-close-points){gap:0;max-width:none}
         :global(.cb.home-close .home-close-panel .home-close-points > li){
-          display:flex;align-items:center;gap:20px;padding:23px 0;font-size:18px;line-height:1.45
+          display:flex;align-items:center;gap:20px;padding:23px 0;font-size:var(--public-body-size);line-height:1.45
         }
         :global(.cb.home-close .home-close-points > li::before){display:none}
         :global(.cb.home-close .home-close-points > li + li){border-top:1px solid #d7e5c3}
         :global(.cb.home-close .home-close-points span){min-width:0;overflow-wrap:anywhere}
-        :global(.cb.home-close .home-close-points strong){display:block;font-size:20px;letter-spacing:-.03em;font-weight:680}
+        :global(.cb.home-close .home-close-points strong){display:block;font-size:var(--public-feature-heading-size);letter-spacing:-.03em;font-weight:680}
         :global(.cb.home-close .home-close-points svg){
           flex:none;box-sizing:border-box;width:56px;height:56px;border-radius:15px;padding:13px;
           background:#e0f2d2;color:#287a49
@@ -863,8 +817,8 @@ const HomePage: React.FC = () => {
         @media(max-width:899px){
           :global(.cb.home-close .home-close-panel){padding:26px 21px;border-radius:14px}
           :global(.cb.home-close .home-close-lead){font-size:var(--public-body-size);text-wrap:pretty;max-width:54ch}
-          :global(.cb.home-close .home-close-panel .home-close-points > li){gap:14px;padding:16px 0;font-size:18px}
-          :global(.cb.home-close .home-close-points strong){font-size:20px}
+          :global(.cb.home-close .home-close-panel .home-close-points > li){gap:14px;padding:16px 0;font-size:var(--public-body-size)}
+          :global(.cb.home-close .home-close-points strong){font-size:var(--public-feature-heading-size)}
           :global(.cb.home-close .home-close-points svg){width:44px;height:44px;border-radius:12px;padding:10px}
           :global(.cb.home-close .home-close-cta[data-wc-action]){margin-block-start:0}
         }
@@ -994,3 +948,4 @@ const HomePage: React.FC = () => {
 };
 
 export default HomePage;
+
