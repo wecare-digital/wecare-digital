@@ -1,0 +1,122 @@
+/* Home: fresh design mockup (prs/home-fresh.html). Builds on mockup.css, diff.css and prs.css.
+ * Live section styles are copied from src/pages/index.tsx (.home-who*, .home-flow*), src/components/WorkflowTerminal.tsx
+ * (.wt-*), src/components/PublicShare.tsx (.ps-*), src/components/public/ClosingBand.tsx and src/styles/tokens.css.
+ * Phone rules use the viewport (media queries), like the live page. Card layout follows the cell width (container queries). */
+
+.hfr-pin.pin { display: grid; margin: 0 0 12px; }
+.hfr-intro { margin: 0 0 16px; padding: 0 0 0 22px; display: grid; gap: 8px; font-size: 16px; line-height: 1.5; color: var(--public-body); max-inline-size: 90ch; }
+.hfr-intro b { color: var(--public-heading); }
+.hfr-legend { margin: 0 0 16px; padding: 14px 16px; border: 1.5px solid #f0a818; border-radius: 12px; background: #fff8e6; font-size: 16px; line-height: 1.5; max-inline-size: 90ch; }
+.hfr-legend p { margin: 0 0 8px; font-size: 16px; }
+.hfr-legend p:last-child { margin: 0; }
+
+/* ---------- 1. Who we are ---------- */
+.hfr-who { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; min-inline-size: 0; }
+.hfr-left, .hfr-right { min-inline-size: 0; }
+.hfr-eyebrow { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: max(var(--public-meta-size, 16px), 16px); line-height: 1.3; font-weight: 600; color: var(--public-heading); }
+.hfr-dot { box-sizing: border-box; inline-size: 12px; block-size: 12px; flex: 0 0 auto; border-radius: 50%; background: var(--public-brand-lime); border: 2px solid var(--public-brand-green); }
+.hfr-who-title { margin: 0 0 16px; font-size: var(--public-section-size); font-weight: var(--public-section-weight); line-height: var(--public-section-leading); letter-spacing: var(--public-section-tracking); color: var(--public-heading); text-wrap: balance; overflow-wrap: break-word; }
+.hfr-who-lead { margin: 0; max-inline-size: 34ch; font-size: var(--public-body-size); font-weight: var(--public-body-weight); line-height: var(--public-body-leading); letter-spacing: var(--public-body-tracking); color: var(--public-body); text-wrap: pretty; overflow-wrap: break-word; }
+.hfr-rhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.hfr-rtitle { margin: 0; font-size: var(--public-card-size); font-weight: 700; line-height: 1.25; color: var(--public-heading); }
+.hfr-hint { margin: 0; font-size: 16px; line-height: 1.3; color: var(--public-body); }
+.hfr-cards { list-style: none; margin: 0; padding: 0 0 12px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.hfr-cards > li { flex: 0 0 min(78%, 280px); min-inline-size: 0; scroll-snap-align: start; display: flex; }
+
+/* Today: the live ShopCard (padding 14, 13px radius, 1px edge, pastel fill, mark, name, tag, Open) */
+.hfr-shop { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; inline-size: 100%; padding: 14px; border: 1px solid var(--edge); border-radius: 13px; background: var(--fill); color: var(--public-brand-green); }
+.hfr-shop-mark { display: block; inline-size: 36px; block-size: 36px; }
+.hfr-shop-mark img { display: block; inline-size: 36px; block-size: 36px; object-fit: contain; }
+.hfr-shop-name { margin: 0; font-size: 20px; font-weight: var(--public-card-weight); letter-spacing: var(--public-card-tracking); line-height: 1.2; color: var(--public-brand-green); }
+.hfr-shop-name::after { content: ""; display: block; inline-size: 36px; block-size: 3px; margin-top: 4px; border-radius: 999px; background: var(--edge); }
+.hfr-shop-tag { margin: 0; font-size: 16px; line-height: 1.3; color: var(--public-brand-green); }
+.hfr-shop .btn { margin-top: auto; inline-size: 100%; --wc-action-fill: var(--edge); --wc-action-hover: var(--edge); }
+
+/* Suggested: pastel cards with a shape and a small name label, offset columns */
+.hfr-card { box-sizing: border-box; position: relative; display: grid; grid-template-rows: 1fr auto; justify-items: start; inline-size: 100%; min-block-size: 170px; padding: 14px; border: 1px solid var(--edge); border-radius: 13px; background: var(--fill); color: var(--public-brand-green); text-decoration: none; }
+.hfr-card:focus-visible { outline: 3px solid var(--public-control-focus, #2563eb); outline-offset: 2px; }
+.hfr-art { place-self: center; inline-size: min(96px, 58%); block-size: auto; aspect-ratio: 1; overflow: visible; }
+.hfr-label { font-size: 17px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; color: var(--public-brand-green); overflow-wrap: break-word; }
+.hfr-stagger > li:nth-child(even) { margin-block-start: 36px; }
+.hfr-stagger { padding-block-end: 12px; }
+
+@container (min-width: 520px) {
+  .hfr-who { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; align-items: start; }
+  .hfr-hint { display: none; }
+  .hfr-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; overflow: visible; scroll-snap-type: none; padding: 0; }
+  .hfr-cards > li { flex: none; }
+  .hfr-stagger > li:nth-child(even) { margin-block-start: 40px; }
+  .hfr-card { min-block-size: 190px; }
+  .hfr-art { inline-size: min(112px, 60%); }
+}
+@container (min-width: 520px) and (max-width: 719px) {
+  .hfr-who { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- 2 and 3. Code terminal (WorkflowTerminal.tsx) ---------- */
+.hfr .wt-window { box-shadow: none; }
+.hfr .wt-step { --dot: #d1f470; --ink: var(--dot); }
+.hfr .wt-step:nth-child(1) { --dot: #2563eb; --ink: #3d74ed; }
+.hfr .wt-step:nth-child(2) { --dot: #9849e8; --ink: #9f56ea; }
+.hfr .wt-step:nth-child(3) { --dot: #f0a818; --ink: #f0a818; }
+.hfr .wt-step:nth-child(4) { --dot: #d1f470; --ink: #d1f470; }
+.hfr .wt-step:nth-child(5) { --dot: #3da35a; --ink: #3da35a; }
+.hfr .wt-call { flex-wrap: nowrap; gap: 4px 16px; }
+.hfr .wt-call-main { flex: 1 1 0; max-inline-size: 100%; }
+.hfr .wt-time { flex-basis: auto; margin-left: auto; min-inline-size: 5ch; text-align: right; font-variant-numeric: tabular-nums; }
+.hfr .wt-ai-text, .hfr .wt-return .wt-line-text, .hfr .wt-note .wt-line-text, .hfr .wt-ai-tag, .hfr .wt-bar-title { font-size: 16px; }
+.hfr .wt-hl { padding: 1px 6px; border-radius: 4px; background: var(--public-brand-lime); color: var(--public-forest-ink); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.hfr .wt-foot-dot { inline-size: 5px; block-size: 5px; border-radius: 50%; background: #d1f470; }
+.hfr .wt-foot { font-size: 16px; }
+.hfr .wt-request { font-size: clamp(16px, 1.1vw + 14px, 18px); }
+.hfr .wt-code { gap: 6px; }
+
+/* Row 3: heading highlight. Today lime background, Suggested bold text with a lime underline. */
+.hfr .wt-hl-new { padding: 0; background: none; color: #fff; font-weight: 700; text-decoration: underline; text-decoration-color: #d1f470; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.hfr .wt-mini { height: auto; min-height: 0; }
+.hfr .wt-mini .wt-space { flex: none; overflow: visible; padding-block-end: 4px; -webkit-mask-image: none; mask-image: none; }
+.hfr .wt-mini .wt-request { margin-bottom: 8px; }
+
+/* Row 2: phone height. Today is the live rule (clamp(480px, 72vh, 620px)). Suggested is a fixed 726px. */
+@media (max-width: 767px) {
+  .hfr .wt-space { padding: 20px 12px 20px; }
+  .hfr .wt-step { padding-left: 25px; padding-bottom: 24px; }
+  .hfr .wt-code { gap: 6px; }
+  .hfr .wt-call { align-items: baseline; gap: 4px 10px; }
+  .hfr .wt-request { font-size: 17px; line-height: 1.55; }
+  .hfr .wt-foot { padding-block: 12px; }
+  .hfr .wt-tall { height: 726px; min-height: 726px; }
+  .hfr .wt-mini { height: auto; min-height: 0; }
+}
+@media (max-width: 360px) { .hfr .wt-time { display: none; } }
+
+/* ---------- 4. Tell us what you need (closing band) and Stay connected ---------- */
+.hfr .cb-panel { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; padding: 26px 21px; border-radius: 14px; }
+.hfr .cb-eyebrow, .hfr .cb-rule, .hfr .cb-title, .hfr .cb-lead, .hfr .cb-cta, .hfr .cb-points { grid-area: auto; }
+.hfr .cb-eyebrow { grid-area: 1 / 1; }
+.hfr .cb-rule { grid-area: 1 / 1; }
+.hfr .cb-lead { font-size: var(--public-body-size); text-wrap: pretty; max-inline-size: 54ch; }
+.hfr .cb-points li { gap: 14px; padding: 16px 0; }
+.hfr .cb-points svg { inline-size: 44px; block-size: 44px; border-radius: 12px; padding: 10px; }
+.hfr .cb-cta { margin-top: 0; }
+@media (max-width: 480px) {
+  .hfr .cb-cta[data-wc-action] { display: flex; justify-self: stretch; inline-size: 100%; margin-top: 8px; }
+  .hfr .cb-points li { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
+.hfr-share { margin: 24px 0 0; }
+.hfr-kicker { display: flex; inline-size: max-content; max-inline-size: 100%; align-items: center; min-block-size: 32px; padding: 0 14px; margin: 0 0 18px; border-radius: 999px; background: var(--public-brand-lime); color: var(--public-brand-green); font-size: 17px; font-weight: 700; line-height: 1; }
+.hfr-share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.hfr-act { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; inline-size: 48px; block-size: 48px; padding: 0; border: 2px solid var(--public-brand-green); border-radius: 50%; background: #fff; color: var(--public-brand-green); }
+.hfr-act-lime { background: var(--public-brand-lime); }
+@media (max-width: 767px) { .hfr-share-row { gap: 8px; } }
+
+/* ---------- 5. What you notice ---------- */
+.hfr .home-flow-copy { min-inline-size: 0; }
+.hfr .home-flow-title { margin: 0 0 12px; }
+.hfr .home-flow-list { grid-auto-rows: auto; gap: 18px; }
+@container (min-width: 520px) { .hfr .home-flow-list { grid-auto-rows: 1fr; } }
+.hfr .home-flow-list li { padding-block: 2px; }
+.hfr .home-flow-lead { margin: 0 0 24px; font-size: var(--public-body-size); line-height: var(--public-body-leading); }
+
+/* Approval list code badge */
+.diff-reply code { font-size: 16px; }
