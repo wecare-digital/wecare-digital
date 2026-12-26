@@ -9,11 +9,13 @@ import { shopCardDescription } from '../content/shopCardCopy';
 
 export const SHOP_CARD_SLOTS = SHOP_CARD_PALETTE.map((palette, slot) => ({...palette, slot}));
 
-/** Two approved marks, both drawn on the Scoop's own quarter circle. The palette slot picks one. */
-const QUARTER_ARCS = <g fill="none" stroke="currentColor" strokeWidth="16" strokeLinecap="round"><path d="M16 16A96 96 0 0 0 112 112"/><path d="M50 16A62 62 0 0 0 112 78"/><path d="M84 16A28 28 0 0 0 112 44"/></g>;
-const DOT_FAN = <g fill="currentColor"><circle cx="112" cy="50" r="7"/><circle cx="78" cy="16" r="7"/><circle cx="112" cy="80" r="9.5"/><circle cx="66.7" cy="61.3" r="9.5"/><circle cx="48" cy="16" r="9.5"/><circle cx="112" cy="112" r="12"/><circle cx="64" cy="99.1" r="12"/><circle cx="28.9" cy="64" r="12"/><circle cx="16" cy="16" r="12"/></g>;
-// Amber and blue take the arcs; green, purple and lime take the dots until three new marks are approved.
-const CARD_ART: React.ReactNode[] = [QUARTER_ARCS, DOT_FAN, DOT_FAN, QUARTER_ARCS, DOT_FAN];
+/** Three approved marks, all fanned on the Scoop's own quarter circle. The palette slot picks one.
+    Each builds outwards from the corner; --art-step staggers its pieces. */
+const QUARTER_ARCS = <g fill="none" stroke="currentColor" strokeWidth="16" strokeLinecap="round"><path className="shop-art-draw" style={{'--art-step':'0ms'} as React.CSSProperties} pathLength={100} d="M84 16A28 28 0 0 0 112 44"/><path className="shop-art-draw" style={{'--art-step':'250ms'} as React.CSSProperties} pathLength={100} d="M50 16A62 62 0 0 0 112 78"/><path className="shop-art-draw" style={{'--art-step':'500ms'} as React.CSSProperties} pathLength={100} d="M16 16A96 96 0 0 0 112 112"/></g>;
+const DOT_FAN = <g fill="currentColor"><circle className="shop-art-pop" style={{'--art-step':'0ms'} as React.CSSProperties} cx="78" cy="16" r="7"/><circle className="shop-art-pop" style={{'--art-step':'180ms'} as React.CSSProperties} cx="112" cy="50" r="7"/><circle className="shop-art-pop" style={{'--art-step':'250ms'} as React.CSSProperties} cx="48" cy="16" r="9.5"/><circle className="shop-art-pop" style={{'--art-step':'430ms'} as React.CSSProperties} cx="66.7" cy="61.3" r="9.5"/><circle className="shop-art-pop" style={{'--art-step':'610ms'} as React.CSSProperties} cx="112" cy="80" r="9.5"/><circle className="shop-art-pop" style={{'--art-step':'500ms'} as React.CSSProperties} cx="16" cy="16" r="12"/><circle className="shop-art-pop" style={{'--art-step':'680ms'} as React.CSSProperties} cx="28.9" cy="64" r="12"/><circle className="shop-art-pop" style={{'--art-step':'860ms'} as React.CSSProperties} cx="64" cy="99.1" r="12"/><circle className="shop-art-pop" style={{'--art-step':'1040ms'} as React.CSSProperties} cx="112" cy="112" r="12"/></g>;
+const ZIGZAG = <g fill="none" stroke="currentColor" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round"><path className="shop-art-draw" style={{'--art-step':'0ms'} as React.CSSProperties} pathLength={100} d="M85.0 16.0L74.1 31.7L92.9 35.1L96.3 53.9L112.0 43.0"/><path className="shop-art-draw" style={{'--art-step':'250ms'} as React.CSSProperties} pathLength={100} d="M56.0 16.0L44.4 34.1L63.5 44.0L62.5 65.5L84.0 64.5L93.9 83.6L112.0 72.0"/><path className="shop-art-draw" style={{'--art-step':'500ms'} as React.CSSProperties} pathLength={100} d="M25.0 16.0L12.9 35.7L31.6 49.3L28.0 72.1L50.5 77.5L55.9 100.0L78.7 96.4L92.3 115.1L112.0 103.0"/></g>;
+// Blue repeats the arcs and lime repeats the dots until two more marks are approved.
+const CARD_ART: React.ReactNode[] = [QUARTER_ARCS, ZIGZAG, DOT_FAN, QUARTER_ARCS, DOT_FAN];
 const CARD_ART_COLOURS = ['#dba32b','#a97de2','#65ac71','#6ba1e6','#97bc37'] as const;
 
 export function ShopCard({listing,query,palette,description,price,detail,spotlight = false,headingLevel = 2}:{
@@ -37,7 +39,7 @@ export function ShopCard({listing,query,palette,description,price,detail,spotlig
                   <path className="shop-card-scoop-fill" d="M0 0A13 13 0 0 1 12.94 11.71A118 118 0 0 0 118.64 117.42A13 13 0 0 1 130.35 130.35H131.35V-1H0Z" />
                   <path className="shop-card-scoop-edge" d="M0 .5A13 13 0 0 1 12.94 11.71A118 118 0 0 0 118.64 117.42A13 13 0 0 1 130.35 130.35" />
                 </svg>
-                <div className="shop-card-art" aria-hidden="true" style={{color:CARD_ART_COLOURS[slot]}}><svg viewBox="0 0 128 128" focusable="false" aria-hidden="true">{CARD_ART[slot]}</svg></div>
+                <div className="shop-card-art" aria-hidden="true" style={{color:CARD_ART_COLOURS[slot],'--art-card':`${slot*400}ms`} as React.CSSProperties}><svg viewBox="0 0 128 128" focusable="false" aria-hidden="true">{CARD_ART[slot]}</svg></div>
                 { headingLevel === 4
                   ? <h4 className="shop-card-name"><SearchMatchText text={ listing.name } query={ query } /></h4>
                   : <h2 className="shop-card-name"><SearchMatchText text={ listing.name } query={ query } /></h2> }
@@ -65,6 +67,12 @@ export function ShopCard({listing,query,palette,description,price,detail,spotlig
           :global([dir='rtl']) .shop-card-scoop{transform:scaleX(-1)}
           .shop-card-art{position:relative;z-index:1;align-self:flex-end;width:calc(var(--shop-scoop) * .62);aspect-ratio:1;flex:none;margin-block:-20px calc(var(--shop-scoop) * .38);margin-inline-end:-20px;pointer-events:none}
           .shop-card-art svg{display:block;width:100%;height:100%;overflow:visible}
+          /* Motion: build from the corner, hold for most of the loop, fade, repeat. Without motion the
+             marks are simply drawn. */
+          @media(prefers-reduced-motion:no-preference){
+            .shop-card-art :global(.shop-art-draw){stroke-dasharray:100 101;animation:shop-art-draw 6s cubic-bezier(.45,0,.2,1) calc(var(--art-card) + var(--art-step)) infinite both}
+            .shop-card-art :global(.shop-art-pop){transform-box:fill-box;transform-origin:center;animation:shop-art-pop 6s ease-out calc(var(--art-card) + var(--art-step)) infinite both}
+          }
           @media(max-width:767px){.shop-card{padding:18px}.shop-card-art{margin-block-start:-10px;margin-inline-end:-10px}}
           @media(max-width:330px){.shop-card{padding:14px}.shop-card-art{margin-block-start:-10px;margin-inline-end:-10px}}
           .shop-card-name::after{content:'';display:block;width:var(--public-title-stroke-width);max-width:100%;height:var(--public-title-stroke-height);margin-top:4px;border-radius:999px;background:var(--shop-card-accent,var(--public-brand-lime))}
@@ -98,6 +106,10 @@ export function ShopCard({listing,query,palette,description,price,detail,spotlig
             .shop-card .shop-card-actions :global(.shop-card-action){border:1px solid ButtonText}
           }
           @media(prefers-reduced-motion:reduce){.shop-card :global(.shop-card-action){transition:none}.shop-card :global(.shop-card-action:active){transform:none}}
+        `}</style>
+              <style jsx global>{`
+          @keyframes shop-art-draw{0%{stroke-dashoffset:100;opacity:0}3%{opacity:1}28%,90%{stroke-dashoffset:0;opacity:1}97%,100%{stroke-dashoffset:0;opacity:0}}
+          @keyframes shop-art-pop{0%{transform:scale(0);opacity:0}8%{transform:scale(1.3);opacity:1}15%,90%{transform:scale(1);opacity:1}97%,100%{transform:scale(1);opacity:0}}
         `}</style>
               </article>
   );
