@@ -203,6 +203,32 @@ const deploySkewGuard = `
 })();
 `.trim();
 
+/**
+ * MAIN STYLESHEET FALLBACK. /vendor/global-public.<hash>.css is renamed by every build that
+ * changes it, so HTML from the previous release asks for a file that no longer exists and the
+ * page renders unstyled (seen in the access logs on 26 Dec 2026). The guard above only watches
+ * /_next/static/. This loads the stable, never-cached alias right where the failed link sits, so
+ * the cascade order is kept and nothing reloads. The link precedes this script and blocks it, so
+ * it has already loaded or failed here; the load listener is the second look.
+ */
+const stylesheetFallback = `
+(function(){
+  function check(){
+    var links=document.querySelectorAll('link[rel="stylesheet"][href^="/vendor/global-"]');
+    for(var i=0;i<links.length;i++){
+      var l=links[i],h=l.getAttribute('href'),a=h.replace(/\\.[0-9a-f]{64}\\.css$/,'.css');
+      var ok=false;try{ok=l.sheet.cssRules.length>0;}catch(x){}
+      if(a===h||ok||l.getAttribute('data-fallback'))continue;
+      l.setAttribute('data-fallback','1');
+      var n=document.createElement('link');n.rel='stylesheet';n.href=a;
+      l.parentNode.insertBefore(n,l.nextSibling);
+    }
+  }
+  check();
+  window.addEventListener('load',check);
+})();
+`.trim();
+
 export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
   const tracked = !isUntrackedRoute( __NEXT_DATA__.page );
   const gtmId = tracked ? GTM_ID : '';
@@ -211,6 +237,7 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
       <Head>
         {/* Asset guard still listens before deferred build files can fail. */}
         <script dangerouslySetInnerHTML={ { __html: deploySkewGuard } } />
+        <script dangerouslySetInnerHTML={ { __html: stylesheetFallback } } />
         <meta httpEquiv="X-Content-Type-Options" content="nosniff" />
         {/* THERE IS DELIBERATELY NO X-Frame-Options META TAG HERE. Browsers honour XFO
             only as an HTTP header and ignore the meta form entirely, so it provided zero

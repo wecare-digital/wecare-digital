@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { REDUCED_MOTION_QUERY, prefersReducedMotion } from '../../lib/motion';
 import { ShopCard, SHOP_CARD_SLOTS } from '../ShopCard';
+import { SHOP_CARD_ART_CYCLE_MS, SHOP_CARD_SWEEP_DIRECTIONS } from '../../lib/shopCardSlots';
 import { cataloguePaletteBySlug, VISA_DIRECTORY_HREF, type ShopDisplayListing } from '../../lib/publicCatalogueOrder';
 
-const HOLD_MS = 4500;
 const SLIDE_MS = 600;
-// Clockwise from the right, diagonals included: each automatic change enters from the next side.
-const DIRECTIONS = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]] as const;
+// The next card starts only after this card's mark has finished (its last tier starts 500ms late).
+// Each table row starts its mark 400ms after the one before, exactly as on the Shop shelf.
+const holdMs = (slot: number) => SHOP_CARD_ART_CYCLE_MS + 500 + slot * 400 - SLIDE_MS;
+const DIRECTIONS = SHOP_CARD_SWEEP_DIRECTIONS;
 
 export default function HomeShopSpotlight({ listings, visaCount }: { listings: ShopDisplayListing[]; visaCount: number }) {
   const [index, setIndex] = useState(0);
@@ -23,6 +25,7 @@ export default function HomeShopSpotlight({ listings, visaCount }: { listings: S
   const nextDirection = useRef(0);
   const paletteMap = React.useMemo(() => cataloguePaletteBySlug(listings, SHOP_CARD_SLOTS), [listings]);
   const current = listings[index];
+  const hold = holdMs(current ? paletteMap.get(current.slug)?.slot ?? 0 : 0);
   const accent = current ? paletteMap.get(current.slug)?.accent : undefined;
   useEffect(() => {
     const media = window.matchMedia(REDUCED_MOTION_QUERY);
@@ -55,12 +58,12 @@ export default function HomeShopSpotlight({ listings, visaCount }: { listings: S
       setVector(direction);
       setPrevious(index);
       setIndex((index + 1) % listings.length);
-    }, HOLD_MS);
+    }, hold);
     return () => window.clearTimeout(timer);
-  }, [reduced,visible,pageVisible,hover,focused,touching,previous,index,listings.length]);
+  }, [reduced,visible,pageVisible,hover,focused,touching,previous,index,listings.length,hold]);
   const running = !(reduced || !visible || !pageVisible || hover || focused || touching) && listings.length > 1;
   if (!current) return null;
-  return <div className="home-who-right" style={{'--active-slot-accent':accent,'--slide-x':vector[0]*100+'%','--slide-y':vector[1]*100+'%'} as React.CSSProperties}>
+  return <div className="home-who-right" style={{'--active-slot-accent':accent,'--slide-x':vector[0]*100+'%','--slide-y':vector[1]*100+'%','--spot-hold':hold+'ms'} as React.CSSProperties}>
     <div className="spot-head">
       <h3 className="spot-heading" id="home-services-title">Our services<span key={index+'-'+running} className={'spot-progress'+(running?' is-running':'')} aria-hidden="true"/></h3>
     </div>
@@ -115,7 +118,7 @@ export default function HomeShopSpotlight({ listings, visaCount }: { listings: S
       @media(prefers-reduced-motion:no-preference){
         .spot-slide.is-entering{animation:spot-in .6s cubic-bezier(.16,1,.3,1) both}
         .spot-slide.is-leaving{animation:spot-out .6s cubic-bezier(.16,1,.3,1) both}
-        .spot-progress.is-running{animation:spot-fill 4.5s linear both}
+        .spot-progress.is-running{animation:spot-fill var(--spot-hold) linear both}
         @keyframes spot-fill{from{transform:scaleX(.08)}to{transform:scaleX(1)}}
         @keyframes spot-in{from{transform:translate(var(--slide-x),var(--slide-y))}to{transform:none}}
         @keyframes spot-out{from{transform:none}to{transform:translate(calc(-1 * var(--slide-x)),calc(-1 * var(--slide-y)))}}

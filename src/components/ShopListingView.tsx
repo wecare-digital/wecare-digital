@@ -1,4 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { prefersReducedMotion } from '../lib/motion';
+import { SHOP_CARD_SWEEP_DIRECTIONS } from '../lib/shopCardSlots';
 import { ORDER_REQUESTS, orderRequestMenuHref } from '../lib/orderRequestSelection';
 import { PUBLIC_NAV_COLUMNS } from '../lib/publicNavigation';
 import { buildPublicShopShelf, bharatSearchDiscoveryListings, BHARAT_STUDIO_LISTING, cataloguePaletteBySlug, pinContributionLast, findVisaDestinations, visaDestinationQuery, VISA_DIRECTORY_HREF, type VisaSearchDestination, type ShopDisplayListing } from '../lib/publicCatalogueOrder';
@@ -91,6 +93,23 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, visaDes
 
   const filtering = Boolean( query.trim() );
 
+  // When a card's mark finishes its loop, that card sweeps in again from the next direction.
+  // A card being hovered or focused stays still, and reduced motion turns this off.
+  const sweeps = useRef( new WeakMap<Element, number>() );
+  const sweepAfterMark = ( event: React.AnimationEvent<HTMLElement> ) => {
+    const tier = event.target as Element;
+    if ( event.animationName !== 'shop-art-grow' || tier.nextElementSibling || prefersReducedMotion() ) return;
+    const card = tier.closest( '.shop-card' );
+    if ( !card || card.matches( ':hover' ) || card.contains( document.activeElement ) ) return;
+    const turn = sweeps.current.get( card ) ?? Array.prototype.indexOf.call( event.currentTarget.children, card );
+    sweeps.current.set( card, turn + 1 );
+    const [ x, y ] = SHOP_CARD_SWEEP_DIRECTIONS[ turn % SHOP_CARD_SWEEP_DIRECTIONS.length ];
+    // The same full-card slide as Home. The clip keeps it inside its own place in the grid.
+    const clip = `inset(${y < 0 ? 100 : 0}% ${x > 0 ? 100 : 0}% ${y > 0 ? 100 : 0}% ${x < 0 ? 100 : 0}%)`;
+    card.animate( [ { transform: `translate(${x * 100}%, ${y * 100}%)`, clipPath: clip }, { transform: 'none', clipPath: 'inset(0% 0% 0% 0%)' } ],
+      { duration: 600, easing: 'cubic-bezier(.16,1,.3,1)' } );
+  };
+
   const shelfListings = useMemo( () => buildShopListings(allListings), [ allListings ] );
   // Recompute the complete contiguous sequence after every membership/order change;
   // filtering keeps the assigned product colour rather than reshuffling it.
@@ -154,6 +173,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, visaDes
             aria-label={ filtering ? 'Matching products' : 'Catalogue' }
             tabIndex={ 0 }
             onScroll={ measureShelf }
+            onAnimationIteration={ sweepAfterMark }
             data-progress-ready={ canScrollShelf ? 'true' : undefined }
           >
             { visible.map( listing => {
