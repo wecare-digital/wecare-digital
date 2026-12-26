@@ -1,6 +1,6 @@
 /**
  * The brand mouse pointer: two rounded arms meeting at the hotspot, coloured by the five Shop card
- * slots in turn, with no border. The arms open over anything clickable and a ring pulses on press.
+ * slots in turn, inside a lime border with a thin dark green edge so it also reads on white. The arms open over anything clickable and a ring pulses on press.
  *
  * It only ever replaces a real mouse pointer, and only once that mouse has moved, so touch screens,
  * forced-colours users and anyone without this script keep the system cursor. Text fields, disabled
@@ -26,7 +26,8 @@ html.${ON} :is(input,textarea,[contenteditable]:not([contenteditable="false"])){
 html.${ON} :is(input[type="button"],input[type="submit"],input[type="checkbox"],input[type="radio"],input[type="range"],input[type="file"],select,iframe,dialog,dialog *){cursor:auto!important}
 html.${ON} :is(:disabled,[aria-disabled="true"]){cursor:not-allowed!important}
 #${HOST}{position:fixed;left:0;top:0;width:34px;height:34px;pointer-events:none;z-index:2147483647;display:none}
-#${HOST} svg{display:block;overflow:visible;margin:-3px 0 0 -3px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
+#${HOST} svg{display:block;overflow:visible;margin:-3px 0 0 -3px;filter:drop-shadow(0 0 1px #1a3a2a) drop-shadow(0 0 1px #1a3a2a)}
+#${HOST} path{stroke:#d1f470;stroke-width:12;stroke-linejoin:round;paint-order:stroke}
 #${HOST} .wc-top{fill:${SLOTS[0][0]}}
 #${HOST} .wc-side{fill:${SLOTS[0][1]}}
 #${HOST} .wc-ring{opacity:0;stroke:${SLOTS[1][1]};transform-origin:8px 8px}
