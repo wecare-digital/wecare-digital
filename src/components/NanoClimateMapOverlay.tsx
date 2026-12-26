@@ -959,7 +959,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
             ) : <p className="nco-empty" role="status">Loading past 24h air history…</p>
           ) }
         </article>
-        <div className="nco-card-switch-wrap">
+        <div className="nco-card-choice-wrap">
           { cardSwitch }
         </div>
         </div>
@@ -1040,7 +1040,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         .nco-cards{position:absolute;inset:20px 18px 96px 18px;z-index:20;display:flex;justify-content:space-between;align-items:stretch;gap:18px;pointer-events:none}
         .nco-cards.is-swapped{flex-direction:row-reverse}
         .nco-card-column{display:flex;flex-direction:column;gap:10px;width:392px;max-width:calc(100vw - 24px);max-height:100%;pointer-events:none}
-        .nco-card-switch-wrap{pointer-events:auto;flex-shrink:0;background:rgba(255,255,255,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(26,58,42,.09);border-radius:999px;padding:4px;box-shadow:0 10px 28px rgba(26,58,42,.13)}
+        .nco-card-choice-wrap{pointer-events:auto;flex-shrink:0;background:rgba(255,255,255,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(26,58,42,.09);border-radius:999px;padding:4px;box-shadow:0 10px 28px rgba(26,58,42,.13)}
         .nco-card-switch{display:grid;grid-template-columns:1fr 1fr;background:#f4f7f5;border-radius:999px;padding:3px;gap:2px;border:1px solid rgba(26,58,42,.08)}
         .nco-stage .nco-card-switch .vl-ui-compact-pill{font-size:14px;font-weight:700}
         .nco-cards.only-weather .nco-card-air,.nco-cards.only-air .nco-card-weather{display:none}
