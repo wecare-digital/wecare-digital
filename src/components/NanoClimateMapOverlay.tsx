@@ -943,7 +943,7 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         .nco-stage .vl-ui-compact-pill.is-dark-active{background:#1a3a2a;color:#fff;border-color:transparent}
         /* Mockup parity: units are ink-active, card sub-tabs are white-active, AQI scale and dock layers stay lime. */
         .nco-stage .nco-unit-seg .vl-ui-compact-pill.is-active{background:#1a3a2a;color:#fff}
-        .nco-stage .nco-sub-seg .vl-ui-compact-pill.is-active{background:#fff;color:#1a3a2a;box-shadow:0 1px 4px rgba(26,58,42,.10)}
+        .nco-stage .nco-sub-seg .vl-ui-compact-pill.is-active{background:#fff;color:#1a3a2a;border-color:transparent;box-shadow:0 1px 4px rgba(26,58,42,.10)}
         .nco-stage .vl-ui-compact-pill:focus-visible,.nco-search-wrap input:focus-visible{outline:2px solid #1a3a2a;outline-offset:2px}
         @media(prefers-reduced-motion:reduce){.nco-stage *{animation:none!important;transition:none!important}}
 
@@ -1074,15 +1074,15 @@ export default function NanoClimateMapOverlay( props: NanoClimateMapOverlayProps
         }
 
         @media(max-width:980px){
-          .nco-stage{height:calc(100svh - var(--public-shell-header-height,64px));min-height:540px;max-height:none}
+          .nco-stage{height:calc(100svh - var(--public-shell-header-height,64px));min-height:420px;max-height:none}
           .nco-city-strip,.nco-brand,.nco-desktop-only{display:none!important}
           .nco-topbar{top:10px;width:calc(100% - 20px);padding:3px 6px 3px 12px}
-          .nco-cards{inset:68px 10px 122px 10px;justify-content:center!important}
+          .nco-cards{inset:68px 10px 136px 10px;justify-content:center!important}
           .nco-card{width:100%;max-width:480px;max-height:100%}
           .nco-cards:not(.only-air) .nco-card-air{display:none}
           .nco-cards.only-air .nco-card-weather{display:none}
           /* Dock sits on its own row above the sitewide .wc-langbar / chat pill so nothing overlaps */
-          .nco-bottom-dock{bottom:66px;left:10px;right:10px;transform:none;gap:6px;max-width:none;justify-content:center}
+          .nco-bottom-dock{bottom:80px;left:10px;right:10px;transform:none;gap:6px;max-width:none;justify-content:center}
           .nco-dock-pill{padding:2px}
           .nco-dock-pill .vl-ui-compact-pill{padding:0 8px!important}
           .nco-stage .vl-ui-compact-pill{padding:0 10px;font-size:12px}
