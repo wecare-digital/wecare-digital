@@ -382,3 +382,43 @@ test('Bharat Studio brief validates allowed options, whitespace and limits befor
   assert.equal(formatBharatStudioBrief({...brief,budget:'Invented'}),null);
   assert.match(formatBharatStudioBrief(brief), /Business or project: Example\nRequirements: Build a portal/);
 });
+
+// Card colour and mark follow shelf position, whatever the menu does.
+const { SHOP_CARD_TABLE, shopCardSlotIndex } = await import('../src/lib/shopCardSlots.ts');
+const slotRows = SHOP_CARD_TABLE.map((entry, slot) => ({ ...entry, slot }));
+const shelfFor = names => catalogue.buildPublicShopShelf(
+  [{ sections: [{ heading: 'Products', links: names.map(n => ({ label: n, href: '/' + n + '/' })) }] }], [], [], resolve);
+const assertDealt = rows => {
+  const dealt = catalogue.cataloguePaletteBySlug(rows, slotRows);
+  rows.forEach((card, i) => assert.equal(dealt.get(card.slug).slot, shopCardSlotIndex(i), card.slug));
+  rows.slice(1).forEach((card, i) => assert.notEqual(dealt.get(card.slug).mark, dealt.get(rows[i].slug).mark));
+  return dealt;
+};
+const permutations = items => items.length < 2 ? [items]
+  : items.flatMap((item, i) => permutations(items.filter((_, j) => j !== i)).map(rest => [item, ...rest]));
+
+test('the card table has five distinct rows', () => {
+  assert.equal(SHOP_CARD_TABLE.length, 5);
+  for (const key of ['colour', 'ink', 'mark']) assert.equal(new Set(SHOP_CARD_TABLE.map(r => r[key])).size, 5);
+});
+test('every menu order deals colours and marks 1-2-3-4-5 by position', () => {
+  const orders = permutations(['a', 'b', 'c', 'd', 'e', 'f']);
+  assert.equal(orders.length, 720);
+  for (const order of orders) assertDealt(shelfFor(order));
+});
+test('adding or removing a product anywhere re-deals only the cards after it', () => {
+  const names = Array.from({ length: 12 }, (_, i) => 'p' + i);
+  const before = assertDealt(shelfFor(names));
+  for (let at = 0; at <= names.length; at++) {
+    const after = assertDealt(shelfFor([...names.slice(0, at), 'new', ...names.slice(at)]));
+    names.forEach((n, i) => assert.equal(after.get('browse:/' + n).slot, shopCardSlotIndex(i < at ? i : i + 1)));
+    if (at < names.length) assertDealt(shelfFor(names.filter((_, i) => i !== at)));
+  }
+  assert.equal(before.size, names.length + 1); // plus Contribute, always last
+});
+test('Home and Shop deal from the same function and table', () => {
+  for (const file of ['ShopListingView.tsx', 'public/HomeShopSpotlight.tsx']) {
+    const source = readFileSync(new URL('../src/components/' + file, import.meta.url), 'utf8');
+    assert.match(source, /cataloguePaletteBySlug\(\s*\w+,\s*SHOP_CARD_SLOTS\s*\)/);
+  }
+});

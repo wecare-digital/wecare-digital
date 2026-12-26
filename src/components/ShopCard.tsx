@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Button from './ui/Button';
 import SearchMatchText from './SearchMatchText';
 import { PUBLIC_SHELF_CARD_PALETTE as SHOP_CARD_PALETTE } from '../lib/publicHeroRotation';
+import { SHOP_CARD_TABLE, shopCardSlotIndex, type ShopCardMark } from '../lib/shopCardSlots';
 import { type ShopDisplayListing } from '../lib/publicCatalogueOrder';
 import { registeredShopSku } from '../lib/catalogueDisplaySku';
 import { shopCardDescription } from '../content/shopCardCopy';
@@ -16,8 +17,7 @@ const ZIGZAG = <g fill="none" stroke="currentColor" strokeWidth="9" strokeLineca
 const DOT_FAN = <g fill="currentColor"><g className="shop-art-grow" style={{'--art-step':'0ms'} as React.CSSProperties}><circle cx="78" cy="16" r="7"/><circle cx="112" cy="50" r="7"/></g><g className="shop-art-grow" style={{'--art-step':'250ms'} as React.CSSProperties}><circle cx="48" cy="16" r="9.5"/><circle cx="66.7" cy="61.3" r="9.5"/><circle cx="112" cy="80" r="9.5"/></g><g className="shop-art-grow" style={{'--art-step':'500ms'} as React.CSSProperties}><circle cx="16" cy="16" r="12"/><circle cx="28.9" cy="64" r="12"/><circle cx="64" cy="99.1" r="12"/><circle cx="112" cy="112" r="12"/></g></g>;
 const SPARKLE = <g fill="currentColor" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"><g className="shop-art-grow" style={{'--art-step':'0ms'} as React.CSSProperties}><path d="M94 18Q96.6 31.4 110 34Q96.6 36.6 94 50Q91.4 36.6 78 34Q91.4 31.4 94 18Z"/></g><g className="shop-art-grow" style={{'--art-step':'250ms'} as React.CSSProperties}><path d="M62 28Q67.8 58.2 98 64Q67.8 69.8 62 100Q56.2 69.8 26 64Q56.2 58.2 62 28Z"/></g><g className="shop-art-grow" style={{'--art-step':'500ms'} as React.CSSProperties}><path d="M104 81Q107 97 123 100Q107 103 104 119Q101 103 85 100Q101 97 104 81Z"/><path d="M26 7Q28.4 19.6 41 22Q28.4 24.4 26 37Q23.6 24.4 11 22Q23.6 19.6 26 7Z"/></g></g>;
 const PAPER_FAN = <g fill="currentColor" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"><g className="shop-art-grow" style={{'--art-step':'0ms'} as React.CSSProperties}><path d="M112 16L112.0 52.0A36 36 0 0 1 76.0 16.0Z"/><path d="M112.0 50.0L112.0 118.0A102 102 0 0 1 77.1 111.8L100.4 47.9A34 34 0 0 0 112.0 50.0Z"/></g><g className="shop-art-grow" style={{'--art-step':'100ms'} as React.CSSProperties}><path d="M97.9 46.9L69.7 108.8A102 102 0 0 1 55.0 100.6L93.0 44.2A34 34 0 0 0 97.9 46.9Z"/></g><g className="shop-art-grow" style={{'--art-step':'200ms'} as React.CSSProperties}><path d="M90.8 42.6L48.5 95.8A102 102 0 0 1 36.2 84.3L86.7 38.8A34 34 0 0 0 90.8 42.6Z"/></g><g className="shop-art-grow" style={{'--art-step':'300ms'} as React.CSSProperties}><path d="M85.0 36.7L31.1 78.1A102 102 0 0 1 21.9 63.9L82.0 32.0A34 34 0 0 0 85.0 36.7Z"/></g><g className="shop-art-grow" style={{'--art-step':'400ms'} as React.CSSProperties}><path d="M80.8 29.6L18.5 56.7A102 102 0 0 1 13.0 40.7L79.0 24.2A34 34 0 0 0 80.8 29.6Z"/></g><g className="shop-art-grow" style={{'--art-step':'500ms'} as React.CSSProperties}><path d="M78.5 21.6L11.4 32.8A102 102 0 0 1 10.0 16.0L78.0 16.0A34 34 0 0 0 78.5 21.6Z"/></g></g>;
-const CARD_ART: React.ReactNode[] = [QUARTER_ARCS, ZIGZAG, DOT_FAN, SPARKLE, PAPER_FAN];
-const CARD_ART_COLOURS = ['#dba32b','#a97de2','#65ac71','#6ba1e6','#97bc37'] as const;
+const CARD_ART: Record<ShopCardMark, React.ReactNode> = {arcs: QUARTER_ARCS, zigzag: ZIGZAG, dots: DOT_FAN, sparkle: SPARKLE, fan: PAPER_FAN};
 
 export function ShopCard({listing,query,palette,description,price,detail,spotlight = false,headingLevel = 2}:{
   listing:ShopDisplayListing; query:string; palette?:{fill:string;accent:string;slot?:number};
@@ -25,7 +25,8 @@ export function ShopCard({listing,query,palette,description,price,detail,spotlig
   /** Heading rank of the card title; the shop shelf uses h2, Home nests it under an h3. */
   headingLevel?:2|4;
 }) {
-  const slot = palette?.slot ?? Math.max(0, SHOP_CARD_PALETTE.findIndex(item => item.fill === palette?.fill));
+  const slot = shopCardSlotIndex(palette?.slot ?? Math.max(0, SHOP_CARD_PALETTE.findIndex(item => item.fill === palette?.fill)));
+  const { ink, mark } = SHOP_CARD_TABLE[slot];
   const sku = registeredShopSku(listing);
   const pending = listing.discoveryStatus === 'Coming soon';
   return (
@@ -40,7 +41,7 @@ export function ShopCard({listing,query,palette,description,price,detail,spotlig
                   <path className="shop-card-scoop-fill" d="M0 0A13 13 0 0 1 12.94 11.71A118 118 0 0 0 118.64 117.42A13 13 0 0 1 130.35 130.35H131.35V-1H0Z" />
                   <path className="shop-card-scoop-edge" d="M0 .5A13 13 0 0 1 12.94 11.71A118 118 0 0 0 118.64 117.42A13 13 0 0 1 130.35 130.35" />
                 </svg>
-                <div className="shop-card-art" aria-hidden="true" style={{color:CARD_ART_COLOURS[slot],'--art-card':`${spotlight ? 0 : slot*400}ms`} as React.CSSProperties}><svg viewBox="0 0 128 128" focusable="false" aria-hidden="true">{CARD_ART[slot]}</svg></div>
+                <div className="shop-card-art" aria-hidden="true" style={{color:ink,'--art-card':`${spotlight ? 0 : slot*400}ms`} as React.CSSProperties}><svg viewBox="0 0 128 128" focusable="false" aria-hidden="true">{CARD_ART[mark]}</svg></div>
                 { headingLevel === 4
                   ? <h4 className="shop-card-name"><SearchMatchText text={ listing.name } query={ query } /></h4>
                   : <h2 className="shop-card-name"><SearchMatchText text={ listing.name } query={ query } /></h2> }
