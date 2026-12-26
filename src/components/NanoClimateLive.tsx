@@ -21,6 +21,7 @@ import NanoClimateRainNowcast from './NanoClimateRainNowcast';
 import NanoClimateAttribution from './NanoClimateAttribution';
 import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
 import NanoClimateMapLayerControl from './NanoClimateMapLayerControl';
+import NanoClimateMapOverlay, { type OverlayLayer } from './NanoClimateMapOverlay';
 import { climateMapPhase, mapScriptAction, transitionMapLifecycle, type MapLifecycle } from './NanoClimateMapLifecycle';
 import NanoClimateLocationActions from './NanoClimateLocationActions';
 import NanoClimateCompare, { type ComparisonReading } from './NanoClimateCompare';
@@ -204,13 +205,14 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
   }, [] );
   // Nano Climate's weather/AQI map is below the hero. Defer paid Google calls until
   // the visitor is approaching this real map, not on every landing-page view.
-  const [ mapViewRequested, setMapViewRequested ] = useState( false );
-  // Readings and the map canvas have independent demand. On mobile, the map is below the hero and current reading.
-  const [ mapCanvasRequested, setMapCanvasRequested ] = useState( false );
+  const [ mapViewRequested, setMapViewRequested ] = useState( !LEGACY_MAP_ENABLED && Boolean( MAPS_KEY ) );
+  // Readings and the map canvas have independent demand. When the full-map overlay is active, mount immediately.
+  const [ mapCanvasRequested, setMapCanvasRequested ] = useState( !LEGACY_MAP_ENABLED && Boolean( MAPS_KEY ) );
   // A precipitation selection is explicit for this location only. A new search
   // starts at the standard map, even when the new location supports tiles.
   const weatherLayerLocation = place.lat + ':' + place.lng + ':' + ( place.regionCode || '' );
   const [ precipitationLocation, setPrecipitationLocation ] = useState( '' );
+  const [ overlayLayer, setOverlayLayer ] = useState<OverlayLayer>( 'weather' );
   const weatherMapLayer = precipitationLocation === weatherLayerLocation ? 'precipitation' : 'base';
   const [ streetViewVisible, setStreetViewVisible ] = useState( false );
   const [ streetViewNotice, setStreetViewNotice ] = useState( '' );
@@ -415,26 +417,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     return () => observer.disconnect();
   }, [] );
 
-  useEffect( () => {
-    if ( LEGACY_MAP_ENABLED || mapCanvasRequested || !MAPS_KEY ) return;
-    const target = sideMapRegionRef.current;
-    const requestCanvas = () => {
-      setMapViewRequested( true );
-      setMapCanvasRequested( true );
-    };
-    if ( !target || typeof IntersectionObserver === 'undefined' ) {
-      requestCanvas();
-      return;
-    }
-    const observer = new IntersectionObserver( entries => {
-      if ( entries.some( entry => entry.isIntersecting ) ) {
-        requestCanvas();
-        observer.disconnect();
-      }
-    }, { rootMargin: '120px 0px', threshold: 0.01 } );
-    observer.observe( target );
-    return () => observer.disconnect();
-  }, [ mapCanvasRequested ] );
+  // Full-map overlay initializes mapViewRequested and mapCanvasRequested eagerly in useState.
 
   // Each history section has independent viewport demand and location cancellation.
   useEffect( () => {
@@ -2267,9 +2250,75 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
   };
   const retryMap = () => { mapAttemptRef.current += 1; setStreetViewNotice( '' ); setStreetViewVisible( false ); setMapLifecycle( state => transitionMapLifecycle( state, 'retry' ) ); setMapInitNonce( n => n + 1 ); };
 
+  const handleOverlayLayerChange = useCallback( ( next: OverlayLayer ) => {
+    setOverlayLayer( next );
+    if ( next === 'weather' ) {
+      setLayer( null );
+      selectDetailTab( 'weather' );
+      if ( precipitationAvailable ) setPrecipitationLocation( weatherLayerLocation );
+    } else if ( next === 'air' ) {
+      setPrecipitationLocation( '' );
+      selectDetailTab( 'air' );
+      setLayer( chosenAirLayer );
+    } else {
+      setLayer( null );
+      setPrecipitationLocation( '' );
+    }
+  }, [ chosenAirLayer, precipitationAvailable, weatherLayerLocation ] );
+
   return (
-    <section className={ LEGACY_MAP_ENABLED ? "vl-live" : "vl-live vl-live-clock-layout" } aria-label="Nano Climate conditions" data-google-attribution-exemption={ OMIT_GOOGLE_ATTRIBUTION ? 'true' : 'false' }>
+    <section className={ LEGACY_MAP_ENABLED ? "vl-live" : "vl-live vl-live-clock-layout" } aria-label="Nano Climate conditions" data-google-attribution-exemption={ OMIT_GOOGLE_ATTRIBUTION ? 'true' : 'false' } data-overlay-mode={ !LEGACY_MAP_ENABLED ? 'true' : undefined }>
       <NanoClimateUiStyles />
+      { !LEGACY_MAP_ENABLED && <NanoClimateMapOverlay
+        place={ place }
+        displayTimeZoneId={ displayTimeZoneId }
+        air={ air }
+        displayAir={ displayAir }
+        weather={ weather }
+        weatherMinutes={ activeRainSegments }
+        weatherHourly={ weatherHourly }
+        weatherHistory={ weatherHistory }
+        forecastDays={ forecastDays }
+        airForecast={ airForecast }
+        airHistory={ airHistory }
+        units={ climateUnits }
+        onUnitsChange={ chooseUnits }
+        aqiScalePref={ aqiScalePref }
+        onAqiScaleChange={ setAqiScalePref }
+        canToggleAqiScale={ canToggleAqiScale }
+        healthPersonaId={ healthPersonaId }
+        onHealthPersonaChange={ setHealthPersonaId }
+        dataLoading={ dataLoading }
+        query={ query }
+        results={ results }
+        searchOpen={ open }
+        searchActive={ active }
+        searchStatus={ searchStatus }
+        onSearchChange={ applyPlaceQuery }
+        onSearchFocus={ () => { if ( query.trim() ) { if ( results.length ) setOpen( true ); else void runSearch( query ); } } }
+        onSearchKeyDown={ onKeyDown }
+        onChooseResult={ r => { void choose( r ); } }
+        onQuickCity={ city => { void choose( { name: city.name, addr: city.addr, place: city } ); } }
+        onRequestForecast={ minAirHours => { setForecastRequested( true ); if ( minAirHours ) setAirForecastHours( minAirHours ); } }
+        onRequestAirHistory={ () => { setHistoryLoading( true ); setAirHistoryRequested( true ); } }
+        onRequestWeatherHistory={ () => { setWeatherHistoryLoading( true ); setWeatherHistoryRequested( true ); } }
+        mapLayer={ overlayLayer }
+        onMapLayerChange={ handleOverlayLayerChange }
+        mapReady={ mapReady }
+        mapVisible={ mapVisible }
+        mapFailed={ mapFailed }
+        hasMapBrowserKey={ hasMapBrowserKey }
+        onRetryMap={ retryMap }
+        mapSlot={ mapCanvasRequested && hasMapBrowserKey ? (
+          <div key={ mapInitNonce } className={ 'vl-live-side-map-canvas' + ( mapVisible && !mapFailed ? ' is-visible' : '' ) } ref={ mapHost }
+            role="region" aria-label={ 'Map around ' + place.name } />
+        ) : null }
+      /> }
+      { !LEGACY_MAP_ENABLED && hasSelection && (
+        <section className="nco-compare-wrap" aria-label="Compare two locations">
+          <NanoClimateCompare key={ 'ov-' + place.lat + ':' + place.lng + ':' + ( place.regionCode || '' ) } place={ place } mode="air" combined units={ climateUnits } air={ air } weather={ weather } resolve={ resolveComparisonLocation } load={ loadComparisonReading } searchPlaces={ searchComparisonPlaces } />
+        </section>
+      ) }
       { !LEGACY_MAP_ENABLED && <ReferenceTimelineStyles /> }
       { hero && ( LEGACY_MAP_ENABLED || !heroClock ) && <div className="vl-live-workspace-hero">{ hero }{ LEGACY_MAP_ENABLED && heroClock }</div> }
       <div className={ LEGACY_MAP_ENABLED ? 'vl-live-legacy-workspace' : 'vl-live-connected-workspace' } data-v13-mode={ !LEGACY_MAP_ENABLED ? 'air' : undefined } data-nc-combined={ !LEGACY_MAP_ENABLED ? 'true' : undefined } data-v13-hero={ !LEGACY_MAP_ENABLED && heroClock ? 'true' : undefined }>
@@ -2977,8 +3026,6 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
       <ClimatePanel kind="details" active={ climateTab === 'details' }>
       { !LEGACY_MAP_ENABLED && <aside className="vl-live-side-map" ref={ sideMapRegionRef } aria-label="Location map" data-map-phase={ mapPhase }>
         <div className="vl-live-side-map-stage">
-          { mapCanvasRequested && hasMapBrowserKey && <div key={ mapInitNonce } className={ 'vl-live-side-map-canvas' + ( mapVisible && !mapFailed ? ' is-visible' : '' ) } ref={ mapHost }
-            role="region" aria-label={ 'Map around ' + place.name } /> }
           { !hasMapBrowserKey || mapFailed || !mapVisible ? <div className="vl-live-side-map-placeholder" role="status">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg>
             <strong>{ place.name }</strong>
@@ -4826,6 +4873,10 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         @media(max-width:900px){.vl-live-connected-workspace[data-v13-mode=weather]:not([data-v13-hero=true]){grid-template-areas:'search search' 'location location' 'current map' 'context context' 'details details' 'content content'}.vl-live-connected-workspace[data-v13-hero=true]{padding-top:25px}.vl-live-connected-workspace[data-v13-hero=true]>.nc-v15-hero-frame{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;padding:0 0 30px}.vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-map-search{margin-top:20px}.vl-live-connected-workspace[data-v13-mode] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode] .nc-v13-context,.vl-live-connected-workspace[data-v13-mode] .nc-v13-health{padding:20px;min-height:260px}.vl-live-connected-workspace[data-v13-mode] .nc-v13-health{gap:9px}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map{min-height:300px}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map-stage{min-height:280px}}
         @media(max-width:640px),(horizontal-viewport-segments:2){.vl-live-connected-workspace[data-v13-mode]{--nc-gutter:16px}.vl-live-connected-workspace[data-v13-mode]:not([data-v13-hero=true]){grid-template-areas:'search' 'location' 'current' 'map' 'guidance' 'context' 'details' 'content'}.vl-live-connected-workspace[data-v13-mode=weather]:not([data-v13-hero=true]){grid-template-areas:'search' 'location' 'current' 'map' 'context' 'details' 'content'}.vl-live-connected-workspace[data-v13-hero=true]{padding-top:17px}.vl-live-connected-workspace[data-v13-hero=true]>.nc-v15-hero-frame{grid-template-columns:minmax(0,1fr);gap:22px;margin:0;padding:0 0 14px}.vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-workspace-location{margin:14px 0 0}.nc-v13-hero-clock{margin:0}.vl-live-connected-workspace[data-v13-mode] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode] .nc-v13-context,.vl-live-connected-workspace[data-v13-mode] .nc-v13-health{min-height:0}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map{min-height:235px}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map-stage{min-height:235px;height:235px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-grid{gap:12px;margin-top:32px}}
         @media(max-width:360px){.vl-live-connected-workspace[data-v13-mode] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode] .nc-v13-context,.vl-live-connected-workspace[data-v13-mode] .nc-v13-health{padding:17px}}
+        /* Hide duplicate legacy tabbed workspace when full-map overlay is active. */
+        .vl-live[data-overlay-mode="true"] > .vl-live-connected-workspace{display:none!important}
+        .nco-compare-wrap{max-width:1280px;margin:0 auto;padding:28px 18px 40px}
+        main.vl-page .vl-live-clock-layout[data-overlay-mode="true"]{padding-top:var(--public-shell-header-height,64px)}
         /* Reserve the mobile current-card footprint while its first live readings arrive. */
         @media(max-width:640px),(horizontal-viewport-segments:2){.vl-live-connected-workspace[data-v13-mode] .nc-v13-current{min-block-size:300px}}
 `}</style>
