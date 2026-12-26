@@ -427,7 +427,7 @@ const HomePage: React.FC<HomeProps> = ({listings = buildShopListings(SHOP_LISTIN
         .home-principles>div{border-block-start:4px solid #f8d477;padding-block-start:10px;min-width:0}
         .home-principles>div:nth-child(2){border-color:#d8b8f7}.home-principles>div:nth-child(3){border-color:#acdf9e}.home-principles>div:nth-child(4){border-color:#93c5fd}
         .home-principles h3{margin:0 0 6px;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);color:var(--public-heading);overflow-wrap:anywhere}
-        .home-principles p{margin:0;font-size:var(--public-body-size);line-height:1.5;color:var(--public-muted);overflow-wrap:anywhere}
+        .home-principles p{margin:0;font-size:var(--public-body-size);line-height:1.5;color:var(--public-body);overflow-wrap:anywhere}
         @media(min-width:1024px){.home-who{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;align-items:start}}
         @media(max-width:330px){.home-principles{grid-template-columns:minmax(0,1fr);gap:18px}}
         .home-status-link{display:inline-flex;align-items:center;min-height:44px;margin-block-start:12px;color:var(--public-brand-green);font-size:var(--public-responsive-cta-size);font-weight:var(--public-cta-font-weight);text-underline-offset:4px}

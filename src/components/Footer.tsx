@@ -373,7 +373,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
          Keep the desktop rhythm and enlarge it to 18px on narrow screens,
          allowing translations and small devices to wrap within the footer. */
       .ft-tagline{
-        font-size:var(--public-footer-tagline-size);line-height:1.5;color:var(--public-muted);
+        font-size:var(--public-footer-tagline-size);line-height:1.5;color:var(--public-heading);
         margin:0;max-width:min(340px,100%);overflow-wrap:anywhere;text-wrap:balance;
         /* AN ENTRANCE, NOT A HOVER - and that distinction is the whole point.
            The default below is the FINAL state, per the .is-armed pattern this file already
@@ -436,7 +436,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
          frame. 300% background-size is what gives the band somewhere to travel from. */
       .ft-tagline.is-armed.is-in{
         background-image:linear-gradient(100deg,
-          var(--public-muted) 42%, var(--public-text) 50%, var(--public-muted) 58%);
+          var(--public-heading) 34%, #2F855A 42%, #1D4ED8 50%, #7C3AED 58%, var(--public-heading) 66%);
         background-size:300% 100%;
         background-position:100% 0;
         background-repeat:no-repeat;
@@ -453,7 +453,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
            a thing whose whole job is to travel at a readable speed.
            This curve is symmetric and close to linear through the middle, so the band moves at
            an even pace for the whole 1.15s instead of darting. */
-        animation:ft-run 1.15s cubic-bezier(.45,.05,.55,.95) .42s 1 forwards;
+        animation:ft-run 2.2s cubic-bezier(.45,.05,.55,.95) .42s 1 forwards;
       }
       /* BOTH ENDPOINTS MUST STAY INSIDE 0%..100%, and this is not a tidiness rule - getting it
          wrong hides most of the line.
@@ -542,6 +542,9 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
       }
       @media(max-width:767px){
         /* Reserve only the fixed support pill footprint plus the safe inset. */
+        .ft-footer{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+      }
+      @media(max-width:359px){
         .ft-footer{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
       }
       @media(max-width:767px){
