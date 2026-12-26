@@ -20,6 +20,7 @@ DEFAULT_ENV = {
     "SINCH_RCS_API_BASE": "https://convapi.aclwhatsapp.com/v1/projects",
     "PLIVO_SECRET": "wecare/plivo/api",
     "AMADEUS_SECRET": "wecare/amadeus-travel-builder", "AMADEUS_GATEWAY_URL": "https://api.amadeus.com",
+    "GITHUB_TOKEN_SECRET": "wecare/github-mcp-token",   # read-only fine-grained token {"token"}; tools say "not configured" until it exists
     "PLATFORM_HUB_ENV": "ai-workspace",
 }
 # Adapters whose output can contain customer, payment or call data: Admin with MFA only, data class "customer".
