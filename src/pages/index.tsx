@@ -366,7 +366,7 @@ const HomePage: React.FC<HomeProps> = ({listings = buildShopListings(SHOP_LISTIN
           <ClosingBand id="home-close" managedMotion eyebrow="Everyday Bharat"
             title="Start with what you need today."
             lead="Choose a service, or tell us what you need in your own words."
-            points={ [ 'Explore your options. Review the service details and price in the shop.', 'Share your need. Tell us what you need in your own words.', 'Track your progress. Check your request or order as it moves forward.' ] }
+            points={ [ 'Explore your options. Review the service details and price in the shop.', 'Share your need. A few lines are enough to start.', 'Track your progress. Check your request or order as it moves forward.' ] }
             renderPoint={ ( point, index ) => {
               const label = [ 'Explore your options.', 'Share your need.', 'Track your progress.' ][ index ];
               return <>
