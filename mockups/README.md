@@ -16,7 +16,7 @@ Read [`.kiro/steering/mockup-first.md`](../.kiro/steering/mockup-first.md) befor
 
 ## State
 
-Two pages are kept, both awaiting owner approval: `prs/home-who-shop.html` (merged in #4227) and `prs/home-footer-type-unify.html` (WS3 to WS9: footer, cards, type, dashes; notes in `proposals/home-footer-type-unify.md`). Older mockup pages were removed to avoid confusion. Git history keeps them.
+Two pages are kept, both awaiting owner approval: `prs/home-who-shop.html` (WECARE-Home-Shop-Unified, Proposed; shows Current vs Proposed for the footer padding (F1, reveal unchanged), one shared shop card (S1), the card slot without autoplay (H1), type (T1), motion and colour (D1), copy (C1) and a written rules spec (U1)) and `prs/home-footer-type-unify.html` (WS3 to WS9: footer, cards, type, dashes; notes in `proposals/home-footer-type-unify.md`). The live site is unchanged: only `mockups/` was touched. Older mockup pages were removed to avoid confusion. Git history keeps them.
 
 What shipped on Home: P1, H1 sub, N1 and C2 (#4162 to #4165), F2 and R9 (#4174, #4175) and S6, the Who we are block with real shop cards (#4178). R1 to R7 are NOT applied. R4 is not wanted.
 
@@ -25,7 +25,7 @@ Workflow: change one section at a time. Each change gets its own mockup (Current
 ## Files
 
 - `index.html`: viewer with the page picker and device-view switcher.
-- `prs/home-who-shop.html` ("Home: Who we are, art and auto-swipe shop card", Proposed): WS1 About us wording, WS2 cleaner artwork, WS3 auto-swipe shop card. Standard format, Today left and Suggested right. Styles: `assets/home-who-shop.css`; behaviour: `assets/home-who-shop.js`. Notes: `proposals/home-who-shop.md`.
+- `prs/home-who-shop.html` ("WECARE-Home-Shop-Unified", Proposed): F1 footer padding, S1 shared shop card, H1 card slot without autoplay, T1 type, D1 motion and colour, C1 copy, U1 unified rules. Standard format, Current left and Proposed right. Styles: `assets/home-who-shop.css`; behaviour: `assets/home-who-shop.js`. Notes: `proposals/home-who-shop.md`.
 - `assets/mockup.css`: design tokens, button styles and page styles copied from
   `src/styles/tokens.css`, `src/styles/button.css` and the components. Holds the Inter `@font-face`.
 - `assets/changes.css`, `assets/prs.css`, `assets/diff.css`: shared page, per-change page and Today/Suggested diff styles.
