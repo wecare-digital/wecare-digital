@@ -53,8 +53,8 @@ const LOGO_W = 1080;
 const LOGO_H = 1080;
 
 export const COMPANY_DESCRIPTION =
-  'WECARE.DIGITAL builds everyday AI for consumers, enterprises, climate tech and frontier '
-  + 'tech, with transparent pricing and one place to track everything.';
+  'WECARE.DIGITAL builds everyday AI products and services for people, businesses and communities, '
+  + 'with transparent pricing, guided steps and dependable support.';
 
 /**
  * The registered address, verbatim from the site's own legal pages.
@@ -340,3 +340,4 @@ export const visaGuideSchema = ( input: {
     },
   ];
 };
+

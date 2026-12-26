@@ -14,7 +14,7 @@ export function useHomeMotionReplay ( ref: RefObject<HTMLElement | null> ): void
     const tagline = footer?.querySelector<HTMLElement>( '.ft-tagline' );
     const dash = footer?.querySelector<HTMLElement>( '.ft-dash' );
     const items = [
-      ...Array.from( root.querySelectorAll<HTMLElement>( '.home-everything-title,.home-flow-intro-title,.home-flow-intro-lead,.home-flow-title,.home-flow-lead,.home-flow-list > li,.home-close .cb-eyebrow,.home-close .cb-rule,.home-close .cb-points > li,.home-close .cb-cta' ) ),
+      ...Array.from( root.querySelectorAll<HTMLElement>( '.home-who-title,.home-everything-title,.home-flow-intro-title,.home-flow-intro-lead,.home-flow-title,.home-flow-lead,.home-flow-list > li,.home-close .cb-eyebrow,.home-close .cb-rule,.home-close .cb-points > li,.home-close .cb-cta' ) ),
       ...Array.from( dock?.querySelectorAll<HTMLElement>( '.ps-kicker,.ps-action[data-public-dock-action]' ) || [] ),
     ];
     const targets = tagline && dash ? [ ...items, tagline ] : items;
@@ -111,3 +111,4 @@ export function useHomeMotionReplay ( ref: RefObject<HTMLElement | null> ): void
     };
   }, [ ref ] );
 }
+

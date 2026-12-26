@@ -185,6 +185,10 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
     if ( typeof window !== 'undefined' && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) return;
     // Only meaningful once the effect has been armed; before that the CSS has no animation to run.
     if ( !tag.classList.contains( 'is-armed' ) ) return;
+    if ( !tag.classList.contains( 'is-in' ) ) {
+      tag.classList.add( 'is-in' );
+      dashRef.current?.classList.add( 'is-in' );
+    }
     tag.style.animation = 'none';
     void tag.offsetWidth;
     tag.style.animation = '';
@@ -312,7 +316,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
          palette.
          The bottom padding keeps the safe-area inset the Capacitor iOS/Android shells
          depend on. */
-      .ft-footer{background:#fff;border-top:1px solid #eef0e6;padding:56px 0 40px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+      .ft-footer{background:#fff;border-top:1px solid #eef0e6;padding:56px 0 44px;padding-bottom:calc(44px + env(safe-area-inset-bottom))}
       .ft-in{max-width:var(--public-content-max);margin:0 auto;padding:0 var(--public-responsive-gutter);padding-left:var(--public-safe-gutter-left);padding-right:var(--public-safe-gutter-right);min-width:0}
 
       /* Left-aligned with nothing opposite it, by instruction. Kept as a flex row rather
@@ -369,7 +373,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
          Keep the desktop rhythm and enlarge it to 18px on narrow screens,
          allowing translations and small devices to wrap within the footer. */
       .ft-tagline{
-        font-size:var(--public-supporting-size);line-height:1.6;color:var(--public-muted);
+        font-size:var(--public-footer-tagline-size);line-height:1.5;color:var(--public-muted);
         margin:0;max-width:min(340px,100%);overflow-wrap:anywhere;text-wrap:balance;
         /* AN ENTRANCE, NOT A HOVER - and that distinction is the whole point.
            The default below is the FINAL state, per the .is-armed pattern this file already
@@ -432,7 +436,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
          frame. 300% background-size is what gives the band somewhere to travel from. */
       .ft-tagline.is-armed.is-in{
         background-image:linear-gradient(100deg,
-          rgba(0,0,0,.54) 42%, var(--public-text) 50%, rgba(0,0,0,.54) 58%);
+          var(--public-muted) 42%, var(--public-text) 50%, var(--public-muted) 58%);
         background-size:300% 100%;
         background-position:100% 0;
         background-repeat:no-repeat;
@@ -536,9 +540,9 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
       @media(max-width:1024px){
         .ft-footer{padding-top:48px}
       }
-      @media(max-width:560px){
-        /* Room for the fixed chat pill (and the consent banner above it) so neither covers the last line. */
-        .ft-footer{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+      @media(max-width:767px){
+        /* Reserve only the fixed support pill footprint plus the safe inset. */
+        .ft-footer{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
       }
       @media(max-width:767px){
         .ft-footer{padding-top:40px}
@@ -546,7 +550,7 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
         .ft-grid{flex-direction:column;align-items:flex-start;gap:24px}
         /* The public mobile lockup is 19px; the tagline stays legible at 18px and breaks into
            two balanced lines ("Trusted everyday / services for Bharat") without a <br>. */
-        .ft-tagline{font-size:18px;line-height:1.5;max-inline-size:16em;text-wrap:balance}
+        .ft-tagline{font-size:var(--public-footer-tagline-size);line-height:1.5;max-inline-size:100%;text-wrap:balance}
       }
     `}</style>
   </footer>
@@ -554,3 +558,4 @@ const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false 
 };
 
 export default Footer;
+

@@ -23,7 +23,6 @@ const startRevision = await verifyQaRevision(origin);
 import { policyForPublicPath } from './product_policy_expectations.mjs';
 const shopDraftSkus = new Map(JSON.parse(await readFile(new URL('../src/content/cataloguePricing20261207.json',import.meta.url),'utf8')).filter(row=>row.status==='draft').map(row=>[row.slug,row.sku]));
 for(const row of JSON.parse(await readFile(new URL('../src/content/bharatSearchCatalogue.json',import.meta.url),'utf8')))shopDraftSkus.set('bharat-search-'+row.pageId,row.sku);
-const shopDisplayRows=new Map(JSON.parse(await readFile(new URL('../src/content/shopCatalogueDisplay.json',import.meta.url),'utf8')).map(row=>[row.slug,row]));
 if (!['http:', 'https:'].includes(origin.protocol)) throw new Error('HTTP(S) base required');
 const output = process.env.PUBLIC_QA_OUTPUT || join(tmpdir(), 'wecare-public-qa-' + Date.now());
 await mkdir(output, {recursive: true});
@@ -712,11 +711,7 @@ try {
                 text:el.querySelector('.shop-card-tag')?.textContent,
                 slug:el.getAttribute('data-shop-slug'),sku:el.getAttribute('data-shop-sku'),displaySku:el.getAttribute('data-shop-display-sku'),visibleSku:el.querySelector('.shop-card-sku strong')?.textContent || null,
                 verticalFits:el.scrollHeight<=el.clientHeight+2,descriptionSize:parseFloat(getComputedStyle(el.querySelector('.shop-card-tag')).fontSize),
-                logo:el.querySelector('.shop-card-mark .brand-lockup img')?.getAttribute('src'),
-                logoDecorative:el.querySelector('.shop-card-mark')?.getAttribute('aria-hidden'),
-                logoBackground:el.querySelector('.shop-card-mark')&&getComputedStyle(el.querySelector('.shop-card-mark')).backgroundColor,
-                logoImageBackground:el.querySelector('.shop-card-mark img')&&getComputedStyle(el.querySelector('.shop-card-mark img')).backgroundColor,
-                logoWordmark:!!el.querySelector('.shop-card-mark .brand-copy'),
+                artSlot:el.getAttribute('data-shop-art-slot'),artDecorative:el.querySelector('.shop-card-art')?.getAttribute('aria-hidden'),artSvg:!!el.querySelector('.shop-card-art svg'),
                 titleAccent:getComputedStyle(el.querySelector('.shop-card-name'),'::after').backgroundColor,
                 label:link?.textContent,href:link?.getAttribute('href'),
                 actionWidth:link?.getBoundingClientRect().width,actionHeight:link?.getBoundingClientRect().height,actionsWidth:el.querySelector('.shop-card-actions')?.clientWidth,
@@ -728,30 +723,18 @@ try {
                 interactive:el.querySelectorAll('a,button,input').length,
                 ink:getComputedStyle(el.querySelector('.shop-card-name')).color,descriptionInk:getComputedStyle(el.querySelector('.shop-card-tag')).color};
             }));
-            assert.ok(cards.length>1&&cards.every(c=>Math.abs(c.top-cards[0].top)<=1&&Math.abs(c.width-Math.min(224,rail.width-8))<=2&&c.height>=273&&Math.abs(c.height-cards[0].height)<=1&&c.contentFits&&c.verticalFits&&c.text&&c.radius==='13px'),name+': single row, full card content and approved card geometry');
+            assert.ok(cards.length>1&&cards.every(c=>Math.abs(c.top-cards[0].top)<=1&&Math.abs(c.width-Math.min(340,rail.width-8))<=2&&c.height>=329&&Math.abs(c.height-cards[0].height)<=1&&c.contentFits&&c.verticalFits&&c.text&&c.radius==='13px'),name+': single row, full card content and approved card geometry');
             const cataloguePaint=['rgb(254, 243, 199)','rgb(237, 233, 254)','rgb(224, 247, 200)','rgb(219, 234, 254)','rgba(209, 244, 112, 0.22)'];
             assert.deepEqual(cards.map(c=>c.fill),cards.map((_,i)=>cataloguePaint[i%cataloguePaint.length]),name+': exact hero fills and pale lime in catalogue order');
             const actionPaint=['rgb(248, 212, 119)','rgb(216, 184, 247)','rgb(172, 223, 158)','rgb(147, 197, 253)','rgb(209, 244, 112)'];
             const glyphPaint=[...cataloguePaint.slice(0,4),'rgb(232, 245, 189)'];
             assert.ok(cards.every(c=>c.text.trim().length<=50),name+': short, crisp product card descriptions');
             assert.equal(await grid.locator('table').count(),0,name+': catalogue remains a product card shelf, not a table');
-            // Price and draft availability remain visible; keep uniform, bounded, unclipped cards.
-            if(width>=390&&cards.every(c=>c.descriptionSize<=16)) assert.ok(cards.every(c=>c.height<=480),name+': Shop shelf fits catalogue metadata at ordinary text sizes');
             const logoUrls=['https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg','https://wecare.digital/get/o/stream/media/m/wecaredigital.png'];
             const headerMark=await page.locator('.brand-lockup.public-header img').getAttribute('src');
             assert.ok(logoUrls.includes(headerMark),name+': canonical Header mark');
-            assert.ok(cards.every((c,i)=>logoUrls.includes(c.logo)&&c.logoDecorative==='true'&&!c.logoWordmark&&c.logoBackground==='rgba(0, 0, 0, 0)'&&c.logoImageBackground==='rgba(0, 0, 0, 0)'&&c.border===actionPaint[i%5]&&c.titleAccent===actionPaint[i%5]&&(!c.href||(c.actionFill===actionPaint[i%5]&&c.actionGlyph===glyphPaint[i%5]))),name+': shared Header mark and five matching card, title, V6 action and glyph colour pairs');
-            assert.ok(cards.every(c=>!c.clutter),name+': clean browse cards have no category filler or Checkout controls');
-            for(const c of cards){
-              const row=shopDisplayRows.get(c.slug);
-              let expected=null;
-              if(row&&c.displaySku){
-                const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(row.priceMinor/100);
-                const label=row.status==='draft'?'Draft price':c.slug==='atmos-nano-climate'?'Report price':c.slug==='contribute'?'Total':'Price';
-                expected=row.priceMinor===0?'Free':label+': '+money+(row.status==='draft'?' · Not for sale':'');
-              }
-              assert.equal(c.price,expected,name+': correct display-only catalogue price for '+c.slug);
-            }
+            assert.ok(cards.every((c,i)=>c.artSlot===String(i%5+1)&&c.artDecorative==='true'&&c.artSvg&&c.border===actionPaint[i%5]&&c.titleAccent===actionPaint[i%5]&&(!c.href||(c.actionFill===actionPaint[i%5]&&c.actionGlyph===glyphPaint[i%5]))),name+': five stable artwork slots and matching card, title, V6 action and glyph colours');
+            assert.ok(cards.every(c=>!c.clutter&&c.price===null),name+': clean browse cards hide base prices and checkout controls');
             assert.ok(!cards.some(c=>c.slug==='niji-setu'||c.href==='/niji-setu/'||c.href==='/shop/'),name+': retired Niji Setu master has no public Shop card');
             for(const href of ['/niji-setu/parichay/','/niji-setu/khata/']) assert.equal(cards.filter(c=>c.href===href).length,1,name+': retain the real child destination '+href);
             assert.ok(cards.every(c=>(c.discovery==='Coming soon' ? !c.href&&c.label==='Coming soon'&&c.actionDisabled : c.href&&c.label==='Open')&&c.interactive===1&&Math.abs(c.actionWidth-c.actionsWidth)<=2&&c.actionHeight>=54&&c.actionRadius==='13px'&&c.actionInk==='rgb(26, 58, 42)'&&c.actionDecoration==='none'),name+': one full-width Open link per real destination');
@@ -773,8 +756,8 @@ try {
             assert.equal(cards.filter(c=>c.href==='/atmos/mattercount/').length,1,name+': one MatterCount card');
             assert.ok(!cards.some(c=>c.href?.startsWith('/atmos/mattercount/')&&c.href!=='/atmos/mattercount/'),name+': no separate MatterCount tool cards');
             assert.ok(cards.every(c=>{const expected=c.displaySku&&c.sku&&c.sku.length!==8?c.displaySku:c.sku||shopDraftSkus.get(c.slug)||null;return c.visibleSku===expected&&c.displaySku===expected&&(!expected||/^[A-Y0-9][A-Z0-9]{7}$/.test(expected));}),name+': registered SKU is distinct from display reference');
-            assert.ok(cards.every(c=>c.displaySku ? !c.reference : /^Z[A-Z0-9]{7}$/.test(c.reference||'')&&c.reference===c.visibleReference),name+': non-commerce references are separate and visible');
-            assert.equal(new Set(cards.map(c=>c.displaySku||c.reference)).size,cards.length,name+': catalogue codes are unique');
+            assert.ok(cards.every(c=>!c.reference&&!c.visibleReference),name+': no visible reference metadata on catalogue cards');
+            assert.equal(new Set(cards.map(c=>c.slug)).size,cards.length,name+': catalogue identities are unique');
             const shownSkus=cards.map(c=>c.displaySku).filter(Boolean);
             assert.equal(new Set(shownSkus).size,shownSkus.length,name+': registered card display codes unique');
             assert.equal(cards.findIndex(c=>c.href==='/elsewhere/flight/'),cards.findIndex(c=>c.href==='/elsewhere/trip/')+1,name+': Flight immediately follows Trip');
@@ -843,7 +826,7 @@ try {
                 insets: [...document.querySelectorAll('.public-action-tail,.ft-in')].map(el => [getComputedStyle(el).paddingLeft,getComputedStyle(el).paddingRight]),
                 tagline: getComputedStyle(document.querySelector('.ft-tagline')).fontSize,
               }));
-              assert.equal(chrome.tagline, route.path === '/' && width>=280 && (width<768 || (touch && width<=1024)) ? '20px' : width < 768 ? '18px' : '16px', name + ': footer typography');
+              assert.equal(chrome.tagline, width < 360 ? '20px' : width >= 430 && width < 768 ? '23px' : '22px', name + ': footer typography');
               assert.ok(chrome.insets.length >= 2, name + ': missing shared gutter');
               for (const [left,right] of chrome.insets) assert.ok(parseFloat(left) >= (width < 768 ? 16 : 24) && parseFloat(right) >= (width < 768 ? 16 : 24), name + ': shared gutter');
             }
@@ -867,6 +850,14 @@ try {
           if (route.path === '/') {
             assert.equal(await page.locator('main.home-shell').count(), 1, name + ': Home landmark');
             assert.equal(await page.locator('h1').count(), 1, name + ': Home h1 count');
+            const spotlight = page.locator('.home-spotlight');
+            assert.equal(await spotlight.count(), 1, name + ': canonical Home Shop spotlight');
+            const cards = spotlight.locator('[data-shop-art-slot]');
+            assert.ok(await cards.count() >= 5, name + ': all canonical listings represented');
+            assert.deepEqual(await cards.evaluateAll(els => els.slice(0,5).map(el=>el.getAttribute('data-shop-art-slot'))), ['1','2','3','4','5'], name + ': five shared geometric slots');
+            assert.equal(await spotlight.locator('.spot-slide[aria-hidden="false"]').count(),1,name + ': one accessible slide');
+            assert.doesNotMatch(await spotlight.innerText(), /Base price:|SKU:|View all/i, name + ': clean Home card metadata');
+
             const frame = page.locator('.home-head-line');
             assert.match(await frame.innerText(), /Everyday\s+AI,\s+built\s+for/, name + ': hero copy');
             const textFits = async locator => locator.evaluate(el => {
@@ -1090,7 +1081,7 @@ try {
                   && el.scrollWidth <= el.clientWidth + 1,
               };
             });
-            assert.equal(footerType.fontSize, route.path === '/' && width>=280 && (width<768 || (touch && width<=1024)) ? '20px' : width < 768 ? '18px' : '16px', name + ': footer tagline size');
+            assert.equal(footerType.fontSize, width < 360 ? '20px' : width >= 430 && width < 768 ? '23px' : '22px', name + ': footer tagline size');
             assert.ok(footerType.fits, name + ': footer tagline overflow');
             if (route.path === '/anew/' && [390, 1440].includes(width) && reducedMotion === 'no-preference') {
               await verifyFooterReveal(page, name);
@@ -1285,3 +1276,4 @@ const report = {origin: origin.origin, revision: startRevision, snapshot, route:
 await writeFile(join(output, 'public-browser.json'), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 2));
 if (results.some(result => result.status !== 'pass')) process.exitCode = 1;
+

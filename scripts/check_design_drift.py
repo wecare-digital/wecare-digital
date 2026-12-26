@@ -93,19 +93,19 @@ PUBLIC_TOKEN_CONTRACT = {
     "--public-muted": "var(--text-secondary)",
     "--public-lime-tint": "var(--lime-tint)",
     "--public-lift-shadow": "0 4px 12px rgba(26, 58, 42, 0.12)",
-    "--public-hero-size": "clamp(36px, 4.3vw, 60px)",
+    "--public-hero-size": "clamp(2.25rem, 4.85vw, 4.25rem)",
     "--public-hero-weight": "600",
     "--public-hero-leading": "1.04",
     "--public-hero-tracking": "-0.04em",
-    "--public-section-size": "clamp(28px, 3.2vw, 40px)",
+    "--public-section-size": "clamp(28px, 3.4vw, 46px)",
     "--public-section-weight": "700",
     "--public-section-leading": "1.08",
     "--public-section-tracking": "-1.2px",
-    "--public-body-size": "20px",
+    "--public-body-size": "clamp(22px, 1.65vw, 24px)",
     "--public-body-weight": "400",
     "--public-body-leading": "1.4",
     "--public-body-tracking": "-0.125px",
-    "--public-card-size": "22px",
+    "--public-card-size": "clamp(24px, 1.95vw, 28px)",
     "--public-card-weight": "700",
     "--public-card-leading": "1.27",
     "--public-card-tracking": "-0.25px",
@@ -117,7 +117,7 @@ PUBLIC_TOKEN_CONTRACT = {
     "--public-cta-height": "54px",
     "--public-cta-radius": "13px",
     "--public-cta-border": "0px",
-    "--public-cta-font-size": "17px",
+    "--public-cta-font-size": "18px",
     "--public-cta-font-weight": "600",
     "--public-mobile-hero-size": "40px",
     "--public-mobile-section-size": "32px",
@@ -619,3 +619,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

@@ -245,8 +245,8 @@ const GLOBAL_WORKSPACE_STYLESHEET = process.env.NEXT_PUBLIC_GLOBAL_WORKSPACE_CSS
  * told two different things.
  */
 const COMPANY_DESCRIPTION =
-  'WECARE.DIGITAL builds everyday AI for consumers, enterprises, climate tech and frontier '
-  + 'tech, with transparent pricing and one place to track everything.';
+  'WECARE.DIGITAL builds everyday AI products and services for people, businesses and communities, '
+  + 'with transparent pricing, guided steps and dependable support.';
 
 /**
  * MOVED TO src/lib/schema.ts, and the move is the fix rather than tidying.
@@ -1149,3 +1149,4 @@ export default function App ( { Component, pageProps }: AppProps ) {
     </ErrorBoundary>
   );
 }
+

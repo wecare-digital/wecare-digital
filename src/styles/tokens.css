@@ -165,33 +165,34 @@
    * The explicit mobile deltas below are opt-in page-by-page; adding them must not silently
    * restyle routes that have not yet completed their mobile migration audit. Home is the
    * locked reference consumer; Grahak OS is the next planned adopter. */
-  --public-hero-size: clamp(2.25rem, 4.3vw, 3.75rem);
+  --public-hero-size: clamp(2.25rem, 4.85vw, 4.25rem);
   --public-hero-weight: 600;
   --public-hero-leading: 1.04;
   --public-hero-tracking: -0.04em;
 
-  --public-section-size: clamp(28px, 3.2vw, 40px);
+  --public-section-size: clamp(28px, 3.4vw, 46px);
   --public-section-weight: 700;
   --public-section-leading: 1.08;
   --public-section-tracking: -1.2px;
 
-  --public-body-size: 1.25rem;
+  --public-body-size: clamp(22px, 1.65vw, 24px);
   --public-body-weight: 400;
   --public-body-leading: 1.4;
   --public-body-tracking: -0.125px;
   /* Connected form values and ordinary public task fields share one responsive role. */
   --public-form-value-size: var(--public-body-size);
 
-  --public-card-size: 22px;
+  --public-card-size: clamp(24px, 1.95vw, 28px);
   --public-card-weight: 700;
   --public-card-leading: 1.27;
   --public-card-tracking: -0.25px;
 
   /* PUBLIC COMPACT UI TYPE — shared by live-data cards and dense controls.
    * These complement (not replace) the 20px narrative body and 22px card heading rungs. */
-  --public-supporting-size: 1rem;
+  --public-supporting-size: 18px;
+  --public-footer-tagline-size: 22px;
   --public-data-size: 17px;
-  --public-meta-size: 14px;
+  --public-meta-size: 16px;
 
   --public-content-max: 1300px;
   --public-reading-max: 700px;
@@ -242,7 +243,7 @@
   --public-cta-height: 54px;
   --public-cta-radius: 13px;
   --public-cta-border: 0px;
-  --public-cta-font-size: 1.0625rem;
+  --public-cta-font-size: 18px;
   --public-cta-font-weight: 600;
   /* Public interaction roles: shared by search, cards, pagination and actions. */
   --public-search-height: 52px;
@@ -373,9 +374,9 @@
   --public-mobile-supporting-size: var(--public-supporting-size);
   /* Approved Home scale, shared by public pages and equivalent staff roles.
    * Consumer selectors keep compact data and extreme-reflow exceptions. */
-  --public-enlarged-hero-size: clamp(30px,10.3vw,44px);
-  --public-enlarged-section-size: clamp(32px,8.2vw,36px);
-  --public-enlarged-feature-size: clamp(24px,6.2vw,26px);
+  --public-enlarged-hero-size: clamp(30px, min(10.5vw,calc((100vw - 2 * var(--public-mobile-page-gutter)) / 6.75)),44px);
+  --public-enlarged-section-size: clamp(32px,8.9vw,38px);
+  --public-enlarged-feature-size: clamp(22px,6vw,25px);
   --public-enlarged-body-size: 22px;
   --public-enlarged-form-size: 18px;
   --public-enlarged-cta-size: 18px;
@@ -917,10 +918,14 @@ textarea:focus {
     --public-feature-heading-size: var(--public-mobile-card-size);
     --public-responsive-cta-size: var(--public-mobile-cta-font-size);
     --public-mobile-hero-size: clamp(min(34px,calc((100vw - 2 * var(--public-mobile-page-gutter)) / 6.75)),9.75vw,40px);
-    --public-mobile-section-size: clamp(28px,7.75vw,32px);
-    --public-mobile-card-size: clamp(22px,5.8vw,24px);
+    --public-mobile-section-size: clamp(32px,8.9vw,38px);
+    --public-mobile-card-size: clamp(22px,6vw,25px);
+    --public-footer-tagline-size: var(--public-enlarged-body-size);
   }
 }
+@media(max-width:359px){:root{--public-enlarged-body-size:20px}}
+@media(min-width:430px) and (max-width:767px){:root{--public-enlarged-body-size:23px}}
+@media(max-width:279px){:root{--public-body-size:20px;--public-footer-tagline-size:20px}}
 /* TYPOGRAPHY ROLE CONTRACT. One owner for the phone and coarse-pointer roles; pages must not
  * re-declare them. Body 22px (--public-enlarged-body-size), form controls 18px
  * (--public-enlarged-form-size), CTA 18px (--public-enlarged-cta-size, the value Home renders on
@@ -1236,3 +1241,4 @@ body {
 @media (max-width:359px) {
   :root { --public-task-frame-padding: var(--space-3); }
 }
+
